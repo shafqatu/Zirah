@@ -151,12 +151,31 @@
     }
   }
 
-  // ---- The download page
+  // ---- The download page: Ferrix itself first, then what fits this computer
   const dl = $('#dl');
   if (!dl) return;
   const status = $('[data-status]');
-  const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>';
-  const chip = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg>';
+  const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>';
+
+  // The commands for one system at a time, and a button that copies them.
+  const seg = $$('.seg [role=tab]');
+  const choose = (t, focus) => {
+    seg.forEach(o => { const on = o === t; o.setAttribute('aria-selected', String(on)); o.tabIndex = on ? 0 : -1; $('#' + o.getAttribute('aria-controls')).hidden = !on; });
+    if (focus) t.focus();
+  };
+  seg.forEach((t, i) => {
+    t.addEventListener('click', () => choose(t));
+    t.addEventListener('keydown', e => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (d) { e.preventDefault(); choose(seg[(i + d + seg.length) % seg.length], true); }
+    });
+  });
+  if (navigator.clipboard) $$('#check pre').forEach(pre => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'copy'; b.textContent = 'Copy';
+    b.addEventListener('click', () => navigator.clipboard.writeText($('code', pre).textContent).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1800); }, () => {}));
+    const box = document.createElement('div'); box.className = 'cmd'; pre.replaceWith(box); box.append(pre, b);
+  });
 
   if (!rel) {
     dl.innerHTML = `<div class="wait">
@@ -176,96 +195,109 @@
   // rest is the user agent. Phones and tablets get no suggestion.
   const ua = navigator.userAgent;
   const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
-  const mobile = /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.userAgentData && navigator.userAgentData.mobile);
+  const mobile = /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.userAgentData && navigator.userAgentData.mobile) || (/Mac/i.test(plat) && navigator.maxTouchPoints > 1);
   const here = { os: '', arm: /arm|aarch64/i.test(plat + ' ' + ua) && !/Mac/i.test(plat) };
   if (!mobile) here.os = /Win/i.test(plat + ua) ? 'windows' : /Mac/i.test(plat) ? 'macos' : /Linux|X11|CrOS/i.test(plat + ua) ? 'linux' : '';
 
+  // USB Maker: one line for each system, its usual download first
   const systems = {
-    'macos-universal': ['macOS', 'Apple Silicon and Intel'],
-    'windows-x64': ['Windows', 'Intel and AMD (x64)'],
-    'windows-arm64': ['Windows on ARM', 'Snapdragon and other ARM PCs'],
-    'linux-x86_64': ['Linux', 'Intel and AMD (x86-64)'],
-    'linux-aarch64': ['Linux on ARM', 'arm64'],
+    'windows-x64': ['Windows', 'Intel and AMD', { setup: 'Installer', exe: 'Portable' }],
+    'windows-arm64': ['Windows on ARM', 'Snapdragon and others', { setup: 'Installer', exe: 'Portable' }],
+    'macos-universal': ['macOS', 'Apple chips and Intel', { dmg: 'Disk image', 'app.zip': 'Zip' }],
+    'linux-x86_64': ['Linux', 'Intel and AMD', { AppImage: 'AppImage', deb: '.deb' }],
+    'linux-aarch64': ['Linux on ARM', 'arm64', { AppImage: 'AppImage', deb: '.deb' }],
   };
-  const kinds = { dmg: 'Disk image', 'app.zip': 'App in a zip', setup: 'Installer', exe: 'Portable, nothing installed', AppImage: 'AppImage', deb: 'Debian or Ubuntu package' };
-  const mainKind = { macos: 'dmg', windows: 'setup', linux: 'AppImage' };
   const bestSystem = () => here.os === 'macos' ? 'macos-universal' : here.os === 'windows' ? (here.arm ? 'windows-arm64' : 'windows-x64') : here.os === 'linux' ? (here.arm ? 'linux-aarch64' : 'linux-x86_64') : '';
+  const opens = {
+    windows: 'If Windows says it protected your PC, choose <b>More info › Run anyway</b>. If it offers to format the stick afterwards, choose <b>Cancel</b>: it can’t read Ferrix’s partitions.',
+    macos: 'The first time, macOS says it can’t check USB Maker. Open <b>System Settings › Privacy &amp; Security</b> and choose <b>Open Anyway</b>.',
+    linux: 'For the AppImage, allow it to run first: <code>chmod +x Ferrix-USB-Maker-*.AppImage</code>',
+  };
+  const systemName = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+
+  const arches = {
+    'x86-64': ['PCs with Intel or AMD', 'Nearly every desktop and laptop PC.', 'frosted'],
+    arm64: ['ARM computers', 'Those that start with UEFI. So far tested only in virtual machines.', 'gel'],
+  };
+  const images = [...(rel.images || [])].sort((a, b) => (b.arch === 'x86-64') - (a.arch === 'x86-64'));
+  const um = rel.usbMaker || { files: [] };
+  const mac = rel.mac;
 
   const render = () => {
-    const um = rel.usbMaker || { files: [] };
     const best = bestSystem();
-    const order = Object.keys(systems).filter(s => um.files.some(f => f.system === s)).sort((a, b) => (b === best) - (a === best));
-    const mainOf = s => um.files.find(f => f.system === s && f.kind === mainKind[s.split('-')[0]]) || um.files.find(f => f.system === s);
-    const umCards = order.map(s => {
-      const f = mainOf(s);
-      return `<a class="choice${s === best ? ' best' : ''}" href="${esc(f.url)}">${arrow}<b>${esc(systems[s][0])}</b><span>${esc(systems[s][1])} · ${esc(kinds[f.kind] || f.kind)} · ${mb(f.size)}</span>${s === best ? '<em>This computer</em>' : ''}</a>`;
-    }).join('');
-    const also = { dmg: 'disk image', 'app.zip': 'app in a zip', setup: 'installer', exe: 'portable, nothing installed', AppImage: 'AppImage', deb: 'Debian or Ubuntu package' };
-    const sysOrder = Object.keys(systems);
-    const others = um.files.filter(f => !order.some(s => mainOf(s) === f)).sort((a, b) => sysOrder.indexOf(a.system) - sysOrder.indexOf(b.system));
-    const umStep = um.files.length ? `<div class="step"><span class="n">1</span><h2>Get Ferrix USB Maker</h2><div class="body">
-        <p class="muted">It writes Ferrix to a USB stick. It downloads the right Ferrix for you and checks both signatures before it erases anything.${um.version ? ` Version ${esc(um.version)}.` : ''}</p>
-        <div class="choices">${umCards}</div>
-        ${mobile ? '<div class="note"><span>Open this page on the computer you’ll make the stick with.</span></div>' : ''}
-        ${others.length ? `<p class="small muted">Also: ${others.map(f => `<a href="${esc(f.url)}">${esc(systems[f.system]?.[0] || f.system)}: ${esc(also[f.kind] || f.kind)}</a> (${mb(f.size)})`).join(' · ')}</p>` : ''}
-      </div></div>` : '';
+    const mine = here.os === 'windows' || here.os === 'linux' ? (here.arm ? 'arm64' : 'x86-64') : '';
+    const card = im => {
+      const [title, sub, look] = arches[im.arch] || [im.arch, '', 'frosted'];
+      const size = im.files.reduce((n, f) => n + f.size, 0), one = im.files.length === 1;
+      const badge = im.arch === mine ? 'This computer' : im.arch === 'x86-64' && mine !== 'arm64' ? 'Most people' : '';
+      return `<article class="get ${im.arch === 'arm64' ? 'arm' : 'pc'}">
+        <div class="what"><p class="arch">${esc(im.arch)}${badge ? `<em>${badge}</em>` : ''}</p><h2>${esc(title)}</h2><p>${esc(sub)}</p></div>
+        <div class="lap" aria-hidden="true"><img src="img/desk-${look}.webp" alt="" width="2000" height="1250"></div>
+        ${one ? `<a class="btn primary big" data-get href="${esc(im.files[0].url)}">${arrow}Download ${esc(im.arch)}<span>${mb(size)}</span></a>`
+          : `<div class="btns">${im.files.map((f, i) => `<a class="btn primary" data-get href="${esc(f.url)}">${arrow}Part ${i + 1} of ${im.files.length}<span>${mb(f.size)}</span></a>`).join('')}</div>`}
+        <p class="file"><code>${esc(one ? im.files[0].name : im.files[0].name.replace(/\.\d+$/, ''))}</code>${im.raw ? `<span>${mb(im.raw)} on the stick</span>` : ''}${one ? '' : '<span>Put all parts in one folder: USB Maker joins them.</span>'}</p>
+      </article>`;
+    };
 
-    const archNames = { 'x86-64': ['PCs', 'Intel and AMD (x86-64): most desktops and laptops'], arm64: ['ARM computers', 'arm64, starting with UEFI'] };
-    const images = [...(rel.images || [])].sort((a, b) => (b.arch === 'x86-64') - (a.arch === 'x86-64'));
-    const imgCards = images.map(im => {
-      const [title, sub] = archNames[im.arch] || [im.arch, ''];
-      const one = im.files.length === 1;
-      const size = im.files.reduce((n, f) => n + f.size, 0);
-      const href = one ? im.files[0].url : '#files';
-      return `<a class="choice${im.arch === 'x86-64' ? ' best' : ''}" href="${esc(href)}">${chip}<b>${esc(title)}</b><span>${esc(sub)} · ${mb(size)} download${im.raw ? `, ${mb(im.raw)} on the stick` : ''}${one ? '' : ` · in ${im.files.length} parts`}</span>${im.arch === 'x86-64' ? '<em>Most people</em>' : ''}</a>`;
-    }).join('');
-    const imgStep = `<div class="step"><span class="n">${umStep ? 2 : 1}</span><h2>Ferrix for your computer</h2><div class="body">
-        <p class="muted">${umStep ? 'USB Maker offers it, so you can skip this step. To download it yourself:' : 'Write it to a USB stick with a tool you trust:'}</p>
-        <div class="choices">${imgCards}</div>
-        ${images.some(im => im.files.length > 1) ? '<div class="note"><span>GitHub takes files up to 2 GB, so a larger image comes in numbered parts. Put them in one folder: USB Maker joins them as it writes.</span></div>' : ''}
-      </div></div>`;
+    // What fits the computer this page is open on
+    const umBest = best && um.files.find(f => f.system === best && f.kind === Object.keys(systems[best][2])[0]);
+    const tips = [];
+    if (here.os === 'macos' && mac) tips.push(['On this Mac?', 'Ferrix for Mac runs Ferrix in a window, with no USB stick.', mac, 'Ferrix for Mac']);
+    if (umBest) tips.push([here.os === 'macos' ? 'Making a stick for a PC?' : 'The easy way', 'USB Maker downloads Ferrix, checks it and writes the stick.', umBest, `USB Maker for ${systemName[here.os]}`]);
+    const tip = mobile
+      ? '<div class="tips"><div><p><b>On a phone or tablet?</b>Open this page on the computer you’ll make the stick with.</p><button type="button" class="btn plain" data-share>Share the link</button></div></div>'
+      : tips.length ? `<div class="tips">${tips.map(([head, text, f, name]) => `<div><p><b>${head}</b>${text}</p><a class="btn plain" href="${esc(f.url)}">${arrow}${esc(name)}<span>${mb(f.size)}</span></a></div>`).join('')}</div>` : '';
 
-    const startStep = `<div class="step"><span class="n">${umStep ? 3 : 2}</span><h2>Start from the stick</h2><div class="body">
-        <ol class="steps plain">
-          <li><h3>Open the start-up menu</h3><p>Plug the stick in, and as the PC starts press <kbd>F12</kbd> (Dell, Lenovo), <kbd>F11</kbd> (MSI), <kbd>F8</kbd> (ASUS), or <kbd>F9</kbd> or <kbd>Esc</kbd> (HP).</p></li>
-          <li><h3>Choose the stick</h3><p>If it’s listed twice, the entry that says UEFI. Ferrix’s own menu shows for a few seconds, then Ferrix starts.</p></li>
-          <li><h3>Secure Boot?</h3><p>The first time, a blue screen asks once to trust Ferrix’s key, which is on the stick.</p></li>
-        </ol>
-        <div class="note"><span>On Windows, if it offers to format the stick, choose <b>Cancel</b>: Windows can’t read Ferrix’s partitions. To install, open <b>Install Ferrix</b> on Ferrix’s desktop.</span></div>
-      </div></div>`;
+    dl.innerHTML = `<div class="gets">${images.map(card).join('')}</div><p class="going" role="status" hidden>Your download is starting. Next: <a href="#usb">put it on a USB stick</a></p>${tip}`;
+    const going = $('.going', dl);
+    $$('[data-get]', dl).forEach(a => a.addEventListener('click', () => { going.hidden = false; }));
+    const share = $('[data-share]', dl);
+    if (share) share.addEventListener('click', () => {
+      const url = location.href.split('#')[0];
+      if (navigator.share) navigator.share({ title: document.title, url }).catch(() => {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => { share.textContent = 'Link copied'; }, () => {});
+    });
 
-    // Ferrix for Mac: Ferrix in a window on Apple silicon. Signed ad hoc, as
-    // USB Maker is, so the first open needs Open Anyway.
-    const mac = rel.mac;
-    const onMac = here.os === 'macos';
-    const laptop = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2.5 19h19M4 19l1.2-4h13.6l1.2 4"/></svg>';
-    const macStep = mac ? `<div class="step" id="mac"><span class="n">${laptop}</span><h2>${onMac ? 'Run Ferrix as an app on this Mac' : 'Or run Ferrix as an app on a Mac'}</h2><div class="body">
-        <p class="muted">Ferrix for Mac runs Ferrix in a window: no USB stick, and nothing on your Mac is changed. It downloads Ferrix the first time it opens, checks both signatures, and is ready in about a minute. For Macs with Apple silicon (M1 or newer) and macOS 14 or newer.</p>
-        <div class="choices"><a class="choice${onMac ? ' best' : ''}" href="${esc(mac.url)}">${arrow}<b>Ferrix for Mac</b><span>Apple silicon · App in a zip · ${mb(mac.size)}</span>${onMac ? '<em>This Mac</em>' : ''}</a></div>
-        <ol class="steps plain">
-          <li><h3>Move it to Applications</h3><p>Open the zip, then drag <b>Ferrix</b> into your Applications folder.</p></li>
-          <li><h3>Open it, then choose Done</h3><p>The first time, macOS says it can’t check Ferrix, because Ferrix isn’t notarised by Apple. Choose <b>Done</b>.</p></li>
-          <li><h3>Open Anyway</h3><p>In <b>System Settings › Privacy &amp; Security</b>, scroll down to the line about Ferrix and choose <b>Open Anyway</b>, then enter your Mac’s password. macOS asks only this once.</p></li>
-        </ol>
-        <div class="note"><span>On a Mac with an Intel processor, Ferrix for Mac can’t run: use USB Maker to make a stick for a PC instead.</span></div>
-      </div></div>` : '';
-    $$('[data-mac-faq]').forEach(el => { el.hidden = !mac; });
-
-    const rows = (rel.files || []).map(f => `<tr><td><a href="${esc(f.url)}"><code>${esc(f.name)}</code></a></td><td class="n">${mb(f.size)}</td></tr>`).join('');
-    const files = `<details id="files"><summary>Every file in ${esc(rel.name)}</summary><div style="max-width:none">
-        <div class="files"><table><thead><tr><th scope="col">File</th><th scope="col" class="n">Size</th></tr></thead><tbody>${rows}</tbody></table></div>
-        <p class="small"><a href="${esc(rel.url)}">The release on GitHub</a>, with its notes · <a href="#check">checking the files</a></p>
-      </div></details>`;
-
-    dl.innerHTML = onMac ? macStep + umStep + imgStep + startStep + files : umStep + imgStep + startStep + macStep + files;
+    const lines = Object.keys(systems).filter(k => um.files.some(f => f.system === k)).map(k => {
+      const [name, sub, kinds] = systems[k];
+      const files = Object.keys(kinds).map(kind => um.files.find(f => f.system === k && f.kind === kind)).filter(Boolean);
+      return `<li${k === best ? ' class="best"' : ''}><p><b>${name}${k === best ? '<em>This computer</em>' : ''}</b>${sub}</p><div>${files.map((f, i) => `<a class="${i ? 'alt' : 'btn plain'}" href="${esc(f.url)}" aria-label="USB Maker for ${name}, ${sub}: ${kinds[f.kind]}, ${mb(f.size)}">${i ? '' : arrow}${kinds[f.kind]}<span>${mb(f.size)}</span></a>`).join('')}</div></li>`;
+    });
+    $('[data-um]').hidden = $('[data-first]').hidden = !lines.length;
+    $('[data-um]').innerHTML = `<h3>Ferrix USB Maker${um.version ? ` <small>${esc(um.version)}</small>` : ''}</h3><ul>${lines.join('')}</ul>`;
+    const first = here.os ? [here.os] : Object.keys(opens);
+    $('[data-first]').innerHTML = `<div class="note"><span>${first.map(k => (here.os ? '' : `<b>${systemName[k]}:</b> `) + opens[k]).join('<br>')}</span></div>`;
   };
   render();
+
+  // The rest of the page, once: the Mac, the signed list and every file
+  $$('[data-release]').forEach(el => { el.hidden = false; });
+  $$('[data-mac-faq]').forEach(el => { el.hidden = !mac; });
+  if (mac) $('[data-mac]').innerHTML = `<a class="btn primary big" href="${esc(mac.url)}">${arrow}Ferrix for Mac<span>${mb(mac.size)}</span></a>`;
+  const sums = [['SHA256SUMS', 'A fingerprint of every file'], ['SHA256SUMS.gpg', 'Signature, GnuPG'], ['SHA256SUMS.mldsa', 'Signature, post-quantum']];
+  const listed = sums.map(([n, t]) => [(rel.files || []).find(f => f.name === n), t]).filter(x => x[0]);
+  if (listed.length) $('[data-sums]').innerHTML = listed.map(([f, t]) => `<li><a href="${esc(f.url)}"><code>${esc(f.name)}</code></a><span>${t}</span></li>`).join('');
+  if (images[0]) $$('[data-image]').forEach(el => { el.textContent = images[0].files[0].name; });
+  if (here.os) choose($('#c-' + here.os));
+  $('[data-files]').innerHTML = `<details id="files"><summary>Every file in ${esc(rel.name)}</summary><div style="max-width:none">
+      <div class="files"><table><thead><tr><th scope="col">File</th><th scope="col" class="n">Size</th></tr></thead><tbody>${(rel.files || []).map(f => `<tr><td><a href="${esc(f.url)}"><code>${esc(f.name)}</code></a></td><td class="n">${mb(f.size)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="small"><a href="${esc(rel.url)}">The release on GitHub</a>, with its notes</p>
+    </div></details>`;
+
   // A closer look at the processor, where the browser offers one.
   navigator.userAgentData?.getHighEntropyValues?.(['architecture']).then(v => {
     const arm = v.architecture === 'arm';
     if (arm !== here.arm && here.os !== 'macos') { here.arm = arm; render(); }
   }).catch(() => {});
-  const openFiles = () => { if (location.hash === '#files') $('#files')?.setAttribute('open', ''); };
-  openFiles();
-  addEventListener('hashchange', openFiles);
+
+  // A link to something folded up opens it; the page was filled in after it loaded.
+  const unfold = () => {
+    const el = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (!el) return;
+    if (el.tagName === 'DETAILS') el.open = true;
+    el.scrollIntoView();
+  };
+  unfold();
+  addEventListener('hashchange', unfold);
+  $$('a[href="#files"], a[href="#blue"]').forEach(a => a.addEventListener('click', () => { const d = $(a.getAttribute('href')); if (d) d.open = true; }));
 })();

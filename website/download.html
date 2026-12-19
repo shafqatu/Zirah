@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Download Ferrix</title>
 <meta name="claude:search" content="The download page for Ferrix, a free Linux system: Ferrix USB Maker for Windows, macOS or Linux, the Ferrix image for PCs or ARM computers, how to start from the USB stick, what you need, and how to check the signatures. A step-by-step download page like an operating system's get-it page.">
-<meta name="description" content="Download Ferrix USB Maker and Ferrix for your PC, start it from a USB stick, and check the signatures.">
+<meta name="description" content="Download Ferrix for Intel and AMD PCs (x86-64) or ARM computers (arm64), put it on a USB stick, and start your PC from it.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
@@ -21,60 +21,146 @@
 {{nav}}
 
 <main id="main">
-<section class="page-top" aria-labelledby="dl-h">
+<section class="page-top getit" aria-labelledby="dl-h">
   <div class="wrap">
     <h1 id="dl-h">Download Ferrix</h1>
     <p class="lead" data-status>Ferrix is in early development. The first public release, a beta, is on its way.</p>
-    <p class="facts"><span>Free, no account</span><span>Signed twice, one signature post-quantum</span><span>For PCs and ARM computers</span></p>
+    <div id="dl">
+      <noscript><div class="note"><span>This page lists the downloads with a little JavaScript. Without it, you find every file on <a href="{{repo_url}}/releases">the releases page on GitHub</a>.</span></div></noscript>
+    </div>
+    <div data-release hidden>
+      <details class="which"><summary>Not sure which one?</summary><div>
+        <ul>
+          <li><b>On Windows</b>Open <b>Settings › System › About</b> and find “System type”. “x64-based processor” means x86-64, “ARM-based processor” means arm64.</li>
+          <li><b>On Linux</b>Type <code>uname -m</code> in a terminal. <code>x86_64</code> means x86-64, <code>aarch64</code> means arm64.</li>
+          <li><b>On a Mac</b>Macs with Apple chips can’t start Ferrix from a stick yet.<span data-mac-faq hidden> Take <a href="#mac">Ferrix for Mac</a> instead.</span></li>
+        </ul>
+      </div></details>
+      <nav class="jump" aria-label="On this page">
+        <a href="#usb"><i>1</i>Put it on a USB stick</a><a href="#start"><i>2</i>Start your PC from it</a><a href="#mac" data-mac-faq hidden>Run it on a Mac</a><a href="#check">Check a download</a><a href="#files">Every file</a><a href="#faq">Questions</a>
+      </nav>
+    </div>
   </div>
 </section>
 
-<section class="band" style="padding-top:clamp(28px,4vw,48px)" aria-label="Downloads">
-  <div class="wrap dl" id="dl">
-    <noscript>
-      <div class="wait"><img src="img/professor-wait.webp" width="360" height="360" alt=""><div class="txt"><h2>Downloads are on GitHub</h2><p class="muted">This page lists them with a little JavaScript. Without it, every release and its files are on the project's releases page.</p><div class="btns"><a class="btn primary" href="{{repo_url}}/releases">Releases on GitHub</a></div></div></div>
-    </noscript>
-  </div>
-</section>
-
-<section class="band" style="padding-top:0" aria-labelledby="need-h">
+<div data-release hidden>
+<section class="band part" id="usb" aria-labelledby="usb-h">
   <div class="wrap">
-    <div class="head"><h2 id="need-h">What you need</h2></div>
+    <div class="parthead"><span class="num">1</span><div><h2 id="usb-h">Put it on a USB stick</h2>
+      <p class="lead">Ferrix USB Maker does it on Windows, macOS or Linux. It opens the file you downloaded, or downloads Ferrix for you.</p></div></div>
+    <div class="usb">
+      <ol class="how3">
+        <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="24" rx="3"/><path d="M4 39h40M24 15v11m0 0 4.5-4.5M24 26l-4.5-4.5"/></svg><div><h3>Choose Ferrix</h3><p>The file you have, or the newest one from here.</p></div></li>
+        <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="18" width="20" height="26" rx="4"/><path d="M18 18V6h12v12M22 11h.1M26 11h.1M20 37h8"/></svg><div><h3>Choose the stick</h3><p>8 GB or more. Everything on it is erased.</p></div></li>
+        <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l15 6v11c0 10-6.5 17-15 21C15.5 39 9 32 9 22V11z"/><path d="m17 24 5 5 9.5-10"/></svg><div><h3>Write it</h3><p>It checks both signatures first, and reads the stick back after.</p></div></li>
+      </ol>
+      <div class="um" data-um></div>
+    </div>
+    <div class="first" data-first></div>
+  </div>
+</section>
+
+<section class="band part tint-mint" id="start" aria-labelledby="start-h">
+  <div class="wrap">
+    <div class="parthead"><span class="num">2</span><div><h2 id="start-h">Start your PC from the stick</h2>
+      <p class="lead">Plug it in, switch the PC on, and press the key for its make again and again until a menu comes up.</p></div></div>
+    <ul class="bootkeys">
+      <li><b>Acer</b><span><kbd>F12</kbd></span></li>
+      <li><b>ASUS</b><span><kbd>Esc</kbd> or <kbd>F8</kbd></span></li>
+      <li><b>Dell</b><span><kbd>F12</kbd></span></li>
+      <li><b>HP</b><span><kbd>Esc</kbd> or <kbd>F9</kbd></span></li>
+      <li><b>Lenovo</b><span><kbd>F12</kbd></span></li>
+      <li><b>MSI</b><span><kbd>F11</kbd></span></li>
+      <li><b>Gigabyte</b><span><kbd>F12</kbd></span></li>
+      <li><b>Others</b><span><kbd>F12</kbd> or <kbd>Esc</kbd></span></li>
+    </ul>
+    <p class="small muted keynote">Nothing happens on an Acer? Press <kbd>F2</kbd> as it starts, and switch on “F12 Boot Menu” in its settings.</p>
+    <ol class="steps">
+      <li><h3>Choose the stick</h3><p>If it’s listed twice, take the entry that says UEFI.</p></li>
+      <li><h3>A blue screen, once</h3><p>A PC with Secure Boot asks whether to trust Ferrix’s key. <a href="#blue">What to press</a></p></li>
+      <li><h3>Try it or install it</h3><p>Ferrix asks which. Trying it leaves your disk alone.</p></li>
+    </ol>
+    <details id="blue"><summary>The blue screen, step by step</summary><div>
+      <ol class="list">
+        <li>Press any key within 10 seconds, at “Press any key to perform MOK management”.</li>
+        <li>Choose <b>Enroll key from disk</b>, with the arrow keys and Enter. The mouse doesn’t work here.</li>
+        <li>Choose the stick, then <b>ferrix-mok.der</b>.</li>
+        <li>Choose <b>Continue</b>, then <b>Yes</b>.</li>
+        <li>Choose <b>Reboot</b>. The stick then starts Ferrix, and this PC won’t ask again.</li>
+      </ol>
+      <p class="muted">Missed the 10 seconds? Restart with the stick in, and the screen comes back.</p>
+    </div></details>
     <div class="need">
-      <div><b>A 64-bit computer</b><span>A PC with an Intel or AMD processor (x86-64), or an ARM computer (arm64), that starts with UEFI.</span></div>
-      <div><b>A USB stick</b><span>8 GB or more. Everything on it is erased.</span></div>
-      <div><b>40 GB of disk</b><span>Only to install. Trying Ferrix from the stick leaves your disk alone.</span></div>
-      <div><b>A computer for USB Maker</b><span>Windows, macOS or Linux, 64-bit. It can be the same PC.</span></div>
+      <div><b>64-bit, with UEFI</b><span>An Intel or AMD PC, or an ARM computer.</span></div>
+      <div><b>An 8 GB stick</b><span>Or a larger one, without files you need.</span></div>
+      <div><b>40 GB of disk</b><span>Only if you install Ferrix. Windows can stay beside it.</span></div>
     </div>
   </div>
 </section>
 
-<section class="band tint-sky" id="check" aria-labelledby="check-h">
+<section class="band part" id="mac" aria-labelledby="mac-h" data-mac-faq hidden>
   <div class="wrap">
-    <div class="head">
-      <h2 id="check-h">Check what you downloaded</h2>
-      <p class="lead">USB Maker does this by itself before it writes anything. To check by hand, put <code>SHA256SUMS</code>, <code>SHA256SUMS.gpg</code> and <code>SHA256SUMS.mldsa</code> from the same release beside your download, with Ferrix's two public keys.</p>
+    <div class="macbox">
+      <div class="txt">
+        <h2 id="mac-h">On a Mac, run it as an app</h2>
+        <p>Ferrix for Mac runs Ferrix in a window, with no USB stick, and changes nothing on your Mac. It downloads Ferrix the first time it opens, checks both signatures, and is ready in about a minute.</p>
+        <div class="btns" data-mac></div>
+        <p class="small">For Macs with Apple chips (M1 or newer) and macOS 14 or newer. With an Intel Mac, use USB Maker to make a stick for a PC.</p>
+      </div>
+      <ol class="list">
+        <li>Open the zip, and drag <b>Ferrix</b> into your Applications folder.</li>
+        <li>Open it. macOS says it can’t check Ferrix, because it isn’t notarised by Apple. Choose <b>Done</b>.</li>
+        <li>In <b>System Settings › Privacy &amp; Security</b>, scroll down to the line about Ferrix, choose <b>Open Anyway</b>, and enter your Mac’s password. macOS asks only this once.</li>
+      </ol>
     </div>
-    <div class="dl">
-      <div class="step"><span class="n">1</span><h2>Get the public keys</h2><div class="body">
-        <div class="choices">
-          <a class="choice" href="{{repo_url}}/raw/main/keys/release/import-pubring.gpg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8m-3 3 2 2m-4 0 2 2"/></svg><b>import-pubring.gpg</b><span>GnuPG key, ed25519</span></a>
-          <a class="choice" href="{{repo_url}}/raw/main/keys/release/ferrix-mldsa.pem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8m-3 3 2 2m-4 0 2 2"/></svg><b>ferrix-mldsa.pem</b><span>Post-quantum key, ML-DSA-65</span></a>
+  </div>
+</section>
+</div>
+
+<section class="band part tint-sky" id="check" aria-labelledby="check-h">
+  <div class="wrap">
+    <div class="parthead"><div><h2 id="check-h">Check a download by hand</h2>
+      <p class="lead">USB Maker and Ferrix for Mac do this by themselves. If you write the stick another way, put these files in the same folder as your download.</p></div></div>
+    <div class="checkgrid">
+      <div class="box">
+        <h3>The signed list</h3>
+        <ul class="getlist" data-sums><li><a href="{{repo_url}}/releases">On the releases page</a></li></ul>
+      </div>
+      <div class="box">
+        <h3>Ferrix’s public keys</h3>
+        <ul class="getlist">
+          <li><a href="{{repo_url}}/raw/main/keys/release/import-pubring.gpg"><code>import-pubring.gpg</code></a><span>GnuPG, ed25519</span></li>
+          <li><a href="{{repo_url}}/raw/main/keys/release/ferrix-mldsa.pem"><code>ferrix-mldsa.pem</code></a><span>Post-quantum, ML-DSA-65</span></li>
+        </ul>
+      </div>
+      <div class="box wide">
+        <div class="seg" role="tablist" aria-label="Your computer">
+          <button type="button" role="tab" id="c-linux" aria-controls="cmd-linux" aria-selected="true">Linux</button><button type="button" role="tab" id="c-macos" aria-controls="cmd-macos" aria-selected="false" tabindex="-1">macOS</button><button type="button" role="tab" id="c-windows" aria-controls="cmd-windows" aria-selected="false" tabindex="-1">Windows</button>
         </div>
-        <p class="small muted">GnuPG fingerprint <span class="fpr">{{gpg_fpr}}</span><br>SHA-256 of ferrix-mldsa.pem <span class="fpr">{{mldsa_sha256}}</span></p>
-      </div></div>
-      <div class="step"><span class="n">2</span><h2>Check the list, then the file</h2><div class="body">
-        <p class="muted">On Linux (the post-quantum check needs OpenSSL 3.5 or newer). Each command should end by saying the signature or file is good.</p>
+        <div id="cmd-linux" role="tabpanel" aria-labelledby="c-linux">
+          <p class="muted">Both signatures on the list, then your file against the list. The post-quantum check needs OpenSSL 3.5 or newer.</p>
 <pre><code>gpg --no-default-keyring --keyring ./import-pubring.gpg --verify SHA256SUMS.gpg SHA256SUMS
 openssl pkeyutl -verify -pubin -inkey ferrix-mldsa.pem -rawin -in SHA256SUMS \
   -sigfile SHA256SUMS.mldsa -pkeyopt context-string:ferrix-images
 sha256sum --check --ignore-missing SHA256SUMS</code></pre>
-      </div></div>
+        </div>
+        <div id="cmd-macos" role="tabpanel" aria-labelledby="c-macos" hidden>
+          <p class="muted">This checks your file against the list. For the two signatures, install GnuPG and OpenSSL 3.5 and use the first two commands under Linux.</p>
+<pre><code>shasum -a 256 --check --ignore-missing SHA256SUMS</code></pre>
+        </div>
+        <div id="cmd-windows" role="tabpanel" aria-labelledby="c-windows" hidden>
+          <p class="muted">In PowerShell. Both commands should show the same long number. For the two signatures, install GnuPG and OpenSSL 3.5 and use the first two commands under Linux.</p>
+<pre><code>Get-FileHash <span data-image>ferrix_x86-64.raw.zst</span>
+Select-String <span data-image>ferrix_x86-64.raw.zst</span> SHA256SUMS</code></pre>
+        </div>
+        <p class="small muted">GnuPG fingerprint <span class="fpr">{{gpg_fpr}}</span><br>SHA-256 of ferrix-mldsa.pem <span class="fpr">{{mldsa_sha256}}</span></p>
+      </div>
     </div>
+    <div data-files></div>
   </div>
 </section>
 
-<section class="band" aria-labelledby="faq-h">
+<section class="band" id="faq" aria-labelledby="faq-h">
   <div class="wrap" style="max-width:860px">
     <div class="head"><h2 id="faq-h">Questions</h2></div>
     <details><summary>Is Ferrix ready for everyday use?</summary><div><p>Not yet. It's in early development, and the first public release is a beta. Try it from a USB stick, and keep copies of your important files somewhere else.</p></div></details>

@@ -443,43 +443,103 @@ tbody th { font-weight: 600; color: var(--head); width: 24%; padding-left: 0 }
 @media (max-width: 700px) { .catalogue section ul { grid-template-columns: 1fr } }
 
 /* The download page */
-.page-top .facts { justify-content: flex-start }
-.dl { display: grid; gap: clamp(40px, 5vw, 64px) }
-.step { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px 20px }
-.step .n { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: var(--t-blue); color: var(--accent); font: 600 20px/1 Sora, Inter, sans-serif }
-.step:nth-of-type(2) .n { background: var(--t-mint); color: #0b7a5c } .step:nth-of-type(3) .n { background: var(--t-lilac); color: #5a3ad0 } .step:nth-of-type(4) .n { background: var(--t-peach); color: #b54a08 }
-.step h2 { font-size: clamp(23px, 2.5vw, 32px); align-self: center }
-.step .body { grid-column: 2; display: grid; gap: 18px }
-.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 14px }
-.choice { position: relative; display: grid; align-content: start; gap: 4px; padding: 20px 22px; border-radius: 18px; background: #fff; border: 1px solid rgba(35, 62, 140, .2); color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s }
-.choice svg { width: 26px; height: 26px; color: var(--accent); margin-bottom: 6px }
-.choice b { font-size: 18px } .choice span { font-size: 14.5px; color: var(--muted); overflow-wrap: anywhere }
-.choice:hover { border-color: var(--accent); box-shadow: 0 16px 34px -18px var(--shadow) }
-.choice.best { background: var(--t-blue); border: 2px solid var(--accent); padding: 19px 21px }
-.choice em { position: absolute; top: 18px; right: 18px; font: 650 13px/1 Inter, sans-serif; padding: 6px 10px; border-radius: 99px; background: var(--accent); color: #fff }
-.dl .steps li { padding: 20px 22px }
+.getit .lead { max-width: none }
+.gets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px }
+.get { --c: var(--blue); position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 43%); gap: 22px 20px; align-content: space-between; padding: clamp(22px, 2.5vw, 34px); border-radius: 28px; background: linear-gradient(150deg, #fff 20%, #dfeaff); border: 1px solid rgba(37, 99, 235, .28); box-shadow: 0 26px 54px -34px rgba(38, 66, 150, .5) }
+.get.arm { --c: var(--violet); background: linear-gradient(150deg, #fff 20%, #e9e2ff); border-color: rgba(109, 75, 232, .28) }
+.get .what { display: grid; gap: 8px; align-content: start }
+.get .arch { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font: 600 clamp(27px, 3vw, 38px)/1.05 Sora, Inter, sans-serif; letter-spacing: -.03em; color: var(--c) }
+.get em, .um em { font: 650 13px/1 Inter, sans-serif; letter-spacing: 0; padding: 6px 10px; border-radius: 99px; background: var(--c, var(--accent)); color: #fff; white-space: nowrap }
+.get h2 { font: 650 19px/1.3 Inter, sans-serif; letter-spacing: -.012em }
+.get .what p:last-child { font-size: 15.5px; line-height: 1.5; color: var(--muted) }
+.lap { align-self: start; margin: 4px -4px 0 0; border: 6px solid #3d5287; border-radius: 12px 12px 4px 4px; background: #3d5287; box-shadow: 0 20px 34px -18px rgba(30, 50, 120, .6); position: relative }
+.lap img { width: 100%; border-radius: 6px 6px 0 0 }
+.lap::after { content: ""; position: absolute; left: -9%; right: -9%; bottom: -14px; height: 9px; border-radius: 2px 2px 9px 9px; background: linear-gradient(#b9c8e6, #93a7d0) }
+.get > .btn, .get > .btns, .file { grid-column: 1 / -1 }
+.get .btn.primary { background: var(--c); box-shadow: 0 12px 24px -10px var(--c) }
+.get .btn.primary:hover { filter: brightness(.92) }
+.get > .btn.big { min-height: 60px; font-size: 18.5px }
+.btn > span { font-weight: 500; opacity: .86 }
+.btn.primary > span { padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, .45) }
+.file { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; font-size: 14px; color: var(--muted); margin-top: -8px }
+.file code { background: none; padding: 0; color: inherit; font-size: 13px }
+.going { margin-top: 16px; padding: 13px 18px; border-radius: 14px; background: var(--t-mint); color: #0b5a43; font-weight: 600 }
+.tips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 20px; margin-top: 20px }
+.tips > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 18px 22px; border-radius: 20px; background: rgba(255, 255, 255, .8); border: 1px solid var(--line) }
+.tips p { flex: 1 1 230px; font-size: 15.5px; line-height: 1.5; color: var(--muted) } .tips b { display: block; font-size: 16.5px }
+main .which { border: 0 } main .which:last-of-type { border: 0 }
+main .which summary { width: fit-content; padding: 8px 4px; font-size: 16.5px; color: var(--accent) }
+.which ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px }
+main .which > div { max-width: none; padding-bottom: 8px }
+.which li { padding: 16px 20px; border-radius: 16px; background: #fff; border: 1px solid var(--line); font-size: 15.5px; color: var(--muted) } .which li > b:first-child { display: block; font-size: 16.5px }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px }
+.jump a { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px; border-radius: 99px; background: #fff; border: 1px solid var(--line); color: var(--ink); font-size: 15px; font-weight: 550; text-decoration: none }
+.jump a:hover { border-color: var(--accent); color: var(--accent) }
+.jump i { font: 650 13px/22px Inter, sans-serif; width: 22px; text-align: center; border-radius: 50%; background: var(--accent); color: #fff; margin-left: -6px }
+.part { padding-block: clamp(48px, 6vw, 84px) }
+.part .wrap { display: grid; gap: clamp(24px, 3vw, 38px) }
+.parthead { display: flex; gap: 20px; align-items: flex-start }
+.parthead > div { display: grid; gap: 10px }
+.num { flex: none; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 17px; background: var(--accent); color: #fff; font: 600 24px/1 Sora, Inter, sans-serif } #start .num { background: var(--teal) }
+.usb { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: clamp(22px, 3.4vw, 48px); align-items: center }
+.how3 { display: grid; gap: 26px }
+.how3 li { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 18px; align-items: center }
+.how3 svg { width: 68px; height: 68px; padding: 13px; border-radius: 20px; background: var(--t-peach); color: #b54a08; stroke-width: 2.6 } .how3 li:nth-child(2) svg { background: var(--t-lilac); color: #5a3ad0 } .how3 li:nth-child(3) svg { background: var(--t-mint); color: var(--teal) }
+.how3 p { color: var(--muted) }
+.um { border: 1px solid var(--line); border-radius: 24px; background: var(--t-blue); padding: clamp(16px, 2vw, 24px) }
+.um h3 { padding: 2px 6px 14px } .um small { font-size: 14px; font-weight: 500; color: var(--muted) }
+.um ul { display: grid; gap: 8px }
+.um li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding: 12px 14px 12px 18px; border-radius: 16px; background: #fff; border: 1px solid transparent }
+.um li.best { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) }
+.um li p { font-size: 14.5px; line-height: 1.45; color: var(--muted) } .um li b { display: flex; align-items: center; gap: 9px; font-size: 16.5px } .um em { font-size: 12.5px; padding: 5px 9px }
+.um li div { display: flex; align-items: center; gap: 16px }
+.um .btn { min-height: 44px; padding-inline: 14px; font-size: 15px } .um .best .btn { background: var(--accent); border-color: var(--accent); color: #fff }
+.um .alt { font-size: 14.5px; min-width: 108px; padding-block: 9px } .um .alt span { color: var(--muted); margin-left: 6px }
 .note { display: flex; gap: 12px; padding: 14px 18px; border-radius: 14px; background: var(--t-sun); color: #5d3c07 }
-.note::before { content: "i"; font: 700 14px/22px Inter, sans-serif; width: 22px; height: 22px; text-align: center; border-radius: 50%; background: #c07a06; color: #fff; flex: none }
-.note b { color: inherit }
-.files { overflow-x: auto; max-height: 420px; border: 1px solid var(--line); border-radius: 14px }
+.note::before { content: "i"; font: 700 14px/22px Inter, sans-serif; width: 22px; height: 22px; text-align: center; border-radius: 50%; background: #a86a05; color: #fff; flex: none }
+.note b { color: inherit } .note code { background: rgba(125, 80, 5, .12); color: inherit }
+.bootkeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px }
+.bootkeys li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 68px; padding: 12px 18px; border-radius: 16px; background: #fff; border: 1px solid var(--line) }
+.bootkeys b { font-size: 16.5px } .bootkeys span { color: var(--muted); font-size: 14.5px } .bootkeys kbd { font-size: 15px; padding: 4px 10px; border-radius: 8px; border-bottom-width: 3px }
+.keynote { margin-top: -14px }
+.list { counter-reset: l; display: grid; gap: 12px } .list li { counter-increment: l; position: relative; padding-left: 40px }
+.list li::before { content: counter(l); position: absolute; left: 0; top: 0; width: 26px; font: 650 14px/26px Inter, sans-serif; text-align: center; border-radius: 9px; background: var(--t-blue); color: var(--accent) }
+.need { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 30px }
+.need div { display: grid; align-content: start; gap: 2px; padding-left: 18px; border-left: 3px solid #5cc2ac }
+.need b { font-size: 16.5px } .need span { font-size: 15px; color: var(--muted) }
+.macbox { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 60px); align-items: center; padding: clamp(24px, 4vw, 52px); border-radius: 32px; background: radial-gradient(70% 90% at 100% 0%, #ffd9c7, transparent 72%), radial-gradient(60% 90% at 0% 100%, #e3d8ff, transparent 74%), var(--t-peach) }
+.macbox .txt { display: grid; gap: 16px; justify-items: start }
+.macbox .list { padding: clamp(18px, 2.2vw, 28px); border-radius: 22px; background: rgba(255, 255, 255, .85) } .macbox .list li { font-size: 15.5px }
+.checkgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px }
+.box { display: grid; align-content: start; gap: 14px; padding: clamp(18px, 2vw, 26px); border-radius: 22px; background: #fff; border: 1px solid var(--line) } .box.wide { grid-column: 1 / -1 }
+.getlist { display: grid; gap: 4px } .getlist li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding-block: 7px; font-size: 15px; color: var(--muted) } .getlist li + li { border-top: 1px solid var(--line) }
+.seg { display: flex; width: fit-content; padding: 4px; border-radius: 13px; background: var(--t-blue) }
+.seg button { font: 600 15px/1 Inter, system-ui, sans-serif; min-height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: none; color: var(--ink); cursor: pointer } .seg [aria-selected=true] { background: #fff; color: var(--accent); box-shadow: 0 2px 8px -2px var(--shadow) }
+.box [role=tabpanel] { display: grid; gap: 12px }
+.cmd { position: relative } .cmd pre { padding-right: 96px } .copy { display: grid; place-items: center; position: absolute; right: 10px; top: 10px; min-height: 34px; padding: 0 13px; font: 600 14px/1 Inter, system-ui, sans-serif; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--head); cursor: pointer } .copy:hover { border-color: var(--accent); color: var(--accent) }
+.files { overflow-x: auto; max-height: 420px; border: 1px solid var(--line); border-radius: 14px; background: #fff }
 .files table { font-size: 14.5px } .files th, .files td { padding: 10px 16px } .files .n { text-align: right; white-space: nowrap }
 .files tr:first-child td { border-top: 0 }
 .files thead th { position: sticky; top: 0; background: var(--bg2) }
 .wait { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 36px; align-items: center; padding: clamp(22px, 3vw, 40px); border-radius: 28px; background: var(--t-sun) }
 .wait .txt { display: grid; gap: 14px }
-@media (max-width: 720px) { .wait { grid-template-columns: 1fr } .wait img { max-width: 200px } .step { grid-template-columns: 1fr } .step .body { grid-column: 1 } }
-.need { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px }
-.need div { display: grid; align-content: start; gap: 4px; padding: 22px; border-radius: 20px; background: var(--t-sky) }
-.need div:nth-child(2) { background: var(--t-peach) } .need div:nth-child(3) { background: var(--t-lilac) } .need div:nth-child(4) { background: var(--t-mint) }
-.need b { font-size: 18px } .need span { font-size: 15px }
-@media (max-width: 900px) { .need { grid-template-columns: repeat(2, 1fr) } }
-@media (max-width: 520px) { .need { grid-template-columns: 1fr } }
+@media (max-width: 980px) { .usb, .macbox { grid-template-columns: 1fr } .bootkeys { grid-template-columns: repeat(2, 1fr) } .which ul { grid-template-columns: 1fr } }
+@media (max-width: 860px) { .gets, .checkgrid { grid-template-columns: 1fr } .tips { grid-auto-flow: row } }
+@media (max-width: 720px) { .wait { grid-template-columns: 1fr } .wait img { max-width: 200px } .need { grid-template-columns: 1fr; gap: 14px } }
+@media (max-width: 480px) {
+  .get { grid-template-columns: 1fr } .lap { display: none } .parthead { display: grid; gap: 12px }
+  .bootkeys { gap: 8px } .bootkeys li { display: grid; align-content: center; padding: 12px 14px }
+  .get { padding: 20px } .get .btn, .tips .btn { width: 100%; padding-inline: 12px } .get > .btn.big { font-size: 17px }
+  .um li { padding: 14px } .um li div { width: 100%; justify-content: space-between; gap: 10px } .um .btn { padding-inline: 12px } .um .alt { min-width: 0 } .copy { position: static; margin-top: 8px } .cmd pre { padding-right: 18px }
+}
 main details { border-top: 1px solid var(--line) }
 main details:last-of-type { border-bottom: 1px solid var(--line) }
 main details summary { cursor: pointer; padding: 18px 4px; font-weight: 600; font-size: 17.5px; color: var(--head) }
 main details summary:hover { color: var(--accent) }
 main details > div { padding: 0 4px 22px; display: grid; gap: 12px; max-width: 74ch }
 .fpr { font: 14px/1.6 "JetBrains Mono", ui-monospace, monospace; color: var(--head); overflow-wrap: anywhere }
+
+@media (max-width: 350px) { .get .btn svg, .tips .btn svg, .um .btn svg { display: none } .get > .btn.big { font-size: 16px } .um li div { flex-wrap: wrap } }
 
 /* The footer */
 footer { background: linear-gradient(#f2f6ff, #e8effd); padding-block: clamp(44px, 5vw, 72px) 36px }
