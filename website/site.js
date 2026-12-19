@@ -23,12 +23,6 @@
     pill.title = `Released ${day(rel.published)}`;
     pill.classList.add('out');
   }
-  // 0.9.4 is announced until it's released; then the same part tells what it brought.
-  if (version && since(version, '0.9.4')) {
-    const t = $('[data-next-title]'), tag = $('[data-next-tag]');
-    if (t) t.textContent = 'New in 0.9.4: every detail, sharper';
-    if (tag) { tag.textContent = 'Out now'; tag.classList.add('out'); }
-  }
   $$('.catalogue em').forEach(em => {
     if (version && !since(version, em.textContent)) { em.textContent = `Coming in ${em.textContent}`; em.classList.add('soon'); }
   });
