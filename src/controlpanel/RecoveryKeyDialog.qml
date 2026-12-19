@@ -147,12 +147,15 @@ Item {
                     id: keyGrid
                     anchors.centerIn: parent
                     columns: 4
-                    columnSpacing: 8; rowSpacing: 8
+                    // (from the left in every language: it's copied and typed in this order)
+                    property bool upright: true
+                    columnSpacing: 14; rowSpacing: 8
                     Repeater {
                         model: dlg.groups
                         delegate: Rectangle {
                             required property string modelData
-                            width: groupText.implicitWidth + 16; height: 34
+                            required property int index
+                            width: groupText.implicitWidth + 12; height: 34
                             radius: dlg.c.square ? 0 : 6
                             color: dlg.c.mono ? dlg.c.bg : Paint.alpha(dlg.t.text, 0.05)
                             border.width: 1; border.color: dlg.t.fieldBorder
@@ -162,6 +165,16 @@ Item {
                                 text: parent.modelData
                                 color: dlg.t.fieldText
                                 font.family: dlg.t.monoFont; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold; font.letterSpacing: 1
+                            }
+                            // The dash that's typed after it: the start-up screen refuses the key without them
+                            Text {
+                                visible: parent.index < 7
+                                width: 14; x: parent.width
+                                anchors.verticalCenter: parent.verticalCenter
+                                horizontalAlignment: Text.AlignHCenter
+                                text: "-"
+                                color: dlg.t.fieldText
+                                font.family: dlg.t.monoFont; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold
                             }
                         }
                     }

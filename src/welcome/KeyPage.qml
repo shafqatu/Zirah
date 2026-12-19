@@ -78,11 +78,14 @@ Item {
                 Grid {
                     visible: page.groups.length === 8
                     columns: 4
-                    columnSpacing: 10; rowSpacing: 8
+                    // (from the left in every language: it's copied and typed in this order)
+                    property bool upright: true
+                    columnSpacing: 20; rowSpacing: 8
                     Repeater {
                         model: page.groups
                         delegate: Rectangle {
                             required property string modelData
+                            required property int index
                             width: groupText.implicitWidth + 22; height: 40
                             radius: Look.square ? 0 : 6
                             color: page.d.chip
@@ -93,6 +96,16 @@ Item {
                                 text: parent.modelData
                                 color: page.d.text
                                 font.family: Look.k.mono; font.pixelSize: Theme.fs(21); font.weight: Font.DemiBold; font.letterSpacing: 1.5
+                            }
+                            // The dash that's typed after it: the start-up screen refuses the key without them
+                            Text {
+                                visible: parent.index < 7
+                                width: 20; x: parent.width
+                                anchors.verticalCenter: parent.verticalCenter
+                                horizontalAlignment: Text.AlignHCenter
+                                text: "-"
+                                color: page.d.text
+                                font.family: Look.k.mono; font.pixelSize: Theme.fs(21); font.weight: Font.DemiBold
                             }
                         }
                     }
