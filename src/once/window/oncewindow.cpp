@@ -187,7 +187,7 @@ void OnceWindow::showKept(const QString &name)
 void OnceWindow::install()
 {
     // The Installer, with the file itself: the question, then its own walls, kept in Apps
-    ferrix::launchApp(QStringLiteral("org.ferrix.Installer"), {m_state.value(QStringLiteral("file")).toString()});
+    ferrix::launchApp(QStringLiteral("org.ferrix.Installer"), {QStringLiteral("--install"), m_state.value(QStringLiteral("file")).toString()});
     done();
 }
 

@@ -115,6 +115,11 @@ made sure after fetching parts, the package isn't opened. A child of the keeper
 starts with an empty signal mask: the keeper blocks SIGTERM for itself, and a
 pasta that inherited that outlived it (found 18 Dec; `tests/trial.sh` tries it).
 
+"Suggested" only picks a card. What the person picked is what happens, also when
+the virus check ends after they pressed the button (0.9.3 went on with the
+suggestion), and "Install…" on the "Gone" card opens the Installer with
+`--install`, so Install is picked there.
+
 ## Programs inside what was opened
 
 A program in an archive is opened by `ferrix::openDocument`, which sees

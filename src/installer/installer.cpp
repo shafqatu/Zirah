@@ -190,7 +190,7 @@ Installer::Installer(QObject *parent) : QObject(parent)
     }
     const bool isSample = !s_show.isEmpty() && qEnvironmentVariableIsSet("FERRIX_INSTALLER_SAMPLE");
     m_onceOffered = ferrix::once::canOpen(m_path) && (isSample || QFile::exists(QString::fromLatin1(ferrix::once::kProgram)));
-    m_onceSuggested = isSample ? ferrix::once::originOf(m_path).known() : ferrix::once::whyAsk(m_path) == QLatin1String("program");
+    m_onceSuggested = isSample ? ferrix::once::originOf(m_path).known() : !s_askNow && ferrix::once::whyAsk(m_path) == QLatin1String("program");   // (--install: the person already chose)
     addWindowsChoices();
     if (isSample) {
         sample(s_show);
@@ -469,7 +469,10 @@ void Installer::install()
         return;
     const QString kind = m_info.value(QStringLiteral("kind")).toString();
     if (kind == QStringLiteral("windows")) {
-        runWindows(m_info.value(QStringLiteral("windows")).toMap().value(QStringLiteral("choice")).toString());
+        // "Install" means install, whatever the card suggests ("just this once", for a download)
+        const QStringList choices = m_info.value(QStringLiteral("windows")).toMap().value(QStringLiteral("choices")).toStringList();
+        for (const QString &way : {QStringLiteral("install"), QStringLiteral("keep")})
+            if (choices.contains(way)) return runWindows(way);
         return;
     }
     if (waitForCheck(QStringLiteral("install"))) return;
@@ -712,8 +715,10 @@ void Installer::virusChecked()
         return;
     }
     emit changed();
-    if (waiting == QLatin1String("install")) install();
-    else if (!waiting.isEmpty()) runWindows(waiting);
+    // What the person picked goes on, not what the card suggests
+    if (waiting.isEmpty()) return;
+    if (m_info.value(QStringLiteral("kind")).toString() == QStringLiteral("windows")) runWindows(waiting);
+    else install();
 }
 
 bool Installer::waitForCheck(const QString &what)
