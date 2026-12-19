@@ -3033,7 +3033,7 @@
  "made %1": "gemaakt %1",
  "made for %1; this computer is %2": "gemaakt voor %1; deze computer is %2",
  "metered network": "netwerk met datalimiet",
- "monitor resolution screen scale refresh night light@@help search words": "beeldscherm monitor resolutie scherm schaal vernieuwingsfrequentie nachtlicht",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "beeldscherm monitor resolutie scherm schaal vernieuwingsfrequentie nachtlicht helderheid helder lichter donkerder dimmen achtergrondverlichting",
  "moved %n item(s)": [
   "%n item verplaatst",
   "%n items verplaatst"

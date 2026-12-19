@@ -9,6 +9,7 @@ import "Paint.js" as Paint
 // - your screen drawn with the desktop on it at the size you chose, or your
 //   screens where they sit, dragged to place them, with the white bar on the
 //   one that has the top bar and the dock;
+// - how bright the built-in screen is, with the drawn one going darker along;
 // - how big things look, as pictures of the whole screen at each size, with
 //   all sizes in quarter steps and what stays sharp at each;
 // - resolution, refresh rate and rotation, which ask "Keep?" and go back by
@@ -49,6 +50,8 @@ Column {
     function looks(s, w, h) { return Math.round((w || page.pxW) / s) + " × " + Math.round((h || page.pxH) / s) }
     function pct(s) { return Math.round(s * 100) + "%" }
     function hz(r) { return (Math.round(r * 100) / 100) + " Hz" }
+    // How bright a screen is drawn: the built-in one as its lamp is, the others full
+    function lightOf(o) { return o && o.builtIn === true && Displays.brightness >= 0 ? Displays.brightness / 100 : 1 }
     function report(why) { if (why && host) host.toast(why) }
     function setScale(s) { report(Displays.setScale(page.output.name, s)) }
     // Quarter steps that leave at least 800 points across
@@ -94,8 +97,11 @@ Column {
         property bool photo: false
         property bool bar: true
         property bool dock: true
+        property real light: 1             // the lamp behind it (Brightness)
         readonly property real f: width / Math.max(1, pw)
         clip: true
+        // Darker, never black: the real one stays readable at 1% too. (Mono has no half tones.)
+        Rectangle { z: 9; anchors.fill: parent; visible: md.light < 1 && !page.c.mono; color: "#000000"; opacity: (1 - md.light) * 0.62 }
         Rectangle {
             anchors.fill: parent
             visible: !md.photo
@@ -263,7 +269,7 @@ Column {
                     width: device.sw + 12; height: device.sh + 12
                     radius: page.c.square ? 0 : 10
                     color: page.bezel
-                    MiniDesk { x: 6; y: 6; width: device.sw; height: device.sh; s: page.curScale; pw: page.pxW; ph: page.pxH; photo: true }
+                    MiniDesk { x: 6; y: 6; width: device.sw; height: device.sh; s: page.curScale; pw: page.pxW; ph: page.pxH; photo: true; light: page.lightOf(page.output) }
                 }
                 Rectangle {   // the laptop's base
                     visible: device.laptop && !device.vm
@@ -396,7 +402,7 @@ Column {
                             MiniDesk {
                                 anchors.fill: parent; anchors.margins: 4
                                 s: scr.modelData.scale; pw: scr.modelData.current.width || 1920; ph: scr.modelData.current.height || 1080
-                                photo: true; bar: false; dock: false
+                                photo: true; bar: false; dock: false; light: page.lightOf(scr.modelData)
                             }
                             // The main screen's dock (its top bar is the white bar below, which can be dragged)
                             Rectangle {
@@ -494,6 +500,46 @@ Column {
                     }
                 }
             }
+        }
+    }
+
+    // ---- Brightness: the lamp of the built-in screen; a monitor has its own buttons ------
+    Card {
+        id: lampCard
+        readonly property bool builtIn: page.output !== null && page.output.builtIn === true
+        readonly property bool lamp: builtIn && Displays.brightness >= 0
+        readonly property string sun: "M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4"
+        visible: page.ready && page.output !== null && (lamp || page.output.virtual !== true)
+        width: parent.width
+        padding: 16
+        spacing: 10
+        Item {
+            width: parent.width; height: lampTitle.height
+            Text { id: lampTitle; text: qsTr("Brightness"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
+            Text { anchors.right: parent.right; anchors.baseline: lampTitle.baseline; visible: lampCard.lamp
+                   text: Displays.brightness + "%"; color: page.c.mono ? page.c.text : page.c.accent
+                   font.family: page.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+        }
+        Row {
+            visible: lampCard.lamp
+            width: parent.width
+            spacing: 12
+            PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; color: page.c.muted; path: lampCard.sun }
+            ValueSlider {
+                width: parent.width - 14 - 20 - 24
+                anchors.verticalCenter: parent.verticalCenter
+                name: qsTr("Brightness")
+                from: 1; to: 100; step: 5
+                value: Displays.brightness
+                onMoved: (v) => Displays.setBrightness(Math.round(v))
+            }
+            PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 20; color: page.c.text; path: lampCard.sun }
+        }
+        Small {
+            visible: !lampCard.lamp
+            width: parent.width
+            text: lampCard.builtIn ? qsTr("This computer doesn’t let Ferrix change its screen’s brightness.")
+                                   : qsTr("This screen’s brightness is set on the screen itself.")
         }
     }
 

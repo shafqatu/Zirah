@@ -4228,7 +4228,7 @@
  "minute": "dakika",
  "mm": "mm",
  "moderate at midday (%1)": "öğle vakti orta (%1)",
- "monitor resolution screen scale refresh night light@@help search words": "monitör ekran çözünürlük ölçek yenileme hızı gece ışığı",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitör ekran çözünürlük ölçek yenileme hızı gece ışığı parlaklık parlak aydınlık karanlık kısma loş arka ışık",
  "month": "ay",
  "moved %n item(s)": [
   "%n öğeyi taşıdı"

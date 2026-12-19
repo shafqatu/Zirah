@@ -3043,7 +3043,7 @@
  "made %1": "vytvořeno: %1",
  "made for %1; this computer is %2": "určeno pro %1; tento počítač je %2",
  "metered network": "měřená síť",
- "monitor resolution screen scale refresh night light@@help search words": "monitor rozlišení obrazovka měřítko obnovovací frekvence noční světlo",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitor rozlišení obrazovka měřítko obnovovací frekvence noční světlo jas světlejší tmavší ztlumit podsvícení",
  "moved %n item(s)": [
   "přesunul %n položku",
   "přesunul %n položky",

@@ -27,6 +27,14 @@ DisplayConfig::DisplayConfig(QObject *parent) : QObject(parent)
 {
     refresh();
     reloadNight();
+    readLamp();
+    m_lampSoon.setSingleShot(true);
+    connect(&m_lampSoon, &QTimer::timeout, this, &DisplayConfig::readLamp);
+    m_news.start(this, [this](const QString &what) {
+        if (what != QLatin1String("backlight")) return;
+        // The echo of the slider here would pull it back under the finger: looked at once it rests
+        m_lampSoon.start(m_lampAt.isValid() && m_lampAt.elapsed() < 600 ? 700 : 0);
+    });
 }
 
 // Closing Control Panel while a change waits for Keep puts it back, as the
@@ -408,6 +416,26 @@ void DisplayConfig::setMirror(bool on)
     emit changed();
     // The screens settle, then the page shows them as they are
     QTimer::singleShot(1500, this, &DisplayConfig::refresh);
+}
+
+// FERRIX_POWER_TEST_ROOT: a made-up computer, for tests and pictures (as Battery & Power's)
+void DisplayConfig::readLamp()
+{
+    const ferrix::backlight::Lamp lamp = ferrix::backlight::read(qEnvironmentVariable("FERRIX_POWER_TEST_ROOT"));
+    const bool same = lamp.device == m_lamp.device && lamp.max == m_lamp.max && lamp.now == m_lamp.now;
+    m_lamp = lamp;
+    if (!same) emit brightnessChanged();
+}
+
+void DisplayConfig::setBrightness(int percent)
+{
+    if (!m_lamp.present()) return;
+    const int value = m_lamp.valueFor(percent);
+    if (value == m_lamp.now) return;
+    ferrix::backlight::set(m_lamp, percent);
+    m_lamp.now = value;
+    m_lampAt.start();
+    emit brightnessChanged();
 }
 
 static QString shellJsonPath()

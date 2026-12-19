@@ -3033,7 +3033,7 @@
  "made %1": "creat %1",
  "made for %1; this computer is %2": "fet per a %1; aquest ordinador és %2",
  "metered network": "xarxa d’ús mesurat",
- "monitor resolution screen scale refresh night light@@help search words": "monitor resolució pantalla escala freqüència d’actualització llum nocturna",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitor resolució pantalla escala freqüència d’actualització llum nocturna lluminositat brillantor brillant més clar més fosc atenuar",
  "moved %n item(s)": [
   "ha mogut %n element",
   "ha mogut %n elements"

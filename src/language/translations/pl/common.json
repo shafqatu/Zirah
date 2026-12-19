@@ -3053,7 +3053,7 @@
  "made %1": "utworzono: %1",
  "made for %1; this computer is %2": "przeznaczony dla: %1; ten komputer to: %2",
  "metered network": "sieć taryfowa",
- "monitor resolution screen scale refresh night light@@help search words": "monitor rozdzielczość ekran skala odświeżanie światło nocne",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitor rozdzielczość ekran skala odświeżanie światło nocne jasność jaśniej ciemniej przyciemnić podświetlenie",
  "moved %n item(s)": [
   "przesunął %n element",
   "przesunął %n elementy",

@@ -15,6 +15,7 @@ input | Shortcut sheet | Hold Super and Ferrix draws your keyboard with what eac
 desktop | Four desktops and an overview | See all windows at once, snap them to halves and quarters, and set an action for each corner.
 wallpaper | Wallpapers of its own | Three photographs and three 3D scenes for each look, the classic patterns, or your own pictures as a slideshow.
 displays | Crisp on every screen | The bar, the dock, windows and text are drawn at their real size at 125%, 150% and any other, and icons have smooth edges. | 0.9.4
+displays | Brightness where you look for it | A slider in Displays for a laptop’s screen. It moves with the brightness keys and with Quick settings. | 0.9.4
 displays | Windows that stay reachable | When a screen gets smaller, windows move back onto it, and return to their old place later. | 0.9.4
 desktop | Bigger window buttons | With room around them to click, and no text under 12 pixels anywhere. | 0.9.4
 notifications | Notifications | Banners, a list under the calendar, Do Not Disturb by the clock, and a choice for each app.

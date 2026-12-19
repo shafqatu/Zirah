@@ -2943,7 +2943,7 @@
  "made %1": "tehty %1",
  "made for %1; this computer is %2": "tehty alustalle %1; tämä tietokone on %2",
  "metered network": "käytön mukaan laskutettava verkko",
- "monitor resolution screen scale refresh night light@@help search words": "näyttö tarkkuus mittakaava virkistystaajuus yövalo",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "näyttö tarkkuus mittakaava virkistystaajuus yövalo kirkkaus kirkkaampi himmeämpi himmennä tummempi taustavalo",
  "moved %n item(s)": [
   "siirsi %n kohteen",
   "siirsi %n kohdetta"

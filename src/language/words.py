@@ -118,7 +118,7 @@ def forms_of(lang):
 def in_vm():
     """lupdate and the build folder are in the build VM."""
     if sys.platform == "darwin":
-        sys.exit(subprocess.run(["limactl", "shell", "--workdir", str(ROOT), "ferrix-build", "python3", str(Path(__file__).resolve()), *sys.argv[1:]]).returncode)
+        sys.exit(subprocess.run(["limactl", "shell", "--workdir", str(ROOT), "ferrix-build", "env", "FERRIX_DEV_DIR=" + DEV, "python3", str(Path(__file__).resolve()), *sys.argv[1:]]).returncode)
 
 
 def sources_of(program):
@@ -391,12 +391,15 @@ def check(langs):
     in_vm()
     bad = 0
     speak = programs()
+    found = {}              # each program's texts, read once for every language
     for lang in langs or LANGUAGES:
         words = read(lang)
         for program, spoken in speak.items():
             if lang not in spoken:
                 continue
-            texts = texts_of(sources_of(program))
+            if program not in found:
+                found[program] = texts_of(sources_of(program))
+            texts = found[program]
             missing = [key(s, c) for (s, c), e in texts.items() if not have(words, s, c)]
             odd = [(key(s, c), w) for (s, c), e in texts.items() if (t := have(words, s, c)) and (w := wrong(s, t, e["n"], lang))]
             print(f"{program} {lang}: {len(texts)} texts, {len(missing)} missing, {len(odd)} to look at")
@@ -405,6 +408,8 @@ def check(langs):
             for k, w in odd[:40]:
                 print(f"   {w}:", k[:90].replace("\n", "⏎"))
             bad += len(missing) + len(odd)
+    if not any(found.values()):
+        sys.exit(f"No texts at all: the build folder {DEV} isn't this checkout's (FERRIX_DEV_DIR)")
     sys.exit(1 if bad else 0)
 
 

@@ -37,7 +37,7 @@ Greeter::Greeter(QObject *parent) : QObject(parent)
     connect(&m_socket, &QLocalSocket::errorOccurred, this, [this](QLocalSocket::LocalSocketError) {
         // Whatever was asked is lost with the connection; the next Sign in connects again
         m_pending.clear(); m_buffer.clear(); m_secret.clear(); m_sessionCreated = false;
-        setState("error", "Can't reach the login service (" + m_socket.errorString() + "). Try again.");
+        setState("error", tr("That didn’t work just now. Try again in a moment.") + " (" + m_socket.errorString() + ")");
     });
     const QString sock = qEnvironmentVariable("GREETD_SOCK");
     if (sock.isEmpty()) setState("error", "GREETD_SOCK is not set: this program is started by greetd");
@@ -215,7 +215,7 @@ void Greeter::login(const QString &user, const QString &secret)
     m_lastWasFinger = false;
     m_secretPrompts = 0;
     if (!ensureConnected()) {
-        setState("error", "Can't reach the login service. Try again in a moment.");
+        setState("error", tr("That didn’t work just now. Try again in a moment."));
         return;
     }
     m_user = user; m_secret = secret;
@@ -256,13 +256,13 @@ static QString signInProblem(const QString &kind, const QString &desc)
 {
     if (kind == "auth_error") {
         if (desc.isEmpty() || desc.contains("AUTH_ERR") || desc.contains("MAXTRIES") || desc.contains("USER_UNKNOWN"))
-            return "That password isn't right. Try again.";
+            return Greeter::tr("That password isn’t right. Try again.");
         if (desc.contains("ACCT_EXPIRED"))
-            return "This account has expired. Ask the computer's administrator.";
+            return Greeter::tr("This account has expired. Ask the computer’s administrator.");
         if (desc.contains("PERM_DENIED"))
-            return "This account can't sign in here.";
+            return Greeter::tr("This account can’t sign in here.");
     }
-    return "Couldn't sign in (" + desc + "). Try again.";
+    return Greeter::tr("That didn’t work. Try again.") + (desc.isEmpty() ? QString() : " (" + desc + ")");
 }
 
 void Greeter::handle(const QJsonObject &r)
@@ -331,7 +331,7 @@ void Greeter::handle(const QJsonObject &r)
         m_fingerToken.clear();
         // Free greetd's failed session now (see sendCancel); its reply is ignored
         if (m_sessionCreated) { sendCancel(); m_sessionCreated = false; }
-        setState("error", m_lastWasFinger ? QStringLiteral("Not a match. Try again, or type your password.") : signInProblem(kind, desc));
+        setState("error", m_lastWasFinger ? tr("Not a match. Try again, or type your password.") : signInProblem(kind, desc));
         m_lastWasFinger = false;
         m_again.start();
     }

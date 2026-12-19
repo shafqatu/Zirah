@@ -3054,7 +3054,7 @@
  "made %1": "vytvorené %1",
  "made for %1; this computer is %2": "vytvorené pre %1; tento počítač je %2",
  "metered network": "sieť s meraním dát",
- "monitor resolution screen scale refresh night light@@help search words": "monitor rozlíšenie obrazovka mierka obnovovacia frekvencia nočné svetlo",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitor rozlíšenie obrazovka mierka obnovovacia frekvencia nočné svetlo jas svetlejší tmavší stlmiť podsvietenie",
  "moved %n item(s)": [
   "presunul %n položku",
   "presunul %n položky",

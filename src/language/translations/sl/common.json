@@ -4020,7 +4020,7 @@
  "metered network": "merjeno omrežje",
  "mm": "mm",
  "moderate at midday (%1)": "zmeren opoldne (%1)",
- "monitor resolution screen scale refresh night light@@help search words": "monitor ločljivost zaslon merilo osveževanje nočna svetloba",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitor ločljivost zaslon merilo osveževanje nočna svetloba svetlost svetleje temneje zatemniti osvetlitev",
  "moved %n item(s)": [
   "premaknil %n element",
   "premaknil %n elementa",

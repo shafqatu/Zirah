@@ -4226,7 +4226,7 @@
  "minute": "phút",
  "mm": "mm",
  "moderate at midday (%1)": "vừa phải vào buổi trưa (%1)",
- "monitor resolution screen scale refresh night light@@help search words": "màn hình man hinh monitor độ phân giải do phan giai resolution tỷ lệ ty le scale tần số quét tan so quet refresh ánh sáng ban đêm anh sang ban dem night light",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "màn hình man hinh monitor độ phân giải do phan giai resolution tỷ lệ ty le scale tần số quét tan so quet refresh ánh sáng ban đêm anh sang ban dem night light độ sáng do sang sáng hơn tối hơn toi hon brightness",
  "month": "tháng",
  "moved %n item(s)": [
   "đã di chuyển %n mục"

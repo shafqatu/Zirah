@@ -3837,6 +3837,7 @@
  "This card": "Ez a kártya",
  "This card needs an older NVIDIA driver than Ferrix has (550); nouveau keeps it working.": "Ehhez a kártyához régebbi NVIDIA-illesztőprogram kell, mint amilyen a Ferrixben van (550); a nouveau működésben tartja.",
  "This computer and %1 talk on two ports: WireGuard’s and Rosenpass’s": "A számítógép és a(z) %1 két porton beszél: a WireGuardén és a Rosenpassén",
+ "This computer doesn’t let Ferrix change its screen’s brightness.": "Ez a számítógép nem engedi, hogy a Ferrix módosítsa a képernyője fényerejét.",
  "This computer goes out over %1 without a tunnel": "Ez a számítógép alagút nélkül megy ki a(z) %1 hálózaton",
  "This computer has a fingerprint reader Ferrix can’t use yet (libfprint 1.94.9 doesn’t drive it), so fingers aren’t offered anywhere. Ferrix looks again after each update. A USB reader from libfprint’s list works instead.": "A számítógépben van egy ujjlenyomat-olvasó, amelyet a Ferrix még nem tud használni (a libfprint 1.94.9 nem kezeli), ezért az ujjak sehol sem érhetők el. A Ferrix minden frissítés után újra megnézi. Helyette működik a libfprint listájáról egy USB-olvasó.",
  "This computer has no Bluetooth, or the Bluetooth service isn’t running.": "Ezen a számítógépen nincs Bluetooth, vagy a Bluetooth-szolgáltatás nem fut.",

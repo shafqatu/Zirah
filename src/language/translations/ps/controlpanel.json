@@ -3885,6 +3885,7 @@
  "This card": "دا کارډ",
  "This card needs an older NVIDIA driver than Ferrix has (550); nouveau keeps it working.": "دې کارډ ته د هغه NVIDIA ډرائيور نه زوړ ډرائيور پکار دے چې Ferrix ئې لري (550)؛ nouveau ئې چلوي.",
  "This computer and %1 talk on two ports: WireGuard’s and Rosenpass’s": "دا کمپيوټر او %1 په دوو پورټونو خبرې کوي: د WireGuard او د Rosenpass",
+ "This computer doesn’t let Ferrix change its screen’s brightness.": "دا کمپيوټر Ferrix ته اجازه نه ورکوي چې د خپل سکرين رڼا بدله کړي.",
  "This computer goes out over %1 without a tunnel": "دا کمپيوټر بغېر د ټنل په %1 بهر ځي",
  "This computer has a fingerprint reader Ferrix can’t use yet (libfprint 1.94.9 doesn’t drive it), so fingers aren’t offered anywhere. Ferrix looks again after each update. A USB reader from libfprint’s list works instead.": "په دې کمپيوټر کښې د ګوتې د نښې داسې ريډر دے چې Ferrix ئې لا نۀ شي استعمالولے (libfprint 1.94.9 ئې نۀ چلوي)، نو ګوتې هيڅ چرته نۀ وړاندې کېږي. Ferrix د هر اپ ډېټ نه پس بيا ګوري. د دې په ځاے د libfprint د لسټ نه USB ريډر کار کوي.",
  "This computer has no Bluetooth, or the Bluetooth service isn’t running.": "په دې کمپيوټر کښې بلوټوتھ نشته، يا د بلوټوتھ سروس نۀ چلېږي.",

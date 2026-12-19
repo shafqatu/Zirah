@@ -1,4 +1,5 @@
 #include "powersettings.h"
+#include "backlight.h"
 
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -145,14 +146,7 @@ void PowerSettings::readModes()
 
 void PowerSettings::readBrightness()
 {
-    m_brightness = -1;
-    const QDir dir(sys(QStringLiteral("/sys/class/backlight")));
-    for (const QString &name : dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        const int max = readText(dir.filePath(name + QStringLiteral("/max_brightness"))).toInt();
-        if (max <= 0) continue;
-        m_brightness = qRound(100.0 * readText(dir.filePath(name + QStringLiteral("/brightness"))).toInt() / max);
-        return;
-    }
+    m_brightness = ferrix::backlight::read(sys({})).percent();
 }
 
 void PowerSettings::readButtons()

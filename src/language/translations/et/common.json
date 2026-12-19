@@ -4251,7 +4251,7 @@
  "minute": "minut",
  "mm": "mm",
  "moderate at midday (%1)": "mõõdukas keskpäeval (%1)",
- "monitor resolution screen scale refresh night light@@help search words": "monitor eraldusvõime ekraan skaala värskendussagedus öövalgus",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitor eraldusvõime ekraan skaala värskendussagedus öövalgus eredus heledus heledam tumedam hämardama taustvalgus",
  "month": "kuu",
  "moved %n item(s)": [
   "teisaldas %n elemendi",

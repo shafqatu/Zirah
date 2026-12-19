@@ -9589,7 +9589,7 @@
  "minute": "دقيقة",
  "mm": "مم",
  "moderate at midday (%1)": "معتدل عند الظهر (%1)",
- "monitor resolution screen scale refresh night light@@help search words": "شاشة دقة مقياس معدل التحديث إضاءة ليلية",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "شاشة دقة مقياس معدل التحديث إضاءة ليلية سطوع الإضاءة ساطع أفتح أغمق تعتيم",
  "mono": "أحادي",
  "month": "شهر",
  "moved %n item(s)": [

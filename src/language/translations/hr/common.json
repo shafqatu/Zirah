@@ -3054,7 +3054,7 @@
  "made %1": "izrađeno: %1",
  "made for %1; this computer is %2": "izrađeno za: %1; ovo računalo je: %2",
  "metered network": "mreža s ograničenim prometom",
- "monitor resolution screen scale refresh night light@@help search words": "monitor razlučivost zaslon razmjer osvježavanje noćno svjetlo",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitor razlučivost zaslon razmjer osvježavanje noćno svjetlo svjetlina svjetlije tamnije prigušiti pozadinsko osvjetljenje",
  "moved %n item(s)": [
   "premjestio %n stavku",
   "premjestio %n stavke",

@@ -2924,7 +2924,7 @@
  "made %1": "laget %1",
  "made for %1; this computer is %2": "laget for %1; denne datamaskinen er %2",
  "metered network": "forbruksmålt nettverk",
- "monitor resolution screen scale refresh night light@@help search words": "skjerm oppløsning skala oppdateringsfrekvens nattlys",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "skjerm oppløsning skala oppdateringsfrekvens nattlys lysstyrke lysere mørkere dempe bakgrunnslys",
  "moved %n item(s)": [
   "flyttet %n element",
   "flyttet %n elementer"

@@ -3034,7 +3034,7 @@
  "made %1": "criado %1",
  "made for %1; this computer is %2": "feito para %1; este computador é %2",
  "metered network": "rede com tráfego limitado",
- "monitor resolution screen scale refresh night light@@help search words": "monitor resolução ecrã escala taxa de atualização luz noturna",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitor resolução ecrã escala taxa de atualização luz noturna brilho luminosidade mais claro mais escuro escurecer retroiluminação",
  "moved %n item(s)": [
   "moveu %n elemento",
   "moveu %n elementos"

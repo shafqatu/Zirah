@@ -4330,7 +4330,7 @@
  "minute": "分钟",
  "mm": "mm",
  "moderate at midday (%1)": "正午中等（%1）",
- "monitor resolution screen scale refresh night light@@help search words": "显示器 分辨率 屏幕 缩放 刷新率 夜灯",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "显示器 分辨率 屏幕 缩放 刷新率 夜灯 亮度 更亮 更暗 调暗 背光",
  "month": "个月",
  "moved %n item(s)": [
   "移动了 %n 项"

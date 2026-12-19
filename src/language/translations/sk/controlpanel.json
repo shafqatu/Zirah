@@ -3878,6 +3878,7 @@
  "This card": "Táto karta",
  "This card needs an older NVIDIA driver than Ferrix has (550); nouveau keeps it working.": "Táto karta potrebuje starší ovládač NVIDIA, než aký má Ferrix (550); nouveau ju udrží v chode.",
  "This computer and %1 talk on two ports: WireGuard’s and Rosenpass’s": "Tento počítač a %1 komunikujú na dvoch portoch: WireGuardu a Rosenpassu",
+ "This computer doesn’t let Ferrix change its screen’s brightness.": "Tento počítač nedovoľuje Ferrixu meniť jas svojej obrazovky.",
  "This computer goes out over %1 without a tunnel": "Tento počítač ide von cez %1 bez tunela",
  "This computer has a fingerprint reader Ferrix can’t use yet (libfprint 1.94.9 doesn’t drive it), so fingers aren’t offered anywhere. Ferrix looks again after each update. A USB reader from libfprint’s list works instead.": "Tento počítač má čítačku odtlačkov prstov, ktorú Ferrix zatiaľ nevie použiť (libfprint 1.94.9 ju neovláda), takže prsty sa nikde neponúkajú. Ferrix to po každej aktualizácii skontroluje znova. Funguje namiesto nej USB čítačka zo zoznamu libfprint.",
  "This computer has no Bluetooth, or the Bluetooth service isn’t running.": "Tento počítač nemá Bluetooth alebo služba Bluetooth nebeží.",

@@ -3036,7 +3036,7 @@
  "made %1": "%1 बनाया",
  "made for %1; this computer is %2": "%1 के लिए बना; यह कंप्यूटर %2 है",
  "metered network": "सीमित डेटा वाला नेटवर्क",
- "monitor resolution screen scale refresh night light@@help search words": "मॉनिटर रिज़ॉल्यूशन स्क्रीन स्केल रिफ़्रेश नाइट लाइट",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "मॉनिटर रिज़ॉल्यूशन स्क्रीन स्केल रिफ़्रेश नाइट लाइट चमक ब्राइटनेस रोशनी तेज़ कम मंद गहरा",
  "moved %n item(s)": [
   "%n आइटम खिसकाए",
   "%n आइटम खिसकाए"

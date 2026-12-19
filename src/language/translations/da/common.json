@@ -2925,7 +2925,7 @@
  "made %1": "lavet %1",
  "made for %1; this computer is %2": "lavet til %1; denne computer er %2",
  "metered network": "forbrugsafregnet netværk",
- "monitor resolution screen scale refresh night light@@help search words": "skærm opløsning skala opdateringsfrekvens natlys",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "skærm opløsning skala opdateringsfrekvens natlys lysstyrke lysere mørkere dæmpe baggrundslys",
  "moved %n item(s)": [
   "flyttede %n element",
   "flyttede %n elementer"

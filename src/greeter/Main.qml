@@ -19,7 +19,7 @@ Window {
     property bool highContrast: false
     property string menu: ""              // "", "power", "a11y"
     property int userIndex: 0
-    readonly property var user: Greeter.users[userIndex] || { name: "", fullName: "No accounts yet" }
+    readonly property var user: Greeter.users[userIndex] || { name: "", fullName: qsTr("No accounts yet") }
     readonly property real textScale: largeText ? 1.12 : 1
 
     // Morning steel (10 Dec 2026, the person's pick of four light looks):
@@ -97,7 +97,7 @@ Window {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: Greeter.network.up ? "Online" : "Offline"
+                text: Greeter.network.up ? qsTr("Online") : qsTr("Offline")
                 color: win.inkMuted; font.family: win.t.font; font.pixelSize: Theme.fs(13)
             }
             Text {
@@ -294,7 +294,7 @@ Window {
                     enabled: Greeter.state !== "busy" && Greeter.state !== "starting" && Greeter.users.length > 0
                     onAccepted: win.submit()
                     Keys.onEscapePressed: { text = ""; Greeter.cancel(); Greeter.prepare(win.user.name) }
-                    Accessible.name: "Password"
+                    Accessible.name: qsTr("Password")
                     Text {
                         visible: password.text === ""
                         anchors.verticalCenter: parent.verticalCenter
@@ -320,12 +320,12 @@ Window {
                 Rectangle { x: 1; y: 1; width: parent.width - 2; height: 1; color: Qt.rgba(1, 1, 1, 0.16) }
                 Text {
                     anchors.centerIn: parent
-                    text: Greeter.state === "busy" ? "Checking…" : (Greeter.state === "starting" ? "Starting…" : "Sign in")
+                    text: Greeter.state === "busy" ? qsTr("Checking…") : (Greeter.state === "starting" ? qsTr("Starting…") : qsTr("Sign in"))
                     color: win.accentInk; font.family: win.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold
                 }
                 MouseArea { id: signMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.submit() }
                 Accessible.role: Accessible.Button
-                Accessible.name: "Sign in"
+                Accessible.name: qsTr("Sign in")
             }
 
             // What's happening: the finger, or why the password this time
@@ -348,9 +348,9 @@ Window {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
                     text: Greeter.state === "error" ? Greeter.message
-                        : (Greeter.state === "starting" ? "Starting your desktop…"
-                        : (Greeter.users.length === 0 ? "No one can log in yet: this image has no user accounts."
-                        : (win.fingerLine !== "" ? win.fingerLine : "Keyboard: " + Greeter.keyboardLayout)))
+                        : (Greeter.state === "starting" ? qsTr("Starting…")
+                        : (Greeter.users.length === 0 ? qsTr("No accounts yet")
+                        : (win.fingerLine !== "" ? win.fingerLine : qsTr("Keyboard") + " · " + Greeter.keyboardLayout)))
                     color: Greeter.state === "error" || Greeter.finger === "missed" ? (Greeter.finger === "missed" ? win.warn : win.warn)
                          : (win.fingerOn ? win.ink : (Greeter.fingerNote !== "" ? win.warn : win.inkMuted))
                     font.family: win.t.font; font.pixelSize: Theme.fs(12)
@@ -410,12 +410,12 @@ Window {
         anchors { right: parent.right; rightMargin: 40; bottom: parent.bottom; bottomMargin: 28 }
         spacing: 10
         RoundButton {
-            label: "Accessibility"; on: win.menu === "a11y"
+            label: qsTr("Accessibility"); on: win.menu === "a11y"
             icon: "M12 4a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z M5 9l7 1 7-1 M12 10v4 M9 21l3-7 3 7"
             onClicked: win.menu = win.menu === "a11y" ? "" : "a11y"
         }
         RoundButton {
-            label: "Power"; on: win.menu === "power"
+            label: qsTr("Shut down"); on: win.menu === "power"
             icon: "M12 3v9 M6.3 7.3a8 8 0 1 0 11.4 0"
             onClicked: win.menu = win.menu === "power" ? "" : "power"
         }

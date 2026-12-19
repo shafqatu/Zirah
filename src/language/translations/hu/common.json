@@ -3013,7 +3013,7 @@
  "made %1": "készült: %1",
  "made for %1; this computer is %2": "ehhez készült: %1; ez a számítógép: %2",
  "metered network": "forgalomkorlátos hálózat",
- "monitor resolution screen scale refresh night light@@help search words": "monitor felbontás képernyő méretezés frissítési gyakoriság éjszakai fény",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitor felbontás képernyő méretezés frissítési gyakoriság éjszakai fény fényerő világosabb sötétebb halványabb háttérvilágítás",
  "moved %n item(s)": [
   "áthelyezett %n elemet"
  ],

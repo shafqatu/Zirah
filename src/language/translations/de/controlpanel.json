@@ -3858,6 +3858,7 @@
  "This card": "Diese Karte",
  "This card needs an older NVIDIA driver than Ferrix has (550); nouveau keeps it working.": "Diese Karte braucht einen älteren NVIDIA-Treiber, als Ferrix ihn hat (550); nouveau hält sie am Laufen.",
  "This computer and %1 talk on two ports: WireGuard’s and Rosenpass’s": "Dieser Computer und %1 sprechen über zwei Ports: den von WireGuard und den von Rosenpass",
+ "This computer doesn’t let Ferrix change its screen’s brightness.": "Dieser Computer lässt Ferrix die Helligkeit seines Bildschirms nicht ändern.",
  "This computer goes out over %1 without a tunnel": "Dieser Computer geht über %1 ohne Tunnel hinaus",
  "This computer has a fingerprint reader Ferrix can’t use yet (libfprint 1.94.9 doesn’t drive it), so fingers aren’t offered anywhere. Ferrix looks again after each update. A USB reader from libfprint’s list works instead.": "Dieser Computer hat einen Fingerabdruckleser, den Ferrix noch nicht nutzen kann (libfprint 1.94.9 steuert ihn nicht), daher werden Finger nirgends angeboten. Ferrix sieht nach jedem Update erneut nach. Stattdessen funktioniert ein USB-Leser aus der Liste von libfprint.",
  "This computer has no Bluetooth, or the Bluetooth service isn’t running.": "Dieser Computer hat kein Bluetooth, oder der Bluetooth-Dienst läuft nicht.",

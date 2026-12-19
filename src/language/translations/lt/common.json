@@ -4276,7 +4276,7 @@
  "minute": "minutė",
  "mm": "mm",
  "moderate at midday (%1)": "vidurdienį vidutinis (%1)",
- "monitor resolution screen scale refresh night light@@help search words": "monitorius skiriamoji geba ekranas mastelis atnaujinimo dažnis naktinis apšvietimas",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitorius skiriamoji geba ekranas mastelis atnaujinimo dažnis naktinis apšvietimas ryškumas šviesiau tamsiau pritemdyti",
  "month": "mėnuo",
  "moved %n item(s)": [
   "perkėlė %n elementą",

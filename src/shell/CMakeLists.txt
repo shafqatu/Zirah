@@ -301,6 +301,11 @@ target_compile_definitions(ferrix-keysheet-tests PRIVATE
     FERRIX_WAYFIRE_INI="${CMAKE_SOURCE_DIR}/../mkosi/mkosi.extra/etc/ferrix/wayfire.ini")
 target_link_libraries(ferrix-keysheet-tests PRIVATE Qt6::Core Qt6::Test)
 
+# Which lamp is the screen's (src/common/backlight.h), on made-up laptops (make tests APP=backlight)
+add_executable(ferrix-backlight-tests EXCLUDE_FROM_ALL tests/tst_backlight.cpp)
+target_include_directories(ferrix-backlight-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(ferrix-backlight-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Test)
+
 # What a password card says will happen (make tests APP=askwords)
 add_executable(ferrix-askwords-tests EXCLUDE_FROM_ALL tests/tst_askwords.cpp askwords.cpp askwords.h)
 target_include_directories(ferrix-askwords-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

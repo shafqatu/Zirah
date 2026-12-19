@@ -3878,6 +3878,7 @@
  "This card": "Această placă",
  "This card needs an older NVIDIA driver than Ferrix has (550); nouveau keeps it working.": "Această placă are nevoie de un driver NVIDIA mai vechi decât cel din Ferrix (550); nouveau o menține funcțională.",
  "This computer and %1 talk on two ports: WireGuard’s and Rosenpass’s": "Acest computer și %1 comunică pe două porturi: cel al WireGuard și cel al Rosenpass",
+ "This computer doesn’t let Ferrix change its screen’s brightness.": "Acest computer nu îi permite lui Ferrix să schimbe luminozitatea ecranului său.",
  "This computer goes out over %1 without a tunnel": "Acest computer iese pe %1 fără tunel",
  "This computer has a fingerprint reader Ferrix can’t use yet (libfprint 1.94.9 doesn’t drive it), so fingers aren’t offered anywhere. Ferrix looks again after each update. A USB reader from libfprint’s list works instead.": "Acest computer are un cititor de amprente pe care Ferrix nu îl poate folosi încă (libfprint 1.94.9 nu îl controlează), deci degetele nu sunt oferite nicăieri. Ferrix verifică din nou după fiecare actualizare. Funcționează în schimb un cititor USB din lista libfprint.",
  "This computer has no Bluetooth, or the Bluetooth service isn’t running.": "Acest computer nu are Bluetooth sau serviciul Bluetooth nu rulează.",

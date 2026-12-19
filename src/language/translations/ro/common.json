@@ -3054,7 +3054,7 @@
  "made %1": "creat %1",
  "made for %1; this computer is %2": "făcut pentru %1; acest computer este %2",
  "metered network": "rețea contorizată",
- "monitor resolution screen scale refresh night light@@help search words": "monitor rezoluție ecran scalare reîmprospătare lumină de noapte",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitor rezoluție ecran scalare reîmprospătare lumină de noapte luminozitate mai luminos mai întunecat estompare",
  "moved %n item(s)": [
   "a mutat %n element",
   "a mutat %n elemente",

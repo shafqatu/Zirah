@@ -3836,6 +3836,7 @@
  "This card": "Kad ini",
  "This card needs an older NVIDIA driver than Ferrix has (550); nouveau keeps it working.": "Kad ini memerlukan pemacu NVIDIA yang lebih lama daripada yang ada pada Ferrix (550); nouveau mengekalkannya berfungsi.",
  "This computer and %1 talk on two ports: WireGuard’s and Rosenpass’s": "Komputer ini dan %1 berhubung pada dua port: milik WireGuard dan milik Rosenpass",
+ "This computer doesn’t let Ferrix change its screen’s brightness.": "Komputer ini tidak membenarkan Ferrix mengubah kecerahan skrinnya.",
  "This computer goes out over %1 without a tunnel": "Komputer ini keluar melalui %1 tanpa terowong",
  "This computer has a fingerprint reader Ferrix can’t use yet (libfprint 1.94.9 doesn’t drive it), so fingers aren’t offered anywhere. Ferrix looks again after each update. A USB reader from libfprint’s list works instead.": "Komputer ini mempunyai pembaca cap jari yang belum dapat digunakan oleh Ferrix (libfprint 1.94.9 tidak memandunya), jadi jari tidak ditawarkan di mana-mana. Ferrix menyemak semula selepas setiap kemas kini. Pembaca USB daripada senarai libfprint berfungsi sebagai ganti.",
  "This computer has no Bluetooth, or the Bluetooth service isn’t running.": "Komputer ini tiada Bluetooth, atau perkhidmatan Bluetooth tidak berjalan.",

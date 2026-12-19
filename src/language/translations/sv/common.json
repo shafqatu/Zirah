@@ -2922,7 +2922,7 @@
  "made %1": "gjord %1",
  "made for %1; this computer is %2": "gjort för %1; den här datorn är %2",
  "metered network": "nätverk med datapriser",
- "monitor resolution screen scale refresh night light@@help search words": "bildskärm skärm upplösning skala uppdateringsfrekvens nattljus",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "bildskärm skärm upplösning skala uppdateringsfrekvens nattljus ljusstyrka ljusare mörkare dimma bakgrundsbelysning",
  "moved %n item(s)": [
   "flyttade %n objekt",
   "flyttade %n objekt"

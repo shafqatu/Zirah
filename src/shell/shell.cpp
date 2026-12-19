@@ -18,6 +18,7 @@
 #include "clocks.h"
 #include "installedpackages.h"
 #include "packagekind.h"
+#include "backlight.h"
 #include "screens.h"
 #include "sunclock.h"
 #include "fullframes.h"
@@ -1422,15 +1423,8 @@ void ShellController::refreshFacts()
     m_session->setBattery(bat.value("present").toBool(), bat.value("onBattery").toBool());
     // Backlight, if there is one (set through logind, which allows the session owner).
     QVariantMap bl{{"present", false}};
-    const QDir blDir("/sys/class/backlight");
-    for (const QString &name : blDir.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        const int max = readFile(blDir.filePath(name + "/max_brightness")).toInt();
-        if (max <= 0) continue;
-        bl["present"] = true; bl["device"] = name;
-        bl["percent"] = qRound(100.0 * readFile(blDir.filePath(name + "/brightness")).toInt() / max);
-        bl["max"] = max;
-        break;
-    }
+    if (const ferrix::backlight::Lamp lamp = ferrix::backlight::read(); lamp.present())
+        bl = {{"present", true}, {"device", lamp.device}, {"percent", lamp.percent()}, {"max", lamp.max}};
     // Security facts the Security Center (M5) will grow from. Only what is true today.
     QVariantMap sec;
     // These three are settled when the computer starts and can't change while
@@ -1620,10 +1614,7 @@ void ShellController::toggleMute()
 void ShellController::setBrightness(int percent)
 {
     if (!m_brightness.value("present").toBool()) return;
-    const uint value = uint(qRound(m_brightness.value("max").toInt() * qBound(1, percent, 100) / 100.0));
-    QDBusInterface session("org.freedesktop.login1", "/org/freedesktop/login1/session/auto",
-                           "org.freedesktop.login1.Session", QDBusConnection::systemBus());
-    session.asyncCall("SetBrightness", "backlight", m_brightness.value("device").toString(), value);
+    ferrix::backlight::set({m_brightness.value("device").toString(), m_brightness.value("max").toInt(), 0}, percent);
     m_brightness["percent"] = percent; emit factsChanged();
     m_brightnessAt.start();
 }

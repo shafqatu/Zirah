@@ -4226,7 +4226,7 @@
  "minute": "menit",
  "mm": "mm",
  "moderate at midday (%1)": "sedang saat tengah hari (%1)",
- "monitor resolution screen scale refresh night light@@help search words": "monitor resolusi layar skala refresh lampu malam",
+ "monitor resolution screen scale refresh night light brightness bright brighter dim dimmer darker backlight@@help search words": "monitor resolusi layar skala refresh lampu malam kecerahan terang lebih terang redup gelap",
  "month": "bulan",
  "moved %n item(s)": [
   "memindahkan %n item"
