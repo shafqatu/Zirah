@@ -391,6 +391,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix Mitiririko haijasakinishwa.",
  "Ferrix asked the display to call it back.": "Ferrix iliomba skrini iipigie tena.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix haiwezi kuuliza manenosiri katika kipindi hiki, kwa hiyo hakuna kilichoondolewa.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix haiwezi kusema itaendesha nini hasa. Ghairi usipokuwa na uhakika.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix haiwezi kujua kuiondoa kutaondoa nini.",
  "Ferrix clipboard: pinned copies": "Ubao wa kunakili wa Ferrix: nakala zilizobanwa",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix haikuweza kupata kisomaji cha skrini sasa hivi. Ni programu jalizi (MB 24); jaribu tena baadaye.",

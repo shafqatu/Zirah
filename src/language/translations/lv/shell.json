@@ -405,6 +405,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix Darbplūsmas nav instalētas.",
  "Ferrix asked the display to call it back.": "Ferrix lūdza displejam sazināties atpakaļ.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix šajā sesijā nevar prasīt paroles, tāpēc nekas netika noņemts.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix nevar pateikt, ko tas patiešām palaidīs. Atceliet, ja neesat pārliecināts.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix nevar noteikt, ko noņemšana izņemtu līdzi.",
  "Ferrix clipboard: pinned copies": "Ferrix starpliktuve: piespraustie kopējumi",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix pašlaik nevarēja iegūt ekrāna lasītāju. Tas ir papildinājums (24 MB); mēģiniet vēlreiz pēc brīža.",

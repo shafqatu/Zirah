@@ -226,7 +226,7 @@ func (h *helping) try(address, number string, s Start, near bool) (again bool, w
 		if err != nil {
 			return err
 		}
-		enough, err := search(pc, answer)
+		enough, err := search(pc, answer, !near && s.Finder != "")
 		if err != nil {
 			return err
 		}

@@ -388,6 +388,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix Abläufe ist nicht installiert.",
  "Ferrix asked the display to call it back.": "Ferrix hat den Bildschirm gebeten, zurückzurufen.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix kann in dieser Sitzung keine Passwörter abfragen, daher wurde nichts entfernt.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix kann nicht sagen, was wirklich ausgeführt wird. Brich ab, außer du bist sicher.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix kann nicht ermitteln, was das Entfernen mitnehmen würde.",
  "Ferrix clipboard: pinned copies": "Zwischenablage von Ferrix: angeheftete Kopien",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix konnte den Bildschirmleser gerade nicht holen. Er ist ein Add-on (24 MB); versuche es in einer Weile erneut.",

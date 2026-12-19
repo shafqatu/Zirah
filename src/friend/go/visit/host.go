@@ -372,9 +372,9 @@ func Host(p *Pipe, s Start, log func(string, ...any)) {
 				lanes = []*lane{here}
 				p.Say(Say{Is: "knock"})
 				making = make(chan offering, 1)
-				go func(to chan offering) {
-					to <- makeOffer(p, in, log, engineSetup{port: s.Port, finder: s.Finder, loopback: Testing, extra: extraAddress(s.Extra)})
-				}(making)
+				go func(to chan offering, far bool) {
+					to <- makeOffer(p, in, log, engineSetup{port: s.Port, finder: s.Finder, loopback: Testing, extra: extraAddress(s.Extra), far: far})
+				}(making, here.far)
 			}
 			if a.e.Side != other {
 				closeAll("scary")
@@ -581,7 +581,7 @@ func makeOffer(p *Pipe, in <-chan input, log func(string, ...any), s engineSetup
 		if err != nil {
 			return err
 		}
-		enough, err := search(pc, offer)
+		enough, err := search(pc, offer, s.far && s.finder != "")
 		if err != nil {
 			return err
 		}

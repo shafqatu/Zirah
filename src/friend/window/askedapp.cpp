@@ -111,7 +111,12 @@ void AskedApp::show(const QString &page)
     emit changed();
 }
 
-void AskedApp::makeCode() { m_page.clear(); send({{"do", "make"}}); }
+void AskedApp::makeCode()
+{
+    m_leaving = false;   // (they went on here instead)
+    m_page.clear();
+    send({{"do", "make"}});
+}
 void AskedApp::newCode() { m_page.clear(); send({{"do", "new"}}); }
 
 void AskedApp::copyWords()
@@ -145,7 +150,7 @@ void AskedApp::openNetwork() { ferrix::launchDetached({QStringLiteral("ferrix-co
 void AskedApp::helpAFriend()
 {
     if (m_leaving) return;
-    m_leaving = friendwindow::openInstead({QStringLiteral("ferrix-friend"), QStringLiteral("--give")}, this, [this] { close(); });
+    m_leaving = friendwindow::openInstead({QStringLiteral("ferrix-friend"), QStringLiteral("--give")}, this, [this] { if (m_leaving) close(); });
 }
 
 void AskedApp::cancel()

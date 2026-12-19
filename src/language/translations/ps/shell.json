@@ -490,6 +490,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix ورک فلوز انسټال نۀ دے.",
  "Ferrix asked the display to call it back.": "Ferrix ډسپلې نه وغوښتل چې بېرته ورسره رابطه وکړي.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix په دې سېشن کښې پاس ورډ نۀ شي غوښتلے، نو هيڅ لرې نۀ شو.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix نۀ شي ويلے چې په اصل کښې به څۀ چلېږي. که پوره يقين نۀ وي، منسوخ ئې کړئ.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix نۀ شي معلومولے چې د دې لرې کول به څۀ څۀ لرې کړي.",
  "Ferrix clipboard: pinned copies": "Ferrix کلپ بورډ: پِن شوې کاپيانې",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix اوس سکرين ريډر رانۀ وړے شو. دا يو اېډ آن دے (24 MB)؛ لږ ساعت پس بيا کوشش وکړئ.",

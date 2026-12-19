@@ -377,6 +377,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix Alur Kerja belum diinstal.",
  "Ferrix asked the display to call it back.": "Ferrix meminta layar menghubunginya kembali.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix tidak dapat meminta kata sandi di sesi ini, jadi tidak ada yang dihapus.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix tidak dapat memastikan apa yang sebenarnya akan dijalankan. Batalkan kecuali Anda yakin.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix tidak dapat memastikan apa yang akan hilang jika ini dihapus.",
  "Ferrix clipboard: pinned copies": "Papan klip Ferrix: salinan yang disematkan",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix tidak dapat mengambil pembaca layar saat ini. Ini pengaya (24 MB); coba lagi nanti.",

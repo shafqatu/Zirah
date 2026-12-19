@@ -141,8 +141,9 @@ visits came about in under 2 s. What does it:
 
 - The side that asks gathers its addresses while the notes are still on their way, and
   its offer goes out with its name.
-- Enough is enough: once the finder has answered, 120 ms more for other addresses, 1.5 s
-  at the very most. The finder is asked three times at once, since one lost packet would
+- Enough is enough: once the finder has answered, 120 ms more for other addresses. If it
+  hasn't: 1.5 s on the same network, 4.5 s between two homes, where there's rarely a way
+  through without its answer (a satellite, a weak mobile line). The finder is asked three times at once, since one lost packet would
   otherwise make a home unreachable.
 - A lost packet is sent again after 300 ms in the handshake (DTLS) and after 500 ms, later
   400, in the data channel (`fixes/pion-sctp.patch`; pion's own 1 s and 3 s are for other times).

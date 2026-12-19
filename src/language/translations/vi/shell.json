@@ -377,6 +377,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix Quy trình chưa được cài đặt.",
  "Ferrix asked the display to call it back.": "Ferrix đã yêu cầu màn hình gọi lại.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix không thể hỏi mật khẩu trong phiên này, nên không gì bị gỡ.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix không thể nói nó thực sự sẽ chạy gì. Hãy hủy trừ khi bạn chắc chắn.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix không tính được việc gỡ nó sẽ làm mất những gì.",
  "Ferrix clipboard: pinned copies": "Bảng nhớ tạm Ferrix: các mục sao chép đã ghim",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Hiện Ferrix không lấy được trình đọc màn hình. Nó là một tiện ích bổ sung (24 MB); hãy thử lại sau.",

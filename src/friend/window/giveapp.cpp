@@ -87,7 +87,7 @@ void GiveApp::dropPicture(int at)
 void GiveApp::back()
 {
     if (m_leaving || m_line) return;
-    m_leaving = friendwindow::openInstead({QStringLiteral("ferrix-friend")}, this, [this] { close(); });
+    m_leaving = friendwindow::openInstead({QStringLiteral("ferrix-friend")}, this, [this] { if (m_leaving) close(); });
 }
 
 bool GiveApp::typed(const QString &words)
@@ -110,6 +110,7 @@ void GiveApp::setTool(const QString &tool)
 void GiveApp::askToComeIn()
 {
     if (!whole() || m_line) return;
+    m_leaving = false;   // (Back, but the other window never came: they go on here)
     const friendhelp::Settings s = friendhelp::load();
     m_name.clear();
     m_why.clear();

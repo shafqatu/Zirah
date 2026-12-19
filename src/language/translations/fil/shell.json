@@ -391,6 +391,7 @@
  "Ferrix Workflows isn’t installed.": "Hindi naka-install ang Ferrix Workflows.",
  "Ferrix asked the display to call it back.": "Hiniling ng Ferrix sa display na tawagan ito pabalik.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Hindi makahingi ng mga password ang Ferrix sa session na ito, kaya walang naalis.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Hindi masasabi ng Ferrix kung ano talaga ang tatakbo. Kanselahin maliban kung sigurado ka.",
  "Ferrix can’t work out what removing it would take away.": "Hindi matukoy ng Ferrix kung ano ang mawawala kapag inalis ito.",
  "Ferrix clipboard: pinned copies": "Clipboard ng Ferrix: mga naka-pin na kopya",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Hindi makuha ng Ferrix ang screen reader ngayon. Isa itong add-on (24 MB); subukang muli mamaya.",

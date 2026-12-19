@@ -388,6 +388,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix Automatisations n’est pas installé.",
  "Ferrix asked the display to call it back.": "Ferrix a demandé à l’écran de le rappeler.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix ne peut pas demander de mots de passe dans cette session : rien n’a été retiré.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix ne peut pas dire ce qui sera réellement exécuté. Annulez, sauf si vous êtes sûr.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix ne peut pas déterminer ce que son retrait emporterait.",
  "Ferrix clipboard: pinned copies": "Presse-papiers Ferrix : copies épinglées",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix n’a pas pu obtenir le lecteur d’écran pour le moment. C’est un module complémentaire (24 Mo) ; réessayez dans un moment.",

@@ -388,6 +388,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix Arbejdsgange er ikke installeret.",
  "Ferrix asked the display to call it back.": "Ferrix bad skærmen om at ringe tilbage.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix kan ikke bede om adgangskoder i denne session, så intet blev fjernet.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix kan ikke sige, hvad der i virkeligheden vil blive kørt. Annuller, medmindre du er sikker.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix kan ikke finde ud af, hvad fjernelse af den ville tage med.",
  "Ferrix clipboard: pinned copies": "Ferrix-udklipsholder: fastgjorte kopier",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix kunne ikke hente skærmlæseren lige nu. Det er en tilføjelse (24 MB); prøv igen om lidt.",

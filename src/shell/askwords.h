@@ -15,11 +15,21 @@ namespace askwords
  *  says it). Never empty. */
 QString what(const QString &action, const QString &message);
 
+/** Saying yes lets the asker run anything as the administrator, and polkit doesn't say
+ *  what: a new service of its own ("start transient unit"), service files, or a sentence
+ *  about the system's services that isn't known. Then what() would play it down. */
+bool runsAnything(const QString &action, const QString &message);
+
 /** The command pkexec asks about when the program has no words of its own
- *  ("Authentication is needed to run `/usr/bin/id -u' as the super user"), and the
- *  person it would run as ("": the administrator). ok: it was such a question. */
-struct Command { bool ok = false; QString command, user; };
+ *  ("Authentication is needed to run `/usr/bin/id -u' as the super user", in the person's
+ *  language), and the person it would run as ("": the administrator). ok: it was such a
+ *  question. shortened: pkexec left out the middle of a long command. */
+struct Command { bool ok = false; QString command, user; bool shortened = false; };
 Command commandOf(const QString &action, const QString &message);
+
+/** The whole of a command pkexec shortened, from the words pkexec was started with.
+ *  "": they don't go with what it said. */
+QString wholeCommand(const QString &message, const QList<QByteArray> &started);
 
 /** Text with anything invisible or direction-changing written out (\n, \u{202e}),
  *  so it can't pretend to be something else. *odd: there was some. */

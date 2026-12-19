@@ -43,11 +43,14 @@ PageHero {
         width: parent.width; height: head.implicitHeight
         Column {
             id: head
+            // (beside the badge, over two lines where the words are longer than English's)
+            width: Math.max(180, parent.width - badge.width - 14)
             spacing: 2
             Text { text: qsTr("Typing"); color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-            Text { text: qsTr("Ctrl+Space switches; the top bar shows which one is on."); color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11.5) }
+            Text { text: qsTr("Ctrl+Space switches; the top bar shows which one is on."); width: parent.width; wrapMode: Text.WordWrap; color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11.5) }
         }
         Rectangle {
+            id: badge
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: badgeText.implicitWidth + 20; height: 22; radius: card.c.square ? 0 : 11
             color: card.c.mono ? card.c.bg : Paint.alpha(card.h.mid, 0.14)

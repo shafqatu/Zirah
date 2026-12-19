@@ -696,7 +696,7 @@ Window {
             // Their own password, not an administrator's (clearing their older versions, their fingerprints)
             readonly property bool own: Admin.request.own === true
             readonly property string title: own ? qsTr("Your password is needed") : !sudo ? qsTr("An administrator’s password is needed")
-                : Admin.request.doubt ? (asWhom ? qsTr("%1 wants to run something as %2").arg(asker).arg(asWhom)
+                : Admin.request.doubt || Admin.request.unsaid ? (asWhom ? qsTr("%1 wants to run something as %2").arg(asker).arg(asWhom)
                                                 : qsTr("%1 wants to run something as administrator").arg(asker))
                 : Admin.request.shell ? (asWhom ? qsTr("%1 wants a shell as %2").arg(asker).arg(asWhom)
                                                 : qsTr("%1 wants a shell as administrator").arg(asker))
@@ -707,7 +707,8 @@ Window {
             onVisibleChanged: { showAll = false; showDetails = false }
             Accessible.role: Accessible.Dialog
             Accessible.name: title
-            Accessible.description: sudo && !Admin.request.shell ? Admin.request.command : (Admin.request.message || "")
+            Accessible.description: Admin.request.unsaid === true ? (unsaid.text + " " + Admin.request.command).trim()
+                : sudo && !Admin.request.shell ? Admin.request.command : (Admin.request.message || "")
             Column {
                 id: aCol
                 x: 22; y: 22
@@ -743,9 +744,17 @@ Window {
                     text: qsTr("Another program is reaching into this request, so Ferrix can’t say what it will really run. Cancel unless you’re sure.")
                     color: win.t.danger; font.family: win.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
                 }
+                // A service of the program's own, or a long command that pkexec shortened
+                Text {
+                    id: unsaid
+                    visible: adminCard.sudo && Admin.request.unsaid === true && Admin.request.doubt !== true
+                    width: parent.width; wrapMode: Text.Wrap
+                    text: qsTr("Ferrix can’t say what it will really run. Cancel unless you’re sure.")
+                    color: win.t.danger; font.family: win.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
+                }
                 // The command, as run0 sent it: two lines, then "Show all"
                 Rectangle {
-                    visible: adminCard.sudo && Admin.request.shell !== true
+                    visible: adminCard.sudo && Admin.request.shell !== true && Admin.request.command !== ""
                     z: cmdHover.containsMouse ? 5 : 0   // its tip over the fields below
                     width: parent.width
                     height: cmdText.height + 16 + (cmdMore.visible ? cmdMore.height + 4 : 0)

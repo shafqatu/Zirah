@@ -16,6 +16,7 @@ import (
 	"ferrix.local/friend/mailbox"
 	"ferrix.local/friend/proof"
 	"ferrix.local/friend/wire"
+	"github.com/pion/stun"
 	"github.com/pion/webrtc/v3"
 )
 
@@ -705,7 +706,7 @@ func TestMeddling(t *testing.T) {
 }
 
 func searched(pc *webrtc.PeerConnection, d webrtc.SessionDescription) ([]byte, error) {
-	enough, err := search(pc, d)
+	enough, err := search(pc, d, false)
 	if err != nil {
 		return nil, err
 	}
@@ -721,6 +722,8 @@ func TestSilentFinder(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer quiet.Close()
+	defer func(d time.Duration) { gatherSlow = d }(gatherSlow)
+	gatherSlow = 2 * time.Second
 	_, url := server(t)
 	h, f := host(url), friend(url, "42-"+three)
 	h.Finder, f.Finder = quiet.LocalAddr().String(), quiet.LocalAddr().String()
@@ -730,11 +733,70 @@ func TestSilentFinder(t *testing.T) {
 	sam := start(t, f)
 	anna.until("linked", 10*time.Second)
 	sam.until("linked", 10*time.Second)
-	if took := time.Since(began); took > 2*gatherAll+time.Second {
+	if took := time.Since(began); took > 2*gatherSlow+time.Second {
 		t.Errorf("connected after %v", took)
 	}
 	anna.tell(map[string]string{"do": "end"})
 	sam.ended(5 * time.Second)
+}
+
+// A finder that answers late (a satellite, a weak mobile line): between two homes its answer
+// is waited for, on the same network it isn't
+func TestSlowFinder(t *testing.T) {
+	defer func(a, s time.Duration) { gatherAll, gatherSlow = a, s }(gatherAll, gatherSlow)
+	gatherAll, gatherSlow = 300*time.Millisecond, 4*time.Second
+	slow, err := net.ListenPacket("udp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer slow.Close()
+	go func() {
+		buf := make([]byte, 1500)
+		for {
+			n, from, err := slow.ReadFrom(buf)
+			if err != nil {
+				return
+			}
+			m := &stun.Message{Raw: append([]byte(nil), buf[:n]...)}
+			if m.Decode() != nil {
+				continue
+			}
+			answer, err := stun.Build(m, stun.BindingSuccess, &stun.XORMappedAddress{IP: net.IPv4(203, 0, 113, 9), Port: from.(*net.UDPAddr).Port}, stun.Fingerprint)
+			if err != nil {
+				return
+			}
+			time.AfterFunc(900*time.Millisecond, func() { _, _ = slow.WriteTo(answer.Raw, from) })
+		}
+	}()
+	for _, patient := range []bool{true, false} {
+		pc, closeMux, err := newPeer(engineSetup{finder: slow.LocalAddr().String(), loopback: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pc.CreateDataChannel("x", nil); err != nil {
+			t.Fatal(err)
+		}
+		d, err := pc.CreateOffer(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		began := time.Now()
+		enough, err := search(pc, d, patient)
+		if err != nil {
+			t.Fatal(err)
+		}
+		<-enough
+		took := time.Since(began)
+		note, err := described(pc, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if has := strings.Contains(string(note), "203.0.113.9"); has != patient || (patient && took > 2*time.Second) || (!patient && took > 700*time.Millisecond) {
+			t.Errorf("patient %v: the address is there: %v, after %v", patient, has, took)
+		}
+		_ = pc.Close()
+		closeMux()
+	}
 }
 
 // The locked connection is tied to the sealed details: another certificate

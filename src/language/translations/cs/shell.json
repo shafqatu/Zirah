@@ -402,6 +402,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix Pracovní postupy nejsou nainstalovány.",
  "Ferrix asked the display to call it back.": "Ferrix požádal displej, aby zavolal zpět.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix v této relaci nemůže žádat o hesla, takže nic nebylo odebráno.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix nemůže říct, co se skutečně spustí. Zrušte, pokud si nejste jisti.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix nedokáže určit, o co by odebrání přišlo.",
  "Ferrix clipboard: pinned copies": "Schránka Ferrix: připnuté kopie",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix teď čtečku obrazovky nezískal. Je to doplněk (24 MB); zkuste to za chvíli.",

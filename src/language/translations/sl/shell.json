@@ -419,6 +419,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix Poteki dela ni nameščen.",
  "Ferrix asked the display to call it back.": "Ferrix je zaslon prosil, naj ga pokliče nazaj.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix v tej seji ne more zahtevati gesel, zato ni bilo nič odstranjeno.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix ne more povedati, kaj bo v resnici zagnano. Prekličite, razen če ste prepričani.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix ne more ugotoviti, kaj bi odstranitev odnesla.",
  "Ferrix clipboard: pinned copies": "Ferrixovo odložišče: pripete kopije",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix zdaj ni mogel pridobiti bralnika zaslona. To je dodatek (24 MB); poskusite znova čez nekaj časa.",

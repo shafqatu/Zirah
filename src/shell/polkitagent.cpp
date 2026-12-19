@@ -9,6 +9,7 @@
 #include "diary.h"
 
 #include "opener.h"
+#include "shell.h"
 
 #include <QDBusConnection>
 #include <QDebug>
@@ -162,6 +163,28 @@ bool meddledWith(pid_t pid)
     return false;
 }
 
+// The same for a program with windows, whose name the card would say: it has files of
+// many places mapped (fonts' caches, the graphics card), so only code counts, and what
+// makes it load code it wasn't built with. (/proc can't be read: nor can its exe, so it
+// has no name to borrow.)
+bool notItself(pid_t pid)
+{
+    if (procStatus(pid).tracer != 0) return true;
+    for (const QByteArray &e : readProc(pid, "environ").split('\0'))
+        for (const char *name : {"LD_PRELOAD=", "LD_LIBRARY_PATH=", "LD_AUDIT=", "QT_PLUGIN_PATH=", "QT_QPA_PLATFORM_PLUGIN_PATH=", "QML_IMPORT_PATH=", "QML2_IMPORT_PATH="})
+            if (e.startsWith(name) && e.size() > int(strlen(name))) return true;
+    const QByteArray maps = readProc(pid, "maps");
+    if (maps.isEmpty()) return true;
+    for (const QByteArray &line : maps.split('\n')) {
+        const qsizetype slash = line.indexOf('/');
+        if (slash < 0 || line.mid(line.indexOf(' ') + 3, 1) != "x") continue;
+        const QByteArray file = line.mid(slash);
+        // (/memfd: code a program makes for itself: QML's, libffi's)
+        if (!file.startsWith("/usr/") && !file.startsWith("/opt/") && !file.startsWith("/memfd:") && !file.startsWith("/dev/")) return true;
+    }
+    return false;
+}
+
 // One argument as a shell would need it, with anything invisible or
 // direction-changing written out, so the text can't pretend to be something else
 QString shellWord(const QString &s)
@@ -258,6 +281,16 @@ Run0Ask readRun0(const QStringList &argv)
     return r;
 }
 
+// An app's name as the dock and the start menu write it, in the person's language
+QString nameOf(const QString &id)
+{
+    const ShellController *shell = ShellController::instance();
+    const QVariantMap app = shell ? shell->app(id) : QVariantMap();
+    // (app() also finds one by a similar name, which this card must not)
+    const QString name = app.value(QStringLiteral("id")).toString() == id ? app.value(QStringLiteral("name")).toString() : QString();
+    return name.isEmpty() ? ferrix::appName(id) : name;
+}
+
 // The installed app a process was started from: up its parents (the person's
 // own processes) to the first whose program, in /usr or /opt, is an app's
 QString appAbove(pid_t pid)
@@ -271,7 +304,7 @@ QString appAbove(pid_t pid)
                                                               "lua[0-9.]*|tclsh[0-9.]*|systemd-run|run0|sudo|flatpak-spawn|bwrap)$"));
         if ((exe.startsWith(QLatin1String("/usr/")) || exe.startsWith(QLatin1String("/opt/"))) && !runner.match(exe).hasMatch()) {
             const QString id = ferrix::appForProgram(exe);
-            if (!id.isEmpty()) return ferrix::appName(id);
+            if (!id.isEmpty()) return notItself(pid) ? QString() : nameOf(id);
             if (exe.endsWith(QLatin1String("/systemd"))) break;   // the person's service manager: no app above
         }
         pid = s.ppid;
@@ -313,8 +346,9 @@ QVariantMap describeAsker(const QVariantMap &details)
                    {"doubt", meddledWith(pid)}};
         } else if (!exe.isEmpty()) {
             // Some other program: its app, or its file's name. The desktop and its
-            // helpers have no app entry: they are Ferrix (nobody else writes to /usr).
-            if (app.isEmpty() && (exe.startsWith(QLatin1String("/usr/bin/ferrix-")) || exe.startsWith(QLatin1String("/usr/libexec/ferrix"))))
+            // helpers have no app entry: they are Ferrix (nobody else writes to /usr), unless
+            // something was loaded into them.
+            if (app.isEmpty() && !notItself(pid) && (exe.startsWith(QLatin1String("/usr/bin/ferrix-")) || exe.startsWith(QLatin1String("/usr/libexec/ferrix"))))
                 app = QStringLiteral("Ferrix");
             who = {{"app", app}, {"program", QFileInfo(exe).fileName()}};
         }
@@ -322,6 +356,20 @@ QVariantMap describeAsker(const QVariantMap &details)
     const bool alive = ::syscall(SYS_pidfd_send_signal, pidfd, 0, nullptr, 0) == 0;
     ::close(pidfd);
     return alive ? who : QVariantMap{};
+}
+
+// A long command that pkexec shortened in its sentence, whole: from the words pkexec itself
+// was started with. ("polkit.caller-pid": pkexec. It runs as root, so nobody could rewrite
+// them; and they have to begin and end as it said.) "": not to be had.
+QString wholePkexecCommand(const QVariantMap &details, const QString &message)
+{
+    const pid_t pid = pid_t(details.value(QStringLiteral("polkit.caller-pid")).toString().toInt());
+    if (pid <= 1) return {};
+    QList<QByteArray> started = readProc(pid, "cmdline").split('\0');
+    if (!started.isEmpty() && started.last().isEmpty()) started.removeLast();
+    QString whole = askwords::wholeCommand(message, started);
+    if (whole.size() > 4000) whole = whole.left(4000) + QStringLiteral(" …");
+    return whole;
 }
 }   // namespace
 
@@ -332,6 +380,7 @@ struct AdminAgent::Pending
     QString action, message, cookie;
     QVariantMap details;
     QVariantMap asker;                 // describeAsker(): who asks, and sudo's command
+    askwords::Command pkexec;          // what pkexec asks to run, when it says it
     PolkitIdentity *identity = nullptr;
     QString user;
     GCancellable *cancellable = nullptr;
@@ -353,7 +402,7 @@ AdminAgent::AdminAgent(QObject *parent) : QObject(parent)
     if (qEnvironmentVariableIsSet("FERRIX_SHELL_PICTURE")) {
         const QString open = qEnvironmentVariable("FERRIX_SHELL_PICTURE_OPEN");
         if (open.startsWith(QLatin1String("admin"))) {
-            // (admin-long: a long command; admin-doubt: run0 was reached into)
+            // (admin-long: a long command; admin-doubt: run0 was reached into; admin-unsaid: a service of its own)
             const QString command = open.contains(QLatin1String("long"))
                 ? QStringLiteral("~/projects/site/deploy.sh --host web-1.example.com --user alex --keep-releases 5 --env production "
                                  "--notify ops@example.com --tag 2026.12.04 --rollback-on-failure --verbose")
@@ -362,6 +411,7 @@ AdminAgent::AdminAgent(QObject *parent) : QObject(parent)
                       {"action", "org.freedesktop.systemd1.manage-units"}, {"user", "Alex Morgan"}, {"program", "run0"},
                       {"app", "Terminal"}, {"command", command}, {"shell", false}, {"asUser", QString()},
                       {"doubt", open.contains(QLatin1String("doubt"))}};
+            if (open.contains(QLatin1String("unsaid"))) m_demo["program"] = QStringLiteral("updater"), m_demo["command"] = QString(), m_demo["unsaid"] = true;
             if (open.contains(QLatin1String("finger"))) {
                 m_finger = open.endsWith(QLatin1String("missed")) ? QStringLiteral("missed") : QStringLiteral("waiting");
                 m_fingerTries = m_finger == QLatin1String("missed") ? 1 : 0;
@@ -413,6 +463,9 @@ void AdminAgent::begin(GTask *task, const QString &actionId, const QString &mess
     p->message = message;
     p->details = details;
     p->asker = describeAsker(details);
+    p->pkexec = askwords::commandOf(actionId, message);
+    if (p->pkexec.shortened)
+        if (const QString whole = wholePkexecCommand(details, message); !whole.isEmpty()) p->pkexec = {true, whole, p->pkexec.user, false};
     p->cookie = cookie;
     // Ask for the person's own password when they are an administrator,
     // otherwise for the first administrator's.
@@ -486,7 +539,7 @@ QVariantMap AdminAgent::request() const
         // sudo (run0): what is being approved (describeAsker())
         r.insert("program", QStringLiteral("run0"));
         for (const char *key : {"app", "command", "shell", "asUser", "doubt"}) r.insert(QLatin1String(key), p->asker.value(QLatin1String(key)));
-    } else if (const askwords::Command c = askwords::commandOf(p->action, p->message); c.ok) {
+    } else if (const askwords::Command &c = p->pkexec; c.ok) {
         // pkexec with no words of the program's own: the same card as sudo's, with the
         // command (pkexec's own word, which runs as root: nothing could reach into it)
         r.insert("program", QStringLiteral("pkexec"));
@@ -495,6 +548,16 @@ QVariantMap AdminAgent::request() const
         r.insert("shell", false);
         r.insert("doubt", false);
         r.insert("asUser", c.user);
+        r.insert("unsaid", c.shortened);
+    } else if (askwords::runsAnything(p->action, p->message)) {
+        // A service of the asker's own making: anything at all, as the administrator, and
+        // nobody says what (systemd-run, or a program that asks systemd itself)
+        r.insert("app", p->asker.value("app"));
+        r.insert("command", QString());
+        r.insert("shell", false);
+        r.insert("doubt", false);
+        r.insert("asUser", QString());
+        r.insert("unsaid", true);
     } else if (!p->asker.value("app").toString().isEmpty()) {
         r.insert("app", p->asker.value("app"));
     }

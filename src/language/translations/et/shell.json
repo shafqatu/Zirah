@@ -391,6 +391,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix Töövood pole installitud.",
  "Ferrix asked the display to call it back.": "Ferrix palus ekraanil end tagasi helistada.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix ei saa selles seansis paroole küsida, seega midagi ei eemaldatud.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix ei saa öelda, mida see tegelikult käivitab. Loobuge, kui pole kindel.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix ei saa välja selgitada, mida selle eemaldamine endaga kaasa võtaks.",
  "Ferrix clipboard: pinned copies": "Ferrixi lõikelaud: kinnitatud koopiad",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix ei saanud ekraanilugejat praegu hankida. See on lisandmoodul (24 MB); proovige mõne aja pärast uuesti.",

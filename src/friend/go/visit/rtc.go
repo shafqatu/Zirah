@@ -23,6 +23,7 @@ type engineSetup struct {
 	finder   string // host:port of a STUN server ("": only addresses this computer knows itself)
 	loopback bool   // tests
 	extra    string // tests: one more address to offer, ip:port
+	far      bool   // the friend came through the internet: then the finder's answer is worth waiting for
 }
 
 // newPeer makes one side of the connection: VP8 one way, one data channel.
@@ -93,11 +94,13 @@ type details struct {
 // How long this side looks for its own addresses. Each kind of address has its own
 // question, and one that nobody answers (IPv6 that leads nowhere is common) would hold
 // up everything for five seconds. So: until all are answered, or a moment after the
-// finder's first answer, or this long.
-var gatherAll, gatherMore = 1500 * time.Millisecond, 120 * time.Millisecond
+// finder's first answer, or this long. Between two homes it's patient while the finder
+// hasn't answered at all: without that there's rarely a way through, and a satellite or a
+// weak mobile line takes its time.
+var gatherAll, gatherMore, gatherSlow = 1500 * time.Millisecond, 120 * time.Millisecond, 4500 * time.Millisecond
 
 // search starts looking for this side's addresses; the channel closes when there's enough.
-func search(pc *webrtc.PeerConnection, desc webrtc.SessionDescription) (<-chan struct{}, error) {
+func search(pc *webrtc.PeerConnection, desc webrtc.SessionDescription, patient bool) (<-chan struct{}, error) {
 	enough := make(chan struct{})
 	all := webrtc.GatheringCompletePromise(pc)
 	first := make(chan struct{})
@@ -112,7 +115,11 @@ func search(pc *webrtc.PeerConnection, desc webrtc.SessionDescription) (<-chan s
 	}
 	go func() {
 		defer close(enough)
-		late := time.NewTimer(gatherAll)
+		long := gatherAll
+		if patient {
+			long = gatherSlow
+		}
+		late := time.NewTimer(long)
 		defer late.Stop()
 		select {
 		case <-all:

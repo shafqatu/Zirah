@@ -388,6 +388,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix Arbetsflöden är inte installerat.",
  "Ferrix asked the display to call it back.": "Ferrix bad skärmen ringa tillbaka.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix kan inte be om lösenord i den här sessionen, så ingenting togs bort.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix kan inte säga vad som verkligen kommer att köras. Avbryt om du inte är säker.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix kan inte räkna ut vad en borttagning skulle ta bort.",
  "Ferrix clipboard: pinned copies": "Ferrix urklipp: fästa kopior",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix kunde inte hämta skärmläsaren just nu. Det är ett tillägg (24 MB); försök igen om en stund.",

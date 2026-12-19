@@ -388,6 +388,7 @@
  "Ferrix Workflows isn’t installed.": "O Ferrix Fluxos não está instalado.",
  "Ferrix asked the display to call it back.": "O Ferrix pediu à tela que ligasse de volta.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "O Ferrix não pode pedir senhas nesta sessão, então nada foi removido.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "O Ferrix não pode dizer o que isso realmente vai executar. Cancele, a menos que tenha certeza.",
  "Ferrix can’t work out what removing it would take away.": "O Ferrix não consegue descobrir o que a remoção levaria embora.",
  "Ferrix clipboard: pinned copies": "Área de transferência do Ferrix: cópias fixadas",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "O Ferrix não conseguiu obter o leitor de tela agora. É um complemento (24 MB); tente de novo daqui a pouco.",

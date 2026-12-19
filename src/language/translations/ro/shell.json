@@ -402,6 +402,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix Fluxuri de lucru nu este instalat.",
  "Ferrix asked the display to call it back.": "Ferrix a cerut ecranului să-l sune înapoi.",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix nu poate cere parole în această sesiune, așa că nu s-a eliminat nimic.",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix nu poate spune ce va rula de fapt. Anulați, dacă nu sunteți sigur.",
  "Ferrix can’t work out what removing it would take away.": "Ferrix nu poate stabili ce ar elimina eliminarea lui.",
  "Ferrix clipboard: pinned copies": "Clipboard Ferrix: copieri fixate",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix nu a putut obține acum cititorul de ecran. Este un supliment (24 MB); încercați din nou peste puțin timp.",

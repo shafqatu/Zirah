@@ -388,6 +388,7 @@
  "Ferrix Workflows isn’t installed.": "Ferrix वर्कफ़्लो इंस्टॉल नहीं है।",
  "Ferrix asked the display to call it back.": "Ferrix ने डिस्प्ले से वापस कॉल करने को कहा।",
  "Ferrix can’t ask for passwords in this session, so nothing was removed.": "Ferrix इस सेशन में पासवर्ड नहीं माँग सकता, इसलिए कुछ हटाया नहीं गया।",
+ "Ferrix can’t say what it will really run. Cancel unless you’re sure.": "Ferrix नहीं बता सकता कि यह असल में क्या चलाएगा। पक्का न हो तो रद्द करें।",
  "Ferrix can’t work out what removing it would take away.": "Ferrix यह नहीं बता सकता कि इसे हटाने से क्या-क्या जाएगा।",
  "Ferrix clipboard: pinned copies": "Ferrix क्लिपबोर्ड: पिन की गई कॉपी",
  "Ferrix couldn’t get the screen reader right now. It’s an add-on (24 MB); try again in a while.": "Ferrix अभी स्क्रीन रीडर नहीं ला सका। यह एक ऐड-ऑन (24 MB) है; थोड़ी देर बाद फिर कोशिश करें।",
