@@ -123,7 +123,7 @@ Window {
         anchors.fill: parent
         anchors.topMargin: 12; anchors.leftMargin: 12; anchors.rightMargin: 12
         opacity: win.shown ? 1 : 0
-        Behavior on opacity { enabled: !Shell.reduceMotion; NumberAnimation { duration: 110 } }
+        Behavior on opacity { enabled: !Shell.reduceMotion; NumberAnimation { duration: Theme.durFast } }
 
         Glass { kind: "pop"; anchors.fill: parent }
         // A shade under the keys, so the light keys stand out on light glass
@@ -207,6 +207,7 @@ Window {
 
         // ---- The keys --------------------------------------------------------------
         Column {
+            property bool upright: true      // (Q on the left, in every language)
             x: win.pad; y: win.pad + win.stripH + 6
             width: parent.width - 2 * win.pad
             spacing: win.gap

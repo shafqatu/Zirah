@@ -5,8 +5,9 @@
 
 // Where two homes meet: Magic Wormhole's mailbox server (from Debian's
 // magic-wormhole). It has no wss:// address, and a page that was served over
-// https may not open ws:// ones: until this is a wss:// address, the published
-// page can only say so.
+// https may not open ws:// ones: until this is a wss:// address, such as a
+// meeting point of our own (src/friend/meeting/README.md), the published page
+// can only say so. It has to be the same as kMeeting in src/friend/settings.h.
 export const MEETING = "ws://relay.magic-wormhole.io:4000/v1";
 
 // Which address this computer has on the internet: a STUN server, host:port

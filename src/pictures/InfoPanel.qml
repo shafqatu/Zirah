@@ -33,8 +33,8 @@ Item {
                 Row {
                     id: nameRow
                     width: parent.width - 22
-                    Text { text: info.i.name || PicturesApp.name; elide: Text.ElideMiddle; width: Math.min(implicitWidth, parent.width - suffixText.implicitWidth); font.family: Tokens.font; font.pixelSize: 15; font.weight: Font.Bold; color: Tokens.sideText }
-                    Text { id: suffixText; text: info.i.suffix || ""; font.family: Tokens.font; font.pixelSize: 15; color: Tokens.sideMuted }
+                    Text { text: info.i.name || PicturesApp.name; elide: Text.ElideMiddle; width: Math.min(implicitWidth, parent.width - suffixText.implicitWidth); font.family: Tokens.font; font.pixelSize: Theme.fs(15); font.weight: Font.Bold; color: Tokens.sideText }
+                    Text { id: suffixText; text: info.i.suffix || ""; font.family: Tokens.font; font.pixelSize: Theme.fs(15); color: Tokens.sideMuted }
                 }
                 PillButton { anchors.right: parent.right; anchors.verticalCenter: nameRow.verticalCenter; path: Icons.ic.rename; label: qsTr("Rename (F2)"); onClicked: info.renameClicked() }
             }
@@ -49,11 +49,11 @@ Item {
                         radius: Tokens.square ? 0 : 4
                         color: index === 0 ? (Tokens.mono ? Tokens.ink : Tokens.accSoft) : Tokens.tile
                         border.width: index === 0 ? 0 : 1; border.color: Tokens.ringOff
-                        Text { id: chipText; anchors.centerIn: parent; text: modelData; font.family: Tokens.font; font.pixelSize: 11; font.weight: Font.DemiBold; color: index === 0 ? (Tokens.mono ? Tokens.paper : Tokens.acc) : Tokens.sideText }
+                        Text { id: chipText; anchors.centerIn: parent; text: modelData; font.family: Tokens.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold; color: index === 0 ? (Tokens.mono ? Tokens.paper : Tokens.acc) : Tokens.sideText }
                     }
                 }
             }
-            Text { visible: !info.ready; text: qsTr("Reading the details…"); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted }
+            Text { visible: !info.ready; text: qsTr("Reading the details…"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted }
 
             // ---- when, which camera, where it is ----
             Column {
@@ -69,8 +69,8 @@ Item {
                         required property var modelData
                         width: col.width; spacing: 8
                         PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; lineWidth: 2.1; path: modelData.d; color: Tokens.sideMuted }
-                        Text { width: parent.width - 22 - rightText.implicitWidth - 8; text: modelData.a; elide: Text.ElideRight; font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideText }
-                        Text { id: rightText; text: modelData.b; font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted }
+                        Text { width: parent.width - 22 - rightText.implicitWidth - 8; text: modelData.a; elide: Text.ElideRight; font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideText }
+                        Text { id: rightText; text: modelData.b; font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted }
                     }
                 }
             }
@@ -87,8 +87,8 @@ Item {
                         color: Tokens.tile; border.width: 1; border.color: Tokens.ringOff
                         Column {
                             anchors.centerIn: parent
-                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.v; font.family: Tokens.font; font.pixelSize: 13; font.weight: Font.Bold; color: Tokens.sideText }
-                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.l; font.family: Tokens.font; font.pixelSize: 10; color: Tokens.sideMuted }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.v; font.family: Tokens.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold; color: Tokens.sideText }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.l; font.family: Tokens.font; font.pixelSize: Theme.fs(10); color: Tokens.sideMuted }
                         }
                     }
                 }
@@ -114,7 +114,7 @@ Item {
                         width: parent.width; spacing: 6
                         PathIcon { id: pinIcon; y: 1; size: 14; lineWidth: 2.2; path: Icons.ic.pin; color: Tokens.warnInk }
                         // Wraps in the wider fonts (Mono, Unix)
-                        Text { width: parent.width - pinIcon.width - 6; wrapMode: Text.WordWrap; text: qsTr("This picture says where it was taken"); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: Tokens.warnInk }
+                        Text { width: parent.width - pinIcon.width - 6; wrapMode: Text.WordWrap; text: qsTr("This picture says where it was taken"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.warnInk }
                     }
                     // The map, offline: the world's land, zoomed round the pin
                     Rectangle {
@@ -145,7 +145,7 @@ Item {
                     Text {
                         width: parent.width; wrapMode: Text.WordWrap
                         text: (info.i.latText || "") + ", " + (info.i.lonText || "") + qsTr(", from the camera's GPS. Anyone you send it to can see this.")
-                        font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted
+                        font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted
                     }
                     Row {
                         width: parent.width; spacing: 6
@@ -165,12 +165,12 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 6
                         PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; lineWidth: 2.2; path: Icons.ic.eyeOff; color: Tokens.sideText }
-                        Text { text: qsTr("Remove all details…"); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: Tokens.sideText }
+                        Text { text: qsTr("Remove all details…"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.sideText }
                     }
                     Text {
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("all %1 ›").arg(info.i.detailCount || 0)
-                        font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted
+                        font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted
                         MouseArea { anchors.fill: parent; onClicked: allList.visible = !allList.visible }
                     }
                     MouseArea { width: 160; height: parent.height; onClicked: info.removeAll() }
@@ -179,7 +179,7 @@ Item {
                     width: parent.width; wrapMode: Text.WordWrap
                     text: info.i.inPlace ? qsTr("Camera, times, location and the camera's own notes, from this file (the picture itself untouched) or from a copy. Copies you export leave the location out unless you keep it.")
                                          : qsTr("This kind of file can't be changed in place: a copy without them is made beside it. Copies you export leave the location out unless you keep it.")
-                    font.family: Tokens.font; font.pixelSize: 12; lineHeight: 1.15; color: Tokens.sideMuted
+                    font.family: Tokens.font; font.pixelSize: Theme.fs(12); lineHeight: 1.15; color: Tokens.sideMuted
                 }
                 Column {
                     id: allList
@@ -190,8 +190,8 @@ Item {
                         delegate: Row {
                             required property var modelData
                             width: allList.width; spacing: 6
-                            Text { width: parent.width * 0.45; text: modelData.name; elide: Text.ElideRight; font.family: Tokens.font; font.pixelSize: 11; color: Tokens.sideMuted }
-                            Text { width: parent.width * 0.55 - 6; text: modelData.value; elide: Text.ElideRight; font.family: Tokens.font; font.pixelSize: 11; color: Tokens.sideText }
+                            Text { width: parent.width * 0.45; text: modelData.name; elide: Text.ElideRight; font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: Tokens.sideMuted }
+                            Text { width: parent.width * 0.55 - 6; text: modelData.value; elide: Text.ElideRight; font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: Tokens.sideText }
                         }
                     }
                 }

@@ -104,6 +104,7 @@ Column {
                     border.width: 1; border.color: Tokens.ringOff
                 }
                 Shape {
+                    preferredRendererType: Shape.CurveRenderer
                     x: (parent.width - 60) / 2; y: 7
                     width: 60; height: 40
                     ShapePath {

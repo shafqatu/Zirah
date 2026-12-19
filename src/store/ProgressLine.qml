@@ -17,6 +17,6 @@ Rectangle {
         height: parent.height
         radius: parent.radius
         color: bar.fill
-        Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 200 } }
+        Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durSlow } }
     }
 }

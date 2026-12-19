@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "askedapp.h"
 
+#include "instead.h"
 #include "opener.h"
 #include "pictures.h"
 
@@ -75,7 +76,9 @@ void AskedApp::read()
         if (!o.contains(QStringLiteral("page"))) continue;
         const QString before = m_state.value(QStringLiteral("page")).toString();
         m_state = o;
-        if (before != o.value(QStringLiteral("page")).toString()) m_page.clear();
+        const QString now = o.value(QStringLiteral("page")).toString();
+        if (before != now) m_page.clear();
+        if (now != u"ask") m_asking = true;
         m_leftAtStart = o.value(QStringLiteral("left")).toLongLong();
         m_since.start();
         m_left = int(m_leftAtStart);
@@ -93,9 +96,18 @@ void AskedApp::send(const QVariantMap &what)
     [[maybe_unused]] const ssize_t n = ::send(s_fd, line.constData(), size_t(line.size()), MSG_NOSIGNAL);
 }
 
+QString AskedApp::page() const
+{
+    if (!m_page.isEmpty()) return m_page;
+    const QString p = m_state.value(QStringLiteral("page")).toString();
+    return p == u"ask" && !m_asking ? QStringLiteral("start") : p;
+}
+
 void AskedApp::show(const QString &page)
 {
-    m_page = page;
+    m_page.clear();
+    if (page == u"start" || page == u"ask") m_asking = page == u"ask";
+    else m_page = page;
     emit changed();
 }
 
@@ -107,6 +119,15 @@ void AskedApp::copyWords()
     if (number().isEmpty()) return;
     QGuiApplication::clipboard()->setText(friendpictures::words(number(), pictures()));
     emit toast(tr("The code is copied, as words. Send it only to the friend you asked."));
+}
+
+void AskedApp::copyLink()
+{
+    const QString site = m_state.value(QStringLiteral("site")).toString();
+    if (site.isEmpty() || number().isEmpty()) return;
+    // (behind the "#", which a browser doesn't send to the website)
+    QGuiApplication::clipboard()->setText(site + u'#' + number() + u'-' + pictures().join(u'-'));
+    emit toast(tr("The link is copied. Send it only to the friend you asked."));
 }
 
 void AskedApp::letIn(const QString &may, bool oneWindow, int window)
@@ -123,8 +144,8 @@ void AskedApp::openNetwork() { ferrix::launchDetached({QStringLiteral("ferrix-co
 
 void AskedApp::helpAFriend()
 {
-    ferrix::launchDetached({QStringLiteral("ferrix-friend"), QStringLiteral("--give")}, QStringLiteral("ferrix-friend"));
-    close();
+    if (m_leaving) return;
+    m_leaving = friendwindow::openInstead({QStringLiteral("ferrix-friend"), QStringLiteral("--give")}, this, [this] { close(); });
 }
 
 void AskedApp::cancel()
@@ -143,10 +164,13 @@ void AskedApp::close()
 void AskedApp::sample()
 {
     const QString kind = s_sample.section(u'-', 0, 0);
-    if (kind == u"stop" || kind == u"how") m_page = kind;
-    m_state = {{"page", kind == u"stop" || kind == u"how" ? QStringLiteral("ask") : kind}, {"me", "Anna"}, {"friend", "Sam"}, {"number", "42"},
+    const bool own = kind == u"start" || kind == u"stop" || kind == u"how";
+    if (own && kind != u"start") m_page = kind;
+    m_asking = kind != u"start";
+    m_state = {{"page", own ? QStringLiteral("ask") : kind}, {"me", "Anna"}, {"friend", "Sam"}, {"number", "42"},
                {"pictures", QStringList{"teapot", "lantern", "anchor"}}, {"total", 600}, {"far", !s_sample.endsWith(u"-near")}, {"near", true},
-               {"farWhy", s_sample.endsWith(u"-near") ? "unreachable" : ""}, {"trouble", s_sample.section(u'-', 1)}};
+               {"farWhy", s_sample.endsWith(u"-near") ? "unreachable" : ""}, {"trouble", s_sample.section(u'-', 1)},
+               {"site", s_sample.endsWith(u"-site") ? "https://ferrix.example/help" : ""}};
     m_left = 564;
     if (kind == u"door")
         m_state.insert(QStringLiteral("windows"), QVariantList{QVariantMap{{"id", 1}, {"title", tr("Printers")}, {"app", tr("Control Panel")}, {"icon", "ferrix-control-panel"}, {"thumb", ""}},

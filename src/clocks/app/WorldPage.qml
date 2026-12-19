@@ -48,8 +48,9 @@ Item {
             spacing: 14
 
             Item {
-                width: parent.width; height: 46
+                width: parent.width; height: Math.max(46, headWords.implicitHeight)
                 Column {
+                    id: headWords
                     Text { text: qsTr("World clocks"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(22); font.weight: Font.Bold }
                     Text {
                         text: qsTr("Your time: %1, %2 on %3").arg(page.here.name || ClocksApp.zone).arg(Look.hm(page.now)).arg(Look.dayNames[new Date(page.now).getDay()])

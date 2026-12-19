@@ -86,6 +86,7 @@ Item {
                     PathIcon { anchors.centerIn: parent; size: 13; lineWidth: 2.6; path: page.done || page.running ? "M7 11V8a5 5 0 0 1 9.6-2 M5 11h14v10H5z" : "M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v10H5z"; color: Look.mono ? Look.ink : "#2A1C05" }
                 }
                 Shape {
+                    preferredRendererType: Shape.CurveRenderer
                     anchors.fill: parent
                     ShapePath {
                         fillColor: "transparent"; strokeColor: Look.mono ? Look.ink : page.h.ink; strokeWidth: 2.4

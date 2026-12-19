@@ -101,8 +101,8 @@ Row {
                 SequentialAnimation on opacity {
                     running: !light.needsYou && cap.visible && !Clouds.paused && !Clouds.metered && Clouds.online && !Theme.reduceMotion
                     loops: Animation.Infinite
-                    NumberAnimation { from: 1; to: 0.35; duration: 800 }
-                    NumberAnimation { from: 0.35; to: 1; duration: 800 }
+                    NumberAnimation { from: 1; to: 0.35; duration: Theme.durBreath }
+                    NumberAnimation { from: 0.35; to: 1; duration: Theme.durBreath }
                     onRunningChanged: if (!running) arrow.opacity = 1
                 }
             }

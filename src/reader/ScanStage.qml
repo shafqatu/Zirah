@@ -304,6 +304,7 @@ Item {
                         border.width: stage.c.mono ? 1 : 0
                         Row {
                             id: tools
+                            property bool upright: true      // (left is left, in every language)
                             anchors.centerIn: parent
                             spacing: 4
                             Repeater {
@@ -419,7 +420,7 @@ Item {
                         anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 4
                         width: newText.implicitWidth + 10; height: 16; radius: 8
                         color: stage.c.accent
-                        Text { id: newText; anchors.centerIn: parent; text: qsTr("New"); color: "#FFFFFF"; font.pixelSize: 10; font.weight: Font.Bold }
+                        Text { id: newText; anchors.centerIn: parent; text: qsTr("New"); color: "#FFFFFF"; font.pixelSize: 11; font.weight: Font.Bold }
                     }
                 }
                 Text {

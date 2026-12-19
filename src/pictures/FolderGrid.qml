@@ -22,11 +22,11 @@ FocusScope {
         id: head
         x: 20; y: 62; width: parent.width - 40; height: 26
         spacing: 8
-        Text { anchors.verticalCenter: parent.verticalCenter; text: PicturesApp.folder.folderName; font.family: Tokens.font; font.pixelSize: 13; font.weight: Font.DemiBold; color: Tokens.stageInk }
+        Text { anchors.verticalCenter: parent.verticalCenter; text: PicturesApp.folder.folderName; font.family: Tokens.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold; color: Tokens.stageInk }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("%n pictures", "", PicturesApp.folder.count) + (PicturesApp.folder.videos > 0 ? qsTr(" · %n short clips open in Ferrix Video", "", PicturesApp.folder.videos) : "")
-            font.family: Tokens.font; font.pixelSize: 13; color: Tokens.stageMuted
+            font.family: Tokens.font; font.pixelSize: Theme.fs(13); color: Tokens.stageMuted
         }
     }
     Row {
@@ -98,7 +98,7 @@ FocusScope {
                     x: 6; y: parent.height - 24; height: 18; width: b.implicitWidth + 12
                     radius: Tokens.square ? 0 : 4
                     color: Tokens.hud; border.width: Tokens.mono || Tokens.classic ? 1 : 0; border.color: Tokens.ink
-                    Text { id: b; anchors.centerIn: parent; text: cell.badge; font.family: Tokens.font; font.pixelSize: 10; font.weight: Font.Bold; color: Tokens.hudInk }
+                    Text { id: b; anchors.centerIn: parent; text: cell.badge; font.family: Tokens.font; font.pixelSize: Theme.fs(10); font.weight: Font.Bold; color: Tokens.hudInk }
                 }
                 Rectangle {
                     visible: cell.picked
@@ -112,7 +112,7 @@ FocusScope {
                 x: 6; y: box.y + box.height + 6; width: box.width
                 spacing: 5
                 Rectangle { visible: cell.tag !== ""; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: Tokens.round ? 4 : 0; color: Tokens.tagColour(cell.tag) }
-                Text { width: parent.width - (cell.tag !== "" ? 13 : 0); text: cell.name; elide: Text.ElideMiddle; font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Medium; color: Tokens.stageInk }
+                Text { width: parent.width - (cell.tag !== "" ? 13 : 0); text: cell.name; elide: Text.ElideMiddle; font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Medium; color: Tokens.stageInk }
             }
             MouseArea {
                 anchors.fill: parent
@@ -135,7 +135,7 @@ FocusScope {
         id: pickBar
         visible: grid.picked.length > 0
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 10
-        Text { anchors.verticalCenter: parent.verticalCenter; text: "  " + qsTr("%n picked", "", grid.picked.length) + "  "; font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: Tokens.pillInk }
+        Text { anchors.verticalCenter: parent.verticalCenter; text: "  " + qsTr("%n picked", "", grid.picked.length) + "  "; font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.pillInk }
         PillSep {}
         PillButton { path: Icons.ic.compare; text: qsTr("Compare"); label: qsTr("Compare"); enabled: grid.picked.length >= 2 && grid.picked.length <= 4; onClicked: grid.comparePicked() }
         PillButton { path: Icons.ic.export; text: qsTr("Convert…"); label: qsTr("Convert…"); onClicked: grid.convertPicked() }

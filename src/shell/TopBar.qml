@@ -127,7 +127,7 @@ Window {
                 tip: "Overview (Super+Tab)"
                 width: 32
                 onClicked: Shell.toggleOverview()
-                Shape {
+                Shape {   // (straight lines only: crisper without smoothing at sizes like 125%)
                     width: 16; height: 16
                     ShapePath {
                         strokeColor: win.t.barText; strokeWidth: 2; fillColor: "transparent"; joinStyle: ShapePath.RoundJoin
@@ -143,6 +143,7 @@ Window {
                 onClicked: Shell.togglePanel("appmenu")
                 Text { visible: win.level < 3; text: Shell.focused.name || ""; color: win.t.barText; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                 Shape {
+                    preferredRendererType: Shape.CurveRenderer
                     width: 10; height: 10; anchors.verticalCenter: parent.verticalCenter
                     ShapePath { strokeColor: win.t.barText; strokeWidth: 2.2; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
                         PathMove { x: 2; y: 3.5 } PathLine { x: 5; y: 6.5 } PathLine { x: 8; y: 3.5 } }
@@ -249,7 +250,7 @@ Window {
                     }
                     RotationAnimator on rotation {
                         running: professor.working && ring.visible && !Theme.reduceMotion
-                        from: 0; to: 360; duration: 1100
+                        from: 0; to: 360; duration: Theme.durBreath
                         loops: Animation.Infinite
                     }
                     opacity: professor.working ? 1 : 0.55

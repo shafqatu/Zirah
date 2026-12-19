@@ -46,7 +46,7 @@ Item {
             width: parent.width
             text: c.sub
             elide: Text.ElideRight
-            font.family: Tokens.font; font.pixelSize: 11
+            font.family: Tokens.font; font.pixelSize: Theme.fs(11)
             color: c.on && Tokens.mono ? Tokens.paper : Tokens.sideMuted
         }
     }

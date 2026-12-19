@@ -55,8 +55,9 @@ Item {
             spacing: 14
 
             Item {
-                width: parent.width; height: 46
+                width: parent.width; height: Math.max(46, headWords.implicitHeight)
                 Column {
+                    id: headWords
                     Text { text: qsTr("Timers"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(22); font.weight: Font.Bold }
                     Text {
                         text: (page.runningCount > 0 ? qsTr("%1 running").arg(page.runningCount) + " · " : "") + Look.plural(page.timers.length, qsTr("1 saved"), qsTr("%1 saved"))

@@ -205,7 +205,7 @@ Column {
                         x: 18; y: 26; columns: 2; spacing: 2
                         Repeater { model: 4; Rectangle { width: 11; height: 11; radius: home.c.square ? 0 : 1.5; color: home.c.mono ? "#000000" : home.hue; opacity: home.c.mono ? 1 : 0.85 } }
                     }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; y: 56; text: ".exe"; color: home.c.muted; font.family: home.t.font; font.pixelSize: 10; font.weight: Font.DemiBold }
+                    Text { anchors.horizontalCenter: parent.horizontalCenter; y: 56; text: ".exe"; color: home.c.muted; font.family: home.t.font; font.pixelSize: 12; font.weight: Font.DemiBold }
                 }
                 // Double-click
                 Item {

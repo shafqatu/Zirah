@@ -120,7 +120,7 @@ Rectangle {
             id: opRow
             anchors.centerIn: parent; spacing: 6
             PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; lineWidth: 2.2; path: op.path; color: "#FFFFFF" }
-            Text { text: op.text; font.family: Tokens.font; font.pixelSize: 13; font.weight: op.on ? Font.DemiBold : Font.Medium; color: "#FFFFFF" }
+            Text { text: op.text; font.family: Tokens.font; font.pixelSize: Theme.fs(13); font.weight: op.on ? Font.DemiBold : Font.Medium; color: "#FFFFFF" }
         }
         MouseArea { id: opMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { op.clicked(); show.poke() } }
     }
@@ -133,7 +133,7 @@ Rectangle {
         color: Tokens.mono ? "#000000" : Qt.rgba(22 / 255, 22 / 255, 26 / 255, 0.62)
         border.width: 1; border.color: Tokens.mono ? "#FFFFFF" : Qt.rgba(1, 1, 1, 0.18)
         opacity: show.showControls ? 1 : 0
-        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 200 } }
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.dur } }
         Row {
             id: barRow
             anchors.centerIn: parent
@@ -147,8 +147,8 @@ Rectangle {
                 width: 150; spacing: 4
                 Item {
                     width: parent.width; height: 14
-                    Text { text: qsTr("%1 of %2").arg(show.pos + 1).arg(show.order.length); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: "#FFFFFF" }
-                    Text { anchors.right: parent.right; text: show.running ? qsTr("next in %1 s").arg(Math.max(1, Math.ceil((1 - show.progress) * show.interval / 1000))) : qsTr("paused"); font.family: Tokens.font; font.pixelSize: 12; color: Qt.rgba(1, 1, 1, 0.7) }
+                    Text { text: qsTr("%1 of %2").arg(show.pos + 1).arg(show.order.length); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: "#FFFFFF" }
+                    Text { anchors.right: parent.right; text: show.running ? qsTr("next in %1 s").arg(Math.max(1, Math.ceil((1 - show.progress) * show.interval / 1000))) : qsTr("paused"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Qt.rgba(1, 1, 1, 0.7) }
                 }
                 Rectangle {
                     width: parent.width; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.25)
@@ -177,6 +177,6 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 14
         opacity: bar.opacity
         text: qsTr("Space pauses · arrows go back and on · Esc ends the slideshow")
-        font.family: Tokens.font; font.pixelSize: 12; color: Qt.rgba(1, 1, 1, 0.75)
+        font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Qt.rgba(1, 1, 1, 0.75)
     }
 }

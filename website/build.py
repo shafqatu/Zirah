@@ -218,6 +218,26 @@ def release(repo, listing, token):
     }
 
 
+def help_words(folder):
+    """The help page's other languages (help/words), each with the pictures' names that the
+    desktop has in that language: people read the same words to each other."""
+    with open(os.path.join(folder, "pictures.json")) as f:
+        pictures = {p["id"]: p["name"] for p in json.load(f)}
+    words = os.path.join(folder, "words")
+    for n in sorted(os.listdir(words)):
+        with open(os.path.join(words, n), encoding="utf-8") as f:
+            texts = json.load(f)
+        # (a few, "camera" for one, other apps say as well: those are in another file)
+        desktop, there = {}, os.path.join(HERE, "../src/language/translations", n[:-5])
+        for part in sorted(os.listdir(there), key=lambda x: x == "friend.json"):
+            if part.endswith(".json"):
+                with open(os.path.join(there, part), encoding="utf-8") as f:
+                    desktop.update(json.load(f))
+        names = {i: desktop[name] for i, name in pictures.items() if desktop.get(name)}
+        with open(os.path.join(words, n), "w", encoding="utf-8") as f:
+            json.dump({"texts": texts, "names": names}, f, ensure_ascii=False, separators=(",", ":"))
+
+
 def meeting_point():
     """The address of the meeting point (website/help/where.js), for the help
     page's Content-Security-Policy: the page may open that one and no other."""
@@ -334,7 +354,8 @@ def main():
     fills["feature_count"] = str(count)
     if a.help_page:
         fills["meeting_point"] = html.escape(meeting_point())
-        shutil.copytree(os.path.join(HERE, "help"), os.path.join(out, "help"), ignore=shutil.ignore_patterns("build.sh", ".*"))
+        shutil.copytree(os.path.join(HERE, "help"), os.path.join(out, "help"), ignore=shutil.ignore_patterns(".*"))
+        help_words(os.path.join(out, "help"))
     for n in sorted(os.listdir(HERE)):
         if n == "help.html" and not a.help_page:
             continue

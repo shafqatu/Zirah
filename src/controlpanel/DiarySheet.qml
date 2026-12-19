@@ -101,7 +101,7 @@ NetSheet {
                         width: 18; height: 18
                         PathIcon { visible: step.done; anchors.centerIn: parent; size: 16; lineWidth: 2.4; path: Look.icons.check; color: sheet.mood.ok.ink }
                         Rectangle { visible: !step.done; anchors.centerIn: parent; width: step.now ? 12 : 8; height: width; radius: sheet.c.square ? 0 : width / 2; color: step.now ? (sheet.c.mono ? sheet.t.text : sheet.t.accent) : "transparent"; border.width: 1.5; border.color: step.now ? color : sheet.t.muted
-                                    SequentialAnimation on opacity { running: step.now && sheet.going && !Theme.reduceMotion; loops: Animation.Infinite; NumberAnimation { to: 0.35; duration: 700 } NumberAnimation { to: 1; duration: 700 } } }
+                                    SequentialAnimation on opacity { running: step.now && sheet.going && !Theme.reduceMotion; loops: Animation.Infinite; NumberAnimation { to: 0.35; duration: Theme.durBreath } NumberAnimation { to: 1; duration: Theme.durBreath } } }
                     }
                     Words { width: parent.width - 28; text: step.modelData.text; color: step.done || step.now ? sheet.t.text : sheet.t.muted; font.weight: step.now ? Font.Bold : Font.Normal }
                 }

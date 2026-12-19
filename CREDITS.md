@@ -17,7 +17,8 @@ Some parts come from others and keep their own licences:
 | Cast's trusted roots, from Open Screen | `src/cast/roots/` | BSD-3-Clause, `LICENSE.openscreen` there |
 | llama.cpp and whisper.cpp, Debian's source packages unchanged | `src/ai/llama.cpp/`, `src/captions/whisper.cpp/` | MIT (their `debian/copyright`) |
 | The virus check's engine, linked with ClamAV's library (GPL 2 only) | `src/viruscheck/engine/engine.cpp` | GPL-2.0-or-later |
-| Help from a friend: Go's runtime, pion (WebRTC), gospake2, the websocket and crypto packages, linked into `ferrix-friend-line` and the help page's `proof.wasm` from Debian's packages | `src/friend/go/`, `website/help/` | BSD-3-Clause, MIT and ISC; the texts go along (`/usr/share/doc/ferrix/friend-line-licences.txt`, `website/help/LICENSE-go.txt`) |
+| Help from a friend: Go's runtime, pion (WebRTC), gospake2, the websocket and crypto packages, linked into `ferrix-friend-line` from Debian's packages | `src/friend/go/` | BSD-3-Clause, MIT and ISC; the texts go along (`/usr/share/doc/ferrix/friend-line-licences.txt`) |
+| TweetNaCl-js, Debian's build of it, unchanged, for the help page | `website/help/tweetnacl.js` | Public domain (Unlicense) |
 | Changes to Wine | `mkosi/wine/patches/` | LGPL-2.1-or-later, Wine's licence |
 | Places for Clocks and Weather, downloaded when an image is built | `scripts/build-places.sh` | GeoNames, CC BY 4.0 |
 | Urdu and Pashto dictionary, downloaded when an image is built | `scripts/build-dictionary-ur-ps.sh` | Wiktionary (CC BY-SA 4.0 or GFDL 1.3+) and the Austrian Academy of Sciences' Open Pashto-English Dictionary (CC BY 4.0); details in the package's copyright file |

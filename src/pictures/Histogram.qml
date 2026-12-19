@@ -54,13 +54,13 @@ Rectangle {
         visible: h.showLabels
         x: 8; width: parent.width - 16; height: lo.implicitHeight
         anchors.bottom: parent.bottom; anchors.bottomMargin: 5
-        Text { id: lo; text: qsTr("Shadows"); font.family: Tokens.font; font.pixelSize: 11; color: h.colour ? Qt.rgba(1, 1, 1, 0.65) : Tokens.sideMuted }
+        Text { id: lo; text: qsTr("Shadows"); font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: h.colour ? Qt.rgba(1, 1, 1, 0.65) : Tokens.sideMuted }
         Text {
             anchors.left: lo.right; anchors.right: hi.left; anchors.leftMargin: 6; anchors.rightMargin: 6
             horizontalAlignment: Text.AlignHCenter
             text: h.clipped ? qsTr("Whites clipped") : qsTr("Nothing clipped")
-            font.family: Tokens.font; font.pixelSize: 11; color: h.colour ? Qt.rgba(1, 1, 1, 0.65) : Tokens.sideMuted; elide: Text.ElideRight
+            font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: h.colour ? Qt.rgba(1, 1, 1, 0.65) : Tokens.sideMuted; elide: Text.ElideRight
         }
-        Text { id: hi; anchors.right: parent.right; text: qsTr("Highlights"); font.family: Tokens.font; font.pixelSize: 11; color: h.colour ? Qt.rgba(1, 1, 1, 0.65) : Tokens.sideMuted }
+        Text { id: hi; anchors.right: parent.right; text: qsTr("Highlights"); font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: h.colour ? Qt.rgba(1, 1, 1, 0.65) : Tokens.sideMuted }
     }
 }

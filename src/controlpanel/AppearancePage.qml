@@ -147,7 +147,7 @@ Column {
         }
         Rectangle {
             id: win
-            x: shot.dockAt === "left" ? Math.round(parent.width * 0.16) : Math.round(parent.width * 0.09)
+            x: shot.dockAt === (Say.rightToLeft ? "right" : "left") ? Math.round(parent.width * 0.16) : Math.round(parent.width * 0.09)
             y: Math.round(parent.height * 0.18)
             width: Math.round(parent.width * 0.6); height: Math.round(parent.height * 0.56)
             radius: shot.th.winRadius ? Math.max(2, Math.round(shot.th.winRadius * 0.6)) : 0
@@ -223,7 +223,8 @@ Column {
             readonly property int tile: Math.max(5, Math.round(shot.height * 0.075))
             width: vertical ? tile + 6 : strip.width + 8
             height: vertical ? strip.height + 8 : tile + 6
-            x: shot.dockAt === "left" ? 3 : shot.dockAt === "right" ? parent.width - width - 3 : (parent.width - width) / 2
+            // (the dock keeps its side when the desktop is turned round)
+            x: !vertical ? (parent.width - width) / 2 : (shot.dockAt === "left") !== Say.rightToLeft ? 3 : parent.width - width - 3
             y: vertical ? (parent.height - height) / 2 + bar.height / 2 : parent.height - height - 3
             radius: shot.th.dockRadius ? Math.max(2, Math.round(shot.th.dockRadius * 0.35)) : 0
             color: shot.th.dockSolid
@@ -559,6 +560,7 @@ Column {
             }
             Row {
                 id: places
+                property bool upright: true      // (the dock keeps its side in every language)
                 anchors.right: parent.right; y: 13
                 spacing: 10
                 Accessible.role: Accessible.Grouping

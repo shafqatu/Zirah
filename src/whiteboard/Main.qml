@@ -706,7 +706,7 @@ Window {
                     x: Math.round((win.ai.x - canvas.viewArea.x) * canvas.zoom)
                     y: Math.round((win.ai.y - canvas.viewArea.y) * canvas.zoom)
                     opacity: visible ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 250 } }
+                    Behavior on opacity { NumberAnimation { duration: Theme.durSlow } }
                 }
                 Repeater {
                     model: Object.keys(win.share.bots)
@@ -754,8 +754,8 @@ Window {
                         SequentialAnimation on opacity {
                             running: botPill.visible && !Theme.reduceMotion
                             loops: Animation.Infinite
-                            NumberAnimation { to: 0.3; duration: 600 }
-                            NumberAnimation { to: 1; duration: 600 }
+                            NumberAnimation { to: 0.3; duration: Theme.durBreath }
+                            NumberAnimation { to: 1; duration: Theme.durBreath }
                         }
                     }
                     Text {

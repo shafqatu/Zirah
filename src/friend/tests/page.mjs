@@ -2,16 +2,24 @@
 // The help page (website/help/) without a browser: node page.mjs
 // Nothing here opens a connection: the meeting point and the direct line are stand-ins.
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { digits, exactly, isCode, leading, matching, readPictures, spelled, wholeCode } from "../../../website/help/code.js";
 import { FRIEND, HELPED, MAX_FILE, Meter, PIECE, fileName, goodFileName, goodName, read, readDetails, readVersion, right, version, withoutRelays, write } from "../../../website/help/rules.js";
 import { KEYS, Keyboard } from "../../../website/help/keys.js";
-import { MAX_TRIES, Mailbox, WAITS } from "../../../website/help/mailbox.js";
-import { startProof } from "../../../website/help/proof.js";
-import { TIMES, Visit } from "../../../website/help/visit.js";
+import { Ahead, MAX_TRIES, Mailbox, WAITS } from "../../../website/help/mailbox.js";
 import { FINDER, MEETING, reachable } from "../../../website/help/where.js";
-import { TEXTS } from "../../../website/help/texts.js";
+import { LANGUAGES, TEXTS, learn, pick, say, spoken } from "../../../website/help/texts.js";
+
+// (a script in a browser, a module of the old kind here)
+globalThis.nacl = createRequire(import.meta.url)("../../../website/help/tweetnacl.js");
+const { APP, prove, sha256 } = await import("../../../website/help/proof.js");
+const { TIMES, Visit } = await import("../../../website/help/visit.js");
 
 const site = fileURLToPath(new URL("../../../website/", import.meta.url));
 const text = (f) => readFileSync(site + f, "utf8");
@@ -219,12 +227,41 @@ await test("keys: Ctrl, Shift, Alt and the logo key held before the picture had 
 
 // ---- the proof
 
-const proof = await startProof(readFileSync(site + "help/proof.wasm"));
 const CODE = "42-teapot-lantern-anchor";
 
+await test("the proof is the desktop's: the same numbers, the same notes", () => {
+  for (let i = 0; i < 200; i++) {
+    const b = Uint8Array.from({ length: i }, () => rnd(256));
+    assert.equal(Buffer.from(sha256(b)).toString("hex"), createHash("sha256").update(b).digest("hex"), String(i));
+  }
+  // Made by go/proof/twin: a few, and some of those where the shared point ends in a zero
+  const tries = JSON.parse(readFileSync(new URL("proof.json", import.meta.url), "utf8"));
+  assert.ok(tries.length >= 15);
+  for (const v of tries) {
+    const [a, b] = [v.a, v.b].map((h) => {
+      const row = Buffer.from(h.random, "hex");
+      let at = 0;
+      return prove(v.code, (n) => Uint8Array.from(row.subarray(at, at += n)));
+    });
+    assert.deepEqual([a.side, a.start, b.side, b.start], [v.a.side, v.a.start, v.b.side, v.b.start]);
+    assert.ok(a.finish(v.b.start) && b.finish(v.a.start));
+    assert.deepEqual([a.seal("version", v.text), b.seal("version", v.text)], [v.a.note, v.b.note]);
+    assert.equal(a.open(v.b.side, "version", v.b.note), v.text);
+  }
+});
+
+await test("the proof: what isn't a point of the curve, or is one to learn the code with", () => {
+  const start = (point) => Buffer.from(JSON.stringify({ pake_v1: "53" + point })).toString("hex");
+  const le = (n) => { let s = ""; for (let i = 0; i < 32; i++, n >>= 8n) s += Number(n & 255n).toString(16).padStart(2, "0"); return s; };
+  const p = (1n << 255n) - 19n;
+  for (const point of [le(1n), le(0n), le(p - 1n), le(p), le(p + 1n), le(2n), le((1n << 255n) + 1n), "ff".repeat(32), "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05", "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a"])
+    assert.equal(prove(CODE).finish(start(point)), false, point);
+  assert.equal(prove(CODE).finish(start(le(1n)) + "00"), false);
+});
+
 await test("the proof: the right code, a wrong one, a meddled note", () => {
-  assert.equal(proof.app, "shafqatu.github.io/Ferrix/help-v1");
-  const a = proof.prove(CODE), b = proof.prove(CODE);
+  assert.equal(APP, "shafqatu.github.io/Ferrix/help-v1");
+  const a = prove(CODE), b = prove(CODE);
   assert.notEqual(a.side, b.side);
   assert.notEqual(a.start, b.start);
   assert.equal(a.seal("version", "x"), null);   // not before the proof
@@ -238,12 +275,12 @@ await test("the proof: the right code, a wrong one, a meddled note", () => {
     assert.equal(b.open(a.side, "version", meddled), null);
   }
   for (const s of ["", "zz", "00", note.slice(2), null, undefined, 5, "0".repeat(100000)]) assert.equal(b.open(a.side, "version", s), null, String(s).slice(0, 20));
-  const c = proof.prove(CODE), d = proof.prove("42-teapot-lantern-apple");
+  const c = prove(CODE), d = prove("42-teapot-lantern-apple");
   assert.ok(c.finish(d.start) && d.finish(c.start));   // (nobody knows yet …)
   assert.equal(d.open(c.side, "version", c.seal("version", "x")), null);   // … until now
-  for (const s of ["", "7b7d", "zz", null, "00".repeat(40)]) assert.notEqual(proof.prove(CODE).finish(s), true, String(s));
+  for (const s of ["", "7b7d", "zz", null, "00".repeat(40)]) assert.notEqual(prove(CODE).finish(s), true, String(s));
   // This side's own notes sent back to it prove nothing
-  const e = proof.prove(CODE);
+  const e = prove(CODE);
   assert.notEqual(e.finish(e.start), true);
   a.forget();
   assert.equal(a.seal("version", "x"), null);
@@ -302,6 +339,7 @@ function server(how = {}) {
         if (m.type === "bind") this.side = m.side;
         else if (m.type === "claim") {
           if (how.crowded) return this.give({ type: "error", error: "crowded" });
+          if (how.nobody) return this.give({ type: "error", error: "nobody" });
           this.give({ type: "claimed", mailbox: "box1" });
         } else if (m.type === "open") {
           this.open = true;
@@ -324,7 +362,7 @@ function server(how = {}) {
 
 function mailbox(s, clock, more = {}) {
   const seen = { ended: [], heard: [], tries: 0 };
-  const box = new Mailbox({ address: "ws://127.0.0.1:1/v1", number: "42", app: proof.app, side: "0123456789", socket: s.Socket, clock, heard: (m) => seen.heard.push(m), ended: (w) => seen.ended.push(w), trying: (n) => { seen.tries = n; }, ...more });
+  const box = new Mailbox({ address: "ws://127.0.0.1:1/v1", number: "42", app: APP, side: "0123456789", socket: s.Socket, clock, heard: (m) => seen.heard.push(m), ended: (w) => seen.ended.push(w), trying: (n) => { seen.tries = n; }, ...more });
   return { box, seen };
 }
 
@@ -447,7 +485,7 @@ class Channel extends EventTarget {
 
 /** Anna's side, as ferrix-friend-line does it, with her own proof and the stand-in server. */
 function anna(s, code, how = {}) {
-  const ex = proof.prove(code), a = { ex, name: "", wrong: false, answer: null };
+  const ex = prove(code), a = { ex, name: "", wrong: false, answer: null };
   s.leaves(ex.side, "pake", how.pake ?? ex.start);
   s.taps.push((n) => {
     if (n.phase === "pake") { ex.finish(n.body); if (!how.silent) s.leaves(ex.side, "version", how.version ?? ex.seal("version", version("Anna"))); }
@@ -461,7 +499,7 @@ function anna(s, code, how = {}) {
 }
 function visit(s, clock, code = CODE, more = {}) {
   const on = [];
-  const v = new Visit({ code, name: "Sam", proof, meeting: "ws://127.0.0.1:1/v1", finder: "", on: (what, detail) => on.push(detail === undefined ? what : [what, detail]), socket: s.Socket, peer: Peer, clock, ...more });
+  const v = new Visit({ code, name: "Sam", meeting: "ws://127.0.0.1:1/v1", finder: "", on: (what, detail) => on.push(detail === undefined ? what : [what, detail]), socket: s.Socket, peer: Peer, clock, ...more });
   return { v, on };
 }
 async function linked(more) {
@@ -477,7 +515,7 @@ await test("a visit: proved, answered, linked, and the mailbox closed at once", 
   const { s, a, on, pc, dc, v, hears } = await linked();
   assert.equal(a.name, "Sam");
   assert.deepEqual(on, [["proved", "Anna"], "linked"]);
-  assert.deepEqual(pc.o, { iceServers: [] });
+  assert.deepEqual(pc.o, { iceServers: [], iceCandidatePoolSize: 1 });   // no relay, and no finder in this test
   assert.ok(JSON.parse(a.answer).sdp.startsWith("v=0") && !a.answer.includes("relay"));
   assert.equal(s.said(), "bind claim open release add:pake add:version add:0 close:happy".replace("release add:pake", s.said().includes("release add:pake") ? "release add:pake" : "add:pake release"));
   assert.ok(s.sockets.every((x) => x.ended));
@@ -488,6 +526,69 @@ await test("a visit: proved, answered, linked, and the mailbox closed at once", 
   hears({ t: "bye" });
   assert.deepEqual(on.at(-1), ["over", "bye"]);
   assert.equal(dc.sent.length, 1);
+});
+
+await test("its own addresses: a moment after the first answer, never longer than agreed", async () => {
+  class Slow extends Peer {
+    constructor(o) { super(o); this.iceGatheringState = "gathering"; }
+    finds(line) { const e = new Event("icecandidate"); e.candidate = line ? { candidate: line } : null; this.dispatchEvent(e); }
+    complete() { this.iceGatheringState = "complete"; this.dispatchEvent(new Event("icegatheringstatechange")); }
+  }
+  const answered = async (f) => {
+    const s = server(), clock = new Clock(), a = anna(s, CODE), n = Peer.made.length;
+    visit(s, clock, CODE, { peer: Slow });
+    await clock.go(0);
+    const pc = Peer.made[n];
+    assert.equal(a.answer, null);
+    f(pc, clock);
+    for (let ms = 1; ms < 5000; ms++) { await clock.go(1); if (a.answer !== null) return ms; }
+    return Infinity;
+  };
+  const srflx = "candidate:2 1 udp 1 203.0.113.9 5 typ srflx raddr 0.0.0.0 rport 0", host = "candidate:1 1 udp 1 x.local 5 typ host";
+  assert.equal(await answered((pc) => pc.complete()), 1);
+  assert.equal(await answered((pc) => { pc.finds(host); pc.finds(srflx); pc.finds(srflx); }), TIMES.more);
+  assert.equal(await answered((pc, c) => { c.set(() => pc.finds(srflx), 200); c.set(() => pc.finds(srflx), 250); }), 200 + TIMES.more);
+  assert.equal(await answered((pc, c) => { pc.finds(srflx); c.set(() => pc.complete(), 30); }), 30);
+  assert.equal(await answered((pc) => pc.finds(host)), TIMES.gather);
+  assert.ok(TIMES.gather <= 1500 && TIMES.more <= 150);
+});
+
+await test("a connection made ahead is used, and only for its own number", async () => {
+  for (const early of [false, true]) {
+    const s = server(), clock = new Clock(), ahead = new Ahead("ws://127.0.0.1:1/v1", s.Socket);
+    if (early) await clock.go(1);
+    assert.equal(s.log.length, 0);   // it says nothing yet
+    const { seen, box } = mailbox(s, clock, { ahead });
+    await clock.go(50);
+    assert.equal(s.sockets.length, 1);
+    assert.equal(s.said(), "bind claim open");
+    box.close("lonely");
+    await clock.go(50);
+    assert.deepEqual(seen.ended, ["closed"]);
+  }
+  // Another address, one that's gone meanwhile, one that talks too much
+  for (const spoil of [(a) => { a.address += "?n=7"; }, (a) => a.drop(), (a, x) => { for (let i = 0; i < 5; i++) x.onmessage?.({ data: "{}" }); }, (a, x) => x.onclose?.({})]) {
+    const s = server(), clock = new Clock(), ahead = new Ahead("ws://127.0.0.1:1/v1", s.Socket);
+    await clock.go(1);
+    spoil(ahead, s.sockets[0]);
+    mailbox(s, clock, { ahead });
+    await clock.go(50);
+    assert.equal(s.sockets.length, 2);
+    assert.ok(s.sockets[0].ended);
+    assert.equal(s.said(), "bind claim open");
+  }
+  const none = new Ahead("ws://127.0.0.1:1/v1", class { constructor() { throw new Error("no"); } });
+  none.drop();
+  assert.ok(!none.ws);
+});
+
+await test("the number goes with a locked address, so that its own place answers", async () => {
+  for (const [address, at] of [["wss://meeting.example.org/v1", "wss://meeting.example.org/v1?n=42"], ["ws://127.0.0.1:1/v1", "ws://127.0.0.1:1/v1"]]) {
+    const s = server(), clock = new Clock();
+    mailbox(s, clock, { address });
+    await clock.go(10);
+    assert.equal(s.sockets[0].address, at);
+  }
 });
 
 await test("a second channel, or one with another name, is shut", async () => {
@@ -526,7 +627,7 @@ await test("notes that were meddled with, are missing or come twice", async () =
   anna(s, CODE, { late: true });
   const { on } = visit(s, clock);
   await clock.go(100);
-  s.leaves("eeeeeeeeee", "pake", proof.prove(CODE).start);
+  s.leaves("eeeeeeeeee", "pake", prove(CODE).start);
   await clock.go(1000);
   assert.deepEqual(on.at(-1), ["over", "wrong"]);
 });
@@ -544,6 +645,8 @@ await test("nobody there, used, refused, unreachable, blocked: each said as it i
   assert.deepEqual([why, at], ["nobody", TIMES.nobody]);
   assert.ok(s.said().endsWith("release close:lonely"));
   assert.equal((await when({ crowded: true }, 120000))[0], "used");
+  [why, at, s] = await when({ nobody: true }, 120000);   // (Ferrix's own meeting point says so at once)
+  assert.deepEqual([why, at, s.sockets.length], ["nobody", 0, 1]);
   assert.equal((await when({ welcome: { error: "no" } }, 120000))[0], "refused");
   assert.equal((await when({ dead: true }, 600000))[0], "unreachable");
   [why, at, s] = await when({}, 120000, (x) => anna(x, CODE));
@@ -629,16 +732,54 @@ await test("where: the meeting point and whether a page can reach it", () => {
 
 await test("the page: a strict policy, nothing inline, nothing from elsewhere, nothing kept", () => {
   const html = text("help.html"), policy = html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]*)"/)[1];
-  for (const part of ["default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self'", "connect-src 'self' {{meeting_point}}", "base-uri 'none'", "form-action 'none'"]) assert.ok(policy.includes(part), part);
+  for (const part of ["default-src 'none'", "script-src 'self';", "style-src 'self'", "connect-src 'self' {{meeting_point}}", "base-uri 'none'", "form-action 'none'"]) assert.ok(policy.includes(part), part);
   assert.ok(!policy.includes("unsafe-inline") && !policy.includes("*"));
   assert.ok(/<meta name="referrer" content="no-referrer">/.test(html));
   assert.ok(!/ style="/.test(html) && !/ on[a-z]+="/.test(html) && !/<script(?![^>]* src=)/.test(html) && !/<style/.test(html));
   for (const [, a] of html.matchAll(/(?:src|href)="([^"]*)"/g)) assert.ok(!/^(https?:)?\/\//.test(a), a);
-  for (const f of readdirSync(site + "help").filter((f) => f.endsWith(".js") && f !== "wasm_exec.js")) {
+  for (const f of readdirSync(site + "help").filter((f) => f.endsWith(".js") && f !== "tweetnacl.js")) {
     const js = text("help/" + f);
     assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|localStorage|sessionStorage|indexedDB|document\.cookie|\beval\(|new Function/.test(js), f);
     for (const [a] of js.matchAll(/\b(?:https?|wss?):\/\/[^\s"'`)]+/g)) assert.ok(f === "where.js" || a.startsWith("http://www.w3.org/"), f + ": " + a);
   }
+});
+
+await test("every language: every text, with its places to fill in, and its pictures", async () => {
+  // (as the site has them: website/build.py puts the pictures' names in)
+  const out = mkdtempSync(join(tmpdir(), "ferrix-page-"));
+  try {
+    execFileSync("python3", [site + "build.py", "--offline", "--help-page", "--out", out], { stdio: ["ignore", "ignore", "pipe"] });
+    const at = (f) => readFileSync(join(out, "help", f), "utf8"), real = globalThis.fetch, t = TEXTS.en;
+    assert.deepEqual(readdirSync(join(out, "help/words")).sort(), LANGUAGES.map((l) => l + ".json").sort());
+    const places = (x) => [...new Set(x.match(/%[1-9]/g) ?? [])].sort().join();
+    try {
+      globalThis.fetch = async (u) => new Response(at("words/" + String(u).split("/").at(-1)));
+      for (const l of LANGUAGES) {
+        const { texts } = JSON.parse(at(`words/${l}.json`));
+        // (these two are for a page that isn't published)
+        assert.deepEqual(Object.keys(t).filter((k) => !texts[k]), ["cantReach", "cantReachText"], l);
+        for (const [k, v] of Object.entries(texts)) {
+          assert.equal(places(v), places(t[k] ?? "?"), `${l} ${k}`);
+          assert.ok(!/[<>{}]/.test(v) && v === v.trim(), `${l} ${k}`);
+        }
+        await learn(l);
+        assert.equal(say("title"), texts.title);
+        assert.equal(spoken.dir, ["ar", "ps", "ur"].includes(l) ? "rtl" : "ltr");
+        // Every picture can be typed by its name there, and by its English one; in a link by its id
+        const there = readPictures(list, spoken.names, spoken.lang);
+        for (const p of there) assert.equal(exactly(there, p.name)?.id, p.id, `${l} ${p.name}`);
+        for (const p of pictures) assert.equal(exactly(there, p.name)?.id, there.find((x) => x.key === p.key)?.id ?? p.id, `${l} ${p.name}`);
+        for (const p of pictures) assert.equal(wholeCode(there, `7-${p.id}-${p.id}-${p.id}`)?.pictures[2], p.id, `${l} ${p.id}`);
+        const [a, b, c] = [there[rnd(256)], there[rnd(256)], there[rnd(256)]];
+        assert.deepEqual(wholeCode(there, `42 ${a.name}, ${b.name}, ${c.name}`), { number: "42", pictures: [a.id, b.id, c.id] }, `${l} ${a.name}, ${b.name}, ${c.name}`);
+      }
+    } finally { globalThis.fetch = real; }
+  } finally { rmSync(out, { recursive: true, force: true }); }
+});
+
+await test("the browser's language, or the nearest there is", () => {
+  for (const [wanted, l] of [[["sv-SE", "en"], "sv"], [["en-GB", "sv"], "en"], [["pt-BR"], "pt_BR"], [["pt-PT"], "pt"], [["pt"], "pt"], [["no"], "nb"], [["nn-NO"], "nb"], [["zh-Hans-CN"], "zh_CN"], [["zh-TW"], "zh_CN"], [["tl"], "fil"], [["ja", "de-AT"], "de"], [["ja"], "en"], [[], "en"], [undefined, "en"], [["", "../../x", "constructor"], "en"]])
+    assert.equal(pick(wanted), l, String(wanted));
 });
 
 await test("every text there is, and every one there is is used", () => {

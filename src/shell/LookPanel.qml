@@ -121,6 +121,7 @@ Item {
                 Accessible.role: Accessible.PageTabList
                 Accessible.name: qsTr("Dock position")
                 Row {
+                    property bool upright: true      // (the dock keeps its side in every language)
                     anchors.fill: parent; anchors.margins: 2
                     Repeater {
                         model: [{ id: "left", name: qsTr("Left") }, { id: "bottom", name: qsTr("Bottom") }, { id: "right", name: qsTr("Right") }]

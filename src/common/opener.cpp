@@ -270,6 +270,15 @@ QString appName(const QString &id)
     return a.name.isEmpty() ? id : a.name;
 }
 
+QString startupName(const QString &id)
+{
+    for (const QString &dir : QStandardPaths::standardLocations(QStandardPaths::GenericConfigLocation)) {
+        const QString name = readSection(dir + "/autostart/" + id + ".desktop", "Desktop Entry").value("Name");
+        if (!name.isEmpty()) return name;
+    }
+    return installedApps().value(id).name;
+}
+
 QString appIcon(const QString &id)
 {
     return installedApps().value(id).icon;

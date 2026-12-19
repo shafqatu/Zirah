@@ -42,8 +42,8 @@ Rectangle {
     transform: Translate { id: drop }
     ParallelAnimation {
         id: dropIn
-        NumberAnimation { target: drop; property: "y"; from: -16; to: 0; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 0.8 }
-        NumberAnimation { target: card; property: "opacity"; from: 0; to: 1; duration: 220 }
+        NumberAnimation { target: drop; property: "y"; from: -16; to: 0; duration: Theme.durSlow; easing.type: Easing.OutBack; easing.overshoot: 0.8 }
+        NumberAnimation { target: card; property: "opacity"; from: 0; to: 1; duration: Theme.dur }
     }
 
     // A colour of the bars: filled, or lines in black and white

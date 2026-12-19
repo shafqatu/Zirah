@@ -1,0 +1,18 @@
+Debian's golang-github-pion-sctp 1.8.6-1: not a security fix but a faster one. What got lost on the
+way was sent again after 3 seconds while two computers find each other, and after 1 second at the
+earliest from then on. Now after half a second and 0.4 seconds, as browsers do it (an answer may
+be held back for 0.2 seconds, so it can't be much less). Each wait is still twice the last one.
+
+--- a/rtx_timer.go
++++ b/rtx_timer.go
+@@ -7,8 +7,8 @@
+ )
+ 
+ const (
+-	rtoInitial     float64 = 3.0 * 1000  // msec
+-	rtoMin         float64 = 1.0 * 1000  // msec
++	rtoInitial     float64 = 0.5 * 1000  // msec
++	rtoMin         float64 = 0.4 * 1000  // msec
+ 	rtoMax         float64 = 60.0 * 1000 // msec
+ 	rtoAlpha       float64 = 0.125
+ 	rtoBeta        float64 = 0.25

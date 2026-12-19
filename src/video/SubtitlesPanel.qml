@@ -88,7 +88,7 @@ SidePanel {
                         color: lookItem.modelData.id === "yellow" ? "#FFE14D" : "#FFFFFF"
                         style: lookItem.modelData.id === "box" ? Text.Normal : Text.Outline
                         styleColor: "#000000"
-                        font.family: "Inter"; font.pixelSize: 13; font.weight: Font.Bold
+                        font.family: "Inter"; font.pixelSize: Theme.fs(13); font.weight: Font.Bold
                     }
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: qsTr("Subtitle look: %1").arg(lookItem.modelData.name)

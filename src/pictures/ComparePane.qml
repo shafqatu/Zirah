@@ -52,15 +52,15 @@ Item {
                         x: 10; y: 10; height: 22; width: zt.implicitWidth + 16
                         radius: Tokens.square ? 0 : 4
                         color: Tokens.hud; border.width: Tokens.mono || Tokens.classic ? 1 : 0; border.color: Tokens.ink
-                        Text { id: zt; anchors.centerIn: parent; text: Math.round(pv.zoom * 100) + "%"; font.family: Tokens.font; font.pixelSize: 11; font.weight: Font.DemiBold; color: Tokens.hudInk }
+                        Text { id: zt; anchors.centerIn: parent; text: Math.round(pv.zoom * 100) + "%"; font.family: Tokens.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold; color: Tokens.hudInk }
                     }
                 }
                 Row {
                     anchors.bottom: parent.bottom
                     width: parent.width; height: 20
                     spacing: 8
-                    Text { text: side.modelData.substring(side.modelData.lastIndexOf("/") + 1); elide: Text.ElideMiddle; width: Math.min(implicitWidth, parent.width * 0.5); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: Tokens.stageInk }
-                    Text { width: parent.width * 0.5 - 8; elide: Text.ElideRight; text: cmp.details[side.modelData] || ""; font.family: Tokens.font; font.pixelSize: 12; color: Tokens.stageMuted }
+                    Text { text: side.modelData.substring(side.modelData.lastIndexOf("/") + 1); elide: Text.ElideMiddle; width: Math.min(implicitWidth, parent.width * 0.5); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.stageInk }
+                    Text { width: parent.width * 0.5 - 8; elide: Text.ElideRight; text: cmp.details[side.modelData] || ""; font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.stageMuted }
                 }
             }
         }
@@ -78,7 +78,7 @@ Item {
                 id: lockRow
                 anchors.centerIn: parent; spacing: 6
                 PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 13; lineWidth: 2.6; path: Icons.ic.lock; color: Tokens.acc }
-                Text { text: qsTr("Zoom and move together"); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: Tokens.acc }
+                Text { text: qsTr("Zoom and move together"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.acc }
             }
         }
         Text {
@@ -86,7 +86,7 @@ Item {
             width: parent.width - 520
             elide: Text.ElideRight
             text: qsTr("Click the one to keep. Ctrl-click in the strip picks up to four.")
-            font.family: Tokens.font; font.pixelSize: 12; color: Tokens.stageMuted
+            font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.stageMuted
         }
     }
     Row {

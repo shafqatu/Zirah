@@ -106,6 +106,7 @@ FocusScope {
                         }
                     }
                 Shape {
+                    preferredRendererType: Shape.CurveRenderer
                     x: 39
                     y: 44 - 12
                     width: 90; height: 24
@@ -135,6 +136,7 @@ FocusScope {
                             border.width: 2; border.color: view.ink
                         }
                         Shape {
+                            preferredRendererType: Shape.CurveRenderer
                             anchors.centerIn: parent
                             width: 84; height: 70
                             ShapePath {

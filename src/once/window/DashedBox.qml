@@ -11,6 +11,7 @@ Item {
     property color line: Look.onceLine
     Rectangle { anchors.fill: parent; radius: Math.min(box.radius, height / 2); color: box.fill }
     Shape {
+        preferredRendererType: Shape.CurveRenderer
         anchors.fill: parent
         ShapePath {
             strokeColor: box.line; strokeWidth: 1

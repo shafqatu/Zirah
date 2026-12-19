@@ -180,7 +180,7 @@ Item {
                             NumberAnimation on x {
                                 running: dialog.working && !Theme.reduceMotion
                                 from: -runner.width; to: runner.parent.width
-                                duration: 1300; loops: Animation.Infinite
+                                duration: Theme.durRun; loops: Animation.Infinite
                                 easing.type: Easing.InOutQuad
                             }
                         }

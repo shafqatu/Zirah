@@ -132,7 +132,7 @@ Item {
                     SequentialAnimation on opacity {
                         running: CameraApp.recording && !CameraApp.paused && !Theme.reduceMotion
                         loops: Animation.Infinite
-                        NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 }
+                        NumberAnimation { to: 0.35; duration: Theme.durBreath } NumberAnimation { to: 1; duration: Theme.durBreath }
                     }
                 }
                 Text { text: CameraApp.recTime; color: Tokens.ovInk; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Bold }
@@ -159,6 +159,7 @@ Item {
         }
         // A code found: its frame and what it is
         Shape {
+            preferredRendererType: Shape.CurveRenderer
             id: codeShape
             visible: CameraApp.codeBox.length === 8
             anchors.fill: parent
@@ -205,6 +206,7 @@ Item {
                     width: 150; height: 110
                     visible: pic.camState !== "starting"
                     Shape {
+                        preferredRendererType: Shape.CurveRenderer
                         anchors.fill: parent
                         ShapePath {
                             strokeColor: Tokens.offInk; strokeWidth: 3; fillColor: "transparent"
@@ -263,7 +265,7 @@ Item {
             anchors.fill: parent
             color: "#FFFFFF"
             opacity: 0
-            NumberAnimation on opacity { id: flashAnim; running: false; from: 0.85; to: 0; duration: Theme.reduceMotion ? 1 : 380; easing.type: Easing.OutQuad }
+            NumberAnimation on opacity { id: flashAnim; running: false; from: 0.85; to: 0; duration: Theme.durSlow; easing.type: Easing.OutQuad }
         }
 
         // Saved (or a message)

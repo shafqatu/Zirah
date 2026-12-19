@@ -63,6 +63,7 @@ FocusScope {
                 Item {
                     width: 150; height: 80
                     Shape {
+                        preferredRendererType: Shape.CurveRenderer
                         x: 30; y: 40 - 12
                         width: 90; height: 24
                         ShapePath {
@@ -93,6 +94,7 @@ FocusScope {
                         width: 80; height: 80
                         opacity: 0.45
                         Shape {
+                            preferredRendererType: Shape.CurveRenderer
                             anchors.centerIn: parent
                             width: 84; height: 70
                             scale: 0.92

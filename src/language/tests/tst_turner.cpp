@@ -8,6 +8,7 @@
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QTemporaryDir>
 #include <QtTest>
 
 using ferrix::language::Turner;
@@ -97,6 +98,50 @@ Window {
         m_window->setProperty("now", path);
         QCOMPARE(!mirrored(part("icon")), stays);
         QCOMPARE(part("icon")->mapRectToScene(QRectF(0, 0, 16, 16)).x(), 400. - 40 - 16);
+    }
+
+    /** A page's own variant of a card that's a file of its own turns round like the card. */
+    void variants()
+    {
+        QTemporaryDir folder;
+        const auto write = [&folder](const char *name, const char *what) {
+            QFile f(folder.filePath(QLatin1String(name)));
+            return f.open(QIODevice::WriteOnly) && f.write(what) > 0;
+        };
+        QVERIFY(write("Card.qml", R"(
+import QtQuick
+Rectangle { width: 100; height: 40; property string title: ""; default property alias drawing: inner.data; Item { id: inner; x: 10; width: 16; height: 16 } }
+)"));
+        QVERIFY(write("Page.qml", R"(
+import QtQuick
+import QtQuick.Shapes
+Window {
+    width: 400; height: 200
+    component Plain: Rectangle { width: 100; height: 40 }
+    component Way: Card { title: "way" }
+    component Answer: Card { property string answer }
+    component Glyph: Shape { property string d; width: 24; height: 24; ShapePath { PathSvg { path: d } } }
+    Card { Item { objectName: "card"; width: 8; height: 8 } }
+    Plain { Item { objectName: "plain"; width: 8; height: 8 } }
+    Way { Item { objectName: "way"; width: 8; height: 8 } }
+    Answer { Item { objectName: "answer"; width: 8; height: 8 } }
+    Glyph { objectName: "arrow"; d: "M9 5l7 7-7 7" }
+    Glyph { objectName: "tick"; d: "M5 12l5 5 9-10" }
+}
+)"));
+        QQmlComponent c(&m_engine, QUrl::fromLocalFile(folder.filePath(QStringLiteral("Page.qml"))));
+        std::unique_ptr<QQuickWindow> w(qobject_cast<QQuickWindow *>(c.create()));
+        QVERIFY2(w, qPrintable(c.errorString()));
+        w->show();
+        QVERIFY(QTest::qWaitForWindowExposed(w.get()));
+        for (const char *name : {"card", "plain", "way", "answer", "arrow"}) {
+            const auto *i = w->findChild<QQuickItem *>(QLatin1String(name));
+            QVERIFY(i);
+            QStringList kinds;
+            for (const QQuickItem *p = i; p; p = p->parentItem()) kinds << QLatin1String(p->metaObject()->className());
+            QVERIFY2(mirrored(i), qPrintable(QString::fromLatin1(name) + QStringLiteral(": ") + kinds.join(QStringLiteral(" in "))));
+        }
+        QVERIFY(!mirrored(w->findChild<QQuickItem *>(QStringLiteral("tick"))));
     }
 
     void cleanupTestCase() { m_window.reset(); }

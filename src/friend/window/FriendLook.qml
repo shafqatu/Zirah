@@ -65,6 +65,8 @@ QtObject {
         if (gray) return { ink: mix(h, "#000000", 0.35), mid: mix(h, "#808080", 0.15), soft: mix(h, "#FFFFFF", 0.8), wash: mix(h, "#FFFFFF", 0.9), line: "#888888", faint: mix(h, "#FFFFFF", 0.6) }
         return { ink: mix(h, "#0F172A", 0.3), mid: h, soft: mix(h, "#FFFFFF", 0.85), wash: mix(h, "#FFFFFF", 0.93), line: mix(h, "#FFFFFF", 0.55), faint: mix(h, "#FFFFFF", 0.6) }
     }
+    // The code's number: in Mono's own type a 2 is hard to tell from an 8
+    readonly property string numberFont: mono ? t.monoFont : t.font
     /** The colour itself, full strength: a person's shirt, the friend's pointer. */
     function full(h) { return mono ? ink : hue(h).mid }
     readonly property color samInk: hue(teal).ink

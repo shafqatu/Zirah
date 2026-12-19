@@ -25,6 +25,7 @@ Rectangle {
 
     Row {
         id: row
+        property bool upright: true      // (a player runs left to right in every language)
         anchors.centerIn: parent
         spacing: 2
         IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.rew; tip: qsTr("Back 15 seconds"); size: 26; iconSize: 15; onClicked: Player.skip(-15) }

@@ -13,6 +13,9 @@ Item {
 
     Shape {
         anchors.fill: parent
+        // Smooth edges on a graphics card too (Qt's other way has none there;
+        // without a card it's all smooth, so test machines don't show it)
+        preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeColor: icon.color
             strokeWidth: icon.lineWidth * icon.size / 24

@@ -8,7 +8,7 @@
 #   mirror/                                       the screen as VP8: built into ferrix-cast-mirror
 #
 # The desktop's side is shell/ (built into ferrix-shell: sources.cmake); the friend's side in a browser is
-# website/help (its proof is go/page as WebAssembly: website/help/build.sh).
+# website/help (its proof is proof.js, held against go/proof by tests/page.mjs).
 find_package(Qt6 REQUIRED COMPONENTS Network DBus Svg Test)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(FRIEND_VPX IMPORTED_TARGET vpx)
@@ -43,14 +43,14 @@ file(GLOB_RECURSE FRIEND_GO_FILES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/
 set(FRIEND_GOPATH ${CMAKE_CURRENT_BINARY_DIR}/gopath)
 file(MAKE_DIRECTORY ${FRIEND_GOPATH}/src/ferrix.local)
 file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/go ${FRIEND_GOPATH}/src/ferrix.local/friend SYMBOLIC)
-# Two of the libraries with security fixes that Debian doesn't have yet (fixes/*.patch): copies, found before Debian's
+# Three of the libraries with fixes that Debian doesn't have yet (fixes/*.patch): copies, found before Debian's
 file(GLOB FRIEND_FIXES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/fixes/*)
 set(FRIEND_FIXED ${CMAKE_CURRENT_BINARY_DIR}/go-fixed.stamp)
 add_custom_command(OUTPUT ${FRIEND_FIXED}
     COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/fixes/fixed.sh /usr/share/gocode ${FRIEND_GOPATH}
     COMMAND ${CMAKE_COMMAND} -E touch ${FRIEND_FIXED}
-    DEPENDS ${FRIEND_FIXES} ${FRIEND_GO_SOURCES}/github.com/pion/dtls/v2/crypto.go ${FRIEND_GO_SOURCES}/github.com/pion/stun/xoraddr.go
-    COMMENT "Putting the security fixes into copies of pion's dtls and stun" VERBATIM)
+    DEPENDS ${FRIEND_FIXES} ${FRIEND_GO_SOURCES}/github.com/pion/dtls/v2/crypto.go ${FRIEND_GO_SOURCES}/github.com/pion/stun/xoraddr.go ${FRIEND_GO_SOURCES}/github.com/pion/sctp/rtx_timer.go
+    COMMENT "Putting the fixes into copies of pion's dtls, stun and sctp" VERBATIM)
 # An x86-64 image is built on an arm64 computer through qemu-user, which hands out memory at addresses
 # Go doesn't expect on x86-64: it crashes at once ("lfstack.push", or a fault in its first second).
 # With the older memory layout (setarch -L) it runs, and makes the same file to the byte.

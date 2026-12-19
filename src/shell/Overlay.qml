@@ -703,7 +703,8 @@ Window {
                 : (asWhom ? qsTr("%1 wants to run as %2:").arg(asker).arg(asWhom)
                           : qsTr("%1 wants to run as administrator:").arg(asker))
             property bool showAll: false
-            onVisibleChanged: showAll = false
+            property bool showDetails: false
+            onVisibleChanged: { showAll = false; showDetails = false }
             Accessible.role: Accessible.Dialog
             Accessible.name: title
             Accessible.description: sudo && !Admin.request.shell ? Admin.request.command : (Admin.request.message || "")
@@ -842,14 +843,39 @@ Window {
                     text: Admin.error
                     color: win.t.danger; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                 }
+                // Who asks; polkit's own names for it only when wanted
+                Row {
+                    width: parent.width
+                    spacing: 8
+                    Text {
+                        id: askedBy
+                        visible: text !== ""
+                        width: Math.min(implicitWidth, parent.width - askedMore.implicitWidth - 8)
+                        wrapMode: Text.Wrap
+                        text: Admin.request.action === "org.ferrix.software.box"
+                              ? qsTr("Asked by the Installer · puts an app Ferrix can’t check into your apps box")
+                              : Admin.request.action === "org.ferrix.software.windows"
+                              ? qsTr("Asked by the Installer · adds a Windows app, walled off on its own C: drive")
+                              : adminCard.sudo ? ""   // (the title says it)
+                              : Admin.request.app || Admin.request.program ? qsTr("Asked by %1").arg(Admin.request.app || Admin.request.program) : ""
+                        color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
+                    }
+                    Text {
+                        id: askedMore
+                        text: qsTr("Details")
+                        color: win.t.accent; font.family: win.t.font; font.pixelSize: Theme.fs(12); font.underline: askedMouse.containsMouse
+                        Accessible.role: Accessible.Button
+                        Accessible.name: text
+                        Accessible.onPressAction: adminCard.showDetails = !adminCard.showDetails
+                        MouseArea { id: askedMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: adminCard.showDetails = !adminCard.showDetails }
+                    }
+                }
                 Text {
-                    width: parent.width; wrapMode: Text.Wrap
-                    text: Admin.request.action === "org.ferrix.software.box"
-                          ? qsTr("Asked by the Installer · puts an app Ferrix can’t check into your apps box")
-                          : Admin.request.action === "org.ferrix.software.windows"
-                          ? qsTr("Asked by the Installer · adds a Windows app, walled off on its own C: drive")
-                          : adminCard.sudo ? qsTr("sudo (run0) · runs as its own system service · %1").arg(Admin.request.action || "")
-                          : (Admin.request.app || Admin.request.program ? qsTr("Asked by %1").arg(Admin.request.app ? Admin.request.app + (Admin.request.program ? " (" + Admin.request.program + ")" : "") : Admin.request.program) + " · " : "") + (Admin.request.action || "")
+                    visible: adminCard.showDetails
+                    width: parent.width; wrapMode: Text.WrapAnywhere
+                    textFormat: Text.PlainText
+                    text: Admin.request.program === "run0" ? qsTr("sudo (run0) · runs as its own system service · %1").arg(Admin.request.action || "")
+                          : (Admin.request.program ? Admin.request.program + " · " : "") + (Admin.request.action || "")
                     color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(11)
                 }
                 Item {

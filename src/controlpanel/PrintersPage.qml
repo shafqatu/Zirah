@@ -225,8 +225,8 @@ Column {
                     running: art.printing && !Theme.reduceMotion && art.visible
                     loops: Animation.Infinite
                     onRunningChanged: if (!running) ledDot.opacity = 1
-                    NumberAnimation { to: 0.35; duration: 600 }
-                    NumberAnimation { to: 1; duration: 600 }
+                    NumberAnimation { to: 0.35; duration: Theme.durBreath }
+                    NumberAnimation { to: 1; duration: Theme.durBreath }
                 }
             }
             Rectangle { x: 10; y: 52; width: 58; height: 4; color: art.base }
@@ -656,7 +656,7 @@ Column {
                                 NumberAnimation on x {
                                     running: sweep.visible && !Theme.reduceMotion
                                     loops: Animation.Infinite
-                                    from: -track.width * 0.3; to: track.width; duration: 1600
+                                    from: -track.width * 0.3; to: track.width; duration: Theme.durRun
                                 }
                             }
                         }

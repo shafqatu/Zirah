@@ -43,7 +43,9 @@ public:
     explicit NetControl(QObject *parent = nullptr);
     ~NetControl() override;
 
-    bool wifiPresent() const { return !m_station.isEmpty(); }
+    // By the device: iwd takes the station away while Wi-Fi is off, and the
+    // switch that turns it on again has to stay
+    bool wifiPresent() const { return !m_device.isEmpty(); }
     bool powered() const { return m_powered; }
     bool scanning() const { return m_scanning; }
     QString state() const { return m_state; }

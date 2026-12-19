@@ -85,6 +85,7 @@ public:
     Q_INVOKABLE void stopFile();
     Q_INVOKABLE void leave();
     Q_INVOKABLE void close();
+    Q_INVOKABLE void back();        // to the app's first page, which is the desktop's window
 
     // For the picture item
     void say(const QJsonObject &message);
@@ -121,6 +122,7 @@ private:
     int m_useLength = 0;
     QTimer m_tick, m_feed;
     FriendLine *m_line = nullptr;
+    bool m_leaving = false;         // the other window is on its way
     QPointer<FriendPicture> m_item;
     QFile m_file;
     int m_fileId = 0;

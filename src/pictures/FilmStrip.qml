@@ -20,12 +20,12 @@ Item {
         Text {
             text: strip.picked.length > 1 ? qsTr("%n picked", "", strip.picked.length)
                                           : qsTr("%1 of %2").arg(PicturesApp.index + 1).arg(PicturesApp.folder.count)
-            font.family: Tokens.font; font.pixelSize: 13; font.weight: Font.Bold; color: Tokens.sideText
+            font.family: Tokens.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold; color: Tokens.sideText
         }
-        Text { width: parent.width; text: PicturesApp.folder.folderName; elide: Text.ElideRight; font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted }
+        Text { width: parent.width; text: PicturesApp.folder.folderName; elide: Text.ElideRight; font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted }
         Text {
             text: ({ taken: qsTr("by date taken"), name: qsTr("by name"), modified: qsTr("by date changed"), size: qsTr("by size"), kind: qsTr("by kind") })[PicturesApp.folder.sortBy] || ""
-            font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted
+            font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted
         }
     }
     ListView {
@@ -83,7 +83,7 @@ Item {
                 width: badgeText.implicitWidth + 8; height: 13
                 radius: Tokens.square ? 0 : 3
                 color: Qt.rgba(0, 0, 0, 0.62)
-                Text { id: badgeText; anchors.centerIn: parent; text: cell.badge; font.family: Tokens.font; font.pixelSize: 9; font.weight: Font.Bold; color: "#FFFFFF" }
+                Text { id: badgeText; anchors.centerIn: parent; text: cell.badge; font.family: Tokens.font; font.pixelSize: Theme.fs(9); font.weight: Font.Bold; color: "#FFFFFF" }
             }
             Rectangle {
                 visible: cell.tag !== ""

@@ -171,7 +171,7 @@ Window {
             id: sidePanel
             kind: "side"
             x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
-            width: 222
+            width: 236
             height: frame.height - y - frame.gap
             Sidebar {
                 id: sidebar

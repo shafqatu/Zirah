@@ -250,7 +250,7 @@ Column {
                                 Face { anchors.horizontalCenter: parent.horizontalCenter; person: page.me; size: 26 }
                                 Text { anchors.horizontalCenter: parent.horizontalCenter; width: 92; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                                        text: page.me.fullName || page.me.name || qsTr("You"); color: page.c.mono ? "#000000" : page.t.dark ? "#FFFFFF" : "#0F172A"
-                                       font.family: page.t.font; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                       font.family: page.t.font; font.pixelSize: 11; font.weight: Font.DemiBold }
                                 Rectangle {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     width: 76; height: 14; radius: page.c.square ? 0 : 3

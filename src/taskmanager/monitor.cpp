@@ -287,6 +287,16 @@ QString friendlyUnit(const QString &unit)
     return n.isEmpty() ? QString() : QCoreApplication::translate("Monitor", n.toUtf8().constData());
 }
 
+// An app that left no name behind (removed while it runs): "org.example.PhotoFrame"
+// is "Photo Frame", "foo-bar" stays
+QString readableId(const QString &id)
+{
+    if (id.count(u'.') < 2) return id;
+    QString last = id.section(u'.', -1);
+    static const QRegularExpression word(QStringLiteral("(?<=[a-z0-9])(?=[A-Z])"));
+    return last.replace(word, QStringLiteral(" "));
+}
+
 QString rate(double bytesPerSecond)
 {
     if (bytesPerSecond < 1) return QStringLiteral("0 MB/s");
@@ -395,8 +405,17 @@ void SystemMonitor::apply(const Sample &s)
             id.chop(id.endsWith(".service") ? 8 : (id.endsWith(".scope") ? 6 : 0));
             id.remove(trailingNumber);
             key = unit;
-            if (id.startsWith("autostart-")) { name = id.mid(10); category = "background"; }
-            else { appId = id; name = ferrix::appName(id); category = "background"; }
+            category = "background";
+            if (id.startsWith("autostart-")) {
+                id.remove(0, 10);
+                name = ferrix::startupName(id);
+            } else {
+                appId = id;
+                name = ferrix::appName(id);
+                // A window opened just this once: "Just this once: photo.pdf", as it was started
+                if (name == id && id.startsWith("once-")) name = m_unitNames.value("user:" + unit);
+            }
+            if (name.isEmpty() || name == id) name = readableId(id);
         } else if (unit.startsWith("session-") && unit.endsWith(".scope")) {
             key = "pid:" + QString::number(p.pid);
             name = friendlyProcess(p.comm);

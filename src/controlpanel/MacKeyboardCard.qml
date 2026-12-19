@@ -233,6 +233,7 @@ Card {
                 color: card.body
                 border.width: card.c.mono ? 2 : 1; border.color: card.bodyEdge
                 Column {
+                    property bool upright: true      // (shift on the left, in every language)
                     x: pic.slabPad; y: pic.slabPad
                     spacing: pic.gap
                     Row {

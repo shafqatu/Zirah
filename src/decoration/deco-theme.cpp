@@ -110,8 +110,9 @@ static style_t light_style(const std::string& name)
         s.title    = hex(0xF4F4F5);
         s.title_inactive = hex(0xF4F4F5, 0.5);
         s.button_shape   = style_t::ROUNDED;
-        s.button_radius  = 4;
-        s.button_size    = 14;
+        s.button_radius  = 5;
+        s.button_size    = 18;
+        s.button_gap     = 10;
         s.button_fill    = vertical({{0.0, hex(0xFFFFFF, 0.42)}, {1.0, hex(0xFFFFFF, 0.12)}});
         s.button_fill_inactive = solid(hex(0xFFFFFF, 0.12));
         s.button_border = true;
@@ -129,7 +130,8 @@ static style_t light_style(const std::string& name)
         s.title    = hex(0x111827);
         s.title_inactive = hex(0x6B7280);
         s.button_shape   = style_t::CIRCLE;
-        s.button_size    = 14;
+        s.button_size    = 18;
+        s.button_gap     = 10;
         s.button_fill    = {paint_t::RADIAL,
             {{0.0, hex(0xDCEBFF)}, {0.45, hex(0x6FA5EE)}, {1.0, hex(0x1E5FC9)}}};
         s.button_fill_inactive = {paint_t::RADIAL,
@@ -153,8 +155,8 @@ static style_t light_style(const std::string& name)
         s.title    = hex(0xFFFFFF);
         s.title_inactive = hex(0x2F3440);
         s.button_shape   = style_t::SQUARE;
-        s.button_size    = 16;
-        s.button_gap     = 6;
+        s.button_size    = 20;
+        s.button_gap     = 8;
         s.button_left    = 9;
         s.button_fill    = solid(hex(0xB4B8C5));
         s.button_fill_inactive = solid(hex(0xB4B8C5));
@@ -182,8 +184,8 @@ static style_t light_style(const std::string& name)
         s.title = hex(0x000000);
         s.title_inactive = hex(0x8A8A8A);
         s.button_shape   = style_t::SQUARE;
-        s.button_size    = 13;
-        s.button_gap     = 6;
+        s.button_size    = 18;
+        s.button_gap     = 8;
         s.button_left    = 10;
         s.button_fill    = {paint_t::DIAGONAL, {{0.0, hex(0xFFFFFF)}, {1.0, hex(0xBBBBBB)}}};
         s.button_fill_inactive = solid(hex(0xE4E4E4));
@@ -209,8 +211,8 @@ static style_t light_style(const std::string& name)
         s.title   = hex(0x000000);
         s.title_inactive = hex(0x000000);
         s.button_shape   = style_t::SQUARE;
-        s.button_size    = 13;
-        s.button_gap     = 6;
+        s.button_size    = 18;
+        s.button_gap     = 8;
         s.button_left    = 10;
         s.button_fill    = solid(hex(0xFFFFFF));
         s.button_fill_inactive = solid(hex(0xFFFFFF));
@@ -230,7 +232,8 @@ static style_t light_style(const std::string& name)
         s.title    = hex(0x0F172A);
         s.title_inactive = hex(0x64748B);
         s.button_shape   = style_t::CIRCLE;
-        s.button_size    = 13;
+        s.button_size    = 18;
+        s.button_gap     = 10;
         s.button_fill    = solid(hex(0xCBD5E1));
         s.button_fill_inactive = solid(hex(0xE2E8F0));
         s.glyph = hex(0x334155);

@@ -41,15 +41,19 @@ struct decoration_area_t
      * Initialize a new decoration area holding a button.
      *
      * @param g The geometry of the button.
+     * @param hit Where a click counts: around the button too.
      * @param damage_callback Callback to execute when button needs repaint.
      * @param theme The theme to use for the button.
      */
-    decoration_area_t(wf::geometry_t g,
+    decoration_area_t(wf::geometry_t g, wf::geometry_t hit,
         std::function<void(wlr_box)> damage_callback,
         const decoration_theme_t& theme);
 
     /** @return The geometry of the decoration area, relative to the layout */
     wf::geometry_t get_geometry() const;
+
+    /** @return Where the pointer is on the area: a button's reaches around it */
+    wf::geometry_t get_hit_geometry() const;
 
     /** @return The area's button, if the area is a button. Otherwise UB */
     button_t& as_button();
@@ -60,6 +64,7 @@ struct decoration_area_t
   private:
     decoration_area_type_t type;
     wf::geometry_t geometry{};
+    wf::geometry_t hit{};
 
     /* For buttons only */
     std::unique_ptr<button_t> button;

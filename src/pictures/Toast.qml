@@ -29,7 +29,7 @@ Item {
             text: toast.title + (toast.text !== "" ? "  ·  " + toast.text : "")
             elide: Text.ElideMiddle
             width: Math.min(implicitWidth, 460)
-            font.family: Tokens.font; font.pixelSize: 13
+            font.family: Tokens.font; font.pixelSize: Theme.fs(13)
             color: Tokens.hudInk
         }
         Rectangle {
@@ -39,7 +39,7 @@ Item {
             radius: Tokens.square ? 0 : 12
             color: Tokens.mono || Tokens.classic ? "transparent" : Qt.rgba(1, 1, 1, 0.18)
             border.width: Tokens.mono || Tokens.classic ? 1 : 0; border.color: Tokens.ink
-            Text { id: actionLabel; anchors.centerIn: parent; text: toast.actionText; font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: Tokens.hudInk }
+            Text { id: actionLabel; anchors.centerIn: parent; text: toast.actionText; font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.hudInk }
             MouseArea { anchors.fill: parent; onClicked: { toast.visible = false; toast.actionClicked(toast.action) } }
             Accessible.role: Accessible.Button
             Accessible.name: toast.actionText

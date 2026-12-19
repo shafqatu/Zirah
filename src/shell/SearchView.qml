@@ -84,13 +84,15 @@ Item {
         if (!findsApps || q === "") return []
         // As search compares text (Say.fold): no capitals or accents, Arabic and
         // Urdu letter forms alike, vowel marks left out
-        const ql = Say.fold(q), starts = [], contains = []
+        const ql = Say.fold(q), starts = [], contains = [], called = []
         for (const a of Shell.apps) {
             const name = Say.fold(a.name)
             if (name.startsWith(ql) || name.split(/\s+/).some(w => w.startsWith(ql))) starts.push(a)
             else if (name.indexOf(ql) >= 0 || Say.fold(a.comment || "").indexOf(ql) >= 0) contains.push(a)
+            // What else people call it: "help a friend", "anydesk"
+            else if (ql.length > 2 && a.keywords.some(k => Say.fold(k).startsWith(ql))) called.push(a)
         }
-        return starts.concat(contains)
+        return starts.concat(contains, called)
     }
     function header(label, more, count) { return { kind: "header", label: label, more: more || "", count: count || 0 } }
     function note(text) { return { kind: "note", text: text } }
@@ -163,7 +165,9 @@ Item {
         const ql = Say.fold(query)
         // ("clocks" is Ferrix Clocks: nobody types its family name)
         const starts = name => Say.fold(name).startsWith(ql) || Say.fold(name).replace(/^ferrix /, "").startsWith(ql)
-        if (apps.length && starts(apps[0].name) && ql.length > 0) top = { kind: "app", app: apps.shift() }
+        // (or what people call it, in more words than one: "help a friend")
+        const called = a => ql.trim().indexOf(" ") > 0 && a.keywords.some(k => Say.fold(k).startsWith(ql))
+        if (apps.length && ql.length > 0 && (starts(apps[0].name) || called(apps[0]))) top = { kind: "app", app: apps.shift() }
         else if (files.length && (files[0].score || 0) >= 100) top = files.shift()
         else if (settings.length && settings[0].score >= 30) top = settings.shift()
         else if (meaningReady || waits) top = null       // what means the same comes first

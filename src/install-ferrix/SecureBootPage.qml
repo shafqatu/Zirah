@@ -100,6 +100,7 @@ Item {
                 }
                 // The stand: a trapezoid, then its foot
                 Shape {
+                    preferredRendererType: Shape.CurveRenderer
                     x: (404 - 64) / 2; y: 234
                     width: 64; height: 14
                     ShapePath {

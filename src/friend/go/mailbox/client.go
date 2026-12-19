@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -47,6 +48,8 @@ var (
 	ErrUnreachable = errors.New("the meeting point can't be reached")
 	// ErrCrowded: two others are in this mailbox already
 	ErrCrowded = errors.New("somebody else used this number already")
+	// ErrNobody: there's no mailbox with this number (only Ferrix's own meeting point says so)
+	ErrNobody  = errors.New("nobody waits with this number")
 	ErrClosed  = errors.New("closed")
 	ErrTooMuch = errors.New("more than belongs in a mailbox")
 )
@@ -72,6 +75,9 @@ type Place interface {
 
 // How long one answer may take (see Trying)
 const slowAnswer = 25 * time.Second
+
+// How often a quiet connection says that it's there, and how long the answer may take
+var SignOfLife, SignAnswer = 40 * time.Second, 15 * time.Second
 
 // Waits before the second, third … try
 var backoff = []time.Duration{2 * time.Second, 6 * time.Second, 15 * time.Second, 30 * time.Second}
@@ -236,7 +242,7 @@ func (b *Box) run(ctx context.Context) {
 		b.setTrying(true)
 		err := b.visit(ctx)
 		b.setTrying(false)
-		if err == nil || errors.Is(err, ErrRefused) || errors.Is(err, ErrCrowded) || errors.Is(err, ErrTooMuch) || ctx.Err() != nil {
+		if err == nil || errors.Is(err, ErrRefused) || errors.Is(err, ErrCrowded) || errors.Is(err, ErrNobody) || errors.Is(err, ErrTooMuch) || ctx.Err() != nil {
 			b.finish(err)
 			return
 		}
@@ -320,12 +326,23 @@ type incoming struct {
 // Appid is the application's name at the meeting point (proof.AppID).
 var AppID string
 
+// where: Ferrix's own meeting point (../../meeting) has places all over the world, and the
+// number says which one has the mailbox. Its address is a locked one (wss); the public one's isn't.
+func (b *Box) where() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.nameplate != "" && strings.HasPrefix(b.url, "wss:") {
+		return b.url + "?n=" + b.nameplate
+	}
+	return b.url
+}
+
 // One connection, from the welcome to the end. nil: closed as wanted.
 func (b *Box) visit(ctx context.Context) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	dialCtx, dialed := context.WithTimeout(ctx, slowAnswer)
-	conn, _, err := websocket.Dial(dialCtx, b.url, &websocket.DialOptions{
+	conn, _, err := websocket.Dial(dialCtx, b.where(), &websocket.DialOptions{
 		CompressionMode: websocket.CompressionDisabled,
 		// No cookies, no redirects to somewhere else, no proxy of the environment's
 		HTTPClient: &http.Client{Transport: &http.Transport{}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
@@ -369,6 +386,27 @@ func (b *Box) visit(ctx context.Context) error {
 		wctx, done := context.WithTimeout(ctx, 10*time.Second)
 		defer done()
 		return conn.Write(wctx, websocket.MessageText, raw)
+	}
+
+	// Our own meeting point sleeps while somebody waits, and a home's router forgets a line on
+	// which nothing is said: a sign of life now and then (the public server does it itself)
+	if strings.HasPrefix(b.url, "wss:") {
+		go func() {
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(SignOfLife):
+				}
+				pctx, done := context.WithTimeout(ctx, SignAnswer)
+				err := conn.Ping(pctx)
+				done()
+				if err != nil {
+					_ = conn.CloseNow() // (the reader above says so)
+					return
+				}
+			}
+		}()
 	}
 
 	welcomed, opened := false, false
@@ -619,8 +657,11 @@ func (b *Box) visit(ctx context.Context) error {
 				if b.closing() {
 					return nil
 				}
-				if m.Error == "crowded" {
+				switch m.Error {
+				case "crowded":
 					return ErrCrowded
+				case "nobody":
+					return ErrNobody
 				}
 				return ErrRefused
 			case "ack", "pong", "nameplates":

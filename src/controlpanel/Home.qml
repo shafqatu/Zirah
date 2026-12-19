@@ -198,7 +198,7 @@ Item {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             item: cell.modelData; size: 48
                                             scale: mouse.containsMouse && !Theme.reduceMotion ? 1.06 : 1
-                                            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                            Behavior on scale { NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic } }
                                         }
                                         Row {
                                             anchors.horizontalCenter: parent.horizontalCenter

@@ -108,8 +108,8 @@ Rectangle {
                 SequentialAnimation on x {
                     running: track.unknown && !Theme.reduceMotion
                     loops: Animation.Infinite
-                    NumberAnimation { from: 0; to: track.width * 0.7; duration: 1100; easing.type: Easing.InOutQuad }
-                    NumberAnimation { from: track.width * 0.7; to: 0; duration: 1100; easing.type: Easing.InOutQuad }
+                    NumberAnimation { from: 0; to: track.width * 0.7; duration: Theme.durRun; easing.type: Easing.InOutQuad }
+                    NumberAnimation { from: track.width * 0.7; to: 0; duration: Theme.durRun; easing.type: Easing.InOutQuad }
                 }
                 x: 0
             }

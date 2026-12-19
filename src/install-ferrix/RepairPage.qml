@@ -211,6 +211,7 @@ Item {
                                 }
                             }
                             Shape {
+                                preferredRendererType: Shape.CurveRenderer
                                 anchors.fill: parent
                                 ShapePath {
                                     fillColor: "transparent"; strokeColor: Look.mono ? Look.ink : page.k.acc; strokeWidth: 2.4
@@ -247,6 +248,7 @@ Item {
                                 }
                             }
                             Shape {
+                                preferredRendererType: Shape.CurveRenderer
                                 anchors.fill: parent
                                 ShapePath {
                                     fillColor: "transparent"; strokeColor: Look.tone.bad.fill; strokeWidth: 4

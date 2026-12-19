@@ -79,6 +79,7 @@ Window {
         }
         Row {
             id: controls
+            property bool upright: true      // (a player runs left to right in every language)
             anchors.right: parent.right; anchors.rightMargin: 8
             y: 22
             spacing: 2
@@ -96,6 +97,7 @@ Window {
             IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.expand; size: 28; iconSize: 14; tip: qsTr("Back to the window"); onClicked: mini.expandClicked() }
         }
         Rectangle {
+            property bool upright: true
             x: 10; y: card.height - 10
             width: card.width - 20; height: 3
             radius: Tokens.square ? 0 : 1.5

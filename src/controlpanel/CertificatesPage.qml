@@ -398,6 +398,7 @@ Column {
                     color: page.c.mono ? page.c.bg : page.c.card
                     border.width: 2; border.color: page.c.mono ? page.c.text : page.hue.line
                     Shape {
+                        preferredRendererType: Shape.CurveRenderer
                         anchors.fill: parent
                         visible: !page.c.mono
                         ShapePath {

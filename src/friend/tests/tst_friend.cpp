@@ -194,6 +194,11 @@ private slots:
         QCOMPARE(friendpictures::code("42 teapot lantern anchor"), code);
         QCOMPARE(friendpictures::code("42-teapot-lantern-anchor"), code);
         QCOMPARE(friendpictures::code("  42, Teapot,  LANTERN; anchor. "), code);
+        // (the page's whole link, as a friend sends it on)
+        QCOMPARE(friendpictures::code("https://shafqatu.github.io/Ferrix/help.html#42-teapot-lantern-anchor"), code);
+        QCOMPARE(friendpictures::code("Here: 42-teapot-lantern-anchor\n"), code);
+        QCOMPARE(friendpictures::code("https://shafqatu.github.io/Ferrix/help.html#42-teapot-lantern-nosuch"), QStringList());
+        QCOMPARE(friendpictures::code("https://shafqatu.github.io/Ferrix/help.html#1234567-teapot-lantern-anchor"), QStringList());
         QCOMPARE(friendpictures::code("teapot lantern anchor"), QStringList());
         QCOMPARE(friendpictures::code("42 teapot lantern"), QStringList());
         QCOMPARE(friendpictures::code("42 teapot lantern nosuch"), QStringList());
@@ -455,6 +460,16 @@ private slots:
         for (const char *bad : {"", "http://x", "wss://", "wss://u:p@x/", "ftp://x", "wss://x/?a=1", "x"}) QVERIFY2(!goodMeeting(QString::fromLatin1(bad)), bad);
         for (const char *bad : {"x", "x:0", "x:99999", ":5", "a b:3", "http://x:3"}) QVERIFY2(!goodFinder(QString::fromLatin1(bad)), bad);
         s.meeting = QStringLiteral("http://x");
+        QVERIFY(!save(s));
+        // The page for a friend without Ferrix
+        s = r;
+        QCOMPARE(s.page, kPage);
+        for (const char *good : {"", "https://shafqatu.github.io/Ferrix/help.html", "http://localhost/help.html"}) QVERIFY2(goodPage(QString::fromLatin1(good)), good);
+        for (const char *bad : {"http://x/help.html", "javascript:alert(1)", "https://x/?a=b", "https://x/#a", "https://u:p@x/", "https://x/help4.html", "help.html"}) QVERIFY2(!goodPage(QString::fromLatin1(bad)), bad);
+        s.page = QStringLiteral("https://meet.example.org/help.html");
+        QVERIFY(save(s));
+        QCOMPARE(load().page, s.page);
+        s.page = QStringLiteral("http://x/");
         QVERIFY(!save(s));
         // A file someone broke: the defaults
         QFile f(settingsPath());

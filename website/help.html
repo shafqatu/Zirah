@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' {{meeting_point}}; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' {{meeting_point}}; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Help a friend · Ferrix</title>
@@ -14,6 +14,18 @@
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="help/help.css">
+<!-- Asked for at once, side by side, not one after the other as the scripts name each other -->
+<link rel="modulepreload" href="help/texts.js">
+<link rel="modulepreload" href="help/code.js">
+<link rel="modulepreload" href="help/rules.js">
+<link rel="modulepreload" href="help/mailbox.js">
+<link rel="modulepreload" href="help/proof.js">
+<link rel="modulepreload" href="help/tweetnacl.js">
+<link rel="modulepreload" href="help/visit.js">
+<link rel="modulepreload" href="help/screen.js">
+<link rel="modulepreload" href="help/keys.js">
+<link rel="modulepreload" href="help/where.js">
+<link rel="preload" href="help/pictures.json" as="fetch" type="application/json" crossorigin>
 <script type="module" src="help/help.js"></script>
 </head>
 <!-- The words are in help/texts.js: data-t says which go where. -->
@@ -55,7 +67,7 @@
 
   <!-- On the way, and at the door -->
   <section id="wait" class="waitcard" hidden>
-    <picture><source srcset="img/professor-wait-still.webp" media="(prefers-reduced-motion: reduce)"><img src="img/professor-wait.webp" alt="" width="360" height="360"></picture>
+    <picture><source srcset="img/professor-wait-still.webp" media="(prefers-reduced-motion: reduce)"><img loading="lazy" src="img/professor-wait.webp" alt="" width="360" height="360"></picture>
     <div class="txt">
       <h1 tabindex="-1" id="wait-h" aria-live="polite"></h1>
       <p class="muted" id="wait-p" aria-live="polite"></p>
@@ -66,7 +78,7 @@
 
   <!-- Afterwards, or why not -->
   <section id="over" class="waitcard" hidden>
-    <picture><img src="img/professor-still.webp" alt="" width="360" height="360"></picture>
+    <picture><img loading="lazy" src="img/professor-still.webp" alt="" width="360" height="360"></picture>
     <div class="txt">
       <h1 tabindex="-1" id="over-h"></h1>
       <p class="muted" id="over-p"></p>
@@ -79,7 +91,7 @@
   </section>
 
   <div id="foot" role="contentinfo">
-    <p class="muted"><span data-t="foot"></span> <a href="./" data-t="footHome"></a> · <a href="help/LICENSE-go.txt" data-t="footLicences"></a></p>
+    <p class="muted"><span data-t="foot"></span> <a href="./" data-t="footHome"></a></p>
   </div>
 </main>
 

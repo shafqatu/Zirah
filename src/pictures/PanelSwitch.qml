@@ -21,8 +21,8 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width - 46
         spacing: 1
-        Text { width: parent.width; text: s.text; wrapMode: Text.WordWrap; font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideText }
-        Text { visible: s.sub !== ""; width: parent.width; text: s.sub; wrapMode: Text.WordWrap; font.family: Tokens.font; font.pixelSize: 11; color: Tokens.sideMuted }
+        Text { width: parent.width; text: s.text; wrapMode: Text.WordWrap; font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideText }
+        Text { visible: s.sub !== ""; width: parent.width; text: s.sub; wrapMode: Text.WordWrap; font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: Tokens.sideMuted }
     }
     Rectangle {
         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -34,7 +34,7 @@ Item {
             width: 16; height: 16; radius: Tokens.round ? 8 : 0
             color: s.checked || !Tokens.mono ? "#FFFFFF" : Tokens.ink
             border.width: Tokens.mono || Tokens.classic ? 1 : 0; border.color: Tokens.knobLine
-            Behavior on x { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120 } }
+            Behavior on x { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.dur } }
         }
     }
     MouseArea { anchors.fill: parent; enabled: s.enabled; onClicked: s.toggled(!s.checked) }

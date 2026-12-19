@@ -70,7 +70,7 @@ Glass {
                         height: parent.height; radius: 2
                         color: card.t.accent
                         width: modelData.uploading ? parent.width * runner.f : 0
-                        SequentialAnimation on opacity { running: modelData.uploading && !Theme.reduceMotion; loops: Animation.Infinite; NumberAnimation { to: 0.45; duration: 600 } NumberAnimation { to: 1; duration: 600 } }
+                        SequentialAnimation on opacity { running: modelData.uploading && !Theme.reduceMotion; loops: Animation.Infinite; NumberAnimation { to: 0.45; duration: Theme.durBreath } NumberAnimation { to: 1; duration: Theme.durBreath } }
                     }
                 }
                 Text {

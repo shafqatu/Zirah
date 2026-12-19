@@ -58,7 +58,7 @@ PageBody {
         spacing: 14
         Repeater {
             model: [{ d: FriendLook.icons.phone, hue: FriendLook.teal, title: qsTr("Read it out"), text: qsTr("On the phone, or across the table. Four things to say.") },
-                    { d: FriendLook.icons.display, hue: FriendLook.blue, title: qsTr("Your friend opens “Help a friend”"), text: qsTr("On Ferrix 0.9.3 or later.") },
+                    { d: FriendLook.icons.display, hue: FriendLook.blue, title: qsTr("Your friend opens “Help a friend”"), text: Asked.site !== "" ? qsTr("On Ferrix, or in any browser: %1").arg(Asked.site) : qsTr("On Ferrix 0.9.3 or later.") },
                     { d: FriendLook.icons.lock, hue: FriendLook.amber, title: qsTr("For one person, once"), text: qsTr("One wrong try and this code is dead. You just make a new one.") }]
             delegate: PlainCard {
                 id: way
@@ -75,6 +75,7 @@ PageBody {
     buttons: [
         PushButton { text: qsTr("New code"); onClicked: Asked.newCode() },
         PushButton { text: qsTr("Copy as words"); onClicked: Asked.copyWords() },
+        PushButton { visible: Asked.site !== ""; text: qsTr("Copy a link"); onClicked: Asked.copyLink() },
         PushButton { text: qsTr("Cancel"); onClicked: Asked.cancel() }
     ]
 }

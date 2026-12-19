@@ -35,7 +35,7 @@ Item {
             SequentialAnimation on x {
                 running: band.visible && !Theme.reduceMotion
                 loops: Animation.Infinite
-                NumberAnimation { from: -band.width; to: track.width; duration: 1400; easing.type: Easing.InOutQuad }
+                NumberAnimation { from: -band.width; to: track.width; duration: Theme.durRun; easing.type: Easing.InOutQuad }
             }
         }
     }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/pion/interceptor"
@@ -42,6 +43,11 @@ func newPeer(s engineSetup) (*webrtc.PeerConnection, func(), error) {
 	}
 	var set webrtc.SettingEngine
 	set.SetICETimeouts(6*time.Second, 20*time.Second, 2*time.Second)
+	// The first way that works is taken: on the same network that's the short one, it answers
+	// within a few milliseconds. (Half a second to a second of waiting for a better one otherwise.)
+	set.SetSrflxAcceptanceMinWait(50 * time.Millisecond)
+	set.SetPrflxAcceptanceMinWait(100 * time.Millisecond)
+	set.SetDTLSRetransmissionInterval(300 * time.Millisecond) // (a second, doubling, on a network that loses some)
 	set.SetIncludeLoopbackCandidate(s.loopback)
 	set.SetReceiveMTU(1600)
 	closeMux := func() {}
@@ -57,7 +63,10 @@ func newPeer(s engineSetup) (*webrtc.PeerConnection, func(), error) {
 	api := webrtc.NewAPI(webrtc.WithMediaEngine(media), webrtc.WithInterceptorRegistry(registry), webrtc.WithSettingEngine(set))
 	var conf webrtc.Configuration
 	if s.finder != "" {
-		conf.ICEServers = []webrtc.ICEServer{{URLs: []string{"stun:" + s.finder}}}
+		// Asked three times, from three ports: each question is one packet, and without an
+		// answer there's often no way through
+		stun := "stun:" + s.finder
+		conf.ICEServers = []webrtc.ICEServer{{URLs: []string{stun, stun, stun}}}
 	}
 	pc, err := api.NewPeerConnection(conf)
 	if err != nil {
@@ -81,17 +90,47 @@ type details struct {
 	SDP string `json:"sdp"`
 }
 
-// described gives this side's details with every address found. The search for
-// addresses gets a few seconds; what it found by then goes.
-func described(pc *webrtc.PeerConnection, desc webrtc.SessionDescription, extra string) ([]byte, error) {
-	gathered := webrtc.GatheringCompletePromise(pc)
+// How long this side looks for its own addresses. Each kind of address has its own
+// question, and one that nobody answers (IPv6 that leads nowhere is common) would hold
+// up everything for five seconds. So: until all are answered, or a moment after the
+// finder's first answer, or this long.
+var gatherAll, gatherMore = 1500 * time.Millisecond, 120 * time.Millisecond
+
+// search starts looking for this side's addresses; the channel closes when there's enough.
+func search(pc *webrtc.PeerConnection, desc webrtc.SessionDescription) (<-chan struct{}, error) {
+	enough := make(chan struct{})
+	all := webrtc.GatheringCompletePromise(pc)
+	first := make(chan struct{})
+	var once sync.Once
+	pc.OnICECandidate(func(c *webrtc.ICECandidate) {
+		if c != nil && c.Typ == webrtc.ICECandidateTypeSrflx {
+			once.Do(func() { close(first) })
+		}
+	})
 	if err := pc.SetLocalDescription(desc); err != nil {
 		return nil, err
 	}
-	select {
-	case <-gathered:
-	case <-time.After(5 * time.Second):
-	}
+	go func() {
+		defer close(enough)
+		late := time.NewTimer(gatherAll)
+		defer late.Stop()
+		select {
+		case <-all:
+			return
+		case <-late.C:
+			return
+		case <-first:
+		}
+		select {
+		case <-all:
+		case <-time.After(gatherMore):
+		}
+	}()
+	return enough, nil
+}
+
+// described gives this side's details with every address found by now.
+func described(pc *webrtc.PeerConnection, extra string) ([]byte, error) {
 	local := pc.LocalDescription()
 	if local == nil {
 		return nil, errBlocked

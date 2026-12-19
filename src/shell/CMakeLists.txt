@@ -8,6 +8,7 @@ qt_add_executable(ferrix-shell
     desktop.cpp desktop.h
     drives.cpp drives.h
     polkitagent.cpp polkitagent.h
+    askwords.cpp askwords.h
     uninstall.cpp uninstall.h
     status.cpp status.h
     pwwatch.cpp pwwatch.h
@@ -299,6 +300,11 @@ target_compile_definitions(ferrix-keysheet-tests PRIVATE
     FERRIX_APPKEYS="${CMAKE_CURRENT_SOURCE_DIR}/appkeys.json"
     FERRIX_WAYFIRE_INI="${CMAKE_SOURCE_DIR}/../mkosi/mkosi.extra/etc/ferrix/wayfire.ini")
 target_link_libraries(ferrix-keysheet-tests PRIVATE Qt6::Core Qt6::Test)
+
+# What a password card says will happen (make tests APP=askwords)
+add_executable(ferrix-askwords-tests EXCLUDE_FROM_ALL tests/tst_askwords.cpp askwords.cpp askwords.h)
+target_include_directories(ferrix-askwords-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ferrix-askwords-tests PRIVATE Qt6::Core Qt6::Test)
 
 # Starts the desktop, and starts it again should it stop by itself (wayfire.ini's autostart)
 add_executable(ferrix-desktop-keeper keeper/keeper.cpp keeper/rules.h)

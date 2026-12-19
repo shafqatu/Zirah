@@ -38,14 +38,17 @@ Item {
         spacing: 2
 
         Row {
+            id: heading
+            width: parent.width
             spacing: 10
             leftPadding: 6; topPadding: 4; bottomPadding: 10
             FxIcon { iconId: "containers"; size: 34; anchors.verticalCenter: parent.verticalCenter }
             Column {
+                width: heading.width - 50
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
                 Text { text: qsTr("Lockers"); color: side.t.sideText; font.family: side.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.Bold }
-                Text { text: qsTr("Containers, boxes, machines"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11) }
+                Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Containers, boxes, machines"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(11) }
             }
         }
         Field {
@@ -101,7 +104,7 @@ Item {
                     }
                     Text {
                         anchors.left: iconBox.right; anchors.leftMargin: 9
-                        anchors.right: countText.left; anchors.rightMargin: countText.text === "" ? 0 : 6
+                        anchors.right: newBadge.visible ? newBadge.left : countText.left; anchors.rightMargin: countText.text === "" && !newBadge.visible ? 0 : 6
                         anchors.verticalCenter: parent.verticalCenter
                         text: entry.modelData.label || ""
                         elide: Text.ElideRight
@@ -110,6 +113,7 @@ Item {
                     }
                     // A new page: a small "New" until it's used (a copy kept, a box chosen)
                     Rectangle {
+                        id: newBadge
                         visible: !!entry.modelData.isNew
                         anchors.right: parent.right; anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter

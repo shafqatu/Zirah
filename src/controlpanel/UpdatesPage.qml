@@ -623,7 +623,7 @@ Column {
                 strokeColor: sp.ink; strokeWidth: 2; fillColor: "transparent"; capStyle: ShapePath.RoundCap
                 PathAngleArc { centerX: 7; centerY: 7; radiusX: 5.5; radiusY: 5.5; startAngle: 0; sweepAngle: 270 }
             }
-            RotationAnimator on rotation { from: 0; to: 360; duration: 900; loops: Animation.Infinite; running: sp.visible && !Theme.reduceMotion }
+            RotationAnimator on rotation { from: 0; to: 360; duration: Theme.durBreath; loops: Animation.Infinite; running: sp.visible && !Theme.reduceMotion }
         }
     }
 

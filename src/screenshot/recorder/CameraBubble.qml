@@ -105,6 +105,7 @@ Window {
                 color: win.mono ? "#000000" : "#E2E8F0"
             }
             Shape {
+                preferredRendererType: Shape.CurveRenderer
                 anchors.fill: parent
                 ShapePath {
                     fillColor: win.mono ? "#000000" : "#E2E8F0"

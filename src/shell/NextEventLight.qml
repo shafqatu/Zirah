@@ -76,8 +76,8 @@ Row {
                 SequentialAnimation on opacity {
                     running: !!light.p.words && !light.p.started && (light.p.start - Date.now() / 1000) < 60 && !Theme.reduceMotion
                     loops: Animation.Infinite
-                    NumberAnimation { from: 1; to: 0.3; duration: 700 }
-                    NumberAnimation { from: 0.3; to: 1; duration: 700 }
+                    NumberAnimation { from: 1; to: 0.3; duration: Theme.durBreath }
+                    NumberAnimation { from: 0.3; to: 1; duration: Theme.durBreath }
                 }
             }
             Text {

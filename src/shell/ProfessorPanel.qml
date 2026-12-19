@@ -475,8 +475,8 @@ Item {
                         running: (panel.busy || panel.aiState === "starting") && panel.open && !Theme.reduceMotion
                         loops: Animation.Infinite
                         alwaysRunToEnd: true
-                        NumberAnimation { to: 0.3; duration: 600 }
-                        NumberAnimation { to: 1; duration: 600 }
+                        NumberAnimation { to: 0.3; duration: Theme.durBreath }
+                        NumberAnimation { to: 1; duration: Theme.durBreath }
                     }
                 }
                 Text {

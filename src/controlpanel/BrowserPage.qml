@@ -203,7 +203,7 @@ Column {
                                 anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 2
                                 text: page.shownB ? qsTr("Opens in %1").arg(page.shownB.name) : ""
                                 color: page.c.mono ? page.c.text : "#0F172A"
-                                font.family: page.t.font; font.pixelSize: 11; font.weight: Font.DemiBold
+                                font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
                             }
                         }
                     }

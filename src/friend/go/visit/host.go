@@ -234,6 +234,7 @@ func Host(p *Pipe, s Start, log func(string, ...any)) {
 		number = strconv.Itoa(int(n.Int64()) + 1)
 	}
 	code := number + "-" + s.Pictures
+	var here *lane // the way the friend came
 	type arrival struct {
 		l *lane
 		e mailbox.Event
@@ -278,8 +279,37 @@ func Host(p *Pipe, s Start, log func(string, ...any)) {
 	}
 	p.Say(Say{Is: "code", Number: number, Far: &far, Why: why, Near: lobby != nil})
 
+	// The direct connection is made ready as soon as somebody knocks, while they show that they
+	// know the code: the search for this computer's addresses takes a moment. Its details go right
+	// behind the name, sealed with the key that only the right code gives: to anybody else they
+	// say nothing.
+	var made *offering
+	var making chan offering
+	defer func() {
+		if making != nil {
+			go func() { o := <-making; o.close() }()
+		} else if made != nil {
+			made.close()
+		}
+	}()
+	keyed, told := false, false
+	var toldErr error
+	tell := func() {
+		if told || !keyed || made == nil {
+			return
+		}
+		told = true
+		if toldErr = made.err; toldErr != nil {
+			return
+		}
+		note, err := here.ex.Seal("0", made.note)
+		if err == nil {
+			err = here.place.Add("0", note)
+		}
+		toldErr = err
+	}
+
 	// ---- somebody comes: one try, over one of the ways ----
-	var here *lane
 	var other string
 	var proveBy <-chan time.Time
 	var early []mailbox.Event
@@ -294,6 +324,9 @@ func Host(p *Pipe, s Start, log func(string, ...any)) {
 			closeAll("lonely")
 			p.Say(Say{Is: "over", Why: "expired"})
 			return
+		case o := <-making:
+			made, making = &o, nil
+			tell()
 		case <-proveBy:
 			// Knocked, but never showed that they know the code: that was the try
 			closeAll("scary")
@@ -338,6 +371,10 @@ func Host(p *Pipe, s Start, log func(string, ...any)) {
 				}
 				lanes = []*lane{here}
 				p.Say(Say{Is: "knock"})
+				making = make(chan offering, 1)
+				go func(to chan offering) {
+					to <- makeOffer(p, in, log, engineSetup{port: s.Port, finder: s.Finder, loopback: Testing, extra: extraAddress(s.Extra)})
+				}(making)
 			}
 			if a.e.Side != other {
 				closeAll("scary")
@@ -354,7 +391,10 @@ func Host(p *Pipe, s Start, log func(string, ...any)) {
 				sealed, err := here.ex.Seal("version", version(s.Name))
 				if err != nil || here.place.Add("version", sealed) != nil {
 					right = false
+					break
 				}
+				keyed = true
+				tell()
 			case "version":
 				plain, err := here.ex.Open(other, "version", a.e.Body)
 				name, ok := readVersion(plain)
@@ -378,40 +418,29 @@ func Host(p *Pipe, s Start, log func(string, ...any)) {
 	expire.Stop()
 
 	// ---- the direct connection ----
-	pc, closeMux, err := newPeer(engineSetup{port: s.Port, finder: s.Finder, loopback: Testing, extra: extraAddress(s.Extra)})
-	if err != nil {
-		log("no connection: %v", err)
+	fail := func(why string) {
 		closeAll("errory")
-		p.Say(Say{Is: "over", Why: "blocked"})
+		p.Say(Say{Is: "over", Why: why})
+	}
+	for making != nil {
+		select {
+		case o := <-making:
+			made, making = &o, nil
+			tell()
+		case i := <-in:
+			if isEnd(i) {
+				closeAll("errory")
+				return
+			}
+		}
+	}
+	if toldErr != nil {
+		log("no connection: %v", toldErr)
+		fail("blocked")
 		return
 	}
-	v := &hosting{p: p, log: log, pc: pc, in: in, may: "no", meter: wire.Meter{PerSecond: 120, Burst: 240, Rubbish: 20},
-		bytes: wire.Meter{PerSecond: 12 << 20, Burst: 24 << 20}, over: make(chan string, 4), linked: make(chan struct{})}
-	defer closeMux()
-	defer pc.Close()
-	if err := guarded(v.prepare); err != nil {
-		log("no connection: %v", err)
-		closeAll("errory")
-		p.Say(Say{Is: "over", Why: "blocked"})
-		return
-	}
-	offer, err := pc.CreateOffer(nil)
-	var note []byte
-	if err == nil {
-		note, err = described(pc, offer, extraAddress(s.Extra))
-	}
-	if err == nil {
-		note, err = here.ex.Seal("0", note)
-	}
-	if err == nil {
-		err = here.place.Add("0", note)
-	}
-	if err != nil {
-		log("no connection: %v", err)
-		closeAll("errory")
-		p.Say(Say{Is: "over", Why: "blocked"})
-		return
-	}
+	v := made.v
+	pc := v.pc
 	answered := func(e mailbox.Event) error {
 		if e.Side != other || e.Phase != "0" {
 			return errBlocked
@@ -427,10 +456,6 @@ func Host(p *Pipe, s Start, log func(string, ...any)) {
 			}
 			return pc.SetRemoteDescription(d)
 		})
-	}
-	fail := func(why string) {
-		closeAll("errory")
-		p.Say(Say{Is: "over", Why: why})
 	}
 	for _, e := range early {
 		if answered(e) != nil {
@@ -523,6 +548,48 @@ type hosting struct {
 	rate     int
 	rateAt   time.Time
 	calmFrom time.Time
+}
+
+// offering is a connection that's ready to be offered, and its details
+type offering struct {
+	v        *hosting
+	closeMux func()
+	note     []byte
+	err      error
+}
+
+func (o *offering) close() {
+	if o.v != nil {
+		_ = o.v.pc.Close()
+		o.closeMux()
+	}
+}
+
+func makeOffer(p *Pipe, in <-chan input, log func(string, ...any), s engineSetup) (o offering) {
+	pc, closeMux, err := newPeer(s)
+	if err != nil {
+		return offering{err: err}
+	}
+	o.closeMux = closeMux
+	o.v = &hosting{p: p, log: log, pc: pc, in: in, may: "no", meter: wire.Meter{PerSecond: 120, Burst: 240, Rubbish: 20},
+		bytes: wire.Meter{PerSecond: 12 << 20, Burst: 24 << 20}, over: make(chan string, 4), linked: make(chan struct{})}
+	o.err = guarded(func() error {
+		if err := o.v.prepare(); err != nil {
+			return err
+		}
+		offer, err := pc.CreateOffer(nil)
+		if err != nil {
+			return err
+		}
+		enough, err := search(pc, offer)
+		if err != nil {
+			return err
+		}
+		<-enough
+		o.note, err = described(pc, s.extra)
+		return err
+	})
+	return o
 }
 
 func (v *hosting) end(why string) {

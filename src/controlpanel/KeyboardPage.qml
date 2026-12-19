@@ -182,6 +182,7 @@ Column {
     // A mouse, from above, its primary button lit
     component MouseShape: Item {
         id: ms
+        property bool upright: true      // (its left button is on the left)
         property bool rightPrimary: false
         property real k: 1
         width: 44 * k; height: 66 * k
@@ -241,6 +242,7 @@ Column {
                     // The keyboard: 15 units across, five rows
                     Rectangle {
                         id: kb
+                        property bool upright: true      // (as the real one, in every language)
                         width: Math.round(parent.width * 0.68)
                         readonly property real u: (width - 16) / 15
                         readonly property real gap: Math.max(2, Math.round(u * 0.1))

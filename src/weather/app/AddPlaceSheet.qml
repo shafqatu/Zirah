@@ -137,6 +137,7 @@ Item {
                 clip: true
                 readonly property real k: width / 450
                 Shape {
+                    preferredRendererType: Shape.CurveRenderer
                     anchors.fill: parent
                     ShapePath {
                         fillColor: Look.mono ? "#FFFFFF" : Look.dark ? Qt.rgba(1, 1, 1, 0.3) : Look.unix ? "#8F96A8" : Look.gray ? "#9A9A9A" : "#B8C6DA"

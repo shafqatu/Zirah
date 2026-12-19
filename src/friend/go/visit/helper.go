@@ -156,7 +156,7 @@ func (h *helping) try(address, number string, s Start, near bool) (again bool, w
 				return false, "lost"
 			case errors.Is(box.Err(), mailbox.ErrCrowded):
 				return false, "used"
-			case near:
+			case near || errors.Is(box.Err(), mailbox.ErrNobody):
 				return true, "nobody"
 			case errors.Is(box.Err(), mailbox.ErrRefused):
 				return true, "refused"
@@ -226,7 +226,12 @@ func (h *helping) try(address, number string, s Start, near bool) (again bool, w
 		if err != nil {
 			return err
 		}
-		note, err := described(pc, answer, extraAddress(s.Extra))
+		enough, err := search(pc, answer)
+		if err != nil {
+			return err
+		}
+		<-enough
+		note, err := described(pc, extraAddress(s.Extra))
 		if err != nil {
 			return err
 		}

@@ -6,6 +6,7 @@ import Ferrix.Clocks
 // the clock panel). Drawn with plain shapes, so it's crisp at any size.
 Item {
     id: face
+    property bool upright: true      // (the hands go round clockwise in every language)
     property int hour: 0
     property int minute: 0
     property bool day: true

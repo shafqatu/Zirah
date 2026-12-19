@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Every word the help page says, in one place. Another language is another object
-// like `en` beside it, picked by the browser's language; a text it lacks comes in
-// English. %1, %2 are filled in. (The pictures' names are in pictures.json.)
+// Every word the help page says, in one place. The other languages are in words/: the same
+// keys, one file each, picked by the browser's language; a text one of them lacks comes in
+// English. website/build.py puts the pictures' names in that language beside them (they're
+// the desktop's own: src/language/translations). %1, %2 are filled in.
 export const TEXTS = {
   en: {
     title: "Help a friend",
@@ -28,7 +29,8 @@ export const TEXTS = {
     fact3Text: "It comes from Ferrix’s website. Between two Ferrix computers, no page is needed.",
     foot: "This page keeps nothing: no cookies, no names, no codes.",
     footHome: "What is Ferrix?",
-    footLicences: "Licences",
+    sent: "Your friend’s code is here already.",
+    sentText: "Say who you are, and ask to come in.",
     needNumber: "The number is missing.",
     needPicture: "A picture is missing.",
     needName: "Say who you are: they see your name.",
@@ -111,7 +113,7 @@ export const TEXTS = {
     over_wrong: "That wasn’t the code",
     over_wrongText: "The number or a picture was another one. One wrong try and a code is dead, so ask your friend to make a new one.",
     over_refused: "The meeting point isn’t available",
-    over_refusedText: "It’s a small public server, and it says no just now. Try again later.",
+    over_refusedText: "It says no just now. Try again in a few minutes.",
     over_unreachable: "The meeting point can’t be reached",
     over_unreachableText: "Are you online? Some networks, at work or in a hotel, let only a few things through.",
     over_blocked: "The way is blocked",
@@ -135,12 +137,40 @@ export const TEXTS = {
   },
 };
 
-const wanted = (globalThis.navigator?.languages ?? []).map((l) => l.split("-")[0]).find((l) => Object.hasOwn(TEXTS, l)) ?? "en";
+/** The languages there are, by their files' names. */
+export const LANGUAGES = "af ar ca cs da de es et fi fil fr hi hr hu id it lt lv ms nb nl pl ps pt pt_BR ro sk sl sv sw tr ur vi zh_CN".split(" ");
+const OTHERS = { no: "nb", nn: "nb", tl: "fil", in: "id", zh: "zh_CN" };
+
+/** The first of a browser's languages that there is; "en" for English and for none. */
+export function pick(wanted) {
+  for (const w of wanted ?? []) {
+    const [first, ...more] = String(w).split(/[-_]/), l = first.toLowerCase();
+    if (l === "en") return "en";
+    const whole = more.map((m) => l + "_" + m.toUpperCase()).find((x) => LANGUAGES.includes(x));
+    const one = whole ?? (LANGUAGES.includes(l) ? l : Object.hasOwn(OTHERS, l) && OTHERS[l]);
+    if (one) return one;
+  }
+  return "en";
+}
+
+let words = {};
+/** What's spoken: {lang, dir, names: the pictures' names, by id}. English until somebody learns another. */
+export const spoken = { lang: "en", dir: "ltr", names: {} };
+
+/** Fetches the visitor's language. Without it the page speaks English. */
+export async function learn(language = pick(globalThis.navigator?.languages)) {
+  if (language === "en") return;
+  try {
+    const answer = await fetch(new URL(`words/${language}.json`, import.meta.url)), got = await answer.json();
+    if (!answer.ok || !got.texts || !got.names) return;
+    words = got.texts;
+    Object.assign(spoken, { lang: language.replace("_", "-"), dir: ["ar", "ps", "ur"].includes(language) ? "rtl" : "ltr", names: got.names });
+  } catch { /* (English) */ }
+}
 
 /** A text in the visitor's language, with %1, %2 filled in. */
 export function say(key, ...values) {
-  const s = TEXTS[wanted][key] ?? TEXTS.en[key];
+  const s = (Object.hasOwn(words, key) && typeof words[key] === "string" && words[key]) || TEXTS.en[key];
   if (s === undefined) throw new Error("no text " + key);
   return s.replace(/%([1-9])/g, (_, n) => values[n - 1] ?? "");
 }
-export const language = wanted;

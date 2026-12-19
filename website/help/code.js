@@ -3,13 +3,14 @@
 // picture by what was typed, and a whole code in pasted words (the same as
 // src/friend/pictures.cpp does it).
 
-/** For comparing: no capitals, accents, spaces or marks. */
+/** For comparing: no capitals, accents, spaces or marks. (The vowel signs of Hindi, Bengali … are
+ *  part of the word: without them a funnel is a cup. Arabic's and Latin's marks aren't.) */
 export function plain(s) {
-  return String(s).normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  return String(s).normalize("NFKD").toLowerCase().replaceAll("ß", "ss").replace(/[^\p{L}\p{N}\p{Mc}\u0900-\u0DFF]|(?![\p{L}\p{N}\p{M}])[\u0900-\u0DFF]/gu, "");
 }
 
-/** pictures.json, checked: what's drawn is our own, but a broken file must not break the page later. */
-export function readPictures(list) {
+/** pictures.json, with their names in the visitor's language, checked: what's drawn is our own, but a broken file must not break the page later. */
+export function readPictures(list, names = {}, language = "en") {
   if (!Array.isArray(list) || list.length !== 256) throw new Error("pictures.json: not 256 pictures");
   const ids = new Set();
   const all = list.map((p) => {
@@ -17,24 +18,25 @@ export function readPictures(list) {
         ["a", "b", "c"].some((k) => typeof p[k] !== "string" || !/^[MmLlHhVvCcSsQqTtAaZz0-9eE+\-., ]*$/.test(p[k])))
       throw new Error("pictures.json: " + (p && p.id));
     ids.add(p.id);
-    return { id: p.id, name: p.name, hue: p.hue, a: p.a, b: p.b, c: p.c, key: plain(p.name) };
+    const own = Object.hasOwn(names, p.id) && typeof names[p.id] === "string" && names[p.id].length <= 40 ? names[p.id] : "", name = plain(own) ? own : p.name;
+    return { id: p.id, name, hue: p.hue, a: p.a, b: p.b, c: p.c, key: plain(name), english: plain(p.name) };
   });
-  return all.sort((x, y) => x.name.localeCompare(y.name));
+  return all.sort((x, y) => x.name.localeCompare(y.name, language));
 }
 
 /** The pictures that begin with what was typed, then those that have it inside; all for "". */
 export function matching(pictures, typed) {
   const t = plain(typed);
   if (!t) return typed && String(typed).trim() ? [] : pictures.slice();
-  const first = pictures.filter((p) => p.key.startsWith(t) || p.id.startsWith(t));
-  const rest = t.length > 1 ? pictures.filter((p) => !first.includes(p) && p.key.includes(t)) : [];
+  const first = pictures.filter((p) => p.key.startsWith(t) || p.english.startsWith(t) || p.id.startsWith(t));
+  const rest = t.length > 1 ? pictures.filter((p) => !first.includes(p) && (p.key.includes(t) || p.english.includes(t))) : [];
   return first.concat(rest);
 }
 
 /** The one picture that was typed in full, or null. */
 export function exactly(pictures, typed) {
   const t = plain(typed);
-  return (t && (pictures.find((p) => p.key === t) || pictures.find((p) => p.id === t))) || null;
+  return (t && (pictures.find((p) => p.key === t) || pictures.find((p) => p.id === t || p.english === t))) || null;
 }
 
 // The noughts of the scripts people here may type numbers in: Latin, Arabic, Persian and
@@ -72,6 +74,9 @@ export function leading(pictures, typed) {
 export function wholeCode(pictures, words) {
   const all = Array.from(String(words));
   if (all.length > 400) return null;
+  // As a link has it, by the pictures' ids: they mean the same everywhere ("sun" is a hedgehog in Hungarian)
+  const link = /(?:^|[#\s])([0-9]{1,6})-([a-z0-9]{2,16})-([a-z0-9]{2,16})-([a-z0-9]{2,16})\s*$/.exec(String(words)), ids = link?.slice(2);
+  if (ids?.every((id) => pictures.some((p) => p.id === id))) return { number: link[1], pictures: ids };
   let i = all.findIndex((c) => digit(c) !== ""), number = "";
   if (i < 0) return null;
   for (; i < all.length && digit(all[i]) !== ""; i++) number += digit(all[i]);

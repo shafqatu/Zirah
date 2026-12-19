@@ -85,6 +85,7 @@ Item {
                 }
             }
             Shape {
+                preferredRendererType: Shape.CurveRenderer
                 anchors.fill: parent
                 visible: box.d[2] !== ""
                 ShapePath {

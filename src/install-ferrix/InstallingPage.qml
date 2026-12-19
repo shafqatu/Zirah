@@ -38,6 +38,7 @@ Item {
                 x: 26; anchors.verticalCenter: parent.verticalCenter
                 width: 136; height: 136
                 Shape {
+                    preferredRendererType: Shape.CurveRenderer
                     anchors.fill: parent
                     ShapePath {
                         fillColor: "transparent"

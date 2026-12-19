@@ -75,7 +75,7 @@ FocusScope {
                     visible: view.progress >= 0
                     width: Math.max(8, track.width * Math.min(1, view.progress)); height: parent.height; radius: track.radius
                     color: Look.mono ? Look.ink : view.c.accent
-                    Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 200 } }
+                    Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durSlow } }
                 }
                 Rectangle {
                     id: band
@@ -86,7 +86,7 @@ FocusScope {
                     SequentialAnimation on x {
                         running: band.visible && !Theme.reduceMotion
                         loops: Animation.Infinite
-                        NumberAnimation { from: -band.width; to: track.width; duration: 1400; easing.type: Easing.InOutQuad }
+                        NumberAnimation { from: -band.width; to: track.width; duration: Theme.durRun; easing.type: Easing.InOutQuad }
                     }
                 }
             }

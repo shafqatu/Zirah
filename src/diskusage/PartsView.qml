@@ -990,7 +990,7 @@ Item {
                 color: pv.c.segBg
                 border.width: pv.c.mono ? 1 : 0; border.color: pv.c.text
                 Rectangle { width: Math.max(parent.height, parent.width * (pv.job.pct || 0) / 100); height: parent.height; radius: parent.radius; color: pv.c.mono ? pv.c.text : pv.t.accent
-                    Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 400 } } }
+                    Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durSlow } } }
             }
             Column {
                 visible: !pv.job.error

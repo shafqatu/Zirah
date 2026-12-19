@@ -10,6 +10,7 @@ import "Sun.js" as Sun
 // today's daylight in the middle.
 Item {
     id: dial
+    property bool upright: true      // (clocks go round clockwise in every language)
     property var deep: Look.deepOf(Look.alarmHue)
     property double now: Look.now
     property var alarms: []          // [{at (ms), main}]

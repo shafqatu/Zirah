@@ -98,6 +98,7 @@ PopCard {
                 Accessible.role: Accessible.Graphic
                 Accessible.name: qsTr("How pressure turns into size")
                 Shape {
+                    preferredRendererType: Shape.CurveRenderer
                     anchors.fill: parent
                     scale: 1.1; transformOrigin: Item.TopLeft
                     ShapePath {

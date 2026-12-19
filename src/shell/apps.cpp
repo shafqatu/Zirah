@@ -18,7 +18,7 @@
 
 QVariantMap AppEntry::toMap() const
 {
-    return {{"id", id}, {"name", name}, {"comment", comment}, {"icon", icon},
+    return {{"id", id}, {"name", name}, {"comment", comment}, {"keywords", keywords}, {"icon", icon},
             {"categories", categories}, {"terminal", terminal}, {"path", path},
             {"exec", exec.value(0)}, {"wmClass", wmClass},
             {"box", box}, {"boxLetter", boxLetter}, {"boxHue", boxHue}, {"windowsApp", windows}};
@@ -97,6 +97,8 @@ void Apps::readDir(const QString &dir, const QString &prefix)
         if (e.path.isEmpty()) continue;
         e.name = localized(kv, "Name");
         e.comment = localized(kv, "Comment");
+        e.keywords = (localized(kv, "Keywords") + u';' + kv.value("Keywords")).split(u';', Qt::SkipEmptyParts);
+        e.keywords.removeDuplicates();
         e.icon = kv.value("Icon");
         e.wmClass = kv.value("StartupWMClass");
         e.categories = kv.value("Categories").split(';', Qt::SkipEmptyParts);

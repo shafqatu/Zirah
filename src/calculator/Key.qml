@@ -76,7 +76,7 @@ Item {
         color: key.c.mono && key.down ? Theme.t.cBg
              : key.eq ? key.t.pText
              // (Unix Classic's slate accent is too faint on its grey keys)
-             : (key.kind === "op" && key.t.style !== "unix" ? key.c.accent : key.c.sText)
+             : (key.kind === "op" && key.t.style !== "unix" ? key.t.accentInk : key.c.sText)
         font.family: key.t.font
         font.pixelSize: Theme.fs(19)
         font.weight: Font.Medium

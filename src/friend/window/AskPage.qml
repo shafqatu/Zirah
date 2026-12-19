@@ -82,7 +82,7 @@ PageBody {
         }
     }
     buttons: [
-        PushButton { text: qsTr("Help a friend instead"); onClicked: Asked.helpAFriend() },
+        PushButton { text: qsTr("Back"); onClicked: Asked.show("start") },
         PushButton { primary: true; enabled: page.pick !== ""; text: qsTr("Make a code"); onClicked: page.go() }
     ]
 }

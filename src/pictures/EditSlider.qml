@@ -30,13 +30,13 @@ Item {
     Text {
         x: 0; y: 0
         text: s.label
-        font.family: Tokens.font; font.pixelSize: 12
+        font.family: Tokens.font; font.pixelSize: Theme.fs(12)
         color: Tokens.sideText
     }
     Text {
         anchors.right: parent.right; y: 0
         text: s.shown
-        font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
+        font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; font.features: { "tnum": 1 }
         color: s.value !== s.defaultValue ? Tokens.sideText : Tokens.sideMuted
     }
     Item {

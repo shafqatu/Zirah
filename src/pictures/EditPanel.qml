@@ -68,7 +68,7 @@ Item {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter; y: 33
                     text: modelData.t
-                    font.family: Tokens.font; font.pixelSize: 10; font.weight: on ? Font.Bold : Font.Medium; font.letterSpacing: -0.1
+                    font.family: Tokens.font; font.pixelSize: Theme.fs(10); font.weight: on ? Font.Bold : Font.Medium; font.letterSpacing: -0.1
                     color: on ? Tokens.acc : Tokens.sideText
                 }
                 MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; onClicked: { panel.pickingGrey = false; panel.ed.tool = modelData.id } }
@@ -105,7 +105,7 @@ Item {
                         Row {
                             anchors.centerIn: parent; spacing: 7
                             PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 2.2; path: Icons.ic.wand; color: Tokens.acc }
-                            Text { text: qsTr("Auto-enhance"); font.family: Tokens.font; font.pixelSize: 13; font.weight: Font.Bold; color: Tokens.acc }
+                            Text { text: qsTr("Auto-enhance"); font.family: Tokens.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold; color: Tokens.acc }
                         }
                         MouseArea { id: autoMouse; anchors.fill: parent; onClicked: panel.ed.autoEnhance(100) }
                     }
@@ -115,7 +115,7 @@ Item {
                     visible: panel.pickingGrey
                     width: parent.width; wrapMode: Text.WordWrap
                     text: qsTr("Click something in the picture that should be grey or white: the colours are set from it.")
-                    font.family: Tokens.font; font.pixelSize: 12; color: Tokens.acc
+                    font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.acc
                 }
                 Histogram { width: parent.width; height: 54; showLabels: false; values: panel.ed.histogram }
                 Group { text: qsTr("Light") }
@@ -142,7 +142,7 @@ Item {
             Column {
                 visible: panel.ed.tool === "Crop"
                 width: parent.width; spacing: 9
-                Text { text: qsTr("Shape"); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Bold; color: Tokens.sideMuted }
+                Text { text: qsTr("Shape"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.sideMuted }
                 Grid {
                     columns: 4; spacing: 5
                     Repeater {
@@ -158,7 +158,7 @@ Item {
                             Column {
                                 anchors.centerIn: parent; spacing: 4
                                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: modelData.w; height: modelData.h; color: "transparent"; border.width: 1.5; border.color: parent.parent.on ? Tokens.acc : Tokens.sideText; radius: 2 }
-                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; font.family: Tokens.font; font.pixelSize: 11; font.weight: Font.DemiBold; color: Tokens.sideText }
+                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; font.family: Tokens.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold; color: Tokens.sideText }
                             }
                         }
                     }
@@ -176,12 +176,13 @@ Item {
                     Row {
                         anchors.centerIn: parent; spacing: 7
                         PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 2.2; path: Icons.ic.wand; color: Tokens.acc }
-                        Text { text: qsTr("Level the horizon"); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Bold; color: Tokens.acc }
+                        Text { text: qsTr("Level the horizon"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.acc }
                     }
                     MouseArea { anchors.fill: parent; onClicked: panel.ed.levelHorizon() }
                 }
-                Text { text: qsTr("Turn and flip"); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Bold; color: Tokens.sideMuted; topPadding: 4 }
+                Text { text: qsTr("Turn and flip"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.sideMuted; topPadding: 4 }
                 Row {
+                    property bool upright: true      // (left is left, in every language)
                     width: parent.width; spacing: 6
                     Repeater {
                         model: [{ d: Icons.ic.rotL, t: qsTr("Turn left"), f: () => panel.ed.turn(-1) }, { d: Icons.ic.rotR, t: qsTr("Turn right"), f: () => panel.ed.turn(1) },
@@ -198,16 +199,16 @@ Item {
                 Row {
                     spacing: 6
                     PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 13; lineWidth: 2.6; path: Icons.ic.check; color: Tokens.okInk }
-                    Text { text: qsTr("Turning and flipping a JPEG on its own loses nothing"); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: Tokens.okInk }
+                    Text { text: qsTr("Turning and flipping a JPEG on its own loses nothing"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.okInk }
                 }
                 Rectangle {
                     width: parent.width; height: 32
                     radius: Tokens.ir; color: Tokens.tile; border.width: 1; border.color: Tokens.ringOff
-                    Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: qsTr("New size"); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideText }
+                    Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: qsTr("New size"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideText }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                         text: panel.ed.croppedSize.width + " × " + panel.ed.croppedSize.height + " px · " + (panel.ed.croppedSize.width * panel.ed.croppedSize.height / 1e6).toFixed(1) + " MP"
-                        font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Bold; color: Tokens.sideText
+                        font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.sideText
                     }
                 }
                 PillButton { text: qsTr("Undo the crop"); visible: panel.r.crop !== undefined; onClicked: { crop.aspect = "free"; panel.ed.reset("crop") } }
@@ -241,7 +242,7 @@ Item {
                                 Accessible.role: Accessible.RadioButton
                                 Accessible.name: modelData.t
                             }
-                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; font.family: Tokens.font; font.pixelSize: 11; font.weight: parent.on ? Font.Bold : Font.Medium; color: parent.on ? Tokens.acc : Tokens.sideText }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; font.family: Tokens.font; font.pixelSize: Theme.fs(11); font.weight: parent.on ? Font.Bold : Font.Medium; color: parent.on ? Tokens.acc : Tokens.sideText }
                         }
                     }
                 }
@@ -251,7 +252,7 @@ Item {
                     value: panel.r.lookStrength ?? 100
                     onMoved: (v) => panel.ed.set("lookStrength", v); onReleased: panel.ed.commit()
                 }
-                Text { width: parent.width; wrapMode: Text.WordWrap; text: qsTr("A look is a set of the Adjust sliders and a curve, so Adjust can fine-tune it afterwards."); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted }
+                Text { width: parent.width; wrapMode: Text.WordWrap; text: qsTr("A look is a set of the Adjust sliders and a curve, so Adjust can fine-tune it afterwards."); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted }
             }
 
             // ======== Retouch ========
@@ -270,7 +271,7 @@ Item {
                             Column {
                                 anchors.centerIn: parent; spacing: 4
                                 PathIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 18; lineWidth: 2.1; path: modelData.d; color: parent.parent.on ? Tokens.acc : Tokens.sideText }
-                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; font.family: Tokens.font; font.pixelSize: 12; font.weight: parent.parent.on ? Font.Bold : Font.Medium; color: parent.parent.on ? Tokens.acc : Tokens.sideText }
+                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: parent.parent.on ? Font.Bold : Font.Medium; color: parent.parent.on ? Tokens.acc : Tokens.sideText }
                             }
                         }
                     }
@@ -280,14 +281,14 @@ Item {
                     text: panel.retouchMode === "heal" ? qsTr("Paint over a spot, a wire or a stray hair: the texture around it fills the gap.")
                         : panel.retouchMode === "clone" ? qsTr("Ctrl-click where to copy from, then paint where it goes.")
                         : qsTr("Click each eye; the red in it turns dark.")
-                    font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideText
+                    font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideText
                 }
                 EditSlider { width: parent.width; label: qsTr("Brush size"); from: 0.5; to: 12; step: 0.1; decimals: 1; suffix: "%"; value: panel.brushSize * 100; onMoved: (v) => panel.brushSize = v / 100 }
                 EditSlider { visible: panel.retouchMode !== "redeye"; width: parent.width; label: qsTr("Soft edge"); from: 0; to: 100; suffix: "%"; value: panel.brushSoft * 100; onMoved: (v) => panel.brushSoft = v / 100 }
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap
                     text: qsTr("%n fixes so far · Undo takes the last one back", "", (panel.r.spots || []).length)
-                    font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted
+                    font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted
                 }
                 Rectangle {
                     width: parent.width; height: noAi.height + 18
@@ -296,7 +297,7 @@ Item {
                         id: noAi
                         x: 10; y: 9; width: parent.width - 20; wrapMode: Text.WordWrap
                         text: qsTr("Worked out from the pixels around, on this computer. No AI, nothing sent anywhere.")
-                        font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted
+                        font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted
                     }
                 }
             }
@@ -305,8 +306,8 @@ Item {
             Column {
                 visible: panel.ed.tool === "Mark up"
                 width: parent.width; spacing: 9
-                Text { visible: !panel.ed.markupReady; text: qsTr("Getting the picture ready…"); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted }
-                Text { text: qsTr("Tool"); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Bold; color: Tokens.sideMuted }
+                Text { visible: !panel.ed.markupReady; text: qsTr("Getting the picture ready…"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted }
+                Text { text: qsTr("Tool"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.sideMuted }
                 Grid {
                     id: markGrid
                     columns: 6; spacing: 5
@@ -326,11 +327,11 @@ Item {
                     }
                 }
                 QtObject { id: markTools; property string current: "arrow" }
-                Text { text: qsTr("Colour and line"); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Bold; color: Tokens.sideMuted; topPadding: 4 }
+                Text { text: qsTr("Colour and line"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.sideMuted; topPadding: 4 }
                 ColourSwatches { width: parent.width; current: panel.drawColour; onPicked: (c) => panel.drawColour = c }
                 WidthPicker { width: parent.width; current: panel.drawWidth; onPicked: (v) => panel.drawWidth = v }
                 StylePicker { width: parent.width; current: panel.drawStyle; onPicked: (v) => panel.drawStyle = v }
-                Text { text: qsTr("Hide part of it"); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Bold; color: Tokens.sideMuted; topPadding: 4 }
+                Text { text: qsTr("Hide part of it"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.sideMuted; topPadding: 4 }
                 Row {
                     width: parent.width; spacing: 6
                     Repeater {
@@ -357,12 +358,12 @@ Item {
                                         Repeater { model: 16; delegate: Rectangle { required property int index; width: 5; height: 9; color: (index + Math.floor(index / 8)) % 2 ? "#64748B" : "#CBD5E1" } }
                                     }
                                 }
-                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; font.family: Tokens.font; font.pixelSize: 12; font.weight: parent.parent.on ? Font.Bold : Font.Medium; color: Tokens.sideText }
+                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t; font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: parent.parent.on ? Font.Bold : Font.Medium; color: Tokens.sideText }
                             }
                         }
                     }
                 }
-                Text { width: parent.width; wrapMode: Text.WordWrap; text: qsTr("Hidden parts are replaced in the saved picture, so nobody can take the blur off later. Black bars are the surest."); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted }
+                Text { width: parent.width; wrapMode: Text.WordWrap; text: qsTr("Hidden parts are replaced in the saved picture, so nobody can take the blur off later. Black bars are the surest."); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted }
             }
 
             // ======== Resize ========
@@ -392,7 +393,7 @@ Item {
                     width: parent.width; spacing: 6
                     Column {
                         width: (parent.width - 6) / 2; spacing: 3
-                        Text { text: qsTr("Width"); font.family: Tokens.font; font.pixelSize: 11; color: Tokens.sideMuted }
+                        Text { text: qsTr("Width"); font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: Tokens.sideMuted }
                         Field {
                             id: wField; width: parent.width; name: qsTr("Width in pixels")
                             text: panel.ed.resultSize.width
@@ -401,7 +402,7 @@ Item {
                     }
                     Column {
                         width: (parent.width - 6) / 2; spacing: 3
-                        Text { text: qsTr("Height"); font.family: Tokens.font; font.pixelSize: 11; color: Tokens.sideMuted }
+                        Text { text: qsTr("Height"); font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: Tokens.sideMuted }
                         Field {
                             width: parent.width; name: qsTr("Height in pixels")
                             text: panel.ed.resultSize.height
@@ -412,19 +413,19 @@ Item {
                 Row {
                     spacing: 6
                     PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 13; lineWidth: 2.4; path: Icons.ic.lock; color: Tokens.acc }
-                    Text { text: qsTr("Keeps its shape · %1% of the original").arg(Math.round(100 * panel.ed.resultSize.width / Math.max(1, panel.ed.croppedSize.width))); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: Tokens.acc }
+                    Text { text: qsTr("Keeps its shape · %1% of the original").arg(Math.round(100 * panel.ed.resultSize.width / Math.max(1, panel.ed.croppedSize.width))); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.acc }
                 }
                 Rectangle {
                     width: parent.width; height: 32
                     radius: Tokens.ir; color: Tokens.tile; border.width: 1; border.color: Tokens.ringOff
-                    Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Printed at 300 dots an inch"); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideText }
+                    Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Printed at 300 dots an inch"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideText }
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                         text: (panel.ed.resultSize.width / 300 * 2.54).toFixed(1) + " × " + (panel.ed.resultSize.height / 300 * 2.54).toFixed(1) + " cm"
-                        font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Bold; color: Tokens.sideText
+                        font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.sideText
                     }
                 }
-                Text { text: qsTr("How it shrinks"); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Bold; color: Tokens.sideMuted }
+                Text { text: qsTr("How it shrinks"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.sideMuted }
                 Row {
                     width: parent.width; spacing: 6
                     EditChip { width: (pane.width - 6) / 2; text: qsTr("Sharpest"); on: panel.r.sharpestResize !== false; onClicked: panel.ed.set("sharpestResize", true) }
@@ -457,7 +458,7 @@ Item {
                              heic: qsTr("HEIC: what iPhones take; small."), jxl: qsTr("JPEG XL: small and sharp; fewer programs open it yet."),
                              tiff: qsTr("TIFF: for printing and archives; big."), gif: qsTr("GIF: 256 colours only; for very old programs."),
                              bmp: qsTr("BMP: no compression; for very old programs."), ico: qsTr("ICO: an icon (at most 256 × 256)."), qoi: qsTr("QOI: fast and lossless; few programs open it.") })[panel.exportOptions.kind] || ""
-                    font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted
+                    font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted
                 }
                 EditSlider {
                     width: parent.width
@@ -471,7 +472,7 @@ Item {
                 Text {
                     visible: !!panel.ed.estimate.text
                     text: qsTr("About %1 (was %2)").arg(panel.ed.estimate.text || "").arg(panel.ed.estimate.was || "")
-                    font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: Tokens.sideText
+                    font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.sideText
                 }
                 Row {
                     width: parent.width; spacing: 6
@@ -486,7 +487,7 @@ Item {
                                 cache: false
                                 source: "image://edit/" + modelData.id + "/" + (panel.ed.estimate.rev || 0)
                             }
-                            Text { text: modelData.t; font.family: Tokens.font; font.pixelSize: 11; color: Tokens.sideMuted }
+                            Text { text: modelData.t; font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: Tokens.sideMuted }
                         }
                     }
                 }
@@ -495,7 +496,7 @@ Item {
                 PanelSwitch { width: parent.width; text: qsTr("Colours for any screen"); sub: qsTr("Display P3 and others turned into sRGB"); checked: panel.exportOptions.sRGB; onToggled: (on) => panel.exportSet("sRGB", on) }
                 Column {
                     width: parent.width; spacing: 3
-                    Text { text: qsTr("Name of the copy"); font.family: Tokens.font; font.pixelSize: 11; color: Tokens.sideMuted }
+                    Text { text: qsTr("Name of the copy"); font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: Tokens.sideMuted }
                     Field {
                         id: copyName
                         width: parent.width; name: qsTr("Name of the copy")
@@ -531,7 +532,7 @@ Item {
         Text {
             x: 14; anchors.verticalCenter: parent.verticalCenter
             text: panel.ed.hasBackup ? qsTr("Revert to original") : panel.ed.modified ? qsTr("Reset all") : ""
-            font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: Tokens.acc
+            font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.acc
             MouseArea { anchors.fill: parent; onClicked: panel.revertClicked() }
             Accessible.role: Accessible.Button
             Accessible.name: text
@@ -546,7 +547,7 @@ Item {
 
     component Group: Text {
         width: parent.width
-        font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Bold
+        font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold
         color: Tokens.sideMuted
         topPadding: 4
     }

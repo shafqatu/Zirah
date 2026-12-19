@@ -101,7 +101,7 @@ Rectangle {
                                         anchors.centerIn: parent
                                         visible: oneDay.bad > 2
                                         text: qsTr("%1×").arg(Say.number(oneDay.bad))
-                                        color: parent.ink; font.family: card.t.font; font.pixelSize: 11; font.weight: Font.Bold
+                                        color: parent.ink; font.family: card.t.font; font.pixelSize: 12; font.weight: Font.Bold
                                     }
                                 }
                             }

@@ -29,8 +29,9 @@ Item {
             spacing: 14
 
             Item {
-                width: parent.width; height: 46
+                width: parent.width; height: Math.max(46, headWords.implicitHeight)
                 Column {
+                    id: headWords
                     Text { text: qsTr("This computer and alarms"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(22); font.weight: Font.Bold }
                     Text { text: qsTr("What happens to an alarm in each case, from a real test on this computer"); color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
                 }

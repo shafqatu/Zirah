@@ -26,7 +26,7 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
             text: Say.digits(tile.number)
             color: FriendLook.hue(FriendLook.blue).ink
-            font.family: Theme.t.font; font.pixelSize: Math.round(tile.figure * 0.78); font.weight: Font.Bold
+            font.family: FriendLook.numberFont; font.pixelSize: Math.round(tile.figure * 0.78); font.weight: Font.Bold
             fontSizeMode: Text.HorizontalFit; minimumPixelSize: 30
             Accessible.ignored: true
         }

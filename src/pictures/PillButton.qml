@@ -52,7 +52,7 @@ Item {
             visible: b.text !== "" && (b.primary || b.path === "")
             anchors.verticalCenter: parent.verticalCenter
             text: b.text
-            font.family: Tokens.font; font.pixelSize: 12; font.weight: b.on || b.primary ? Font.DemiBold : Font.Medium
+            font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: b.on || b.primary ? Font.DemiBold : Font.Medium
             color: b.primary ? (Tokens.mono ? Tokens.paper : "#FFFFFF") : b.on ? Tokens.pillOnInk : Tokens.pillInk
         }
     }
@@ -67,6 +67,6 @@ Item {
         radius: Tokens.square ? 0 : 5
         color: Tokens.mono ? Tokens.ink : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.88)
         z: 100
-        Text { id: tipLabel; anchors.centerIn: parent; font.family: Tokens.font; font.pixelSize: 11; color: Tokens.mono ? Tokens.paper : "#FFFFFF" }
+        Text { id: tipLabel; anchors.centerIn: parent; font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: Tokens.mono ? Tokens.paper : "#FFFFFF" }
     }
 }

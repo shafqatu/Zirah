@@ -39,7 +39,7 @@ Rectangle {
         radius: Tokens.square ? 0 : 4
         color: rr.checked ? Tokens.sideAccent : Tokens.sideCard
         border.width: 1; border.color: rr.checked ? Tokens.sideAccent : Tokens.sideCardBorder
-        Text { id: badgeText; anchors.centerIn: parent; text: rr.badge; color: rr.checked ? (Tokens.mono ? "#FFFFFF" : (Theme.t.dark ? "#0B1220" : "#FFFFFF")) : Tokens.sideText; font.family: Theme.t.font; font.pixelSize: 10; font.weight: Font.Bold }
+        Text { id: badgeText; anchors.centerIn: parent; text: rr.badge; color: rr.checked ? (Tokens.mono ? "#FFFFFF" : (Theme.t.dark ? "#0B1220" : "#FFFFFF")) : Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.Bold }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rr.clicked() }
     Accessible.role: Accessible.RadioButton

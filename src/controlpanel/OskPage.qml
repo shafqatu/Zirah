@@ -145,6 +145,7 @@ Column {
                 Accessible.name: qsTr("The on-screen keyboard at the size picked")
                 Column {
                     id: kbPicture
+                    property bool upright: true      // (Q on the left, in every language)
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 12
                     spacing: Math.round(4 * op.keyScale)

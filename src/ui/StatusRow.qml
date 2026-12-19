@@ -217,6 +217,7 @@ Row {
                 Loader {
                     active: parent.visible && !area.measureOnly
                     sourceComponent: Shape {
+                        preferredRendererType: Shape.CurveRenderer
                         id: graph
                         width: 30; height: cell.meterH
                         readonly property var hist: cell.c.graph ? cell.c.graph.hist : []
@@ -240,6 +241,16 @@ Row {
                         }
                     }
                 }
+            }
+            // Paler words before the text (the date beside the time)
+            Text {
+                visible: cell.c.lead !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                rightPadding: 3
+                text: Say.digits(cell.c.lead)
+                color: cell.c.fg; opacity: area.mono ? 1 : 0.72
+                font.family: area.t.font; font.pixelSize: Theme.fs(area.sz.font)
+                font.features: { "tnum": 1 }
             }
             Text {
                 visible: cell.c.text !== ""
@@ -267,7 +278,7 @@ Row {
                 anchors.centerIn: parent
                 visible: !cell.c.badgeDot
                 text: Say.digits(String(cell.c.badge)); color: "#FFFFFF"
-                font.family: area.t.font; font.pixelSize: 9; font.weight: Font.Bold
+                font.family: area.t.font; font.pixelSize: 10; font.weight: Font.Bold
             }
         }
         MouseArea {

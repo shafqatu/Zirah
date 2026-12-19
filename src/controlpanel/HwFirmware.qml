@@ -115,6 +115,7 @@ Column {
                         border.color: fw.deep.chipBorder
                         // Not reached: dashed, as the board draws it
                         Shape {
+                            preferredRendererType: Shape.CurveRenderer
                             visible: !rung.reached && !fw.mono
                             anchors.fill: parent
                             ShapePath { strokeColor: fw.deep.muted; strokeWidth: 1; strokeStyle: ShapePath.DashLine; dashPattern: [3, 3]; fillColor: "transparent"

@@ -8,6 +8,7 @@ struct AppEntry {
     QString id;        // desktop file name without ".desktop", e.g. org.gnome.TextEditor
     QString name;
     QString comment;
+    QStringList keywords;   // what else people call it, in their language and in English
     QString icon;
     QStringList exec;  // argv, field codes removed
     QString wmClass;

@@ -2,6 +2,7 @@
 #include "giveapp.h"
 
 #include "friendpicture.h"
+#include "instead.h"
 #include "opener.h"
 #include "pictures.h"
 #include "settings.h"
@@ -81,6 +82,12 @@ void GiveApp::dropPicture(int at)
     if (at < 0 || at >= m_pictures.size()) return;
     m_pictures.removeAt(at);
     emit codeChanged();
+}
+
+void GiveApp::back()
+{
+    if (m_leaving || m_line) return;
+    m_leaving = friendwindow::openInstead({QStringLiteral("ferrix-friend")}, this, [this] { close(); });
 }
 
 bool GiveApp::typed(const QString &words)

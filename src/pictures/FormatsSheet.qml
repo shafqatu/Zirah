@@ -29,8 +29,8 @@ Item {
                 width: parent.width - 300; spacing: 12
                 Row {
                     spacing: 10
-                    Text { text: qsTr("Every picture you're likely to meet"); font.family: Tokens.font; font.pixelSize: 17; font.weight: Font.Bold; color: Tokens.text }
-                    Text { anchors.baseline: parent.children[0].baseline; text: qsTr("Opens all of these. Bold ones it can also save as."); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.muted }
+                    Text { text: qsTr("Every picture you're likely to meet"); font.family: Tokens.font; font.pixelSize: Theme.fs(17); font.weight: Font.Bold; color: Tokens.text }
+                    Text { anchors.baseline: parent.children[0].baseline; text: qsTr("Opens all of these. Bold ones it can also save as."); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.muted }
                 }
                 Grid {
                     columns: 2; spacing: 10
@@ -52,9 +52,9 @@ Item {
                                         color: Tokens.mono ? Tokens.ink : modelData.hue
                                         PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2.3; path: Icons.ic[modelData.icon] || Icons.ic.image; color: "#FFFFFF" }
                                     }
-                                    Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.title; font.family: Tokens.font; font.pixelSize: 13; font.weight: Font.Bold; color: Tokens.text }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: modelData.title; font.family: Tokens.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold; color: Tokens.text }
                                 }
-                                Text { width: parent.width; wrapMode: Text.WordWrap; text: modelData.note; font.family: Tokens.font; font.pixelSize: 12; color: Tokens.muted }
+                                Text { width: parent.width; wrapMode: Text.WordWrap; text: modelData.note; font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.muted }
                                 Flow {
                                     width: parent.width; spacing: 5
                                     Repeater {
@@ -65,7 +65,7 @@ Item {
                                             radius: Tokens.square ? 0 : 4
                                             color: modelData.saves ? (Tokens.mono ? Tokens.ink : Tokens.accSoft) : Tokens.tile
                                             border.width: 1; border.color: modelData.saves ? Tokens.acc : Tokens.ringOff
-                                            Text { id: kt; anchors.centerIn: parent; text: modelData.name; font.family: Tokens.font; font.pixelSize: 12; font.weight: modelData.saves ? Font.Bold : Font.Medium; color: modelData.saves ? (Tokens.mono ? Tokens.paper : Tokens.acc) : Tokens.text }
+                                            Text { id: kt; anchors.centerIn: parent; text: modelData.name; font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: modelData.saves ? Font.Bold : Font.Medium; color: modelData.saves ? (Tokens.mono ? Tokens.paper : Tokens.acc) : Tokens.text }
                                         }
                                     }
                                 }
@@ -76,7 +76,7 @@ Item {
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap
                     text: qsTr("Not openable: pictures locked by another app. Layered files (PSD, XCF, Krita) show their flattened picture; Paint or their own app edits the layers.")
-                    font.family: Tokens.font; font.pixelSize: 12; color: Tokens.muted
+                    font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.muted
                 }
             }
             Rectangle {
@@ -86,8 +86,8 @@ Item {
                 border.width: 1; border.color: Tokens.ringOff
                 Column {
                     x: 12; y: 12; width: parent.width - 24; spacing: 8
-                    Text { text: qsTr("Walls round every picture"); font.family: Tokens.font; font.pixelSize: 15; font.weight: Font.Bold; color: Tokens.sideText }
-                    Text { width: parent.width; wrapMode: Text.WordWrap; text: qsTr("A picture from the internet can be built to attack the program reading it, so Ferrix Pictures reads pictures behind an AppArmor profile, like Ferrix Reader."); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted }
+                    Text { text: qsTr("Walls round every picture"); font.family: Tokens.font; font.pixelSize: Theme.fs(15); font.weight: Font.Bold; color: Tokens.sideText }
+                    Text { width: parent.width; wrapMode: Text.WordWrap; text: qsTr("A picture from the internet can be built to attack the program reading it, so Ferrix Pictures reads pictures behind an AppArmor profile, like Ferrix Reader."); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted }
                     Repeater {
                         model: [
                             { ok: true, d: Icons.ic.folder, t: qsTr("Your pictures, documents and drives"), x: qsTr("Reads and saves them, as you") },
@@ -110,8 +110,8 @@ Item {
                             Column {
                                 id: wallCol
                                 x: 38; y: 7; width: parent.width - 46; spacing: 1
-                                Text { width: parent.width; wrapMode: Text.WordWrap; text: modelData.t; font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: Tokens.sideText }
-                                Text { width: parent.width; wrapMode: Text.WordWrap; text: modelData.x; font.family: Tokens.font; font.pixelSize: 12; color: Tokens.sideMuted }
+                                Text { width: parent.width; wrapMode: Text.WordWrap; text: modelData.t; font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.sideText }
+                                Text { width: parent.width; wrapMode: Text.WordWrap; text: modelData.x; font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted }
                             }
                         }
                     }

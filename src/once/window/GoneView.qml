@@ -85,6 +85,7 @@ FocusScope {
                 width: 40; height: nothing.height
                 LayoutMirroring.enabled: false
                 Shape {
+                    preferredRendererType: Shape.CurveRenderer
                     anchors.centerIn: parent
                     width: 40; height: 20
                     transform: Scale { origin.x: 20; xScale: Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1 }

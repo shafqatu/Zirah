@@ -42,7 +42,7 @@ struct style_t
 
     enum shape_t { CIRCLE, ROUNDED, SQUARE };
     shape_t button_shape = CIRCLE;
-    int button_size = 13, button_gap = 8, button_left = 12;
+    int button_size = 18, button_gap = 10, button_left = 12;
     double button_radius = 0;
     paint_t button_fill, button_fill_inactive;
     bool button_border = false;

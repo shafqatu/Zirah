@@ -8,6 +8,7 @@ import "Paint.js" as Paint
 // set-up finger can be clicked.
 Item {
     id: hands
+    property bool upright: true        // (the left hand on the left, in every language)
     property var states: ({})          // "right-index-finger": "have" | "pick" | "rm"
     property bool pickable: false
     signal picked(string finger)

@@ -95,7 +95,7 @@ Window {
         border.width: 1
         border.color: win.t.winOutline      // (it often lies over an open panel of its own colour)
         opacity: win.card ? 1 : 0
-        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180 } }
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.dur } }
         // Escape: "Not now" to the question, otherwise the keyboard goes back
         Keys.onEscapePressed: {
             const b = win.buttons

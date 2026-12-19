@@ -534,6 +534,18 @@ func TestHelperRefusedAndUnreachable(t *testing.T) {
 	}
 }
 
+// A number nobody has: Ferrix's own meeting point says so, and there's nothing to wait for
+func TestNobodyAtOnce(t *testing.T) {
+	s, url := server(t)
+	s.SaysNobody = true
+	from := time.Now()
+	if m := start(t, friend(url, "43-"+three)).until("over", 5*time.Second); m.Why != "nobody" {
+		t.Fatal(m)
+	}
+	t.Log("after ", time.Since(from))
+	promises(t, s, 0, "")
+}
+
 // A busy meeting point: its answers come late, and it's help between two homes all the same;
 // one that isn't there is given up after the first wait
 func TestSlowMeetingPoint(t *testing.T) {
@@ -692,6 +704,39 @@ func TestMeddling(t *testing.T) {
 	}
 }
 
+func searched(pc *webrtc.PeerConnection, d webrtc.SessionDescription) ([]byte, error) {
+	enough, err := search(pc, d)
+	if err != nil {
+		return nil, err
+	}
+	<-enough
+	return described(pc, "")
+}
+
+// A finder that never answers (IPv6 that leads nowhere) doesn't hold the visit up, and
+// what it doesn't say isn't waited for at the knock either: the details go right behind the name
+func TestSilentFinder(t *testing.T) {
+	quiet, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer quiet.Close()
+	_, url := server(t)
+	h, f := host(url), friend(url, "42-"+three)
+	h.Finder, f.Finder = quiet.LocalAddr().String(), quiet.LocalAddr().String()
+	anna := start(t, h)
+	anna.until("code", 10*time.Second)
+	began := time.Now()
+	sam := start(t, f)
+	anna.until("linked", 10*time.Second)
+	sam.until("linked", 10*time.Second)
+	if took := time.Since(began); took > 2*gatherAll+time.Second {
+		t.Errorf("connected after %v", took)
+	}
+	anna.tell(map[string]string{"do": "end"})
+	sam.ended(5 * time.Second)
+}
+
 // The locked connection is tied to the sealed details: another certificate
 // than the one named there isn't talked to
 func TestOtherCertificate(t *testing.T) {
@@ -716,7 +761,7 @@ func TestOtherCertificate(t *testing.T) {
 		}
 	})
 	offer, _ := a.CreateOffer(nil)
-	raw, err := described(a, offer, "")
+	raw, err := searched(a, offer)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -725,7 +770,7 @@ func TestOtherCertificate(t *testing.T) {
 		t.Fatal(err)
 	}
 	answer, _ := b.CreateAnswer(nil)
-	raw, err = described(b, answer, "")
+	raw, err = searched(b, answer)
 	if err != nil {
 		t.Fatal(err)
 	}

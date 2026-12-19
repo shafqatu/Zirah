@@ -198,13 +198,14 @@ Window {
         const all = Shell.apps
         // Web apps (Control Panel › Web Apps, Make App) come after the other apps
         if (q === "") return all.filter(a => !win.isSite(a)).concat(all.filter(a => win.isSite(a)))
-        const starts = [], contains = []
+        const starts = [], contains = [], called = []
         for (const a of all) {
             const name = Say.fold(a.name)
             if (name.startsWith(q)) starts.push(a)
             else if (name.indexOf(q) >= 0 || Say.fold(a.comment || "").indexOf(q) >= 0 || a.id.toLowerCase().indexOf(q) >= 0) contains.push(a)
+            else if (q.length > 2 && a.keywords.some(k => Say.fold(k).startsWith(q))) called.push(a)
         }
-        return starts.concat(contains)
+        return starts.concat(contains, called)
     }
     onResultsChanged: selected = 0
     function isSite(a) { return a.id.startsWith("org.ferrix.Site.") }
@@ -569,7 +570,7 @@ Window {
             visible: win.results.length === 0 && !win.askShown && !win.searching
             width: parent.width; height: 70
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            text: "No apps match “" + win.query + "”"
+            text: qsTr("No matches for “%1”").arg(win.query)
             color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(13)
         }
         // What Enter and Tab do, while Ask Professor shows

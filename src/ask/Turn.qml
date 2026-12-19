@@ -104,8 +104,8 @@ Column {
                     running: turn.visible && (turn.status === "waking" || turn.status === "thinking") && !Theme.reduceMotion
                     loops: Animation.Infinite
                     alwaysRunToEnd: true
-                    NumberAnimation { from: 1; to: 0.35; duration: 700; easing.type: Easing.InOutSine }
-                    NumberAnimation { from: 0.35; to: 1; duration: 700; easing.type: Easing.InOutSine }
+                    NumberAnimation { from: 1; to: 0.35; duration: Theme.durBreath; easing.type: Easing.InOutSine }
+                    NumberAnimation { from: 0.35; to: 1; duration: Theme.durBreath; easing.type: Easing.InOutSine }
                 }
             }
         }

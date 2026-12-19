@@ -69,7 +69,7 @@ Item {
         radius: Tokens.square ? 0 : 15
         color: Tokens.hud
         border.width: Tokens.mono || Tokens.classic ? 1 : 0; border.color: Tokens.ink
-        Text { id: loadText; anchors.centerIn: parent; text: pv.imageSize.width > 0 ? qsTr("Reading the full picture…") : qsTr("Reading…"); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.hudInk }
+        Text { id: loadText; anchors.centerIn: parent; text: pv.imageSize.width > 0 ? qsTr("Reading the full picture…") : qsTr("Reading…"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.hudInk }
     }
     // A picture that can't be read
     Column {
@@ -78,8 +78,8 @@ Item {
         width: Math.min(420, parent.width - 60)
         spacing: 10
         PathIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 44; lineWidth: 1.4; path: Icons.ic.image; color: Tokens.stageMuted }
-        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: PicturesApp.name; font.family: Tokens.font; font.pixelSize: 15; font.weight: Font.DemiBold; color: Tokens.stageInk; elide: Text.ElideMiddle }
-        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: pv.error; font.family: Tokens.font; font.pixelSize: 13; color: Tokens.stageMuted }
+        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: PicturesApp.name; font.family: Tokens.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold; color: Tokens.stageInk; elide: Text.ElideMiddle }
+        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: pv.error; font.family: Tokens.font; font.pixelSize: Theme.fs(13); color: Tokens.stageMuted }
     }
 
     // ---- next and previous, at the sides ----
@@ -94,7 +94,7 @@ Item {
         border.width: 1; border.color: Tokens.mono || Tokens.classic ? Tokens.ink : Qt.rgba(1, 1, 1, 0.28)
         opacity: stage.chrome ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180 } }
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.dur } }
         Accessible.role: Accessible.Button
         Accessible.name: label
         PathIcon { anchors.centerIn: parent; size: 18; lineWidth: 2.4; path: rb.path; color: Tokens.mono || Tokens.classic ? Tokens.ink : "#FFFFFF" }
@@ -121,8 +121,8 @@ Item {
         color: Tokens.hud
         border.width: Tokens.mono || Tokens.classic ? 1 : 0; border.color: Tokens.ink
         opacity: stage.chrome ? 1 : 0
-        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180 } }
-        Text { id: hudText; anchors.centerIn: parent; font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Medium; color: Tokens.hudInk }
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.dur } }
+        Text { id: hudText; anchors.centerIn: parent; font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Medium; color: Tokens.hudInk }
     }
     Hud {
         visible: pv.imageSize.width > 0 && !frames.visible
@@ -154,7 +154,7 @@ Item {
         y: 12
         opacity: stage.chrome ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180 } }
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.dur } }
         HoverHandler { id: barHover }
         PillButton { path: Icons.ic.prev; label: qsTr("Previous (←)"); enabled: PicturesApp.folder.count > 1; onClicked: PicturesApp.previous() }
         PillButton { path: Icons.ic.next; label: qsTr("Next (→)"); enabled: PicturesApp.folder.count > 1; onClicked: PicturesApp.next() }
@@ -164,7 +164,7 @@ Item {
         PillButton { path: Icons.ic.zoomIn; label: qsTr("Zoom in (+)"); onClicked: pv.zoomIn() }
         PillButton { text: "1:1"; label: qsTr("Real size (1)"); on: !pv.fitted && Math.abs(pv.zoom - 1) < 0.001; onClicked: pv.realSize(Qt.point(-1, -1)) }
         PillSep {}
-        PillButton { path: Icons.ic.rotL; label: PicturesApp.canTurn ? qsTr("Turn left ([), lossless for JPEG") : qsTr("Turn left (Edit saves a turned copy)"); onClicked: stage.action("turnLeft") }
+        PillButton { property bool upright: true; path: Icons.ic.rotL; label: PicturesApp.canTurn ? qsTr("Turn left ([), lossless for JPEG") : qsTr("Turn left (Edit saves a turned copy)"); onClicked: stage.action("turnLeft") }
         PillButton { path: Icons.ic.compare; label: qsTr("Compare (C)"); on: stage.compareOn; onClicked: stage.action("compare") }
         PillButton { path: Icons.ic.play; label: qsTr("Slideshow (F5)"); onClicked: stage.action("slideshow") }
         PillButton { path: Icons.ic.grid; label: qsTr("All in the folder (G)"); on: stage.gridOn; onClicked: stage.action("grid") }

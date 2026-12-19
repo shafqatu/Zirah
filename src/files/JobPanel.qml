@@ -127,7 +127,7 @@ Glass {
                 width: Math.max(track.height, track.width * (panel.job.fraction || 0)); height: parent.height
                 radius: parent.radius
                 color: panel.mono ? panel.t.text : (panel.job.paused ? panel.t.muted : panel.t.accent)
-                Behavior on width { NumberAnimation { duration: Theme.reduceMotion ? 0 : 240 } }
+                Behavior on width { NumberAnimation { duration: Theme.durSlow } }
             }
             Rectangle {
                 id: stripe
@@ -138,7 +138,7 @@ Glass {
                 NumberAnimation on x {
                     running: track.unsure && panel.visible && !Theme.reduceMotion
                     from: -stripe.width; to: track.width
-                    duration: 1200; loops: Animation.Infinite; easing.type: Easing.InOutQuad
+                    duration: Theme.durRun; loops: Animation.Infinite; easing.type: Easing.InOutQuad
                 }
             }
         }

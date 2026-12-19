@@ -38,8 +38,9 @@ Item {
 
             // ---- the header
             Item {
-                width: parent.width; height: 46
+                width: parent.width; height: Math.max(46, headWords.implicitHeight)
                 Column {
+                    id: headWords
                     Text { text: qsTr("Alarms"); color: page.t.text; font.family: page.t.font; font.pixelSize: Theme.fs(22); font.weight: Font.Bold }
                     Text {
                         text: (page.alarms.length === 0 ? qsTr("None yet")
@@ -54,7 +55,7 @@ Item {
             // ---- the next alarm
             Rectangle {
                 id: hero
-                width: parent.width; height: 218
+                width: parent.width; height: Math.max(218, heroWords.implicitHeight + 40)
                 radius: Look.heroR
                 border.width: Look.mono ? 2 : (page.deep.border === "transparent" ? 0 : 1)
                 border.color: page.deep.border
@@ -65,6 +66,7 @@ Item {
                 }
                 readonly property double at: page.next.at || 0
                 Column {
+                    id: heroWords
                     x: 24; y: 20
                     width: parent.width - dial.width - 60
                     spacing: 4

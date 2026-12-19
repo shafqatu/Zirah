@@ -357,7 +357,7 @@ Column {
             elide: Text.ElideRight
             text: art.label
             color: art.mono ? "#000000" : "#0F172A"
-            font.family: page.t.font; font.pixelSize: 11; font.weight: Font.DemiBold
+            font.family: page.t.font; font.pixelSize: 12; font.weight: Font.DemiBold
         }
         // The other computer: a small server, its bays and its light
         Shape {

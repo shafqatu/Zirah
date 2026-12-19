@@ -1,0 +1,3 @@
+# wrangler's own working files
+.wrangler/
+node_modules/

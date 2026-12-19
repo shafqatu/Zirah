@@ -31,7 +31,7 @@ Row {
                 height: parent.height
                 radius: parent.radius
                 color: lanes.fill
-                Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 400 } }
+                Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durSlow } }
             }
         }
     }

@@ -138,6 +138,7 @@ Item {
                                 Rectangle { x: 68 * 108 / 86; y: 30 * 108 / 86; width: 8 * 108 / 86; height: 16 * 108 / 86; radius: 2; color: Look.pic.stickCap }
                             }
                             Shape {
+                                preferredRendererType: Shape.CurveRenderer
                                 anchors.fill: parent
                                 ShapePath {
                                     fillColor: "transparent"; strokeColor: tile.arrow; strokeWidth: 2.4
@@ -176,6 +177,7 @@ Item {
                             width: 62; height: 67
                             readonly property real s: 62 / 54
                             Shape {
+                                preferredRendererType: Shape.CurveRenderer
                                 anchors.fill: parent
                                 ShapePath {
                                     fillColor: "transparent"; strokeColor: Look.mono ? Look.ink : Look.dk ? "#E4E4E7" : "#64748B"; strokeWidth: 5

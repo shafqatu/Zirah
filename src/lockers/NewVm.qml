@@ -450,8 +450,8 @@ Item {
                         SequentialAnimation on x {
                             running: page.making.progress < 0 && page.making.step !== "done" && !Theme.reduceMotion
                             loops: Animation.Infinite
-                            NumberAnimation { from: 0; to: 420 * 0.6; duration: 900 }
-                            NumberAnimation { from: 420 * 0.6; to: 0; duration: 900 }
+                            NumberAnimation { from: 0; to: 420 * 0.6; duration: Theme.durRun }
+                            NumberAnimation { from: 420 * 0.6; to: 0; duration: Theme.durRun }
                         }
                     }
                 }

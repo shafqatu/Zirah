@@ -413,7 +413,7 @@ Window {
             anchors.fill: parent
             color: Look.mono && !Look.night ? "#000000" : "#FFFFFF"
             opacity: 0
-            NumberAnimation on opacity { id: flashAnim; running: false; from: Theme.reduceMotion ? 0 : 0.45; to: 0; duration: 260; easing.type: Easing.OutQuad }
+            NumberAnimation on opacity { id: flashAnim; running: false; from: Theme.reduceMotion ? 0 : 0.45; to: 0; duration: Theme.durSlow; easing.type: Easing.OutQuad }
         }
     }
 

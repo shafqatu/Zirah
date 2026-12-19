@@ -81,24 +81,55 @@ The user took seven suggestions on 18 Dec, to design one by one in this order; A
   - release notes (0.9.0's drafted in `docs/release-notes/v0.9.0.md`, 16 Dec 2026; `scripts/publish.sh` uses the tag's file) and a download page;
   - renew Flathub's signing key before 14 June 2027.
 - **Being finished:**
-  - **Get help from a friend: the browser page for a friend who doesn't have Ferrix** (to do, user 19 Dec 2026). It's
-    finished (`website/help.html`, `website/help/`, 31 tests) but not switched on, so for now both people need Ferrix. To
-    switch it on: a meeting point with a `wss://` address, because a page served over https may not open Magic Wormhole's
-    `ws://` one (ask its keepers in issue 775, or run a small server of our own; the user decides); put it into
-    `website/help/where.js`; publish the site with `--help-page` and link the page; change the words in Ferrix that say
-    both need it, and the release notes; then one real visit between two homes with a phone or a Windows PC on the other side;
-  - an address of our own for the meeting point (a tip from Magic Wormhole's keepers, 19 Dec 2026: Debian has one that
-    only points at their server, a CNAME): moving to a server of our own later then needs no update of Ferrix. Needs a
-    domain name, which Ferrix doesn't have yet;
   - sealing Video, Audio and Recorder (needs the D-Bus filter decision);
   - Rosenpass for x86-64;
   - Tailscale exit nodes and MagicDNS on a real tailnet.
+- **For 0.9.4** (user, 19 Dec 2026):
+  - done, to be checked on the Acer: the Wi-Fi tile keeps its switch when Wi-Fi is off; icons have smooth edges on a
+    graphics card; on a screen that isn't at 100% the desktop and open windows draw at its real size instead of being
+    stretched to it; Paint shows its whole page on such a screen; the healing brush in Pictures has no spokes;
+  - done too (the three small fixes, 19 Dec): windows that no longer fit after a size change are brought back onto the
+    screen, and back to their old size and place when there's room (src/desktop-plugin); Task Manager says "Ferrix
+    hardware notices", not org.ferrix.HealthNotices; password cards say what will happen and which app asks, with
+    polkit's own names behind Details (src/shell/askwords.*, in all languages);
+  - done too (six GUI changes, 19 Dec, "do all the other list"): Quick settings' tiles are split, the round sign switches
+    and the name opens a page behind the tile (networks, Bluetooth devices, VPNs, the hotspot's code); no tile for what
+    this computer hasn't got and no empty area; the smallest text is larger and panels behind text less see-through;
+    bigger window buttons with room around them (src/ui and src/decoration); "Check 2" is orange only for a real fault
+    and the date and week are paler; every app moves at the same few speeds (Theme.durFast, dur, durSlow, durBreath,
+    durRun); Frosted Night's links are light enough to read (Theme.accentInk);
+  - Wi-Fi, found beside it: the tile says Wired while the hotspot is on; an aeroplane key makes the switch do nothing
+    without a word; two Wi-Fi cards get mixed up; a Wi-Fi code read by the camera while Wi-Fi is off goes nowhere;
+  - done too (one Help app, 19 Dec): "Help between friends" has a first page with two doors, "Get help from a friend" and
+    "Help a friend", one icon and one place in the dock (src/friend; two programs underneath, for safety). The start menu
+    finds an app by what else people call it (its Keywords), such as "help a friend" or "anydesk";
+  - done too (Urdu, Pashto and Arabic, 19 Dec), wrong in 0.9.3 as well: the world clocks' hands ran backwards and so showed
+    the wrong time, wind arrows pointed the wrong way, the drawn keyboards and the calculator's keys stood in reverse, the
+    dock's and the screens' places were swapped, the players' buttons and time ran from the right, and some cards weren't
+    turned at all (src/language/turner.cpp took a card made inside another file for a picture). What must never be turned
+    says `property bool upright: true`. The window's menu, its snap layouts, the start menu's "No matches" and the login
+    screen's Restart, Shut down, Larger text and High contrast were English in every language; now they aren't;
+  - draw an app for notes, tasks and issues on plain `.md` files (drawing only, building needs its own go);
+  - polish the whole look so it feels premium, drawings first: icons on whole pixels, fewer text sizes, spacings,
+    corner sizes and colours, smooth small pictures;
+  - weighed, not decided: a chat and call app for people you know, a paid workspace for teams.
+- **Later: help between friends from any browser.** Put off (user, 19 Dec 2026: "i don't want to add it now"), so it isn't in
+  0.9.4. Built, tested here and switched off: Ferrix shows no link (`kPage` in src/friend/settings.h is empty) and the website
+  leaves the page out (`--help-page`). Both computers need Ferrix, and they meet at Magic Wormhole's public server as in 0.9.3.
+  - There: the page (`website/help.html`, `website/help/`) in 35 languages, with a link that has the code in it, and a meeting
+    point of our own with a certificate (`src/friend/meeting/`), without which a page with a lock can't find anybody.
+  - To switch it on: a Cloudflare account and its address (`src/friend/meeting/README.md`, "On Cloudflare"); then `kMeeting`,
+    `kPage` (src/friend/settings.h) and `MEETING` (website/help/where.js) together, the site with `--help-page`, the release
+    notes (both sides need that version), and one real visit between two homes with a phone or a Windows PC on the other side.
+  - A domain name of our own for the meeting point, so that it can move later without a new Ferrix (a tip from Magic
+    Wormhole's keepers, 19 Dec 2026). The address Cloudflare gives is good enough to begin with.
 - **Later (typing):** Rime with luna-pinyin as an add-on (its schemas are 75 MB installed); the lock screen's and the
   login screen's own on-screen keyboards.
 - **Needs real hardware:** a real PC install with Secure Boot and the security chip, NVIDIA, printers, Windows 11 in a VM
   at full speed, passkeys on real sites, phones, a TV for Cast, the AI on a real graphics card.
 - **Known bugs:**
   - a first start that once dropped to emergency mode;
+  - in Mono the font Pixelify Sans draws a 2 almost like an 8 (the clock, dates); the help code uses another font there;
   - blank app icons in Mono and Unix Classic without a graphics card;
   - Ferrix Store's list cards show only the app's own size.
 - **Waiting on others:** passkeys from a phone (Firefox on Linux), LocalSend v3, kernel 7.x with AppArmor 5 (look again

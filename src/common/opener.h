@@ -27,6 +27,11 @@ QStringList appsForType(const QString &mime);
 /** An installed app's name ("Firefox ESR"), or the id when unknown. */
 QString appName(const QString &id);
 
+/** The name of something that starts when people log in (its file in an autostart
+ *  folder, the person's own first), by the file's name without ".desktop"; else the
+ *  installed app's of that name, or "". */
+QString startupName(const QString &id);
+
 /** An installed app's icon name (its desktop file's Icon=), or "". */
 QString appIcon(const QString &id);
 

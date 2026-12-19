@@ -32,13 +32,13 @@ Item {
         Column {
             id: col
             x: 18; y: 18; width: parent.width - 36; spacing: 12
-            Text { text: qsTr("Rename"); font.family: Tokens.font; font.pixelSize: 15; font.weight: Font.Bold; color: Theme.t.text }
+            Text { text: qsTr("Rename"); font.family: Tokens.font; font.pixelSize: Theme.fs(15); font.weight: Font.Bold; color: Theme.t.text }
             Row {
                 width: parent.width; spacing: 6
                 Field { id: field; width: parent.width - suffix.implicitWidth - 6; name: qsTr("Name"); onAccepted: sheet.accept() }
-                Text { id: suffix; anchors.verticalCenter: parent.verticalCenter; text: PicturesApp.suffix !== "" ? "." + PicturesApp.suffix : ""; font.family: Tokens.font; font.pixelSize: 13; color: Theme.t.muted }
+                Text { id: suffix; anchors.verticalCenter: parent.verticalCenter; text: PicturesApp.suffix !== "" ? "." + PicturesApp.suffix : ""; font.family: Tokens.font; font.pixelSize: Theme.fs(13); color: Theme.t.muted }
             }
-            Text { visible: sheet.error !== ""; width: parent.width; wrapMode: Text.WordWrap; text: sheet.error; font.family: Tokens.font; font.pixelSize: 12; color: Tokens.badInk }
+            Text { visible: sheet.error !== ""; width: parent.width; wrapMode: Text.WordWrap; text: sheet.error; font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.badInk }
             Row {
                 anchors.right: parent.right; spacing: 8
                 PushButton { text: qsTr("Cancel"); onClicked: { sheet.visible = false; sheet.closed() } }

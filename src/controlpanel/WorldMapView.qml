@@ -43,6 +43,7 @@ Rectangle {
         }
         // Night: a dark veil (Mono: a fine dither of lines)
         Shape {
+            preferredRendererType: Shape.CurveRenderer
             anchors.fill: parent
             ShapePath {
                 fillColor: map.mono ? "transparent" : map.onDark ? Qt.rgba(0, 0, 0, 0.38) : Qt.rgba(0.06, 0.09, 0.16, 0.26)

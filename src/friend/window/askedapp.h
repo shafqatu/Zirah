@@ -17,7 +17,8 @@ class AskedApp : public QObject
     Q_OBJECT
     QML_NAMED_ELEMENT(Asked)
     QML_SINGLETON
-    // ask: how did this start?   stop: put the phone down   how: how the two of you meet
+    // start: get help, or help a friend?   ask: how did this start?   stop: put the phone down
+    // how: how the two of you meet
     // making: a code is on its way   code   door: the friend is there   after: they've gone
     // trouble: it didn't work (why)   live: the friend is in; the window is away meanwhile
     Q_PROPERTY(QString page READ page NOTIFY changed)
@@ -32,6 +33,7 @@ class AskedApp : public QObject
     Q_PROPERTY(bool far READ far NOTIFY changed)                  // it works from another home too
     Q_PROPERTY(bool near READ near NOTIFY changed)                // it works on this network
     Q_PROPERTY(QString farWhy READ farWhy NOTIFY changed)         // if not far: off | refused | unreachable
+    Q_PROPERTY(QString site READ site NOTIFY changed)             // "ferrix.example/help": the page for a friend without Ferrix, or ""
     // ---- door ----
     // [{id: 12, title: "Letter to the school", app: "Ferrix Office", icon: "…", thumb: "file:///….png" or ""}]
     Q_PROPERTY(QVariantList windows READ windows NOTIFY changed)
@@ -49,7 +51,7 @@ public:
     static void setSample(const QString &sample) { s_sample = sample; }
     static bool takeSocket();   // the desktop's socket, from the environment; false: not started by it
 
-    QString page() const { return m_page.isEmpty() ? m_state.value(QStringLiteral("page")).toString() : m_page; }
+    QString page() const;
     bool shown() const { return page() != QLatin1String("live"); }
     QString me() const { return m_state.value(QStringLiteral("me")).toString(); }
     QString friendName() const { return m_state.value(QStringLiteral("friend")).toString(); }
@@ -60,14 +62,16 @@ public:
     bool far() const { return m_state.value(QStringLiteral("far")).toBool(); }
     bool near() const { return m_state.value(QStringLiteral("near")).toBool(); }
     QString farWhy() const { return m_state.value(QStringLiteral("farWhy")).toString(); }
+    QString site() const { return m_state.value(QStringLiteral("site")).toString().section(QStringLiteral("://"), 1); }
     QVariantList windows() const { return m_state.value(QStringLiteral("windows")).toList(); }
     QString why() const { return m_state.value(QStringLiteral("trouble")).toString(); }
     QVariantMap after() const { return m_state.value(QStringLiteral("after")).toMap(); }
 
-    Q_INVOKABLE void show(const QString &page);     // ask, stop, how ("" goes back to what the desktop says)
+    Q_INVOKABLE void show(const QString &page);     // start, ask, stop, how ("" goes back to where one was)
     Q_INVOKABLE void makeCode();
     Q_INVOKABLE void newCode();
     Q_INVOKABLE void copyWords();                   // the code, as words
+    Q_INVOKABLE void copyLink();                    // the page for a friend without Ferrix, with the code
     Q_INVOKABLE void letIn(const QString &may, bool oneWindow, int window);   // may: see | point | use
     Q_INVOKABLE void sendAway();
     Q_INVOKABLE void lookForWindows();              // fills "windows"
@@ -75,7 +79,7 @@ public:
     Q_INVOKABLE void openSecurity();
     Q_INVOKABLE void openSharing();                 // Control Panel › Sharing
     Q_INVOKABLE void openNetwork();                 // Control Panel › Network
-    Q_INVOKABLE void helpAFriend();                 // the other window instead
+    Q_INVOKABLE void helpAFriend();                 // the other window instead; this one goes when it's there
     Q_INVOKABLE void cancel();                      // and closes the window
     Q_INVOKABLE void close();                       // the window's X, Esc, Done
 
@@ -90,6 +94,8 @@ private:
     void sample();
     QVariantMap m_state;
     QString m_page;             // a page of the window's own, over what the desktop says
+    bool m_asking = false;      // past the first page: it's help for this person
+    bool m_leaving = false;     // the other window is on its way
     int m_left = 0;
     qint64 m_leftAtStart = 0;
     QElapsedTimer m_since;

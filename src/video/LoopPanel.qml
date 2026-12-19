@@ -56,7 +56,7 @@ SidePanel {
                             width: 18; height: 18; radius: Tokens.square ? 0 : 3
                             color: modelData.t >= 0 ? Tokens.loop : "transparent"
                             border.width: modelData.t >= 0 ? 0 : 1; border.color: Tokens.sideMuted
-                            Text { anchors.centerIn: parent; text: modelData.n; color: modelData.t >= 0 ? Tokens.loopInk : Tokens.sideMuted; font.family: Theme.t.font; font.pixelSize: 11; font.weight: Font.Bold }
+                            Text { anchors.centerIn: parent; text: modelData.n; color: modelData.t >= 0 ? Tokens.loopInk : Tokens.sideMuted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold }
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter

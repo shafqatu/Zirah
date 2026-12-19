@@ -33,6 +33,7 @@ Rectangle {
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
     component Transport: Row {
+        property bool upright: true      // (a player runs left to right in every language)
         spacing: 6
         IconButton {
             visible: !bar.tight || bar.stage
@@ -140,6 +141,7 @@ Rectangle {
             spacing: 2
             Transport { anchors.horizontalCenter: parent.horizontalCenter }
             Row {
+                property bool upright: true      // (a player runs left to right in every language)
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 10
                 Text {
@@ -181,6 +183,7 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: 14; anchors.rightMargin: 14
         SeekBar {
+            property bool upright: true
             y: 10
             width: parent.width - 4; x: 2
             duration: AudioApp.duration

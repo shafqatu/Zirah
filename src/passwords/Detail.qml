@@ -468,7 +468,7 @@ Item {
             anchors.centerIn: parent
             text: ring.secondsLeft
             color: pane.c.text
-            font.family: pane.t.font; font.pixelSize: 9
+            font.family: pane.t.font; font.pixelSize: 11
         }
     }
 

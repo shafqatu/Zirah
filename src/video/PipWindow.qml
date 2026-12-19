@@ -107,7 +107,7 @@ Window {
                 x: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 10
                 text: VideoApp.clock(pip.player.position) + " / " + VideoApp.clock(pip.player.duration)
                 color: "#FFFFFF"
-                font.family: pip.t.font; font.pixelSize: 11; font.weight: Font.DemiBold
+                font.family: pip.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
             }
             // Resize from the corner
             Item {

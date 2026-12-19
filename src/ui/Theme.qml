@@ -36,12 +36,28 @@ QtObject {
     // Set by registerAppTypes (src/common/ferrixapp.cpp).
     property bool once: false
 
-    readonly property int dur: reduceMotion ? 0 : 180          // standard motion
-    readonly property int durFast: reduceMotion ? 0 : 110
+    // How long things move, the same few lengths in every app (none with
+    // Reduce motion): durFast a press, a hover, a small thing fading; dur
+    // something opening, closing or changing place; durSlow a page, a card or
+    // a picture arriving. Two for what goes on and on while work is done:
+    // durBreath half a breath of a light that pulses, or one turn of a ring;
+    // durRun a band's way along a bar. Those ask reduceMotion themselves, as a
+    // loop can't have a length of 0. (Drawings that act something out, and a
+    // shake for a wrong password, keep their own timing.)
+    readonly property int durFast: reduceMotion ? 0 : 120
+    readonly property int dur: reduceMotion ? 0 : 180
     readonly property int durSlow: reduceMotion ? 0 : 300
+    readonly property int durBreath: 800
+    readonly property int durRun: 1400
     readonly property var t: build(name, level, accentOverride, uiFont, monoFont, night)
-    // A font size in pixels at the person's text size
-    function fs(px) { return Math.round(px * textScale) }
+    // A font size in pixels at the person's text size. Small print is drawn
+    // larger than it was designed (19 Dec 2026): nothing one reads is under 12,
+    // and the smallest labels, in charts and tags, gain a pixel. With Large and
+    // Larger text it's as it was: they're above that already.
+    function fs(px) {
+        const least = px < 12 ? Math.min(12, px * 1.15) : px
+        return Math.round(Math.max(px * textScale, least * Math.min(1, textScale)))
+    }
     // Text size names (shell.json "textSize") and their scale
     function scaleFor(size) { return ({ "Small": 0.9, "Large": 1.15, "Larger": 1.3 })[size] || 1.0 }
     // Ferrix's own wallpapers, by theme, and what each theme shows until the
@@ -61,8 +77,8 @@ QtObject {
             text: "#0F172A", muted: "#475569", accent: "#2563EB", onAccent: "#FFFFFF",
             wallKind: "blobs", wall: "#E3EBF7", wall2: "#E3EBF7", blobs: ["#3B82F6", "#818CF8", "#38BDF8", "#93C5FD"], blobOp: 0.55,
             barBg: rgba(255, 255, 255, 0.42), barSolid: "#F8FAFC", barBorder: rgba(255, 255, 255, 0.55), barText: "#0F172A", barHeight: 30,
-            popBg: rgba(255, 255, 255, 0.64), popSolid: "#FFFFFF", popBorder: rgba(255, 255, 255, 0.7), popRadius: 10,
-            cardBg: rgba(255, 255, 255, 0.75), cardBorder: rgba(15, 23, 42, 0.08), divider: rgba(15, 23, 42, 0.1),
+            popBg: rgba(255, 255, 255, 0.84), popSolid: "#FFFFFF", popBorder: rgba(255, 255, 255, 0.7), popRadius: 10,
+            cardBg: rgba(255, 255, 255, 0.8), cardBorder: rgba(15, 23, 42, 0.08), divider: rgba(15, 23, 42, 0.1),
             fieldBg: rgba(255, 255, 255, 0.92), fieldBorder: rgba(15, 23, 42, 0.1), fieldText: "#0F172A",
             dockBg: rgba(255, 255, 255, 0.45), dockSolid: "#EEF2F7", dockBorder: rgba(255, 255, 255, 0.7), dockRadius: 16,
             tileRadius: 11, tileBorder: rgba(15, 23, 42, 0.07), tileGloss: false, iconMono: false,
@@ -82,7 +98,7 @@ QtObject {
             text: "#FFFFFF", muted: rgba(255, 255, 255, 0.78), accent: "#60A5FA", onAccent: "#0B1220",
             wall: "#151619", wall2: "#151619", blobs: ["#52525B", "#3F3F46", "#71717A", "#27272A"], blobOp: 0.6,
             barBg: rgba(24, 24, 27, 0.42), barSolid: "#26262A", barBorder: rgba(255, 255, 255, 0.22), barText: "#FFFFFF",
-            popBg: rgba(24, 24, 27, 0.58), popSolid: "#26262A", popBorder: rgba(255, 255, 255, 0.28),
+            popBg: rgba(24, 24, 27, 0.8), popSolid: "#26262A", popBorder: rgba(255, 255, 255, 0.28),
             cardBg: rgba(255, 255, 255, 0.07), cardBorder: rgba(255, 255, 255, 0.13), divider: rgba(255, 255, 255, 0.13),
             fieldBg: rgba(255, 255, 255, 0.08), fieldBorder: rgba(255, 255, 255, 0.22), fieldText: "#FFFFFF",
             dockBg: rgba(24, 24, 27, 0.38), dockSolid: "#26262A", dockBorder: rgba(255, 255, 255, 0.3),
@@ -172,6 +188,9 @@ QtObject {
         t.night = night === true
         if (t.night) Object.assign(t, nightTokens(name))
         if (name === "Frosted" && accentOverride !== "") t.accent = accentOverride
+        // The accent for words and thin signs on the theme's own panels: on
+        // Frosted Night's navy the chosen colour is too dark to read
+        t.accentInk = name === "Frosted" && t.night ? Qt.tint(t.accent, rgba(255, 255, 255, 0.38)) : t.accent
         // Each theme's monospaced type (Terminal, Notes' monospaced mode, code)
         t.monoFont = ({ "Gel": "DejaVu Sans Mono", "Unix Classic": "IBM 3270", "Gray Classic": "DejaVu Sans Mono",
                         "Mono": "Terminus (TTF)" })[name] || "JetBrains Mono"
@@ -203,17 +222,17 @@ QtObject {
     function appTokens(name) {
         const base = {
             appRadius: 6, winOutline: rgba(15, 23, 42, 0.16), appDrawsOutline: true,
-            sideBg: rgba(255, 255, 255, 0.55), sideSolid: "#F1F5F9", sideGrad: [], sideGloss: false,
+            sideBg: rgba(248, 250, 252, 0.8), sideSolid: "#F1F5F9", sideGrad: [], sideGloss: false,
             sideText: "#0F172A", sideMuted: "#475569", sideBorder: rgba(15, 23, 42, 0.08), sideBorderWidth: 1, sideHover: rgba(15, 23, 42, 0.08),
-            toolBg: "#FFFFFF", toolGrad: [], toolText: "#0F172A", toolMuted: "#94A3B8", toolBorder: rgba(15, 23, 42, 0.08),
+            toolBg: "#FFFFFF", toolGrad: [], toolText: "#0F172A", toolMuted: "#64748B", toolBorder: rgba(15, 23, 42, 0.08),
             toolInputBg: rgba(15, 23, 42, 0.05), toolInputBorder: "transparent", toolInputInset: false, toolInputText: "#0F172A",
             stripeA: "", stripeB: "",
-            cBg: rgba(255, 255, 255, 0.86), cText: "#0F172A", cMuted: "#475569", cHover: rgba(15, 23, 42, 0.06),
+            cBg: rgba(255, 255, 255, 0.95), cText: "#0F172A", cMuted: "#475569", cHover: rgba(15, 23, 42, 0.06),
             selBg: "", selGrad: [], selText: "#0F172A", selIcon: "", cSelBg: "", cSelText: "#0F172A",
             folderC1: "#60A5FA", folderC2: "#93C5FD", folderStroke: "transparent", docStroke: "#94A3B8",
             imageC1: "#BAE6FD", imageC2: "#0284C7", imageStroke: "transparent", sunFill: "#FDE68A", pkgC1: "#FDE68A", pkgC2: "#B45309",
-            wbSize: 13, wbShape: "circle", wbRadius: 0, wbKind: "solid", wbFill: ["#CBD5E1"], wbFillOff: ["#E2E8F0"],
-            wbBorder: "", wbBorderOff: "", wbBevel: false, wbGloss: false, wbGlyph: "#334155", wbGlyphOff: "#94A3B8", wbGap: 8,
+            wbSize: 18, wbShape: "circle", wbRadius: 0, wbKind: "solid", wbFill: ["#CBD5E1"], wbFillOff: ["#E2E8F0"],
+            wbBorder: "", wbBorderOff: "", wbBevel: false, wbGloss: false, wbGlyph: "#334155", wbGlyphOff: "#94A3B8", wbGap: 10,
             // The window as USB Maker draws it: the theme's backdrop (frosted
             // glass the compositor blurs, a gradient or the theme's pattern),
             // with the sidebar and the content floating on it as panels.
@@ -226,16 +245,16 @@ QtObject {
         const over = {
             "Glass": {
                 appRadius: 8, winOutline: rgba(255, 255, 255, 0.28),
-                sideBg: rgba(38, 38, 42, 0.55), sideSolid: "#232326", sideGloss: true,
+                sideBg: rgba(38, 38, 42, 0.78), sideSolid: "#232326", sideGloss: true,
                 sideText: "#FFFFFF", sideMuted: rgba(255, 255, 255, 0.72), sideBorder: rgba(255, 255, 255, 0.12), sideHover: rgba(255, 255, 255, 0.1),
-                toolBg: rgba(255, 255, 255, 0.04), toolText: "#F4F4F5", toolMuted: rgba(244, 244, 245, 0.55), toolBorder: rgba(255, 255, 255, 0.1),
+                toolBg: rgba(255, 255, 255, 0.04), toolText: "#F4F4F5", toolMuted: rgba(244, 244, 245, 0.7), toolBorder: rgba(255, 255, 255, 0.1),
                 toolInputBg: rgba(255, 255, 255, 0.08), toolInputBorder: rgba(255, 255, 255, 0.14), toolInputText: "#F4F4F5",
-                cBg: rgba(30, 30, 33, 0.82), cSolid: "#1E1E21", cText: "#F4F4F5", cMuted: rgba(244, 244, 245, 0.68), cHover: rgba(255, 255, 255, 0.07),
+                cBg: rgba(30, 30, 33, 0.93), cSolid: "#1E1E21", cText: "#F4F4F5", cMuted: rgba(244, 244, 245, 0.68), cHover: rgba(255, 255, 255, 0.07),
                 selBg: rgba(255, 255, 255, 0.16), selText: "#FFFFFF", selIcon: "#FFFFFF", cSelBg: rgba(96, 165, 250, 0.24), cSelText: "#FFFFFF",
                 docStroke: "#A1A1AA", imageC1: "#3F3F46",
                 winBg: rgba(18, 18, 21, 0.46), winSolid: "#18181B", winText: "#F4F4F5", winMuted: rgba(244, 244, 245, 0.6),
                 panelRadius: 12, panelBorder: rgba(255, 255, 255, 0.12), panelShadow: rgba(0, 0, 0, 0.4),
-                wbSize: 14, wbShape: "rounded", wbRadius: 4, wbKind: "vertical", wbFill: [rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.12)],
+                wbSize: 18, wbShape: "rounded", wbRadius: 5, wbKind: "vertical", wbFill: [rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.12)],
                 wbBorder: rgba(255, 255, 255, 0.28), wbBorderOff: rgba(255, 255, 255, 0.18), wbGlyph: "#FFFFFF", wbFillOff: [rgba(255, 255, 255, 0.12)], wbGlyphOff: rgba(255, 255, 255, 0.5)
             },
             "Gel": {
@@ -244,13 +263,13 @@ QtObject {
                 panelRadius: 10, panelBorder: "#8FA6CC", panelShadow: rgba(0, 0, 0, 0.28), cBg: "#FFFFFF",
                 sideGrad: ["#E9EEF5", "#DCE3EC"], sideBg: "#E3E9F1", sideSolid: "#E3E9F1",
                 sideText: "#111827", sideMuted: "#4B5563", sideBorder: "#B9C0CB",
-                toolGrad: ["#F7F8FA", "#E3E7ED"], toolText: "#111827", toolMuted: "#9CA3AF", toolBorder: "#B9C0CB",
+                toolGrad: ["#F7F8FA", "#E3E7ED"], toolText: "#111827", toolMuted: "#5B6472", toolBorder: "#B9C0CB",
                 toolInputBg: "#FFFFFF", toolInputBorder: "#9AA4B2", toolInputText: "#111827",
                 cText: "#111827", cMuted: "#4B5563",
                 selBg: "#2F72DA", selGrad: ["#6AA4F0", "#2F72DA"], selText: "#FFFFFF", selIcon: "#FFFFFF",
                 cSelBg: "#2F72DA", cSelText: "#FFFFFF",
                 folderC1: "#5AA0F2", folderC2: "#9CCBFF",
-                wbSize: 14, wbShape: "circle", wbKind: "radial", wbFill: ["#DCEBFF", "#6FA5EE", "#1E5FC9"], wbFillOff: ["#F3F4F6", "#D1D5DB", "#9CA3AF"],
+                wbSize: 18, wbShape: "circle", wbKind: "radial", wbFill: ["#DCEBFF", "#6FA5EE", "#1E5FC9"], wbFillOff: ["#F3F4F6", "#D1D5DB", "#9CA3AF"],
                 wbBorder: "#1A4E9E", wbBorderOff: "#7B8494", wbGloss: true, wbGlyph: "#0B2E66", wbGlyphOff: "#4B5563"
             },
             "Unix Classic": {
@@ -258,27 +277,27 @@ QtObject {
                 winKind: "stripes", winGrad: ["#4E7480", "#4A6F7B"], winSolid: "#4E7480", titleClear: false,
                 panelGap: 8, panelRadius: 0, panelBorder: "#2A2D38", panelShadow: "transparent", panelBevel: true, cSolid: "#D3D6DE",
                 sideBg: "#B4B8C5", sideSolid: "#B4B8C5", sideText: "#111111", sideMuted: "#2F3440", sideBorder: "#5E6373", sideBorderWidth: 2, sideHover: rgba(0, 0, 0, 0.08),
-                toolBg: "#5D6F99", toolText: "#FFFFFF", toolMuted: rgba(255, 255, 255, 0.6), toolBorder: "#2A2D38",
+                toolBg: "#5D6F99", toolText: "#FFFFFF", toolMuted: rgba(255, 255, 255, 0.82), toolBorder: "#2A2D38",
                 toolInputBg: "#D3D6DE", toolInputBorder: "#9EA3B2", toolInputInset: true, toolInputText: "#111111",
                 cBg: "#D3D6DE", cText: "#111111", cMuted: "#2F3440", cHover: rgba(0, 0, 0, 0.08),
                 selBg: "#5D6F99", selText: "#FFFFFF", selIcon: "#FFFFFF", cSelBg: "#5D6F99", cSelText: "#FFFFFF",
                 folderC1: "#7F8CB0", folderC2: "#A3AECB", folderStroke: "#2A2D38", docStroke: "#2A2D38", imageStroke: "#2A2D38",
-                wbSize: 16, wbShape: "square", wbFill: ["#B4B8C5"], wbFillOff: ["#B4B8C5"], wbBorder: "#2A2D38", wbBorderOff: "#2A2D38",
-                wbBevel: true, wbGlyph: "#111111", wbGlyphOff: "#2F3440", wbGap: 6
+                wbSize: 20, wbShape: "square", wbFill: ["#B4B8C5"], wbFillOff: ["#B4B8C5"], wbBorder: "#2A2D38", wbBorderOff: "#2A2D38",
+                wbBevel: true, wbGlyph: "#111111", wbGlyphOff: "#2F3440", wbGap: 8
             },
             "Gray Classic": {
                 appRadius: 0, winOutline: "#000000", appDrawsOutline: false,
                 winKind: "stripes", winGrad: ["#7B80C9", "#7277C0"], winSolid: "#7B80C9", titleClear: false,
                 panelGap: 8, panelRadius: 0, panelBorder: "#000000", panelShadow: rgba(0, 0, 0, 0.3), panelBevel: true,
                 sideBg: "#DDDDDD", sideSolid: "#DDDDDD", sideText: "#000000", sideMuted: "#3A3A3A", sideBorder: "#888888", sideHover: rgba(0, 0, 0, 0.08),
-                toolBg: "#E4E4E4", toolText: "#000000", toolMuted: "#8A8A8A", toolBorder: "#000000",
+                toolBg: "#E4E4E4", toolText: "#000000", toolMuted: "#555555", toolBorder: "#000000",
                 toolInputBg: "#FFFFFF", toolInputBorder: "#000000", toolInputText: "#000000",
                 stripeA: "#E4E4E4", stripeB: "#A8A8A8",
                 cBg: "#FFFFFF", cText: "#000000", cMuted: "#3A3A3A", cHover: rgba(0, 0, 0, 0.08),
                 selBg: "#4A4AC4", selText: "#FFFFFF", selIcon: "#FFFFFF", cSelBg: "#4A4AC4", cSelText: "#FFFFFF",
                 folderC1: "#9DA6E0", folderC2: "#C3C8F0", folderStroke: "#000000", docStroke: "#000000", imageStroke: "#000000",
-                wbSize: 13, wbShape: "square", wbKind: "diagonal", wbFill: ["#FFFFFF", "#BBBBBB"], wbFillOff: ["#E4E4E4"],
-                wbBorder: "#000000", wbBorderOff: "#A8A8A8", wbGlyph: "#000000", wbGlyphOff: "#A8A8A8", wbGap: 6
+                wbSize: 18, wbShape: "square", wbKind: "diagonal", wbFill: ["#FFFFFF", "#BBBBBB"], wbFillOff: ["#E4E4E4"],
+                wbBorder: "#000000", wbBorderOff: "#A8A8A8", wbGlyph: "#000000", wbGlyphOff: "#A8A8A8", wbGap: 8
             },
             "Mono": {
                 appRadius: 0, winOutline: "#000000", appDrawsOutline: false,
@@ -292,8 +311,8 @@ QtObject {
                 selBg: "#000000", selText: "#FFFFFF", selIcon: "#FFFFFF", cSelBg: "#000000", cSelText: "#FFFFFF",
                 folderC1: "#FFFFFF", folderC2: "#FFFFFF", folderStroke: "#000000", docStroke: "#000000",
                 imageC1: "#FFFFFF", imageC2: "#000000", imageStroke: "#000000", sunFill: "#FFFFFF", pkgC1: "#FFFFFF", pkgC2: "#000000",
-                wbSize: 13, wbShape: "square", wbFill: ["#FFFFFF"], wbFillOff: ["#FFFFFF"], wbBorder: "#000000", wbBorderOff: "#000000",
-                wbGlyph: "#000000", wbGlyphOff: "#000000", wbGap: 6
+                wbSize: 18, wbShape: "square", wbFill: ["#FFFFFF"], wbFillOff: ["#FFFFFF"], wbBorder: "#000000", wbBorderOff: "#000000",
+                wbGlyph: "#000000", wbGlyphOff: "#000000", wbGap: 8
             }
         }
         return Object.assign(base, over[name] || {})
@@ -342,15 +361,15 @@ QtObject {
                 text: "#E2E8F0", muted: "#94A3B8", accent: "#60A5FA", onAccent: "#0B1220",
                 wall: "#0B1220", wall2: "#0B1220", blobs: ["#1D4ED8", "#4338CA", "#0E7490", "#1E3A8A"], blobOp: 0.55,
                 barBg: rgba(17, 24, 39, 0.62), barSolid: "#111827", barBorder: w(0.08), barText: "#E2E8F0",
-                popBg: rgba(17, 24, 39, 0.8), popSolid: "#111827", popBorder: w(0.12),
+                popBg: rgba(17, 24, 39, 0.9), popSolid: "#111827", popBorder: w(0.12),
                 cardBg: w(0.05), cardBorder: w(0.08), divider: w(0.12),
                 fieldBg: "#0B1220", fieldBorder: w(0.16), fieldText: "#E2E8F0",
                 dockBg: rgba(17, 24, 39, 0.55), dockSolid: "#111827", dockBorder: w(0.12), tileBorder: w(0.1),
                 sBg: "#1E293B", sBg2: "#1E293B", sText: "#E2E8F0", sBorder: w(0.16), tOff: w(0.14), danger: "#EF4444",
                 segBg: w(0.08), segSelBg: "#334155", segSelText: "#FFFFFF", segText: "#CBD5E1",
                 okDot: "#4ADE80", warnDot: "#FBBF24", pillBg: rgba(239, 68, 68, 0.25), pillText: "#FECACA",
-                winOutline: w(0.12), sideBg: rgba(15, 23, 42, 0.78), sideSolid: "#0F172A", sideText: "#E2E8F0", sideMuted: "#94A3B8",
-                sideBorder: w(0.08), sideHover: w(0.08), toolBg: "#111827", toolText: "#E2E8F0", toolMuted: "#64748B", toolBorder: w(0.08),
+                winOutline: w(0.12), sideBg: rgba(15, 23, 42, 0.86), sideSolid: "#0F172A", sideText: "#E2E8F0", sideMuted: "#94A3B8",
+                sideBorder: w(0.08), sideHover: w(0.08), toolBg: "#111827", toolText: "#E2E8F0", toolMuted: "#94A3B8", toolBorder: w(0.08),
                 toolInputBg: w(0.06), toolInputText: "#E2E8F0", cBg: "#0B1220", cText: "#E2E8F0", cMuted: "#94A3B8", cHover: w(0.06),
                 selText: "#E2E8F0", cSelText: "#E2E8F0", docStroke: "#64748B", imageC1: "#1E3A5F",
                 wbFill: ["#475569"], wbFillOff: ["#334155"], wbGlyph: "#E2E8F0", wbGlyphOff: "#64748B"
@@ -358,12 +377,12 @@ QtObject {
             // Glass Midnight: the charcoal glass, nearly black
             "Glass": {
                 wall: "#09090B", wall2: "#09090B", blobs: ["#3F3F46", "#27272A", "#52525B", "#18181B"], blobOp: 0.7,
-                barBg: rgba(14, 14, 16, 0.6), barSolid: "#141416", popBg: rgba(14, 14, 16, 0.78), popSolid: "#141416",
+                barBg: rgba(14, 14, 16, 0.6), barSolid: "#141416", popBg: rgba(14, 14, 16, 0.88), popSolid: "#141416",
                 dockBg: rgba(14, 14, 16, 0.55), dockSolid: "#141416",
-                sideBg: rgba(20, 20, 23, 0.62), sideSolid: "#141416",
-                toolBg: w(0.03), toolText: "#F4F4F5", toolMuted: rgba(244, 244, 245, 0.5), toolBorder: w(0.1),
+                sideBg: rgba(20, 20, 23, 0.82), sideSolid: "#141416",
+                toolBg: w(0.03), toolText: "#F4F4F5", toolMuted: rgba(244, 244, 245, 0.7), toolBorder: w(0.1),
                 toolInputBg: w(0.07), toolInputBorder: w(0.14), toolInputText: "#F4F4F5",
-                cBg: rgba(16, 16, 18, 0.86), cSolid: "#101012", cText: "#F4F4F5", cMuted: rgba(244, 244, 245, 0.66), cHover: w(0.06), cSelText: "#FFFFFF",
+                cBg: rgba(16, 16, 18, 0.94), cSolid: "#101012", cText: "#F4F4F5", cMuted: rgba(244, 244, 245, 0.66), cHover: w(0.06), cSelText: "#FFFFFF",
                 cardBg: w(0.05), fieldBg: w(0.07), sBg: w(0.08), sBg2: w(0.06), segSelBg: rgba(255, 255, 255, 0.85),
                 docStroke: "#71717A", imageC1: "#27272A",
                 winBg: rgba(8, 8, 10, 0.55), winSolid: "#0B0B0D",
@@ -382,7 +401,7 @@ QtObject {
                 okDot: "#4ADE80", warnDot: "#FBBF24",
                 winOutline: k(0.6), sideGrad: ["#262C35", "#20262E"], sideBg: "#20262E", sideSolid: "#20262E",
                 sideText: "#E5E7EB", sideMuted: "#9CA3AF", sideBorder: "#0B0F16", sideHover: w(0.08),
-                toolGrad: ["#3A414C", "#262C35"], toolText: "#E5E7EB", toolMuted: "#6B7280", toolBorder: "#0B0F16",
+                toolGrad: ["#3A414C", "#262C35"], toolText: "#E5E7EB", toolMuted: "#9CA3AF", toolBorder: "#0B0F16",
                 toolInputBg: "#1A1F27", toolInputBorder: "#4B5563", toolInputText: "#E5E7EB",
                 cBg: "#1A1F27", cText: "#E5E7EB", cMuted: "#9CA3AF", cHover: w(0.06), docStroke: "#6B7280", imageC1: "#1E3A5F",
                 wbFillOff: ["#4B5563", "#374151", "#1F2937"], wbBorderOff: "#0B0F16", wbGlyphOff: "#9CA3AF"
@@ -422,7 +441,7 @@ QtObject {
                 segBg: "#2A2A2A", segBorder: "#5A5A5A", segSelBg: "#7C7CF0", segSelText: "#FFFFFF", segText: "#F2F2F2",
                 okDot: "#4CAF50", warnDot: "#E0A84A", bevelLight: "#5A5A5A", bevelDark: "#1A1A1A",
                 winOutline: "#000000", sideBg: "#333333", sideSolid: "#333333", sideText: "#F2F2F2", sideMuted: "#BDBDBD", sideBorder: "#000000",
-                toolBg: "#444444", toolText: "#F2F2F2", toolMuted: "#8A8A8A", toolBorder: "#000000",
+                toolBg: "#444444", toolText: "#F2F2F2", toolMuted: "#BDBDBD", toolBorder: "#000000",
                 toolInputBg: "#1E1E1E", toolInputBorder: "#000000", toolInputText: "#F2F2F2",
                 stripeA: "#444444", stripeB: "#2A2A2A",
                 cBg: "#1E1E1E", cText: "#F2F2F2", cMuted: "#BDBDBD",

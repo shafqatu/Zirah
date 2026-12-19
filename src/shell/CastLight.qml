@@ -77,8 +77,8 @@ Row {
                 SequentialAnimation on opacity {
                     running: light.connecting && !Theme.reduceMotion
                     loops: Animation.Infinite
-                    NumberAnimation { from: 1; to: 0.35; duration: 600 }
-                    NumberAnimation { from: 0.35; to: 1; duration: 600 }
+                    NumberAnimation { from: 1; to: 0.35; duration: Theme.durBreath }
+                    NumberAnimation { from: 0.35; to: 1; duration: Theme.durBreath }
                     onRunningChanged: if (!running) parent.opacity = 1
                 }
             }

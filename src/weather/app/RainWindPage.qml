@@ -66,6 +66,7 @@ Item {
                 model: ch.arrows
                 delegate: PathIcon {
                     required property var modelData
+                    property bool upright: true      // (east on the right, in every language)
                     x: modelData.x - 8; y: -2; size: 16; lineWidth: 1.8
                     path: Look.icons.arrow; color: Theme.c.text
                     rotation: modelData.r

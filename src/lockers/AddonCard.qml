@@ -40,7 +40,7 @@ Rectangle {
         }
         Rectangle {
             x: 66; y: card.state === "on" ? 22 : 4; width: 50; height: 40
-            Behavior on y { NumberAnimation { duration: Theme.reduceMotion ? 0 : 400; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: Theme.durSlow; easing.type: Easing.OutCubic } }
             radius: Look.square ? 0 : 6
             color: Look.mono ? Look.ink : card.hero.mid
             border.width: Look.mono ? 1 : 0; border.color: Look.ink

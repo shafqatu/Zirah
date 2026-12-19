@@ -4,6 +4,7 @@ import QtQuick.Shapes
 // A filled play triangle (the board's "M8 5l12 7-12 7z"), in a 24-unit box
 // like Ferrix.Ui's PathIcon, which only draws lines.
 Shape {
+    preferredRendererType: Shape.CurveRenderer
     id: glyph
     property color color: "#FFFFFF"
     property int size: 16

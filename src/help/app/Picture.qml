@@ -272,10 +272,17 @@ Rectangle {
                                 readonly property bool on: modelData === "Wi-Fi" || modelData === "Bluetooth"
                                 width: 154; height: 50
                                 radius: pic.c.square ? 0 : 11
-                                color: on ? pic.t.pBg2 : pic.t.sBg2
-                                border.width: 1; border.color: on ? pic.t.pBorder : pic.t.sBorder
-                                PathIcon { x: 11; anchors.verticalCenter: parent.verticalCenter; size: 19; color: tg.on ? pic.t.pText : pic.t.sText; path: all.icons[tg.modelData] || "" }
-                                Text { x: 40; width: parent.width - 46; wrapMode: Text.Wrap; maximumLineCount: 2; lineHeight: 0.95; anchors.verticalCenter: parent.verticalCenter; text: pic.shown(tg.modelData); color: tg.on ? pic.t.pText : pic.t.sText; font.family: pic.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                                color: pic.t.sBg2
+                                border.width: 1; border.color: pic.t.sBorder
+                                // The round sign is the switch, the name opens more (src/shell/QuickSettings.qml)
+                                Rectangle {
+                                    x: 8; anchors.verticalCenter: parent.verticalCenter
+                                    width: 34; height: 34; radius: pic.c.square ? 0 : 17
+                                    color: tg.on ? pic.t.accent : pic.t.hover
+                                    border.width: pic.c.square ? 1 : 0; border.color: pic.t.sBorder
+                                    PathIcon { anchors.centerIn: parent; size: 19; color: tg.on ? pic.t.onAccent : pic.t.sText; path: all.icons[tg.modelData] || "" }
+                                }
+                                Text { x: 49; width: parent.width - 54; wrapMode: Text.Wrap; maximumLineCount: 2; lineHeight: 0.95; anchors.verticalCenter: parent.verticalCenter; text: pic.shown(tg.modelData); color: pic.t.sText; font.family: pic.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                                 Component.onCompleted: if (all.at.quick === modelData) pic.tag(tg)
                             }
                         }

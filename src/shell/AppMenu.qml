@@ -154,14 +154,14 @@ Item {
         Rectangle { visible: menu.site && menu.inFirefox; width: parent.width; height: 1; color: menu.t.divider }
 
         // ---- the window
-        MenuItem { visible: !menu.site; label: "New window"; onPicked: Shell.launch(menu.app) }
-        MenuItem { label: "Minimize"; shortcut: "Super+H"; onPicked: Shell.minimizeWindow(menu.viewId, true) }
-        MenuItem { label: "Maximize or restore"; shortcut: "Super+M"; onPicked: Shell.toggleMaximize(menu.viewId) }
+        MenuItem { visible: !menu.site; label: qsTr("New window"); onPicked: Shell.launch(menu.app) }
+        MenuItem { label: qsTr("Minimize"); shortcut: "Super+H"; onPicked: Shell.minimizeWindow(menu.viewId, true) }
+        MenuItem { label: Shell.focused.maximized ? qsTr("Restore") : qsTr("Maximize"); shortcut: "Super+M"; onPicked: Shell.toggleMaximize(menu.viewId) }
         MenuItem { label: Shell.focused.above ? qsTr("Unpin from top") : qsTr("Pin on top"); shortcut: "Super+Ctrl+T"; onPicked: Shell.toggleOnTop(menu.viewId) }
         Rectangle { width: parent.width; height: 1; color: menu.t.divider }
         SnapPicker { viewId: menu.viewId }
         Rectangle { width: parent.width; height: 1; color: menu.t.divider }
-        MenuItem { visible: !menu.site; label: "Close window"; shortcut: "Super+Q"; onPicked: Shell.closeWindow(menu.viewId) }
+        MenuItem { visible: !menu.site; label: qsTr("Close window"); shortcut: "Super+Q"; onPicked: Shell.closeWindow(menu.viewId) }
 
         // ---- a web app: its settings, and quitting it
         MenuItem { visible: menu.site; icon: menu.icons.grid; label: qsTr("Web app settings…"); onPicked: Shell.openSettingsPage("webapps") }

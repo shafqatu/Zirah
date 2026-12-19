@@ -180,12 +180,12 @@ func Find(ctx context.Context, number string) []string {
 	if err != nil {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, 2200*time.Millisecond)
+	ctx, cancel := context.WithTimeout(ctx, 1200*time.Millisecond)
 	defer cancel()
 	go func() { <-ctx.Done(); _ = c.Close() }()
 	ask := question(number)
 	go func() {
-		for _, wait := range []time.Duration{0, 400 * time.Millisecond, 800 * time.Millisecond} {
+		for _, wait := range []time.Duration{0, 250 * time.Millisecond, 400 * time.Millisecond} {
 			select {
 			case <-ctx.Done():
 				return

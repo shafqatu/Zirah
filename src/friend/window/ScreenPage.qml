@@ -267,7 +267,7 @@ FocusScope {
             spacing: 8
             ScreenTool { id: point; visible: page.points; compact: bar.tight; toggle: true; ready: !Give.paused; on: Give.tool === "point"; path: FriendLook.icons.hand; text: qsTr("Point"); onClicked: Give.tool = "point" }
             ScreenTool { id: draw; visible: page.points; compact: bar.tight; toggle: true; ready: !Give.paused; on: Give.tool === "draw"; path: FriendLook.icons.pen; text: qsTr("Draw"); onClicked: Give.tool = "draw" }
-            ScreenTool { id: note; visible: page.points; compact: bar.tight; toggle: true; ready: !Give.paused; on: Give.tool === "note"; path: FriendLook.icons.chat; text: qsTr("Write a note"); onClicked: Give.tool = "note" }
+            ScreenTool { id: note; visible: page.points; compact: bar.tight; toggle: true; ready: !Give.paused; on: Give.tool === "note"; path: FriendLook.icons.chat; text: qsTr("Write a note"); onClicked: { Give.tool = "note"; Give.toast(qsTr("Press where the note should go.")) } }
             // While they have the mouse: how long still, and the way back
             Rectangle {
                 id: mine

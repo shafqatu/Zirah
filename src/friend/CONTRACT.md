@@ -1,21 +1,32 @@
-# Get help from a friend
+# Help between friends: get help, and help
 
 Someone you trust sees your screen and shows you how. Both sides of it, and
-what each part may do. (Designed 18 Dec 2026: the boards HelpGet and HelpGive.)
+what each part may do. (Designed 18 Dec 2026: the boards HelpGet and HelpGive.
+One app for both sides since 0.9.4.)
 
 ## The parts
 
 | Part | What it is | What it may do |
 | --- | --- | --- |
 | `ferrix-shell` (`shell/`, built in through `sources.cmake`) | Makes the code's pictures, starts everything below, draws the bar, the frame, the friend's pointer and notes, asks "May I", writes the visit down | Decides. Nothing of the screen leaves without it |
-| `/usr/bin/ferrix-friend` | The windows. Started by anyone it only asks the desktop to open "Get help from a friend", or is the window "Help a friend" | As any app |
-| `ferrix-friend --asked` | The window "Get help from a friend", started by the desktop with a private socket; its "Let Sam in" counts because the desktop started it | No network of its own |
+| `/usr/bin/ferrix-friend` | The windows. Started by anyone it only asks the desktop to open the app | As any app |
+| `ferrix-friend --asked` | The app's first page and "Get help from a friend", started by the desktop with a private socket; its "Let Sam in" counts because the desktop started it | No network of its own |
+| `ferrix-friend --give` | "Help a friend", the app's other door | Starts a line and a view of its own |
 | `/usr/libexec/ferrix/ferrix-friend-line` (Go, `go/`) | The line between the two computers: meeting point, proof of the code, direct connection, one visit, then it ends. Both sides use it | The network. No files, no screen, no buses (`ferrix-seal`, spec `friend-line`) |
 | `/usr/libexec/ferrix/ferrix-friend-view` | Unpacks the friend's picture (VP8) on the side that helps | Nothing: no network, no files, no screen (spec `friend-view`) |
 | `ferrix-cast-mirror --format vp8` (`src/cast/mirror`, `mirror/vp8out.*`) | The picture of the screen or one window | Reads the screen; only the desktop can start it |
 | `plugin/`, inside Wayfire's `libferrix-capture.so` | The friend's mouse and keys, as devices of their own; where the covered windows are | Only the desktop can call it; it refuses protected places by itself (`rules.hpp`) |
 | `panel/`, in `ferrix-control-panel` | Sharing's card (the switch, the addresses, the name) and Security Center's visits | Reads the record; "Change back" is the desktop's (`HelpPutBack`) |
 | `website/help.html`, `website/help/` | The friend's side in any browser | A web page: nothing stored, no other site |
+| `meeting/` | A meeting point of our own, for Cloudflare's Workers or any computer with Node (`meeting/README.md`) | Runs elsewhere, isn't in the image; passes sealed notes on |
+
+To the person it is one app, "Help between friends" (`org.ferrix.Friend`): one name, one
+place in the dock, a first page with two doors, and Back. Underneath it stays two
+programs, because one must not have the other's rights: the window that says "Let Sam
+in" has no network, and the one with a line to a stranger can't let anybody in here.
+The second door starts the other program, which stands where this one stood, and the
+first goes when the other has the keyboard (`window/instead.h`). `org.ferrix.FriendGive`
+is still there, hidden, for docks and Help pages that name it.
 
 What comes from the other side is a stranger's, whoever it is: the line reads
 it first (Go, memory-safe, walled off) and lets only the messages below
@@ -55,6 +66,12 @@ connection (DTLS). They come through a sealed note that only the code opens,
 so the meeting point can neither listen in nor put itself in the middle: with
 another fingerprint the connection isn't made.
 
+**The link.** Where the page is published (`kPage`), the code can also be sent: the
+page's address with the code behind `#`, `https://…/help.html#42-teapot-lantern-anchor`.
+A browser sends nothing after `#` to any server, and the page takes it out of the
+address bar and the history at once. Whoever has the link has the code; it's for one
+person, once, like the read-out one. "Help a friend" takes a pasted link too.
+
 ## The meeting point
 
 Magic Wormhole's mailbox server. Address: `friend.json`, "meeting"; default
@@ -83,6 +100,20 @@ Good manners (promised to the people who run it, each with a test in
 It can know: the two internet addresses, when, and the number. Not the
 pictures, the names, or anything on the screen.
 
+**One of our own** (`meeting/`) speaks the same protocol, and more:
+
+- It has a certificate (`wss://`), without which a page with a lock can't reach it.
+- It says "nobody" at once when nobody has that number; the public one says nothing,
+  and the friend waits half a minute for the same news.
+- The number says in which of nine places of the world its mailbox is: an address that
+  begins with `wss://` is asked with `?n=NUMBER`. `ws://` ones are asked as before.
+
+Both sides have to use the same one, so `kMeeting`, the page's `MEETING` and `kPage`
+change together, and only in a release.
+
+On a `wss://` line each side makes a sign of life every 40 seconds, and takes a line
+that doesn't answer in 15 for dead: a home's router forgets a quiet one.
+
 To find the way between two homes, each computer also asks a STUN server for
 its own internet address ("finder" in `friend.json`, default
 `stun.cloudflare.com:3478`). The user chose Cloudflare's free one on 18 December 2026;
@@ -103,6 +134,19 @@ WebRTC (pion, Debian's packages; in a browser its own): one video track (VP8,
 from the one who is helped) and one ordered data channel, `ferrix-help`. When
 no direct way is found in 25 seconds the visit ends with "blocked": about one
 time in five a network won't allow it. Nothing is relayed, ever.
+
+**Fast**, measured with two homes 40 ms apart (19 Dec 2026): 0.63 s from the proof's
+first note to the first picture, 1.06 s before; with 2 packets in 100 lost all of 120
+visits came about in under 2 s. What does it:
+
+- The side that asks gathers its addresses while the notes are still on their way, and
+  its offer goes out with its name.
+- Enough is enough: once the finder has answered, 120 ms more for other addresses, 1.5 s
+  at the very most. The finder is asked three times at once, since one lost packet would
+  otherwise make a home unreachable.
+- A lost packet is sent again after 300 ms in the handshake (DTLS) and after 500 ms, later
+  400, in the data channel (`fixes/pion-sctp.patch`; pion's own 1 s and 3 s are for other times).
+- The page opens its line to the meeting point when it's loaded, not when the button is pressed.
 
 ## What the two may say
 
@@ -205,7 +249,7 @@ window; `HelpPutBack(visit, row)` changes a setting back, "" or why not.
 
 ## Files
 
-- `~/.config/ferrix/friend.json`: `{"apart": true, "meeting": "ws://…", "finder": "host:port", "name": "Anna"}`;
+- `~/.config/ferrix/friend.json`: `{"apart": true, "meeting": "ws://…", "finder": "host:port", "name": "Anna", "page": "https://…"}`;
   what's missing has the default. `apart` is the switch "Help between two homes".
 - `~/.local/share/ferrix/friend/visits.json`: the visits of the last 30 days
   (who, when, what was opened, changed, sent), written by the desktop, read by
@@ -220,7 +264,7 @@ window; `HelpPutBack(visit, row)` changes a setting back, "" or why not.
 
 ## What it's built with
 
-The line and the page's proof are Go, linked into one file each, from Debian's
+The line is Go, linked into one file, from Debian's
 packages of pion, gospake2, coder/websocket and x/crypto: nothing more in the
 image, but a security update of one of them reaches Ferrix only with a new
 build. `go/go.mod` is there for the paths' versions; nothing is downloaded.
@@ -239,10 +283,18 @@ ICU. Without Go, libvpx's or ICU's development files the build leaves that part
 out and says so in one line; the window then says that help can't be had. An
 image build (`FERRIX_WHOLE`) stops with an error instead.
 
+The page's proof is JavaScript (`website/help/proof.js` on Debian's build of TweetNaCl-js,
+`tweetnacl.js`, unchanged), 52 KB in place of a Go program of 3.7 MB, and gives the same
+answers: `tests/proof.json` has fixed ones from Go, three of them of a rare kind. Debian's
+gospake2 leaves out the zeros at the end of the shared point and takes the two messages as
+short as that, about one time in 256; a program that does it properly would then say that
+the right code is wrong, so the page does the same as the desktop.
+
 ## Tests
 
 `make tests APP=friend` (`tests/tst_friend.cpp`: the code, the messages and a
 misbehaving line with garbage, what a friend reaches, the record, the settings;
 and with Go the line's own: proof, mailbox, near, wire, visit, with a mailbox
 server of our own), `tests/interop.py` (Magic Wormhole's program), `tests/page.mjs` (the help page's
-script). Nothing in them goes to the public server.
+script and its languages), `tests/meeting.mjs` and `tests/worker.mjs` (our own meeting point:
+its rules, `serve.mjs`, and the part for Cloudflare with stand-ins). Nothing in them goes to the public server.

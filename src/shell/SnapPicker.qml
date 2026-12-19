@@ -3,12 +3,13 @@ import Ferrix.Ui
 import Ferrix.Shell
 
 // Snap layouts: halves, quarters, or fill the screen.
+// (upright: the left half of the screen is on the left in every language.)
 Item {
     id: picker
     property int viewId: 0
     readonly property var t: Theme.t
     width: parent.width
-    height: 86
+    height: Math.max(86, hint.y + hint.implicitHeight + 4)      // (Urdu's letters are tall)
 
     component Zone: Rectangle {
         property string slot: ""
@@ -18,18 +19,19 @@ Item {
         MouseArea { id: zm; anchors.fill: parent; hoverEnabled: true; onClicked: { Shell.snapWindow(picker.viewId, slot); Shell.closePanels() } }
     }
 
-    Text { x: 10; y: 4; text: "Snap layouts"; color: picker.t.muted; font.family: picker.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Medium }
+    Text { id: title; x: 10; y: 4; text: qsTr("Snap layouts"); color: picker.t.muted; font.family: picker.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Medium }
     Row {
-        x: 10; y: 24
+        id: shapes
+        x: 10; y: Math.max(24, title.y + title.implicitHeight + 2)
         spacing: 8
         Rectangle {
             width: 66; height: 44; radius: 6; color: picker.t.tOff
-            Grid { anchors.fill: parent; anchors.margins: 3; columns: 2; spacing: 3
+            Grid { property bool upright: true; anchors.fill: parent; anchors.margins: 3; columns: 2; spacing: 3
                 Zone { slot: "l"; width: 28.5; height: 38 } Zone { slot: "r"; width: 28.5; height: 38 } }
         }
         Rectangle {
             width: 66; height: 44; radius: 6; color: picker.t.tOff
-            Grid { anchors.fill: parent; anchors.margins: 3; columns: 2; spacing: 3
+            Grid { property bool upright: true; anchors.fill: parent; anchors.margins: 3; columns: 2; spacing: 3
                 Zone { slot: "tl"; width: 28.5; height: 17.5 } Zone { slot: "tr"; width: 28.5; height: 17.5 }
                 Zone { slot: "bl"; width: 28.5; height: 17.5 } Zone { slot: "br"; width: 28.5; height: 17.5 } }
         }
@@ -38,5 +40,5 @@ Item {
             Zone { slot: "c"; anchors.fill: parent; anchors.margins: 3 }
         }
     }
-    Text { x: 10; y: 70; text: "Or drag a window to an edge"; color: picker.t.muted; font.family: picker.t.font; font.pixelSize: Theme.fs(10) }
+    Text { id: hint; x: 10; y: shapes.y + 46; width: parent.width - 20; elide: Text.ElideRight; text: qsTr("Or drag a window to an edge"); color: picker.t.muted; font.family: picker.t.font; font.pixelSize: Theme.fs(10) }
 }

@@ -15,16 +15,41 @@ const DIAL = 12000, ANSWER = 15000, CLOSING = 4000;
 
 const isHex = (s) => typeof s === "string" && s.length % 2 === 0 && /^[0-9a-f]*$/i.test(s);
 
+/** Is this the address with the number on it? Ferrix's own meeting point has places all over the
+ *  world, and the number says which one has the mailbox; its address is a locked one (wss). */
+export const where = (address, number) => (address.startsWith("wss:") ? address + "?n=" + number : address);
+
+/** A connection made ahead, while the last of the form is filled in: it says nothing until a
+ *  Mailbox takes it over, and is dropped if that doesn't come. */
+export class Ahead {
+  constructor(address, socket = globalThis.WebSocket) {
+    this.address = address;
+    this.early = [];
+    try { this.ws = new socket(address); } catch { return; }
+    this.ws.onopen = () => { this.up = true; };
+    this.ws.onmessage = (e) => { if (this.early.push(e) > 3) this.drop(); };
+    this.ws.onclose = this.ws.onerror = () => this.drop();
+  }
+  drop() {
+    const ws = this.ws;
+    this.ws = null;
+    if (!ws) return;
+    ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+    try { ws.close(1000); } catch { /* (was never open) */ }
+  }
+}
+
 export class Mailbox {
   /**
+   * ahead: an Ahead to the same address, or nothing.
    * address, number, app (the application's id there), side (ours: ten hex digits),
    * heard({side, phase, body}): a message of the other side's, body as hex ("" for rubbish),
-   * ended(why): once; closed | refused | crowded | unreachable | toomuch.
+   * ended(why): once; closed | refused | crowded | nobody | unreachable | toomuch.
    * opened(), trying(n): for who's curious. socket, clock: for the tests.
    */
-  constructor({ address, number, app, side, heard, ended, opened = () => {}, trying = () => {}, socket = globalThis.WebSocket, clock = realClock }) {
+  constructor({ address, number, app, side, heard, ended, opened = () => {}, trying = () => {}, ahead = null, socket = globalThis.WebSocket, clock = realClock }) {
     if (!/^[0-9]{1,6}$/.test(number)) throw new Error("not a number");
-    Object.assign(this, { address, number, app, side, heard, ended, opened, trying, socket, clock });
+    Object.assign(this, { address: where(address, number), number, app, side, heard, ended, opened, trying, ahead, socket, clock });
     this.notes = [];        // ours: {phase, body, sent}
     this.seen = new Set();  // "side/phase"
     this.id = "";           // the mailbox's name
@@ -86,8 +111,12 @@ export class Mailbox {
     this.retry = null;
     this.tries++;
     this.trying(this.tries);
-    let ws;
-    try { ws = new this.socket(this.address); } catch {   // (this browser won't, however often)
+    const ahead = this.ahead;
+    this.ahead = null;
+    let ws = ahead?.address === this.address ? ahead.ws : null;
+    if (!ws) ahead?.drop();
+    const up = Boolean(ws && ahead.up);
+    try { ws ??= new this.socket(this.address); } catch {   // (this browser won't, however often)
       this.#after(0, () => this.#end("unreachable"));
       return;
     }
@@ -97,6 +126,8 @@ export class Mailbox {
     ws.onopen = live(() => { this.#stop(dial); l.up = true; this.#expect(l); });
     ws.onclose = ws.onerror = live(() => { this.#stop(dial); this.#cut(); });
     ws.onmessage = live((e) => this.#message(l, e.data));
+    // What it said already (its welcome), once whoever made this mailbox is ready
+    if (up) this.#after(0, live(() => { ws.onopen(); for (const e of ahead.early) if (this.link === l) this.#message(l, e.data); }));
   }
 
   // The server owes an answer
@@ -187,7 +218,7 @@ export class Mailbox {
         if (l.let) this.#end("closed");
         else this.#expect(l);
         return;
-      case "error": return this.#end(this.mood ? "closed" : m.error === "crowded" ? "crowded" : "refused");
+      case "error": return this.#end(this.mood ? "closed" : m.error === "crowded" || m.error === "nobody" ? m.error : "refused");
       default:   // ack, pong, nameplates; newer servers may say more: nothing here needs it
     }
   }

@@ -257,8 +257,8 @@ Window {
                     SequentialAnimation on opacity {
                         running: Lock.finger === "waiting"
                         loops: Animation.Infinite
-                        NumberAnimation { to: 0.35; duration: 900; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 0.9; duration: 900; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 0.35; duration: Theme.durBreath; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 0.9; duration: Theme.durBreath; easing.type: Easing.InOutSine }
                     }
                 }
                 Rectangle {

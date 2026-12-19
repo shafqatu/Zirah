@@ -59,8 +59,8 @@ Row {
             SequentialAnimation on opacity {
                 running: light.ringing && !Theme.reduceMotion
                 loops: Animation.Infinite
-                NumberAnimation { from: 1; to: 0.55; duration: 600 }
-                NumberAnimation { from: 0.55; to: 1; duration: 600 }
+                NumberAnimation { from: 1; to: 0.55; duration: Theme.durBreath }
+                NumberAnimation { from: 0.55; to: 1; duration: Theme.durBreath }
             }
             Rectangle {
                 visible: area.containsMouse

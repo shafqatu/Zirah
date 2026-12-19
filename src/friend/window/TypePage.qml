@@ -149,7 +149,7 @@ PageBody {
                     horizontalAlignment: Text.AlignHCenter
                     text: Say.digits(Give.number)
                     color: FriendLook.hue(FriendLook.blue).ink
-                    font.family: Theme.t.font; font.pixelSize: 84; font.weight: Font.Bold
+                    font.family: FriendLook.numberFont; font.pixelSize: 84; font.weight: Font.Bold
                     fontSizeMode: Text.HorizontalFit; minimumPixelSize: 30
                     Accessible.ignored: true
                 }
@@ -162,7 +162,7 @@ PageBody {
                     clip: true
                     color: FriendLook.hue(FriendLook.blue).ink
                     selectionColor: FriendLook.accent; selectedTextColor: FriendLook.onFill
-                    font.family: Theme.t.font; font.pixelSize: text.length > 3 ? 66 : text === "" ? 48 : 84; font.weight: Font.Bold
+                    font.family: FriendLook.numberFont; font.pixelSize: text.length > 3 ? 66 : text === "" ? 48 : 84; font.weight: Font.Bold
                     inputMethodHints: Qt.ImhPreferNumbers
                     cursorDelegate: Rectangle { width: 2; color: FriendLook.accent; visible: number.cursorVisible }
                     Accessible.name: qsTr("The number your friend reads out")
@@ -339,7 +339,7 @@ PageBody {
         onActivated: { paste.text = ""; paste.paste(); if (!page.whole(paste.text) && page.gap < 3 && !page.numbering) { word.forceActiveFocus(); word.text = paste.text.trim(); page.eat(word.text) } }
     }
     buttons: [
-        PushButton { text: qsTr("Cancel"); onClicked: Give.close() },
+        PushButton { text: qsTr("Back"); onClicked: Give.back() },
         PushButton { id: go; primary: true; enabled: Give.whole; text: qsTr("Ask to come in"); onClicked: page.ask() }
     ]
 }

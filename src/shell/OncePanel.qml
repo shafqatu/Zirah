@@ -237,7 +237,7 @@ Window {
                             // How far isn't known: it goes along, or stands still with less motion
                             NumberAnimation on x {
                                 running: win.visible && win.starting && !bar.known && !Theme.reduceMotion
-                                from: -bar.width; to: track.width; duration: 1400; loops: Animation.Infinite
+                                from: -bar.width; to: track.width; duration: Theme.durRun; loops: Animation.Infinite
                                 onRunningChanged: if (!running) bar.x = 0
                             }
                         }

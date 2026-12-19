@@ -63,6 +63,7 @@ body.help { min-height: 100vh; min-height: 100dvh }
 .top div { display: grid; gap: 4px }
 .notice { padding: 14px 18px; border-radius: 12px; background: var(--warn-soft); color: var(--warn-ink); font-size: 15px }
 .notice span { color: var(--ink) }
+.notice.good { background: var(--friend-soft); color: var(--friend-ink) }
 fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: 22px; min-width: 0 }
 fieldset:disabled { opacity: .5 }
 

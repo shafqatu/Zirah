@@ -101,7 +101,16 @@ Row {
             path: b.kind === "close" ? "M6 6L18 18 M18 6L6 18"
                 : (b.kind === "minimize" ? "M5 12h14" : "M9 4H4v5 M15 4h5v5 M15 20h5v-5 M9 20H4v-5")
         }
-        MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: b.clicked() }
+        // A click counts in the space around it too: half of what's between two
+        // buttons, and most of the bar's height (easier with a touchpad)
+        MouseArea {
+            id: mouse
+            anchors.fill: parent
+            anchors.leftMargin: -buttons.spacing / 2; anchors.rightMargin: anchors.leftMargin
+            anchors.topMargin: -7; anchors.bottomMargin: -7
+            hoverEnabled: true
+            onClicked: b.clicked()
+        }
     }
 
     WinButton { kind: "close"; label: qsTr("Close"); onClicked: buttons.closeClicked() }

@@ -101,6 +101,7 @@ Column {
             Repeater {
                 model: [levels.black, levels.mid, levels.white]
                 delegate: Shape {
+                    preferredRendererType: Shape.CurveRenderer
                     required property var modelData
                     x: levels.x0 + levels.span * modelData - 6; y: levels.height - 9
                     width: 12; height: 9

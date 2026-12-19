@@ -4,20 +4,22 @@
 // src/friend/go/visit/helper.go). It draws nothing: help.js does.
 import { Mailbox, realClock } from "./mailbox.js";
 import { isCode } from "./code.js";
+import { APP, prove } from "./proof.js";
 import { FRIEND, HELPED, Meter, PIECE, goodName, read, readDetails, readVersion, version, withoutRelays, write } from "./rules.js";
 
 const CHANNEL = "ferrix-help";
 // How long each step may take
-export const TIMES = { nobody: 35000, proof: 40000, details: 45000, gather: 4000, link: 25000 };
+export const TIMES = { nobody: 35000, proof: 40000, details: 45000, gather: 1500, more: 120, link: 25000 };
 
 export class Visit {
   /**
-   * code "42-teapot-lantern-anchor", name; proof: startProof()'s; meeting, finder: where.js.
+   * code "42-teapot-lantern-anchor", name; meeting, finder: where.js; ahead: a connection to the
+   * meeting point made ahead (mailbox.js), or nothing.
    * on(what, detail): trying (a try after the first), proved (their name), linked, picture (a
    *   MediaStream), said (a message), shaky, steady, over (why, once).
    * over: nobody used wrong refused unreachable blocked lost bye rubbish setup left
    */
-  constructor({ code, name, proof, meeting, finder, on, socket, peer = globalThis.RTCPeerConnection, clock = realClock }) {
+  constructor({ code, name, meeting, finder, on, ahead, socket, peer = globalThis.RTCPeerConnection, clock = realClock }) {
     Object.assign(this, { name, on, finder, peer, clock });
     this.done = "";
     this.linked = false;
@@ -29,10 +31,12 @@ export class Visit {
     this.out = new Meter(100, 100);        // (the other side hears at most 120 a second)
     this.in = new Meter(60, 200, 20);
     if (!isCode(code) || !goodName(name) || !peer) return void this.#later(() => this.#end("setup"));
-    this.ex = proof.prove(code);
-    if (!this.ex || !/^[0-9a-f]{10}$/.test(this.ex.side)) return void this.#later(() => this.#end("setup"));
+    this.ex = prove(code);
+    // The search for this computer's own addresses starts now, so that they're there when the
+    // answer is written ("pool": a browser that can't simply starts later)
+    try { this.pc = new peer({ iceServers: finder ? [{ urls: "stun:" + finder }] : [], iceCandidatePoolSize: 1 }); } catch { return void this.#later(() => this.#end("setup")); }   // never a relay
     this.box = new Mailbox({
-      address: meeting, number: code.split("-")[0], app: proof.app, side: this.ex.side, socket, clock,
+      address: meeting, number: code.split("-")[0], app: APP, side: this.ex.side, ahead, socket, clock,
       opened: () => this.#within(TIMES.nobody, () => this.#end(this.other ? "lost" : "nobody", "lonely")),
       trying: (n) => { if (n > 1) this.on("trying", n); },
       heard: (m) => { try { this.#note(m); } catch { this.#end(this.proved ? "blocked" : "wrong", "errory"); } },
@@ -50,6 +54,7 @@ export class Visit {
   #boxGone(why) {
     if (this.done || this.linked || this.waitingForLink) return;   // (not needed any more)
     if (why === "crowded") return this.#end("used");
+    if (why === "nobody" && !this.other) return this.#end("nobody");
     this.#end(this.other ? "lost" : why === "refused" || why === "toomuch" ? "refused" : "unreachable");
   }
 
@@ -81,10 +86,12 @@ export class Visit {
   async #connect(plain) {
     const sdp = readDetails(plain);
     if (!sdp) return this.#end("blocked", "errory");
-    const pc = this.pc = new this.peer({ iceServers: this.finder ? [{ urls: "stun:" + this.finder }] : [] });   // never a relay
+    const pc = this.pc;
     pc.ondatachannel = (e) => this.#channel(e.channel);
     pc.ontrack = (e) => {
       if (e.track.kind !== "video" || this.stream) return e.track.stop();
+      // As it comes, not smoothed out first: it's somebody's hand that is watched
+      if (e.receiver) { try { e.receiver.jitterBufferTarget = 0; } catch { /* (a browser that decides itself) */ } e.receiver.playoutDelayHint = 0; }
       this.stream = e.streams[0] || new MediaStream([e.track]);
       this.on("picture", this.stream);
     };
@@ -105,15 +112,25 @@ export class Visit {
     this.#within(TIMES.link, () => this.#end("blocked", "errory"));
   }
 
+  // Until every address is found; or a moment after the finder's first answer; or so long. (One
+  // question that nobody answers, IPv6 that leads nowhere, would hold it up for many seconds.)
   #gathered(pc) {
     return new Promise((done) => {
       if (pc.iceGatheringState === "complete") return done();
-      const t = this.clock.set(done, TIMES.gather);
+      let t = this.clock.set(done, TIMES.gather), first = true;
       pc.addEventListener("icegatheringstatechange", () => {
         if (pc.iceGatheringState !== "complete") return;
         this.clock.clear(t);
         done();
       });
+      const found = (line) => {
+        if (!first || !/ typ srflx /.test(line)) return;
+        first = false;
+        this.clock.clear(t);
+        t = this.clock.set(done, TIMES.more);
+      };
+      pc.addEventListener("icecandidate", (e) => found(e.candidate?.candidate ?? ""));
+      found(pc.localDescription?.sdp ?? "");
     });
   }
 

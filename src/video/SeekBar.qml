@@ -75,7 +75,7 @@ Item {
             visible: modelData.t >= 0 && bar.duration > 0
             x: Math.max(0, Math.min(bar.width - width, bar.width * modelData.t / Math.max(1, bar.duration) - width / 2))
             y: -height - 1
-            width: flagText.implicitWidth + 10; height: 15
+            width: flagText.implicitWidth + 10; height: Math.max(16, flagText.implicitHeight)
             radius: Tokens.square ? 0 : 3
             color: Tokens.loop
             Text {
@@ -83,7 +83,7 @@ Item {
                 anchors.centerIn: parent
                 text: modelData.n + " " + VideoApp.clock(modelData.t)
                 color: Tokens.loopInk
-                font.family: Theme.t.font; font.pixelSize: 10; font.weight: Font.Bold
+                font.family: Theme.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.Bold
             }
         }
     }
@@ -125,14 +125,14 @@ Item {
             Text {
                 text: VideoApp.clock(bubble.at)
                 color: Tokens.cardInk
-                font.family: Theme.t.font; font.pixelSize: 12; font.weight: Font.Bold
+                font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold
             }
             Text {
                 width: parent.width - x
                 elide: Text.ElideRight
                 text: bar.chapterAt(bubble.at)
                 color: Tokens.cardMuted
-                font.family: Theme.t.font; font.pixelSize: 12
+                font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
             }
         }
     }

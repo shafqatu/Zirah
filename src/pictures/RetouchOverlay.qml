@@ -34,10 +34,14 @@ Item {
     }
     // The stroke being painted
     Shape {
+        preferredRendererType: Shape.CurveRenderer
         anchors.fill: parent
         visible: ov.stroke.length > 1
+        // Solid, then see-through as a whole: a see-through stroke is brighter
+        // wherever its pieces overlap (spokes in every bend)
+        opacity: 0.28; layer.enabled: visible
         ShapePath {
-            strokeWidth: ov.radiusPx * 2; strokeColor: Qt.rgba(1, 1, 1, 0.28); fillColor: "transparent"
+            strokeWidth: ov.radiusPx * 2; strokeColor: "#FFFFFF"; fillColor: "transparent"
             capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
             PathPolyline { path: ov.stroke.map((p) => Qt.point(ov.pic.x + p.x * ov.pic.width, ov.pic.y + p.y * ov.pic.height)) }
         }
@@ -64,7 +68,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 16
         width: hint.implicitWidth + 24; height: 28; radius: Tokens.square ? 0 : 14
         color: Tokens.hud; border.width: Tokens.mono || Tokens.classic ? 1 : 0; border.color: Tokens.ink
-        Text { id: hint; anchors.centerIn: parent; text: qsTr("Ctrl-click where to copy from"); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.hudInk }
+        Text { id: hint; anchors.centerIn: parent; text: qsTr("Ctrl-click where to copy from"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.hudInk }
     }
 
     function frac(x, y) { return Qt.point((x - pic.x) / pic.width, (y - pic.y) / pic.height) }

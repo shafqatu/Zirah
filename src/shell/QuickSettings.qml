@@ -3,36 +3,66 @@ import QtQuick.Window
 import Ferrix.Ui
 import Ferrix.Shell
 
-// Quick settings: Wi-Fi, Bluetooth, Do Not Disturb, Night light and Block
-// all network as tiles; the Wi-Fi networks nearby; the volume and where sound plays;
-// brightness where the screen has it; and a link to the look.
-// Each list ends with a link to its Control Panel page.
-// The panel keeps the same height while it is open: the network list always
-// has four rows.
-// Ferrix's VPN and hotspot (the security service, NetExtras) have tiles too.
-// While the hotspot is on, the Wi-Fi list's space shows it instead (the card
-// is busy being the hotspot): the code to scan, the password, who joined.
-// The VPNs are listed under it; how many rows is settled while the panel is
-// closed, so turning one on or off never changes the height.
+// Quick settings: tiles for Wi-Fi, VPN, Bluetooth, the hotspot, Do Not
+// Disturb, Night light, Nearby Share, Cast and Block all network; the volume
+// and where sound plays; brightness where the screen has it; and the look.
+//
+// A tile's round sign is its switch. Where there's more to see, the name
+// beside it opens a page in the same panel (19 Dec 2026): the networks
+// nearby, the Bluetooth devices, the VPNs, the hotspot's code and who joined.
+// One click on a name used to turn Wi-Fi off.
+// Only what this computer has gets a tile: no Bluetooth, no tile.
+//
+// The panel keeps the same height while it is open: the pages take the
+// tiles' room, and which tiles there are is settled while it is closed.
 Item {
     id: panel
     readonly property var t: Theme.t
     readonly property bool shown: Shell.openPanel === "quick"
     readonly property bool glass: t.style === "glass"
     readonly property bool mono: t.style === "mono"
-    width: 360
+    width: 388
     // No taller than the screen below the bar: with everything showing (VPN,
     // hotspot, sound, brightness) it can be; then the inside scrolls
     readonly property int roomH: Math.max(420, (Screen.height > 0 ? Screen.height : 1080) - Shell.barHeight - 16)
-    height: Math.min(col.implicitHeight + 28, roomH)
+    height: Math.min(tilesH + 28, roomH)
     focus: true
+
+    // What shows: "" the tiles, or the page a tile's name opened ("net",
+    // "vpn", "bt", "hotspot"). The tiles' height is kept while they're away
+    property string face: ""
+    property real tilesH: 460
+    Keys.onEscapePressed: (e) => { e.accepted = face !== ""; face = "" }
+    // What went wrong has been read once its page is left
+    property string lastFace: ""
+    onFaceChanged: {
+        if (lastFace === "bt") Bluetooth.clearError()
+        else if (lastFace === "net") Network.clearError()
+        else if (lastFace !== "") NetExtras.clearError()
+        lastFace = face
+    }
 
     // Sound devices are re-read every second while the panel is open;
     // Wi-Fi scans once when it opens
     Binding { target: Audio; property: "watching"; value: panel.shown }
-    onShownChanged: if (shown && Network.wifiPresent && Network.powered) Network.scan()
+    onShownChanged: if (shown && Network.wifiPresent && Network.powered) Network.scan(); else if (!shown) { face = ""; relayout() }
 
+    // (Unix Classic's steel blue is too pale for words on its grey)
+    readonly property bool plainLinks: mono || Theme.name === "Unix Classic"
+    readonly property color linkInk: glass ? "#FFFFFF" : plainLinks ? t.text : t.accentInk
+    readonly property int percentW: Math.round(34 * Math.max(1, Theme.textScale))
     readonly property color hereBg: glass ? Qt.rgba(1, 1, 1, 0.16) : mono ? Qt.rgba(0, 0, 0, 0.08) : Qt.alpha(t.accent, 0.1)
+    // (the pictures Control Panel › Bluetooth uses)
+    readonly property var btIcons: ({
+        headphones: "M4 15v-3a8 8 0 0 1 16 0v3 M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2z M20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z",
+        keyboard: "M3 7h18v10H3z M6.5 10.5h.01 M9.5 10.5h.01 M12.5 10.5h.01 M15.5 10.5h.01 M18 10.5h.01 M7.5 14h9",
+        mouse: "M12 3a6 6 0 0 1 6 6v6a6 6 0 0 1-12 0V9a6 6 0 0 1 6-6z M12 7v4",
+        phone: "M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z M11 19h2",
+        speaker: "M7 3h10v18H7z M12 13a2.5 2.5 0 1 0 0 .01 M12 7h.01",
+        gamepad: "M6 9h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.5 1.6L15 14H9l-1.5 1.6A3 3 0 0 1 2 14v-1a4 4 0 0 1 4-4z M7 11v3 M5.5 12.5h3 M16 12h.01 M18 13.5h.01",
+        computer: "M3 4h18v12H3z M8 20h8 M12 16v4",
+        device: "M7 7l10 10-5 4V3l5 4L7 17"
+    })
     readonly property var connectedBt: {
         const list = Bluetooth.devices
         for (let i = 0; i < list.length; i++) if (list[i].connected) return list[i]
@@ -58,19 +88,38 @@ Item {
         else if (vpnTarget) NetExtras.connectVpn(vpnTarget.id)
         else Shell.openSettingsPage("network/vpn")
     }
-    // How many VPN rows: settled only while the panel is closed
-    property int vpnRows: 0
-    function relayout() { vpnRows = Math.min(3, vpnList.length) }
+    // Which tiles there are: settled only while the panel is closed
+    property bool btTile: false
+    property bool hotspotTile: false
+    property bool laidOut: false // (the panel is made when it's first opened, so that time it's asked for already)
+    function relayout() {
+        if (shown && laidOut) return
+        laidOut = true
+        btTile = Bluetooth.present
+        // (a card that can't be a hotspot, or none: Control Panel says so)
+        hotspotTile = NetExtras.present && (NetExtras.hotspot.on === true || (Network.wifiPresent && NetExtras.hotspot.why !== "no-ap"))
+    }
     Component.onCompleted: relayout()
-    Connections { target: panel; function onShownChanged() { if (!panel.shown) panel.relayout() } }
+    Connections { target: Bluetooth; function onChanged() { panel.relayout() } }
+    Connections { target: Network; function onChanged() { panel.relayout() } }
     Connections {
         target: NetExtras
         function onChanged() {
             if (NetExtras.vpn.active) panel.lastVpn = NetExtras.vpn.active
-            if (!panel.shown) panel.relayout()
+            panel.relayout()
         }
     }
+    // An odd number of tiles leaves a place beside the last: Block all network
+    // takes it. With an even number it has a row of its own, with more words
+    readonly property int tileCount: 5 + (NetExtras.present ? 1 : 0) + (btTile ? 1 : 0) + (hotspotTile ? 1 : 0)
+    readonly property bool canBlock: Security.status.level !== undefined
     readonly property bool hotspotFace: NetExtras.present && NetExtras.hotspot.on === true
+    function toggleHotspot() {
+        const h = NetExtras.hotspot
+        if (h.on === true) NetExtras.hotspotOff()
+        else if (h.canStart !== false) NetExtras.hotspotOn()
+        else Shell.openSettingsPage("network/hotspot")
+    }
     function hotspotWhy(why) {
         // (short: the tile has room for about twenty letters; Control Panel says it in full)
         return why === "no-wifi" ? qsTr("No Wi-Fi card")
@@ -88,41 +137,101 @@ Item {
         property string sub
         property bool on: false
         property bool danger: false
+        property bool fill: false        // the whole tile takes the colour while on
         property bool available: true
-        // A line icon (24-unit SVG path) before the words, as on the canvas boards
+        property bool split: false       // the sign is a switch of its own, the name opens more
+        property bool more: split        // the arrow: there's something behind it
+        // A line icon (24-unit SVG path), as on the canvas boards
         property string icon: ""
-        signal clicked()
+        signal clicked()                 // the sign, or the whole tile
+        signal opened()                  // the name, when split
         width: (col.width - 8) / 2; height: 50
-        radius: panel.t.popRadius > 0 ? 9 : 0
-        readonly property color onBg: danger ? panel.t.danger : panel.glass ? Qt.rgba(1, 1, 1, 0.28) : panel.t.accent
-        color: on ? onBg : panel.glass ? Qt.rgba(1, 1, 1, tileMouse.containsMouse ? 0.18 : 0.12)
-                         : Qt.alpha(panel.t.text, tileMouse.containsMouse ? 0.1 : 0.06)
-        border.width: panel.mono && !on ? 1 : 0
+        radius: panel.t.popRadius > 0 ? 12 : 0
+        readonly property bool full: fill && on
+        readonly property color onBg: danger ? panel.t.danger : panel.t.accent
+        readonly property color inkOn: Qt.color(danger && !panel.mono ? "#FFFFFF" : String(panel.t.onAccent))
+        readonly property color ink: full ? inkOn : panel.t.text
+        function wash(hot) { return panel.glass ? Qt.rgba(1, 1, 1, hot ? 0.16 : 0.09) : Qt.alpha(panel.t.text, hot ? 0.1 : 0.05) }
+        color: full ? onBg : wash(!split && nameMouse.containsMouse)
+        border.width: panel.mono && !full ? 1 : 0
         border.color: panel.t.text
         opacity: available ? 1 : 0.6
-        Accessible.role: Accessible.Button
-        Accessible.name: label + ", " + sub
-        Accessible.checkable: true
-        Accessible.checked: on
-        PathIcon {
-            visible: tile.icon !== ""
-            x: 11; anchors.verticalCenter: parent.verticalCenter
-            size: 18; lineWidth: 2.1
-            color: tile.on ? (panel.glass ? "#FFFFFF" : panel.t.onAccent) : panel.t.text
-            path: tile.icon
+        Accessible.ignored: true
+        // The name's half lights up by itself
+        Rectangle {
+            visible: tile.split && nameMouse.containsMouse
+            x: 46; width: parent.width - x; height: parent.height
+            topRightRadius: tile.radius; bottomRightRadius: tile.radius
+            color: panel.t.hover
+        }
+        Rectangle {
+            id: sign
+            x: 8; anchors.verticalCenter: parent.verticalCenter
+            width: 34; height: 34
+            radius: panel.t.popRadius > 0 ? 17 : 0
+            color: tile.full ? Qt.alpha(tile.inkOn, 0.2) : tile.on ? tile.onBg : tile.wash(signMouse.containsMouse)
+            border.width: panel.t.popRadius > 0 ? 0 : 1
+            border.color: panel.mono ? (tile.full ? panel.t.onAccent : panel.t.text) : panel.t.sBorder
+            Behavior on color { ColorAnimation { duration: Theme.durFast } }
+            // While on, the pointer shows as a ring
+            Rectangle {
+                visible: tile.split && tile.on && signMouse.containsMouse
+                anchors.fill: parent; anchors.margins: -2
+                radius: parent.radius > 0 ? width / 2 : 0
+                color: "transparent"; border.width: 2; border.color: Qt.alpha(tile.onBg, 0.45)
+            }
+            PathIcon {
+                anchors.centerIn: parent
+                size: 18; lineWidth: 2.1
+                color: tile.on ? tile.inkOn : panel.t.text
+                path: tile.icon
+            }
         }
         Column {
-            x: tile.icon !== "" ? 37 : 12; anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - x - 12
+            x: 50; anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - x - (tile.more ? 22 : 6)
             spacing: 1
-            Text { width: parent.width; elide: Text.ElideRight; text: tile.label
-                   color: tile.on ? (panel.glass ? "#FFFFFF" : panel.t.onAccent) : panel.t.text
+            Text { width: parent.width; elide: Text.ElideRight; text: tile.label; color: tile.ink
                    font.family: panel.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
-            Text { width: parent.width; elide: Text.ElideRight; text: tile.sub; opacity: 0.85
-                   color: tile.on ? (panel.glass ? "#FFFFFF" : panel.t.onAccent) : panel.t.text
+            Text { width: parent.width; elide: Text.ElideRight; text: tile.sub
+                   color: tile.full ? Qt.alpha(tile.inkOn, 0.9) : tile.danger && tile.on ? panel.t.danger : panel.t.muted
                    font.family: panel.t.font; font.pixelSize: Theme.fs(11) }
         }
-        MouseArea { id: tileMouse; anchors.fill: parent; hoverEnabled: true; onClicked: tile.clicked() }
+        PathIcon {
+            visible: tile.more
+            anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
+            size: 12; lineWidth: 2.4; color: panel.t.muted; path: "M9 5l7 7-7 7"
+        }
+        MouseArea {
+            id: nameMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: tile.split ? tile.opened() : tile.clicked()
+            Accessible.role: Accessible.Button
+            Accessible.name: tile.label + ", " + tile.sub
+            Accessible.checkable: !tile.split && !tile.more
+            Accessible.checked: tile.on && Accessible.checkable
+            Accessible.onPressAction: clicked(null)
+        }
+        MouseArea {
+            id: signMouse
+            visible: tile.split
+            width: 46; height: parent.height
+            hoverEnabled: true
+            onClicked: tile.clicked()
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: tile.label
+            Accessible.checked: tile.on
+            Accessible.onPressAction: clicked(null)
+        }
+    }
+
+    component BlockTile: Tile {
+        label: qsTr("Block all network")
+        icon: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M5.7 5.7l12.6 12.6"
+        on: Security.offline
+        danger: true; fill: true
+        onClicked: Security.setOffline(!Security.offline)
     }
 
     // Signal strength, 0 to 4 bars
@@ -149,7 +258,7 @@ Item {
         property bool here: false
         signal clicked()
         width: col.width; height: 30
-        radius: panel.t.popRadius > 0 ? 6 : 0
+        radius: panel.t.popRadius > 0 ? 7 : 0
         color: here ? panel.hereBg : rowMouse.containsMouse ? panel.t.hover : "transparent"
         MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; onClicked: row.clicked() }
     }
@@ -163,12 +272,81 @@ Item {
         signal clicked()
         leftPadding: 8
         height: 26; verticalAlignment: Text.AlignVCenter
-        color: panel.glass ? "#FFFFFF" : panel.mono ? panel.t.text : panel.t.accent
+        color: panel.linkInk
         font.family: panel.t.font; font.pixelSize: Theme.fs(12)
-        font.underline: panel.mono || linkMouse.containsMouse
+        font.underline: panel.plainLinks || linkMouse.containsMouse
         Accessible.role: Accessible.Link
         Accessible.name: text
         MouseArea { id: linkMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: link.clicked() }
+    }
+
+    // A page behind a tile: the way back, its name, its switch, what's in it
+    // (scrolling when there's more than fits) and the link to Control Panel
+    component Page: Item {
+        id: page
+        property string name
+        property string title
+        property bool hasSwitch: true
+        property bool on: false
+        property string note: ""          // said in the middle when there's nothing to list
+        property string problem: ""
+        property string link: ""
+        property alias rows: body.data
+        signal switched()
+        signal linked()
+        visible: panel.face === name
+        x: 14; y: 14
+        width: col.width; height: panel.height - 28
+        Rectangle {
+            id: back
+            width: 30; height: 30; radius: panel.t.popRadius > 0 ? 15 : 0
+            color: backMouse.containsMouse ? panel.t.hover : "transparent"
+            PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2.2; color: panel.t.text; path: "M15 5l-7 7 7 7" }
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Back")
+            Accessible.onPressAction: panel.face = ""
+            MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; onClicked: panel.face = "" }
+        }
+        Text {
+            anchors.left: back.right; anchors.leftMargin: 6; anchors.verticalCenter: back.verticalCenter
+            anchors.right: parent.right; anchors.rightMargin: 52
+            elide: Text.ElideRight
+            text: page.title; color: panel.t.text
+            font.family: panel.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
+        }
+        Toggle {
+            visible: page.hasSwitch
+            anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: back.verticalCenter
+            name: page.title; checked: page.on
+            onToggled: page.switched()
+        }
+        Rectangle { y: 38; width: parent.width; height: 1; color: panel.t.divider }
+        Flickable {
+            id: list
+            y: 47; width: parent.width; height: foot.y - y - 6
+            contentWidth: width; contentHeight: body.implicitHeight
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+            clip: interactive
+            Column { id: body; width: list.width; spacing: 2 }
+        }
+        ScrollBar { flickable: list; anchors.right: parent.right; anchors.rightMargin: -11; y: list.y; height: list.height }
+        Text {
+            visible: page.note !== ""
+            anchors.centerIn: list
+            width: list.width - 40; wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            text: page.note
+            color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(13)
+        }
+        Link {
+            id: foot
+            anchors.bottom: parent.bottom
+            width: parent.width; elide: Text.ElideRight
+            text: page.problem !== "" ? page.problem : page.link
+            color: page.problem !== "" ? panel.t.danger : panel.linkInk
+            onClicked: page.linked()
+        }
     }
 
     component Slider: Item {
@@ -194,7 +372,8 @@ Item {
         id: scroller
         anchors.fill: parent
         contentWidth: width
-        contentHeight: col.implicitHeight + 28
+        contentHeight: panel.tilesH + 28
+        visible: panel.face === ""
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
         clip: interactive
@@ -202,7 +381,8 @@ Item {
         id: col
         x: 14; y: 14
         width: panel.width - 28
-        spacing: 10
+        spacing: 12
+        onImplicitHeightChanged: if (panel.face === "" && implicitHeight > 0) panel.tilesH = implicitHeight
 
         Grid {
             columns: 2; columnSpacing: 8; rowSpacing: 8
@@ -216,10 +396,13 @@ Item {
                    : Network.current.name ? Network.current.name
                    : panel.hotspotFace ? qsTr("Used by the hotspot")
                    : Network.state === "connecting" ? qsTr("Joining…") : qsTr("Not connected")
-                onClicked: Network.wifiPresent ? Network.setPowered(!Network.powered) : Shell.openSettingsPage("network")
+                split: Network.wifiPresent
+                more: true
+                onClicked: if (Network.wifiPresent) Network.setPowered(!Network.powered); else panel.face = "net"
+                onOpened: panel.face = "net"
             }
-            // Ferrix's VPN: on and off for the one in use (or used last); the
-            // list is further down
+            // Ferrix's VPN: the sign turns on the one in use (or used last);
+            // the name opens the list, or Control Panel while there's none yet
             Tile {
                 visible: NetExtras.present
                 readonly property string st: NetExtras.busy === "vpn-connect" && !panel.vpnActive ? "connecting" : panel.vpnState
@@ -237,21 +420,26 @@ Item {
                    : st === "failed" ? qsTr("Didn’t connect")
                    : qsTr("Off")
                 Accessible.description: panel.vpnTarget ? panel.vpnTarget.name : ""
+                split: panel.vpnList.length > 0
+                more: true
                 onClicked: panel.toggleVpn()
+                onOpened: panel.face = "vpn"
             }
             Tile {
                 label: qsTr("Bluetooth")
                 icon: "M7 7l10 10-5 4V3l5 4L7 17"
+                visible: panel.btTile
                 available: Bluetooth.present
                 on: Bluetooth.present && Bluetooth.powered
-                sub: !Bluetooth.present ? qsTr("Not on this computer") : !Bluetooth.powered ? qsTr("Off")
-                   : panel.connectedBt ? panel.connectedBt.name : qsTr("On")
-                onClicked: Bluetooth.present ? Bluetooth.setPowered(!Bluetooth.powered) : Shell.openSettingsPage("bluetooth")
+                sub: !Bluetooth.present || !Bluetooth.powered ? qsTr("Off") : panel.connectedBt ? panel.connectedBt.name : qsTr("On")
+                split: true
+                onClicked: if (Bluetooth.present) Bluetooth.setPowered(!Bluetooth.powered)
+                onOpened: panel.face = "bt"
             }
             // The hotspot: how many devices joined; dimmed with the reason
             // when it can't start
             Tile {
-                visible: NetExtras.present
+                visible: panel.hotspotTile
                 readonly property var h: NetExtras.hotspot
                 readonly property int n: (h.devices || []).length
                 label: qsTr("Hotspot")
@@ -263,7 +451,9 @@ Item {
                    : h.on === true ? (n === 0 ? qsTr("No devices yet") : n === 1 ? qsTr("1 device") : qsTr("%1 devices").arg(n))
                    : h.canStart === false ? panel.hotspotWhy(h.why)
                    : qsTr("Off")
-                onClicked: h.on === true ? NetExtras.hotspotOff() : h.canStart !== false ? NetExtras.hotspotOn() : Shell.openSettingsPage("network/hotspot")
+                split: true
+                onClicked: panel.toggleHotspot()
+                onOpened: panel.face = "hotspot"
             }
             Tile {
                 label: qsTr("Do Not Disturb")
@@ -304,268 +494,30 @@ Item {
                 label: qsTr("Cast")
                 icon: "M3 5h18v12H3z M8 21h8 M12 17v4 M10 8.5l5 2.5-5 2.5z"   // Ferrix's own (TV and play), not Google's Cast symbol
                 on: live.length > 0
+                more: true
                 sub: live.length > 1 ? qsTr("%n screens", "", live.length) : live.length === 1 ? live[0].screenName : qsTr("Show on a TV")
                 onClicked: Shell.togglePanel("cast")
             }
+            BlockTile {
+                visible: panel.canBlock && panel.tileCount % 2 === 1
+                sub: on ? qsTr("Internet blocked") : qsTr("Off")
+            }
         }
         // Everything offline, even apps you allowed (Ferrix's security
-        // service): on a row of its own, red while on
-        Tile {
-            visible: Security.status.level !== undefined
-            width: col.width; height: 42
-            label: qsTr("Block all network")
-            on: Security.offline
-            danger: true
+        // service): red while on
+        BlockTile {
+            visible: panel.canBlock && panel.tileCount % 2 === 0
+            width: col.width
             sub: on ? qsTr("Everything is offline, even apps you allowed") : qsTr("Takes this computer offline, even apps you allowed")
-            onClicked: Security.setOffline(!Security.offline)
-        }
-
-        // Wi-Fi: the four strongest networks, the one you're on first.
-        // Without Wi-Fi, the wired network in the same space.
-        // (While the hotspot is on, the hotspot in this space; below.)
-        Header { text: panel.hotspotFace ? qsTr("Hotspot · %1").arg(NetExtras.hotspot.ssid || "") : Network.wifiPresent ? qsTr("Wi-Fi") : qsTr("Network") }
-        Item {
-            visible: !panel.hotspotFace
-            width: parent.width
-            height: 4 * 32 + 26
-            Column {
-                visible: Network.wifiPresent && Network.powered
-                width: parent.width
-                spacing: 2
-                Repeater {
-                    model: 4
-                    delegate: Row30 {
-                        required property int index
-                        readonly property var net: index < Network.networks.length ? Network.networks[index] : null
-                        visible: net !== null
-                        here: net !== null && net.connected === true
-                        Accessible.role: Accessible.Button
-                        Accessible.name: net ? net.name + (tag.text ? ", " + tag.text : "") : ""
-                        onClicked: if (net) { if (net.connected) Shell.openSettingsPage("network"); else Network.join(net.path) }
-                        Bars { x: 8; anchors.verticalCenter: parent.verticalCenter; n: parent.net ? parent.net.bars : 0 }
-                        Text {
-                            x: 36; width: parent.width - 44 - tag.implicitWidth - 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            elide: Text.ElideRight
-                            text: parent.net ? parent.net.name : ""
-                            color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(12.5)
-                            font.weight: parent.here ? Font.DemiBold : Font.Normal
-                        }
-                        Text {
-                            id: tag
-                            anchors.right: parent.right; anchors.rightMargin: 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            readonly property var n: parent.net
-                            text: !n ? "" : Network.joining === n.path ? qsTr("Joining…") : n.connected ? qsTr("Connected")
-                                : n.known ? qsTr("Saved") : n.type === "open" ? qsTr("Open") : ""
-                            color: n && n.type === "open" && !n.connected && !n.known ? panel.t.danger : panel.t.muted
-                            font.family: panel.t.font; font.pixelSize: Theme.fs(11)
-                        }
-                    }
-                }
-            }
-            // Wi-Fi off, or nothing found yet
-            Text {
-                visible: Network.wifiPresent && (!Network.powered || Network.networks.length === 0)
-                width: parent.width; height: 4 * 32
-                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                text: !Network.powered ? qsTr("Wi-Fi is off") : Network.scanning ? qsTr("Looking for networks…") : qsTr("No networks nearby")
-                color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
-            }
-            // No Wi-Fi on this computer: the cable
-            Row {
-                visible: !Network.wifiPresent
-                x: 8; y: 6
-                spacing: 10
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4
-                            color: Network.wired.connected ? panel.t.okDot : panel.t.warnDot }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    Text { text: Network.wired.connected ? qsTr("Wired network") : qsTr("No network")
-                           color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
-                    Text { text: Network.wired.connected ? qsTr("Connected · %1").arg(Network.wired.address || Network.wired.iface || "")
-                                                         : qsTr("Plug in a cable to connect")
-                           color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11) }
-                }
-            }
-            // Why the last join failed, or the link to the page
-            Link {
-                anchors.bottom: parent.bottom
-                width: parent.width; elide: Text.ElideRight
-                text: Network.error !== "" ? Network.error : qsTr("Network settings…")
-                color: Network.error !== "" ? panel.t.danger : (panel.glass ? "#FFFFFF" : panel.mono ? panel.t.text : panel.t.accent)
-                onClicked: { Network.clearError(); Shell.openSettingsPage("network") }
-            }
-        }
-        // The hotspot, in the Wi-Fi list's space (the same height): the code
-        // phones scan, the password, the band and what it shares, who joined
-        Item {
-            id: hotFace
-            visible: panel.hotspotFace
-            width: parent.width
-            height: 4 * 32 + 26
-            readonly property var h: NetExtras.hotspot
-            readonly property var devices: h.devices || []
-            readonly property int more: Math.max(0, devices.length - 2)
-            Row {
-                id: hotTop
-                x: 8
-                width: parent.width - 8
-                spacing: 12
-                // Black on white in every theme: scanners need it
-                Rectangle {
-                    width: 66; height: 66
-                    color: "#FFFFFF"
-                    radius: panel.t.popRadius > 0 ? 4 : 0
-                    border.width: panel.mono || panel.t.style === "gray" || panel.t.style === "unix" ? 1 : 0
-                    border.color: "#000000"
-                    QrCode {
-                        anchors.fill: parent; anchors.margins: 3
-                        // (re-read whenever the hotspot changes: name or password)
-                        text: hotFace.visible && hotFace.h.password !== undefined ? NetExtras.joinCode() : ""
-                        dark: "#000000"; light: "#FFFFFF"; quiet: 0
-                        Accessible.role: Accessible.Graphic
-                        Accessible.name: qsTr("Code to scan to join the hotspot")
-                    }
-                }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 66 - 12
-                    spacing: 3
-                    Text {
-                        width: parent.width; elide: Text.ElideRight
-                        text: hotFace.h.password || ""
-                        color: panel.t.text; font.family: panel.t.monoFont || "JetBrains Mono"; font.pixelSize: Theme.fs(12.5)
-                        Accessible.name: qsTr("Password: %1").arg(text)
-                    }
-                    Text {
-                        width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
-                        text: qsTr("%1 GHz").arg(hotFace.h.band || "2.4")
-                              + (hotFace.h.uplink && hotFace.h.uplink.name ? qsTr(" · sharing %1").arg(hotFace.h.uplink.name) : "")
-                              + ((hotFace.h.shared || 0) > 0 ? qsTr(" · %1 so far").arg(panel.bytes(hotFace.h.shared)) : "")
-                        color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11.5)
-                    }
-                }
-            }
-            // Who joined: two rows, the rest counted in the link
-            Column {
-                y: hotTop.height + 4
-                width: parent.width
-                spacing: 2
-                Repeater {
-                    model: hotFace.devices.slice(0, 2)
-                    delegate: Row30 {
-                        required property var modelData
-                        height: 28
-                        readonly property string name: (modelData.name || "").replace(/-/g, " ")
-                        // A random ("private") hardware address has the locally administered bit set
-                        readonly property bool privateMac: (parseInt((modelData.mac || "00").substr(0, 2), 16) & 2) === 2
-                        readonly property real age: Date.now() / 1000 - (modelData.since || 0)
-                        readonly property bool fresh: age >= 0 && age < 90
-                        Accessible.role: Accessible.Button
-                        Accessible.name: devName.text + ", " + devTag.text
-                        onClicked: Shell.openSettingsPage("network/hotspot")
-                        PathIcon {
-                            x: 8; anchors.verticalCenter: parent.verticalCenter
-                            size: 15; color: panel.t.text
-                            path: /phone|pixel|galaxy|android/i.test(parent.name) ? "M8 3h8v18H8z M11.5 18h1"
-                                : /ipad|tab/i.test(parent.name) ? "M5 3h14v18H5z M11.5 18h1"
-                                : "M5 5h14v10H5z M2.5 18.5h19"
-                        }
-                        Text {
-                            id: devName
-                            x: 33; width: parent.width - 41 - devTag.implicitWidth - 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            elide: Text.ElideRight
-                            text: parent.name !== "" ? parent.name : parent.privateMac ? qsTr("A device with a private address") : qsTr("A device without a name")
-                            color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(12.5)
-                        }
-                        Text {
-                            id: devTag
-                            anchors.right: parent.right; anchors.rightMargin: 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData.blocked ? qsTr("Blocked") : parent.fresh ? qsTr("just joined") : panel.bytes(modelData.bytes || 0)
-                            color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11)
-                        }
-                    }
-                }
-            }
-            Text {
-                visible: hotFace.devices.length === 0
-                x: 8; y: hotTop.height + 4
-                width: parent.width - 16; height: 2 * 28 + 2
-                verticalAlignment: Text.AlignVCenter; wrapMode: Text.Wrap
-                text: qsTr("No devices yet. A phone can scan the code to join.")
-                color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
-            }
-            Link {
-                anchors.bottom: parent.bottom
-                width: parent.width; elide: Text.ElideRight
-                readonly property string problem: hotFace.h.error || NetExtras.error || ""
-                text: problem !== "" ? problem : (hotFace.more > 0 ? qsTr("%n more · ", "", hotFace.more) : "") + qsTr("Hotspot settings…")
-                color: problem !== "" ? panel.t.danger : (panel.glass ? "#FFFFFF" : panel.mono ? panel.t.text : panel.t.accent)
-                onClicked: { NetExtras.clearError(); Shell.openSettingsPage("network/hotspot") }
-            }
-        }
-
-        // The VPNs: a click connects one, or disconnects the one in use.
-        // Up to three rows, settled while the panel is closed (vpnRows)
-        Header { visible: panel.vpnRows > 0; text: qsTr("VPN") }
-        Column {
-            visible: panel.vpnRows > 0
-            width: parent.width
-            spacing: 2
-            Repeater {
-                model: panel.vpnRows
-                delegate: Row30 {
-                    required property int index
-                    readonly property var vpn: index < panel.vpnList.length ? panel.vpnList[index] : null
-                    readonly property bool active: vpn !== null && vpn.id === NetExtras.vpn.active && panel.vpnActive
-                    opacity: vpn !== null ? 1 : 0
-                    here: active
-                    Accessible.role: Accessible.Button
-                    Accessible.name: vpn ? vpn.name + ", " + vpnTag.text : ""
-                    onClicked: if (vpn) { if (active) NetExtras.disconnectVpn(); else NetExtras.connectVpn(vpn.id) }
-                    PathIcon {
-                        x: 8; anchors.verticalCenter: parent.verticalCenter
-                        size: 15; color: panel.t.text
-                        lineWidth: parent.active && panel.vpnState === "on" ? 2.4 : 1.8
-                        path: parent.active && panel.vpnState === "on" ? "M5 12.5l4.5 4.5L19 7.5" : panel.vpnIcon
-                    }
-                    Text {
-                        x: 33; width: parent.width - 41 - vpnTag.implicitWidth - 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        elide: Text.ElideRight
-                        text: parent.vpn ? parent.vpn.name : ""
-                        color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(12.5)
-                        font.weight: parent.here ? Font.DemiBold : Font.Normal
-                    }
-                    Text {
-                        id: vpnTag
-                        anchors.right: parent.right; anchors.rightMargin: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        readonly property var v: parent.vpn
-                        readonly property bool failed: v !== null && v.id === NetExtras.vpn.active && panel.vpnState === "failed"
-                        text: !v ? "" : parent.active ? (panel.vpnState === "on" ? qsTr("Connected") : panel.vpnState === "signin" ? qsTr("Signing in…")
-                                                         : panel.vpnState === "trying" ? qsTr("Trying again…") : qsTr("Connecting…"))
-                            : failed ? qsTr("Didn’t connect")
-                            : v.kind === "openvpn" ? qsTr("OpenVPN") : qsTr("WireGuard")
-                        color: failed ? panel.t.danger : panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11)
-                    }
-                }
-            }
-            Link {
-                width: parent.width; elide: Text.ElideRight
-                readonly property int more: Math.max(0, panel.vpnList.length - panel.vpnRows)
-                readonly property string problem: NetExtras.error !== "" ? NetExtras.error : panel.vpnState === "failed" ? (NetExtras.vpn.error || "") : ""
-                text: problem !== "" ? problem : (more > 0 ? qsTr("%n more · ", "", more) : "") + qsTr("VPN settings…")
-                color: problem !== "" ? panel.t.danger : (panel.glass ? "#FFFFFF" : panel.mono ? panel.t.text : panel.t.accent)
-                onClicked: { NetExtras.clearError(); Shell.openSettingsPage("network/vpn") }
-            }
         }
 
         // Sound: the volume of the output in use, and where sound plays
-        Header { visible: Audio.present; text: qsTr("Sound") }
+        Item {
+            visible: Audio.present
+            width: parent.width; height: 20
+            Header { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Sound") }
+            Link { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; rightPadding: 4; text: qsTr("Sound settings…"); onClicked: Shell.openSettingsPage("sound") }
+        }
         Row {
             visible: Audio.present
             width: parent.width
@@ -582,18 +534,19 @@ Item {
                 MouseArea { anchors.fill: parent; anchors.margins: -5; onClicked: Audio.setMuted(Audio.output.id, !Audio.output.muted) }
             }
             Slider {
-                width: parent.width - 27 - 44
+                width: parent.width - 37 - panel.percentW
                 anchors.verticalCenter: parent.verticalCenter
                 value: Math.min(100, parent.out.volume || 0)
                 Accessible.name: qsTr("Volume")
                 onMoved: (v) => Audio.setVolume(Audio.output.id, v)
             }
-            Text { width: 34; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight
+            Text { width: panel.percentW; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight
                    text: parent.muted ? qsTr("Off") : Say.digits((parent.out.volume || 0) + "%")
                    color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(12) }
         }
+        // (only when there's a choice)
         Column {
-            visible: Audio.present
+            visible: Audio.present && Audio.outputs.length > 1
             width: parent.width
             spacing: 2
             Repeater {
@@ -630,7 +583,6 @@ Item {
                     }
                 }
             }
-            Link { text: qsTr("Sound settings…"); onClicked: Shell.openSettingsPage("sound") }
         }
 
         // Brightness, where the screen has a backlight
@@ -641,13 +593,13 @@ Item {
             PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 17; color: panel.t.text
                        path: "M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8 M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4" }
             Slider {
-                width: parent.width - 27 - 44
+                width: parent.width - 37 - panel.percentW
                 anchors.verticalCenter: parent.verticalCenter
                 value: Shell.brightness.percent || 0
                 Accessible.name: qsTr("Brightness")
                 onMoved: (v) => Shell.setBrightness(v)
             }
-            Text { width: 34; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight
+            Text { width: panel.percentW; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight
                    text: Say.digits((Shell.brightness.percent || 0) + "%"); color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(12) }
         }
 
@@ -678,5 +630,282 @@ Item {
         }
     }
     }
-    ScrollBar { flickable: scroller; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.margins: 3 }
+
+    // ---- the pages ----
+    // The networks nearby, the one you're on first; the cable, when it's in
+    Page {
+        name: "net"
+        title: Network.wifiPresent ? qsTr("Wi-Fi") : qsTr("Network")
+        hasSwitch: Network.wifiPresent
+        on: Network.powered
+        onSwitched: Network.setPowered(!Network.powered)
+        note: !Network.wifiPresent ? "" : !Network.powered ? qsTr("Wi-Fi is off")
+            : Network.networks.length > 0 ? "" : panel.hotspotFace ? qsTr("Used by the hotspot")
+            : Network.scanning ? qsTr("Looking for networks…") : qsTr("No networks nearby")
+        problem: Network.error
+        link: qsTr("Network settings…")
+        onLinked: { Network.clearError(); Shell.openSettingsPage("network") }
+        rows: [
+            Item {
+                visible: !Network.wifiPresent || Network.wired.connected === true
+                width: col.width; height: 46
+                Rectangle { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4
+                            color: Network.wired.connected ? panel.t.okDot : panel.t.warnDot }
+                Column {
+                    x: 36; width: parent.width - 44
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text { width: parent.width; elide: Text.ElideRight
+                           text: Network.wired.connected ? qsTr("Wired network") : qsTr("No network")
+                           color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
+                    Text { width: parent.width; elide: Text.ElideRight
+                           text: Network.wired.connected ? qsTr("Connected · %1").arg(Network.wired.address || Network.wired.iface || "")
+                                                         : qsTr("Plug in a cable to connect")
+                           color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11) }
+                }
+            },
+            Repeater {
+                model: Network.wifiPresent && Network.powered ? Network.networks.length : 0
+                delegate: Row30 {
+                    required property int index
+                    height: 34
+                    readonly property var net: index < Network.networks.length ? Network.networks[index] : null
+                    here: net !== null && net.connected === true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: net ? net.name + (tag.text ? ", " + tag.text : "") : ""
+                    onClicked: if (net) { if (net.connected) Shell.openSettingsPage("network"); else Network.join(net.path) }
+                    Bars { x: 8; anchors.verticalCenter: parent.verticalCenter; n: parent.net ? parent.net.bars : 0 }
+                    Text {
+                        x: 36; width: parent.width - 44 - tag.implicitWidth - 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideRight
+                        text: parent.net ? parent.net.name : ""
+                        color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(13)
+                        font.weight: parent.here ? Font.DemiBold : Font.Normal
+                    }
+                    Text {
+                        id: tag
+                        anchors.right: parent.right; anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        readonly property var n: parent.net
+                        text: !n ? "" : Network.joining === n.path ? qsTr("Joining…") : n.connected ? qsTr("Connected")
+                            : n.known ? qsTr("Saved") : n.type === "open" ? qsTr("Open") : ""
+                        color: n && n.type === "open" && !n.connected && !n.known ? panel.t.danger : panel.t.muted
+                        font.family: panel.t.font; font.pixelSize: Theme.fs(11.5)
+                    }
+                }
+            }
+        ]
+    }
+
+    // The Bluetooth devices paired: a click connects one, or lets it go
+    Page {
+        name: "bt"
+        title: qsTr("Bluetooth")
+        on: Bluetooth.present && Bluetooth.powered
+        onSwitched: if (Bluetooth.present) Bluetooth.setPowered(!Bluetooth.powered)
+        note: !on ? qsTr("Bluetooth is off") : Bluetooth.devices.length === 0 ? qsTr("No devices yet") : ""
+        problem: Bluetooth.powered ? Bluetooth.error : ""
+        link: qsTr("Bluetooth settings…")
+        onLinked: { Bluetooth.clearError(); Shell.openSettingsPage("bluetooth") }
+        rows: Repeater {
+            model: Bluetooth.present && Bluetooth.powered ? Bluetooth.devices.length : 0
+            delegate: Row30 {
+                required property int index
+                height: 34
+                readonly property var dev: index < Bluetooth.devices.length ? Bluetooth.devices[index] : null
+                readonly property bool busy: dev !== null && Bluetooth.busy === dev.path
+                here: dev !== null && dev.connected === true
+                Accessible.role: Accessible.Button
+                Accessible.name: dev ? dev.name + (btTag.text ? ", " + btTag.text : "") : ""
+                onClicked: if (dev && !busy) { if (dev.connected) Bluetooth.disconnectDevice(dev.path); else Bluetooth.connectDevice(dev.path) }
+                PathIcon {
+                    x: 8; anchors.verticalCenter: parent.verticalCenter
+                    size: 16; color: panel.t.text
+                    path: panel.btIcons[parent.dev ? parent.dev.kind : ""] || panel.btIcons.device
+                }
+                Text {
+                    x: 36; width: parent.width - 44 - btTag.implicitWidth - 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    elide: Text.ElideRight
+                    text: parent.dev ? parent.dev.name : ""
+                    color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(13)
+                    font.weight: parent.here ? Font.DemiBold : Font.Normal
+                }
+                Text {
+                    id: btTag
+                    anchors.right: parent.right; anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    readonly property var d: parent.dev
+                    text: !d ? "" : parent.busy ? (d.connected ? qsTr("Disconnecting…") : qsTr("Connecting…"))
+                        : d.connected ? (d.battery >= 0 ? Say.digits(d.battery + "%") + " · " : "") + qsTr("Connected") : ""
+                    color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11.5)
+                }
+            }
+        }
+    }
+
+    // The VPNs: a click connects one, or disconnects the one in use
+    Page {
+        name: "vpn"
+        title: qsTr("VPN")
+        hasSwitch: panel.vpnList.length > 0
+        on: panel.vpnActive
+        onSwitched: panel.toggleVpn()
+        note: panel.vpnList.length === 0 ? qsTr("None yet") : ""
+        problem: NetExtras.error !== "" ? NetExtras.error : panel.vpnState === "failed" ? (NetExtras.vpn.error || "") : ""
+        link: qsTr("VPN settings…")
+        onLinked: { NetExtras.clearError(); Shell.openSettingsPage("network/vpn") }
+        rows: Repeater {
+            model: panel.vpnList.length
+            delegate: Row30 {
+                required property int index
+                height: 34
+                readonly property var vpn: index < panel.vpnList.length ? panel.vpnList[index] : null
+                readonly property bool active: vpn !== null && vpn.id === NetExtras.vpn.active && panel.vpnActive
+                here: active
+                Accessible.role: Accessible.Button
+                Accessible.name: vpn ? vpn.name + ", " + vpnTag.text : ""
+                onClicked: if (vpn) { if (active) NetExtras.disconnectVpn(); else NetExtras.connectVpn(vpn.id) }
+                PathIcon {
+                    x: 8; anchors.verticalCenter: parent.verticalCenter
+                    size: 15; color: panel.t.text
+                    lineWidth: parent.active && panel.vpnState === "on" ? 2.4 : 1.8
+                    path: parent.active && panel.vpnState === "on" ? "M5 12.5l4.5 4.5L19 7.5" : panel.vpnIcon
+                }
+                Text {
+                    x: 36; width: parent.width - 44 - vpnTag.implicitWidth - 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    elide: Text.ElideRight
+                    text: parent.vpn ? parent.vpn.name : ""
+                    color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(13)
+                    font.weight: parent.here ? Font.DemiBold : Font.Normal
+                }
+                Text {
+                    id: vpnTag
+                    anchors.right: parent.right; anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    readonly property var v: parent.vpn
+                    readonly property bool failed: v !== null && v.id === NetExtras.vpn.active && panel.vpnState === "failed"
+                    text: !v ? "" : parent.active ? (panel.vpnState === "on" ? qsTr("Connected") : panel.vpnState === "signin" ? qsTr("Signing in…")
+                                                     : panel.vpnState === "trying" ? qsTr("Trying again…") : qsTr("Connecting…"))
+                        : failed ? qsTr("Didn’t connect")
+                        : v.kind === "openvpn" ? qsTr("OpenVPN") : qsTr("WireGuard")
+                    color: failed ? panel.t.danger : panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11.5)
+                }
+            }
+        }
+    }
+
+    // The hotspot: the code phones scan, the password, the band and what it
+    // shares, who joined
+    Page {
+        name: "hotspot"
+        title: panel.hotspotFace && NetExtras.hotspot.ssid ? qsTr("Hotspot · %1").arg(NetExtras.hotspot.ssid) : qsTr("Hotspot")
+        on: panel.hotspotFace
+        onSwitched: panel.toggleHotspot()
+        note: panel.hotspotFace ? "" : NetExtras.busy === "hotspot-on" ? qsTr("Starting…")
+            : NetExtras.hotspot.canStart === false ? panel.hotspotWhy(NetExtras.hotspot.why) : qsTr("The hotspot is off")
+        problem: NetExtras.hotspot.error || NetExtras.error || ""
+        link: qsTr("Hotspot settings…")
+        onLinked: { NetExtras.clearError(); Shell.openSettingsPage("network/hotspot") }
+        rows: Column {
+            id: hotFace
+            visible: panel.hotspotFace
+            width: col.width
+            spacing: 8
+            readonly property var h: NetExtras.hotspot
+            readonly property var devices: h.devices || []
+            Row {
+                id: hotTop
+                x: 8
+                width: parent.width - 16
+                spacing: 14
+                // Black on white in every theme: scanners need it
+                Rectangle {
+                    width: 132; height: 132
+                    color: "#FFFFFF"
+                    radius: panel.t.popRadius > 0 ? 4 : 0
+                    border.width: panel.mono || panel.t.style === "gray" || panel.t.style === "unix" ? 1 : 0
+                    border.color: "#000000"
+                    QrCode {
+                        anchors.fill: parent; anchors.margins: 6
+                        // (re-read whenever the hotspot changes: name or password)
+                        text: hotFace.visible && hotFace.h.password !== undefined ? NetExtras.joinCode() : ""
+                        dark: "#000000"; light: "#FFFFFF"; quiet: 0
+                        Accessible.role: Accessible.Graphic
+                        Accessible.name: qsTr("Code to scan to join the hotspot")
+                    }
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 132 - 14
+                    spacing: 3
+                    Text {
+                        width: parent.width; elide: Text.ElideRight
+                        text: hotFace.h.password || ""
+                        color: panel.t.text; font.family: panel.t.monoFont || "JetBrains Mono"; font.pixelSize: Theme.fs(12.5)
+                        Accessible.name: qsTr("Password: %1").arg(text)
+                    }
+                    Text {
+                        width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight
+                        text: qsTr("%1 GHz").arg(hotFace.h.band || "2.4")
+                              + (hotFace.h.uplink && hotFace.h.uplink.name ? qsTr(" · sharing %1").arg(hotFace.h.uplink.name) : "")
+                              + ((hotFace.h.shared || 0) > 0 ? qsTr(" · %1 so far").arg(panel.bytes(hotFace.h.shared)) : "")
+                        color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11.5)
+                    }
+                }
+            }
+            // Who joined
+            Column {
+                width: parent.width
+                spacing: 2
+                Repeater {
+                    model: hotFace.devices
+                    delegate: Row30 {
+                        required property var modelData
+                        height: 34
+                        readonly property string name: (modelData.name || "").replace(/-/g, " ")
+                        // A random ("private") hardware address has the locally administered bit set
+                        readonly property bool privateMac: (parseInt((modelData.mac || "00").substr(0, 2), 16) & 2) === 2
+                        readonly property real age: Date.now() / 1000 - (modelData.since || 0)
+                        readonly property bool fresh: age >= 0 && age < 90
+                        Accessible.role: Accessible.Button
+                        Accessible.name: devName.text + ", " + devTag.text
+                        onClicked: Shell.openSettingsPage("network/hotspot")
+                        PathIcon {
+                            x: 8; anchors.verticalCenter: parent.verticalCenter
+                            size: 15; color: panel.t.text
+                            path: /phone|pixel|galaxy|android/i.test(parent.name) ? "M8 3h8v18H8z M11.5 18h1"
+                                : /ipad|tab/i.test(parent.name) ? "M5 3h14v18H5z M11.5 18h1"
+                                : "M5 5h14v10H5z M2.5 18.5h19"
+                        }
+                        Text {
+                            id: devName
+                            x: 36; width: parent.width - 44 - devTag.implicitWidth - 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            elide: Text.ElideRight
+                            text: parent.name !== "" ? parent.name : parent.privateMac ? qsTr("A device with a private address") : qsTr("A device without a name")
+                            color: panel.t.text; font.family: panel.t.font; font.pixelSize: Theme.fs(12.5)
+                        }
+                        Text {
+                            id: devTag
+                            anchors.right: parent.right; anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.blocked ? qsTr("Blocked") : parent.fresh ? qsTr("just joined") : panel.bytes(modelData.bytes || 0)
+                            color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11)
+                        }
+                    }
+                }
+            }
+            Text {
+                visible: hotFace.devices.length === 0
+                x: 8
+                width: parent.width - 16; topPadding: 6
+                wrapMode: Text.Wrap
+                text: qsTr("No devices yet. A phone can scan the code to join.")
+                color: panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(12)
+            }
+        }
+    }
+    ScrollBar { flickable: scroller; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom; anchors.margins: 3; visible: panel.face === "" && needed }
 }

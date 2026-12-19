@@ -1,0 +1,29 @@
+# The meeting point on Cloudflare's Workers (README.md says how to put it up).
+name = "ferrix-meeting"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+# The pages that may ask, with spaces between them
+PAGES = "https://shafqatu.github.io"
+# Words here close it: every visitor is told that it isn't available
+CLOSED = ""
+
+[[durable_objects.bindings]]
+name = "MEETING"
+class_name = "MeetingPoint"
+
+# How often one home may knock in a minute (a visit needs one or two)
+[[ratelimits]]
+name = "DOOR"
+namespace_id = "4201"
+simple = { limit = 40, period = 60 }
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MeetingPoint"]
+
+# Nothing about the visitors is written down
+[observability]
+enabled = false

@@ -105,7 +105,7 @@ Window {
         function measure() { win.updateInput() }
         visible: opacity > 0
         opacity: win.up !== "" ? 1 : 0
-        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 130 } }
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durFast } }
         Accessible.role: Accessible.Dialog
         Accessible.name: qsTr("Shortcuts")
         Keys.onEscapePressed: KeySheet.away()
@@ -192,6 +192,7 @@ Window {
             // ---- the keyboard
             Column {
                 id: board
+                property bool upright: true      // (Q on the left, in every language)
                 visible: !win.list
                 width: parent.width
                 readonly property int gap: win.narrow ? 4 : 5

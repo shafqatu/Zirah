@@ -58,7 +58,7 @@ Item {
                     anchors.centerIn: parent
                     text: modelData.text
                     color: modelData.warm ? Tokens.loopInk : Tokens.badgeInk
-                    font.family: Theme.t.font; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 0.3
+                    font.family: Theme.t.font; font.pixelSize: Theme.fs(10); font.weight: Font.Bold; font.letterSpacing: 0.3
                 }
             }
         }

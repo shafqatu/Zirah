@@ -13,6 +13,7 @@ Item {
     Rectangle { x: 58; y: 6; width: 156; height: 102; radius: 8; color: pic.p.frame; border.width: pic.lw; border.color: pic.p.frameLine }
     Rectangle { x: 64; y: 12; width: 144; height: 88; radius: 3; color: pic.p.screen; border.width: pic.lw; border.color: pic.p.frameLine }
     Shape {
+        preferredRendererType: Shape.CurveRenderer
         anchors.fill: parent
         ShapePath {
             fillColor: pic.p.base

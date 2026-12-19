@@ -41,7 +41,7 @@ Window {
         width: 660
         height: Math.max(72, row.implicitHeight + 28)
         opacity: win.shown ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.reduceMotion ? 0 : 160 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.dur } }
         radius: win.square ? 0 : 14
         color: win.mono ? "#000000" : Qt.rgba(30 / 255, 27 / 255, 75 / 255, 0.93)
         border.width: win.mono ? 2 : 1
@@ -103,7 +103,7 @@ Window {
                         anchors.verticalCenter: parent.verticalCenter
                         color: win.mono ? "#FFFFFF" : "#C4B5FD"
                         height: Reader.talking ? modelData : 4
-                        Behavior on height { enabled: !Theme.reduceMotion; NumberAnimation { duration: 140 } }
+                        Behavior on height { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durFast } }
                         SequentialAnimation on height {
                             running: Reader.talking && win.shown && !Theme.reduceMotion
                             loops: Animation.Infinite
@@ -132,11 +132,11 @@ Window {
                                 color: Qt.rgba(1, 1, 1, 0.14)
                                 border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.3)
                                 Text { id: capText; anchors.centerIn: parent; text: modelData; color: "#FFFFFF"
-                                       font.family: win.t.font; font.pixelSize: 10; font.weight: Font.DemiBold }
+                                       font.family: win.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.DemiBold }
                             }
                         }
                         Text { height: 18; verticalAlignment: Text.AlignVCenter; leftPadding: 3; text: modelData.what
-                               color: Qt.rgba(1, 1, 1, 0.76); font.family: win.t.font; font.pixelSize: 11 }
+                               color: Qt.rgba(1, 1, 1, 0.76); font.family: win.t.font; font.pixelSize: Theme.fs(11) }
                     }
                 }
             }

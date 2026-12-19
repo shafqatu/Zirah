@@ -51,10 +51,9 @@ for pic in "$SRCDIR/branding/wallpapers/renders/"*.jpg; do
     [ -e "$pic" ] || continue
     cwebp -quiet -q 88 -m 6 "$pic" -o "$WALLS/$(basename "$pic" .jpg).webp"
 done
-for pic in "$SRCDIR/branding/wallpapers/renders/"*.png; do
-    [ -e "$pic" ] || continue
-    cwebp -quiet -lossless -z 9 "$pic" -o "$WALLS/$(basename "$pic" .png).webp"
-done
+# (four at a time: for x86-64 they're made under emulation, a minute each)
+find "$SRCDIR/branding/wallpapers/renders" -maxdepth 1 -name '*.png' -printf '%f\0' |
+    xargs -0 -r -P 4 -I{} sh -c 'cwebp -quiet -lossless -z 9 "$1/$3" -o "$2/${3%.png}.webp"' sh "$SRCDIR/branding/wallpapers/renders" "$WALLS" {}
 install -m 0644 "$SRCDIR/branding/wallpapers/index.json" "$WALLS/index.json"
 # The photographs (branding/wallpapers/photos/photos.txt): cropped to 16:10
 grep -v '^#' "$SRCDIR/branding/wallpapers/photos/photos.txt" | while read -r file id theme top rest; do

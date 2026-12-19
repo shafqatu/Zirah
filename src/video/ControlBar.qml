@@ -40,6 +40,7 @@ Rectangle {
 
     SeekBar {
         id: seek
+        property bool upright: true      // (a player runs left to right in every language)
         x: 18; y: 14; width: parent.width - 36
         duration: cb.player.duration
         position: cb.player.position
@@ -53,6 +54,7 @@ Rectangle {
 
     Row {
         id: left
+        property bool upright: true      // (a player runs left to right in every language)
         x: 12; y: 44
         height: 36
         spacing: 4

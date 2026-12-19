@@ -5,6 +5,7 @@
 #include <polkitagent/polkitagent.h>
 
 #include "polkitagent.h"
+#include "askwords.h"
 #include "diary.h"
 
 #include "opener.h"
@@ -166,19 +167,8 @@ bool meddledWith(pid_t pid)
 QString shellWord(const QString &s)
 {
     if (s.isEmpty()) return QStringLiteral("''");
-    QString shown;
     bool odd = false;
-    for (const QChar c : s) {
-        const QChar::Category cat = c.category();
-        if (cat == QChar::Other_Control || cat == QChar::Other_Format || cat == QChar::Separator_Line
-            || cat == QChar::Separator_Paragraph || (c.isSpace() && c != u' ')) {
-            shown += c == u'\n' ? QStringLiteral("\\n") : c == u'\t' ? QStringLiteral("\\t")
-                                                         : QStringLiteral("\\u{%1}").arg(c.unicode(), 4, 16, QLatin1Char('0'));
-            odd = true;
-        } else {
-            shown += c;
-        }
-    }
+    QString shown = askwords::visibleText(s, &odd);
     static const QRegularExpression plain(QStringLiteral("^[A-Za-z0-9_@%+=:,./~-]+$"));
     if (!odd && plain.match(shown).hasMatch()) return shown;
     if (odd) return QStringLiteral("$'") + shown.replace(u'\'', QStringLiteral("\\'")) + u'\'';
@@ -322,7 +312,10 @@ QVariantMap describeAsker(const QVariantMap &details)
                    {"asUser", asRoot ? QString() : (target ? displayName(target->pw_uid) : ask.user)},
                    {"doubt", meddledWith(pid)}};
         } else if (!exe.isEmpty()) {
-            // Some other program: its app, or its file's name
+            // Some other program: its app, or its file's name. The desktop and its
+            // helpers have no app entry: they are Ferrix (nobody else writes to /usr).
+            if (app.isEmpty() && (exe.startsWith(QLatin1String("/usr/bin/ferrix-")) || exe.startsWith(QLatin1String("/usr/libexec/ferrix"))))
+                app = QStringLiteral("Ferrix");
             who = {{"app", app}, {"program", QFileInfo(exe).fileName()}};
         }
     }
@@ -488,11 +481,20 @@ QVariantMap AdminAgent::request() const
     QString program = p->details.value("program").toString();
     if (program.isEmpty()) program = p->details.value("command_line").toString().section(' ', 0, 0);
     if (program.isEmpty()) program = p->asker.value("program").toString();
-    QVariantMap r{{"message", p->message}, {"action", p->action}, {"user", p->user}, {"program", program}, {"own", asksSelf(p->action)}};
+    QVariantMap r{{"message", askwords::what(p->action, p->message)}, {"action", p->action}, {"user", p->user}, {"program", program}, {"own", asksSelf(p->action)}};
     if (p->asker.contains("command")) {
         // sudo (run0): what is being approved (describeAsker())
         r.insert("program", QStringLiteral("run0"));
         for (const char *key : {"app", "command", "shell", "asUser", "doubt"}) r.insert(QLatin1String(key), p->asker.value(QLatin1String(key)));
+    } else if (const askwords::Command c = askwords::commandOf(p->action, p->message); c.ok) {
+        // pkexec with no words of the program's own: the same card as sudo's, with the
+        // command (pkexec's own word, which runs as root: nothing could reach into it)
+        r.insert("program", QStringLiteral("pkexec"));
+        r.insert("app", p->asker.value("app"));
+        r.insert("command", c.command);
+        r.insert("shell", false);
+        r.insert("doubt", false);
+        r.insert("asUser", c.user);
     } else if (!p->asker.value("app").toString().isEmpty()) {
         r.insert("app", p->asker.value("app"));
     }

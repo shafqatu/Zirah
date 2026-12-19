@@ -26,6 +26,10 @@ var PALETTES = {
 // (the canvas boards "VPN" and "Hotspot", step "Top bar")
 var ACCENTS = { frosted: "#2563EB", glass: "#93C5FD", gel: "#1E6FE0", unix: "#46508A", gray: "#000080", mono: "#000000" };
 for (var themeKey in ACCENTS) PALETTES[themeKey].acc = ACCENTS[themeKey];
+// Something to look at one day, nothing that's wrong now (the disk isn't
+// encrypted, say): the bar says it in the colour of its words, not in orange
+var CALMS = { frosted: "#475569", glass: "#CBD5E1", gel: "#4B5563", unix: "#3A4150", gray: "#3A3A3A", mono: "#000000" };
+for (var calmKey in CALMS) PALETTES[calmKey].calm = CALMS[calmKey];
 
 var STYLE_LETTER = { symbols: "A", readings: "B", island: "C", custom: "X" };
 
@@ -97,7 +101,8 @@ function build(d) {
 
     var SHIELD = "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z";
     var checks = d.sec.checks || 0;
-    var secC = checks === 0 ? P.sec : P.warn;
+    // Orange only when a protection that should be running isn't (d.sec.urgent)
+    var secC = checks === 0 ? P.sec : d.sec.urgent ? P.warn : P.calm;
     function shield() {
         return [tinted(SHIELD, secC), checks === 0 ? lit("M8.6 12.1l2.4 2.4 4.5-4.7", secC) : lit("M12 7.8v4.6 M12 15.9h.01", secC, { w: sw + 0.5 })];
     }
@@ -329,18 +334,19 @@ function build(d) {
     // The week number ("W49", when it's on) goes beside the date while the bar
     // has room for the whole date; shorter bars drop it before the date itself
     var dated = d.week && level < 1 ? d.date + " · " + d.week : d.date;
-    var clock = level >= 3 ? d.time : level >= 2 ? (dateWords[0] + " " + d.time) : (dated + "  " + d.time);
+    // (paler than the time, which is what one looks for)
+    var beside = level >= 3 ? "" : level >= 2 ? dateWords[0] : dated;
 
     // ---- cells ----
     function cell(o) {
-        var c = { parts: [], size: z.icon, text: "", fg: ink, bold: false, label: "", badge: "", badgeDot: false, badgeColor: P.red,
+        var c = { parts: [], size: z.icon, text: "", lead: "", fg: ink, bold: false, label: "", badge: "", badgeDot: false, badgeColor: P.red,
                   cal: false, day: "", bars: [], graph: null, pad: 3, action: "", tip: "" };
         for (var k in o) c[k] = o[k];
         return c;
     }
     function badge(n, color) { return n > 0 ? { badge: n > 99 ? "99+" : String(n), badgeColor: color, pad: 7 } : {}; }
     function merge(a, b) { var o = {}; for (var k in a) o[k] = a[k]; for (var j in b) o[j] = b[j]; return o; }
-    function cal() { return cell({ cal: level < 3, day: String(d.day), text: clock, pad: 5, action: "clock", tip: d.longDate + (d.longWeek ? " · " + d.longWeek : "") }); }
+    function cal() { return cell({ cal: level < 3, day: String(d.day), lead: beside, text: d.time || "", bold: true, pad: 5, action: "clock", tip: d.longDate + (d.longWeek ? " · " + d.longWeek : "") }); }
     // Ferrix Weather (d.weather: { on, show, kind, temp, warn, tip, dark }): its picture and the
     // temperature just before the clock, a dot for a warning; gone on the narrowest bar
     var wx = d.weather || {};
@@ -413,7 +419,7 @@ function build(d) {
     var hasBt = d.bt.present === true;
     var hasBell = d.notesPresent === true;
     var item = {
-        sec: { sym: function () { return cell(merge({ parts: shield(), action: "security", tip: tips.sec }, badge(checks, P.warn))); },
+        sec: { sym: function () { return cell(merge({ parts: shield(), action: "security", tip: tips.sec }, badge(checks, secC))); },
                read: function () { return capsule(secC, [cell({ parts: shield(), text: checks === 0 ? qsTr("Protected") : qsTr("%1 to check").arg(checks), action: "security", tip: tips.sec })]); } },
         upd: { sym: function () { return cell(merge({ parts: updates(), action: "updates", tip: tips.upd }, badge(upd, P.upd))); },
                read: function () { return capsule(P.upd, [cell({ parts: updates(), text: qsTr("%n update(s)", "", upd), action: "updates", tip: tips.upd })]); } },
@@ -457,7 +463,8 @@ function build(d) {
         if (priv) groups.push(privRead((d.privacy.camera ? qsTr("Camera") : d.privacy.mic && d.privacy.sound ? qsTr("Mic + sound") : d.privacy.mic ? qsTr("Mic") : qsTr("Sound")) + " · " + privWho));
         groups = groups.concat(remoteGroups());
         groups = groups.concat(aiGroups());
-        groups.push(solid(secC, [cell({ parts: white(shield(), onHue(secC)), text: level < 2 ? (checks === 0 ? qsTr("Secure") : qsTr("Check %1").arg(checks)) : "", fg: onHue(secC), bold: true, action: "security", tip: tips.sec })]));
+        if (checks > 0 && !d.sec.urgent) groups.push(island([cell({ parts: shield(), text: level < 2 ? qsTr("Check %1").arg(checks) : "", action: "security", tip: tips.sec })]));
+        else groups.push(solid(secC, [cell({ parts: white(shield(), onHue(secC)), text: level < 2 ? (checks === 0 ? qsTr("Secure") : qsTr("Check %1").arg(checks)) : "", fg: onHue(secC), bold: true, action: "security", tip: tips.sec })]));
         if (shown("upd")) groups.push(plain([item.upd.sym()]));
         if (act.length && shown("act")) groups.push(island(act));
         groups = groups.concat(signGroups());

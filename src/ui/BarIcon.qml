@@ -21,6 +21,7 @@ Item {
         active: !icon.measureOnly && icon.parts.length > 0
         sourceComponent: Shape {
             width: 24; height: 24
+            preferredRendererType: Shape.CurveRenderer   // smooth on a graphics card (PathIcon.qml)
             scale: icon.size / 24
             transformOrigin: Item.TopLeft
             ShapePath {

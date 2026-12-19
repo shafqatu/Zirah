@@ -18,6 +18,7 @@ decoration_area_t::decoration_area_t(decoration_area_type_t type, wf::geometry_t
 {
     this->type     = type;
     this->geometry = g;
+    this->hit = g;
 
     assert(type != DECORATION_AREA_BUTTON);
 }
@@ -25,12 +26,13 @@ decoration_area_t::decoration_area_t(decoration_area_type_t type, wf::geometry_t
 /**
  * Initialize a new decoration area holding a button
  */
-decoration_area_t::decoration_area_t(wf::geometry_t g,
+decoration_area_t::decoration_area_t(wf::geometry_t g, wf::geometry_t hit,
     std::function<void(wlr_box)> damage_callback,
     const decoration_theme_t& theme)
 {
     this->type     = DECORATION_AREA_BUTTON;
     this->geometry = g;
+    this->hit = hit;
 
     this->button = std::make_unique<button_t>(theme,
         std::bind(damage_callback, g));
@@ -39,6 +41,11 @@ decoration_area_t::decoration_area_t(wf::geometry_t g,
 wf::geometry_t decoration_area_t::get_geometry() const
 {
     return geometry;
+}
+
+wf::geometry_t decoration_area_t::get_hit_geometry() const
+{
+    return hit;
 }
 
 button_t& decoration_area_t::as_button()
@@ -112,7 +119,13 @@ void decoration_layout_t::create_buttons(wf::point_t origin, int width)
 
     for (auto type : buttons)
     {
-        this->layout_areas.push_back(std::make_unique<decoration_area_t>(g, damage_callback, theme));
+        // A click counts in the space around the button too: half of what's
+        // between two, and nearly the bar's height (src/ui/WindowButtons.qml)
+        const wf::geometry_t hit = {
+            g.x - st.button_gap / 2, origin.y + 2,
+            button_size + st.button_gap, titlebar_size - 4,
+        };
+        this->layout_areas.push_back(std::make_unique<decoration_area_t>(g, hit, damage_callback, theme));
         this->layout_areas.back()->as_button().set_button_type(type);
         g.x += (rtl ? -1 : 1) * (button_size + st.button_gap);
     }
@@ -328,7 +341,7 @@ nonstd::observer_ptr<decoration_area_t> decoration_layout_t::find_area_at(std::o
 
     for (auto& area : this->layout_areas)
     {
-        if (area->get_geometry() & *point)
+        if (area->get_hit_geometry() & *point)
         {
             return {area};
         }

@@ -48,7 +48,7 @@ Window {
         anchors.fill: parent
         anchors.margins: 12
         opacity: win.ringing ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.reduceMotion ? 0 : 180 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.dur } }
         focus: win.ringing
         Keys.onSpacePressed: Clocks.snooze(win.ring.key)
         Keys.onEscapePressed: Clocks.stop(win.ring.key)

@@ -267,7 +267,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: 8; height: 8; radius: page.c.square ? 0 : 4
             color: page.ai.mid
-            SequentialAnimation on opacity { loops: Animation.Infinite; running: Ai.busy !== ""; NumberAnimation { to: 0.25; duration: 500 } NumberAnimation { to: 1; duration: 500 } }
+            SequentialAnimation on opacity { loops: Animation.Infinite; running: Ai.busy !== ""; NumberAnimation { to: 0.25; duration: Theme.durBreath } NumberAnimation { to: 1; duration: Theme.durBreath } }
         }
         Text { text: Ai.busy + "…"; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
     }

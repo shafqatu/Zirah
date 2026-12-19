@@ -31,6 +31,7 @@ Item {
         delegate: Rectangle { required property int index; x: (index + 1) * graph.width / 6; width: 1; height: graph.height; color: graph.c.divider }
     }
     Shape {
+        preferredRendererType: Shape.CurveRenderer
         anchors.fill: parent
         visible: graph.points.length > 1
         ShapePath {

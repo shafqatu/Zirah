@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copies of the Go libraries whose security fixes Debian doesn't have yet, with
-# the fixes in (the .patch files here say which). Go takes the first copy it
+# the fixes in, and of one that waited too long (the .patch files here say what). Go takes the first copy it
 # finds, so OUT stands before /usr/share/gocode in GOPATH.
 #   fixed.sh GOCODE OUT      (GOCODE: /usr/share/gocode)
 # When Debian changes one of them the patch doesn't fit any more and this stops
@@ -10,7 +10,7 @@
 set -eu
 gocode=$1 out=$2
 here=$(cd "$(dirname "$0")" && pwd)
-for one in dtls:dtls/v2 stun:stun; do
+for one in dtls:dtls/v2 stun:stun sctp:sctp; do
     name=${one%%:*} path=github.com/pion/${one#*:}
     to=$out/src/$path
     rm -rf "$to"

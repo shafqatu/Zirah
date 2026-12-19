@@ -27,18 +27,18 @@ Item {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Frame %1 of %2").arg(fb.view.frame + 1).arg(fb.view.frameCount)
-            font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.DemiBold; color: Tokens.pillInk
+            font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.pillInk
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: "  " + qsTr("shown %1 ms").arg(fb.view.frameDelay) + " · " + (fb.view.loops < 0 || fb.view.loops === 0 ? qsTr("plays forever") : qsTr("plays %n times", "", fb.view.loops))
-            font.family: Tokens.font; font.pixelSize: 12; color: Tokens.pillMuted
+            font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.pillMuted
         }
     }
     Row {
         anchors.right: parent.right; anchors.rightMargin: 10; y: 8
         spacing: 4
-        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Speed") + "  "; font.family: Tokens.font; font.pixelSize: 12; color: Tokens.pillMuted }
+        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Speed") + "  "; font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.pillMuted }
         Repeater {
             model: [{ v: 0.5, t: "½×" }, { v: 1, t: "1×" }, { v: 2, t: "2×" }]
             delegate: PillButton {
@@ -80,7 +80,7 @@ Item {
             Text {
                 anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 2
                 text: index + 1
-                font.family: Tokens.font; font.pixelSize: 9; font.weight: Font.Bold
+                font.family: Tokens.font; font.pixelSize: Theme.fs(9); font.weight: Font.Bold
                 color: "#FFFFFF"; style: Text.Outline; styleColor: "#000000"
             }
             MouseArea { anchors.fill: parent; onClicked: { fb.view.playing = false; fb.view.frame = index } }

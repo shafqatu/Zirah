@@ -113,7 +113,7 @@ PageBody {
                                     width: parent.width
                                     height: Math.round(Math.max(64, Math.min(1, Math.pow(one.modelData.bytes / page.biggest, 0.6)) * (view.shelfH - 66) + 8))
                                     y: parent.height - height - (one.on ? 14 : 0)
-                                    Behavior on y { enabled: !Theme.reduceMotion; NumberAnimation { duration: 140 } }
+                                    Behavior on y { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durFast } }
                                     topLeftRadius: WeekLook.square ? 0 : 3; topRightRadius: topLeftRadius
                                     color: one.back
                                     border.width: WeekLook.mono ? 1.5 : WeekLook.classic ? 1 : 0; border.color: WeekLook.mono ? WeekLook.ink : "#2A2D38"

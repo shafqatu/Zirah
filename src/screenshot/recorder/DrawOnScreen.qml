@@ -50,6 +50,7 @@ Window {
     ListModel { id: strokes }
 
     component Stroke: Shape {
+        preferredRendererType: Shape.CurveRenderer
         property color ink
         property var points: []
         anchors.fill: parent
@@ -75,7 +76,7 @@ Window {
             SequentialAnimation on opacity {
                 running: true
                 PauseAnimation { duration: 3000 }
-                NumberAnimation { to: 0; duration: Theme.reduceMotion ? 0 : 400 }
+                NumberAnimation { to: 0; duration: Theme.durSlow }
                 ScriptAction { script: { const sid = done.sid; Qt.callLater(() => win.drop(sid)) } }
             }
         }

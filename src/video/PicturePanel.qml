@@ -124,7 +124,7 @@ SidePanel {
     }
     Row {
         spacing: 6
-        PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; lineWidth: 2.2; path: Icons.rotate; color: Tokens.sideAccent }
+        PathIcon { property bool upright: true; anchors.verticalCenter: parent.verticalCenter; size: 14; lineWidth: 2.2; path: Icons.rotate; color: Tokens.sideAccent }
         Text {
             text: qsTr("Back to the picture as it was made")
             color: Tokens.sideAccent

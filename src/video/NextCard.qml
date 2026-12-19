@@ -32,7 +32,7 @@ Rectangle {
             anchors.centerIn: parent
             width: 30; height: 30; radius: 15
             color: Qt.rgba(0, 0, 0, 0.55)
-            Text { anchors.centerIn: parent; text: card.seconds; color: "#FFFFFF"; font.family: Theme.t.font; font.pixelSize: 13; font.weight: Font.Bold }
+            Text { anchors.centerIn: parent; text: card.seconds; color: "#FFFFFF"; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold }
         }
     }
     Column {

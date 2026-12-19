@@ -35,7 +35,7 @@ Window {
     Item {
         anchors.fill: parent
         opacity: win.shown ? 1 : 0
-        Behavior on opacity { enabled: !Shell.reduceMotion; NumberAnimation { duration: 120 } }
+        Behavior on opacity { enabled: !Shell.reduceMotion; NumberAnimation { duration: Theme.durFast } }
         Glass { kind: "pop"; anchors.fill: card }
         Item {
             id: card

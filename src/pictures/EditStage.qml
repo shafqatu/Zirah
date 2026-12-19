@@ -90,13 +90,13 @@ Item {
         width: busyText.implicitWidth + 28; height: 30
         radius: Tokens.square ? 0 : 15
         color: Tokens.hud; border.width: Tokens.mono || Tokens.classic ? 1 : 0; border.color: Tokens.ink
-        Text { id: busyText; anchors.centerIn: parent; text: es.ed.loading ? qsTr("Reading the picture at full size…") : es.ed.busy && es.ed.tool !== "Mark up" ? qsTr("Saving…") : qsTr("Getting the picture ready…"); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.hudInk }
+        Text { id: busyText; anchors.centerIn: parent; text: es.ed.loading ? qsTr("Reading the picture at full size…") : es.ed.busy && es.ed.tool !== "Mark up" ? qsTr("Saving…") : qsTr("Getting the picture ready…"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.hudInk }
     }
     Text {
         visible: es.ed.error !== ""
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 14
         text: es.ed.error; color: Tokens.badInk
-        font.family: Tokens.font; font.pixelSize: 12
+        font.family: Tokens.font; font.pixelSize: Theme.fs(12)
     }
     // A before label while it's shown
     Rectangle {
@@ -104,7 +104,7 @@ Item {
         x: pv.pictureRect.x + 10; y: pv.pictureRect.y + 10
         width: beforeText.implicitWidth + 16; height: 22; radius: Tokens.square ? 0 : 4
         color: Qt.rgba(0, 0, 0, 0.55)
-        Text { id: beforeText; anchors.centerIn: parent; text: qsTr("Before"); font.family: Tokens.font; font.pixelSize: 11; font.weight: Font.DemiBold; color: "#FFFFFF" }
+        Text { id: beforeText; anchors.centerIn: parent; text: qsTr("Before"); font.family: Tokens.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold; color: "#FFFFFF" }
     }
     focus: true
     Keys.onPressed: (e) => { if (e.key === Qt.Key_Backslash && !e.isAutoRepeat) es.showBefore = true }

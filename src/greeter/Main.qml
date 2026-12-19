@@ -210,8 +210,8 @@ Window {
                     SequentialAnimation on opacity {
                         running: Greeter.finger === "waiting"
                         loops: Animation.Infinite
-                        NumberAnimation { to: 0.35; duration: 900; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 0.9; duration: 900; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 0.35; duration: Theme.durBreath; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 0.9; duration: Theme.durBreath; easing.type: Easing.InOutSine }
                     }
                 }
             Rectangle {
@@ -435,7 +435,7 @@ Window {
         Column {
             anchors.fill: parent; anchors.margins: 6
             Repeater {
-                model: [{ label: "Restart", act: () => Greeter.restart() }, { label: "Shut down", act: () => Greeter.shutDown() }]
+                model: [{ label: qsTr("Restart"), act: () => Greeter.restart() }, { label: qsTr("Shut down"), act: () => Greeter.shutDown() }]
                 delegate: Rectangle {
                     required property var modelData
                     width: parent.width; height: 36; radius: 7
@@ -453,7 +453,7 @@ Window {
         Column {
             anchors.fill: parent; anchors.margins: 14
             Repeater {
-                model: [{ label: "Larger text", hint: "Makes this screen easier to read", key: "large" }, { label: "High contrast", hint: "Darkens the background behind text", key: "contrast" }]
+                model: [{ label: qsTr("Larger text"), hint: qsTr("Makes this screen easier to read"), key: "large" }, { label: qsTr("High contrast"), hint: qsTr("Darkens the background behind text"), key: "contrast" }]
                 delegate: Item {
                     id: a11yRow
                     required property var modelData

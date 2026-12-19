@@ -347,6 +347,7 @@ Column {
             }
             Item {
                 id: stage
+                property bool upright: true      // (the left screen on the left, in every language)
                 y: 54
                 width: parent.width; height: parent.height - 54
                 readonly property var box: {
@@ -935,6 +936,7 @@ Column {
                             anchors.horizontalCenter: parent.horizontalCenter; y: 10 + (44 - height) / 2
                             width: 52; height: 32; radius: page.c.square ? 0 : 3
                             rotation: rot.modelData.deg
+                            property bool upright: true      // (left is left, in every language)
                             border.width: 1; border.color: page.c.mono ? page.c.text : page.c.cardBorder
                             gradient: Gradient { GradientStop { position: 0; color: page.tileWall[0] } GradientStop { position: 1; color: page.tileWall[1] } }
                             Rectangle { width: parent.width; height: 5; color: page.c.mono ? page.c.text : "#FFFFFF" }
@@ -1002,6 +1004,7 @@ Column {
                         color: page.c.mono ? Paint.alpha(nightCard.ink, 0.25) : Qt.rgba(0.98, 0.57, 0.24, 0.32); visible: page.warmTo > page.warmFrom }
             // The sun's arc across the day
             Shape {
+                preferredRendererType: Shape.CurveRenderer
                 anchors.fill: parent
                 ShapePath {
                     strokeColor: page.c.mono ? nightCard.ink : "#FDE68A"; strokeWidth: 2; fillColor: "transparent"
@@ -1209,6 +1212,7 @@ Column {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: 84; height: 84
                     Shape {
+                        preferredRendererType: Shape.CurveRenderer
                         anchors.fill: parent
                         ShapePath { strokeColor: page.c.mono ? Paint.alpha(page.c.text, 0.25) : Paint.alpha(page.c.text, 0.12); strokeWidth: 7; fillColor: "transparent"
                                     PathAngleArc { centerX: 42; centerY: 42; radiusX: 36; radiusY: 36; startAngle: 0; sweepAngle: 360 } }

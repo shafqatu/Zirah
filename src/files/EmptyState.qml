@@ -64,6 +64,7 @@ Item {
                 FileIcon { anchors.centerIn: parent; kind: "folder"; scale: 1.42 }
                 // A dashed outline of a page that isn't there yet
                 Shape {
+                    preferredRendererType: Shape.CurveRenderer
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: 6
                     width: 44; height: 34

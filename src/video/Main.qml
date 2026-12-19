@@ -353,7 +353,7 @@ Window {
                             anchors.centerIn: parent
                             text: "❚❚  " + VideoApp.clockMs(root.player.position) + " · " + qsTr("frame %1").arg(Number(root.player.frameNumber).toLocaleString(Qt.locale(), "f", 0))
                             color: Tokens.badgeInk
-                            font.family: "JetBrains Mono"; font.pixelSize: 11
+                            font.family: "JetBrains Mono"; font.pixelSize: Theme.fs(11)
                         }
                     }
 

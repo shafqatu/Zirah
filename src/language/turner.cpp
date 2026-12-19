@@ -43,11 +43,13 @@ private:
 
 namespace
 {
-/** The C++ class under an item's QML types. */
+/** The C++ class under an item's QML types. Those are made while the program runs, so they
+ *  have no moc function; their names don't tell ("Card_QMLTYPE_7", but a page's own
+ *  `component Card: Rectangle` is just "Card"). */
 const QMetaObject *cppClass(const QObject *o)
 {
     const QMetaObject *m = o->metaObject();
-    while (m && m->superClass() && (strstr(m->className(), "_QML") || strchr(m->className(), '_'))) m = m->superClass();
+    while (m && m->superClass() && !m->d.static_metacall) m = m->superClass();
     return m;
 }
 
@@ -115,10 +117,12 @@ bool isTick(const QString &path)
     return tick();
 }
 
-/** An item's `path`, when it has one that's written (PathIcon.qml). */
+/** An item's `path`, when it has one that's written (PathIcon.qml), or the `d` of a page's
+ *  own drawing (Control Panel's `component Glyph: Shape`). */
 QMetaProperty pathOf(const QQuickItem *item)
 {
-    const int i = item->metaObject()->indexOfProperty("path");
+    int i = item->metaObject()->indexOfProperty("path");
+    if (i < 0 && is(item, "QQuickShape")) i = item->metaObject()->indexOfProperty("d");
     const QMetaProperty p = i < 0 ? QMetaProperty() : item->metaObject()->property(i);
     return p.metaType().id() == QMetaType::QString ? p : QMetaProperty();
 }

@@ -77,6 +77,8 @@ type Server struct {
 	Welcome map[string]any
 	// Refuse the next connections (HTTP 503)
 	Down bool
+	// Say at once that nobody has a number, as Ferrix's own meeting point does (../../meeting)
+	SaysNobody bool
 	// Change a message on its way (a server that can't be trusted)
 	Meddle func(side, phase, body string) string
 
@@ -217,6 +219,9 @@ func (s *Server) handle(c *client, m message) []post {
 		}
 		return []post{{c, message{Type: "allocated", Nameplate: strconv.Itoa(n)}}}
 	case "claim":
+		if s.SaysNobody && s.plates[m.Nameplate] == nil {
+			return fail("nobody")
+		}
 		p, ok := s.claim(m.Nameplate, c.side)
 		if !ok {
 			return fail("crowded")

@@ -51,8 +51,8 @@ Item {
                 SequentialAnimation on opacity {
                     running: zone.state === "waiting" && !Theme.reduceMotion
                     loops: Animation.Infinite
-                    NumberAnimation { to: 0.35; duration: 900; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 0.35; duration: Theme.durBreath; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 1; duration: Theme.durBreath; easing.type: Easing.InOutSine }
                 }
             }
             Rectangle {
@@ -73,8 +73,8 @@ Item {
                 SequentialAnimation on anchors.horizontalCenterOffset {
                     id: shake
                     running: false
-                    NumberAnimation { to: 5; duration: 45 } NumberAnimation { to: -5; duration: 45 }
-                    NumberAnimation { to: 3; duration: 45 } NumberAnimation { to: 0; duration: 45 }
+                    NumberAnimation { to: 5; duration: 50 } NumberAnimation { to: -5; duration: 50 }
+                    NumberAnimation { to: 3; duration: 50 } NumberAnimation { to: 0; duration: 50 }
                 }
             }
         }

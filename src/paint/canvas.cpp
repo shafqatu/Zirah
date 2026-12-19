@@ -1054,6 +1054,8 @@ void Canvas::itemChange(ItemChange change, const ItemChangeData &value)
         else m_ants.stop();
     }
     QQuickPaintedItem::itemChange(change, value);
+    // A screen at another size (125%, say) makes the picture's surface anew, empty
+    if (change == ItemDevicePixelRatioHasChanged) update();
 }
 
 bool Canvas::eventFilter(QObject *watched, QEvent *e)

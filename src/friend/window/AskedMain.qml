@@ -8,8 +8,8 @@ FriendWindow {
     page: Asked.page
     shown: Asked.shown
     large: page === "stop" || page === "how" || page === "door" || page === "after"
-    name: qsTr("Get help from a friend")
-    source: ({ ask: "AskPage.qml", stop: "StopPage.qml", how: "HowPage.qml", making: "MakingPage.qml", code: "CodePage.qml",
+    name: page === "start" ? qsTr("Help between friends") : qsTr("Get help from a friend")
+    source: ({ start: "StartPage.qml", ask: "AskPage.qml", stop: "StopPage.qml", how: "HowPage.qml", making: "MakingPage.qml", code: "CodePage.qml",
                door: "DoorPage.qml", after: "AfterPage.qml", trouble: "TroublePage.qml" })[page] || ""
     onCloseWanted: Asked.close()
     // (from the explanation back to where one was: a code may be waiting there)

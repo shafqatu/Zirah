@@ -896,6 +896,7 @@ void ShellController::refreshViews()
                           {"icon", e ? e->icon : windowsProgram ? QStringLiteral("application-x-ms-dos-executable") : wlAppId},
                           {"minimized", o.value("minimized").toBool()}, {"focused", o.value("activated").toBool()},
                           {"fullscreen", o.value("fullscreen").toBool()},
+                          {"maximized", o.value("tiled-edges").toInt() == 15},      // (against all four edges)
                           {"above", m_onTop.contains(o.value("id").toInt())},
                           {"x", geom.x()}, {"y", geom.y()}, {"width", geom.width()}, {"height", geom.height()}};
             if (o.value("activated").toBool()) focused = w;
@@ -1483,6 +1484,13 @@ void ShellController::refreshFacts()
     for (const char *k : {"verifiedBoot", "firewall", "appFirewall", "usbGuard"}) if (!sec.value(k).toBool()) ++checks;
     if ((!diskEncrypted || diskOpen) && !sec.value("fileVault").toBool()) ++checks;
     sec["checks"] = checks;
+    // Urgent: a protection that should be running isn't, or the encrypted disk
+    // opens for anyone. The rest (no encryption, no sealed system) is worth a
+    // look but is as it was installed: the top bar says it without orange. The
+    // security service may take a moment to answer after signing in.
+    static const QElapsedTimer up = [] { QElapsedTimer t; t.start(); return t; }();
+    sec["urgent"] = diskOpen || (guard.isEmpty() ? up.hasExpired(60000)
+                                                 : !sec.value("firewall").toBool() || !sec.value("appFirewall").toBool() || !sec.value("usbGuard").toBool());
 
     if (net != m_network || bat != m_battery || bl != m_brightness || sec != m_security) {
         m_network = net; m_battery = bat; m_brightness = bl; m_security = sec;

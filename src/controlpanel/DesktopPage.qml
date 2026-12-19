@@ -148,7 +148,7 @@ Column {
                     // The desktop's icons, top right (clear of a dock on the right)
                     Column {
                         anchors.right: parent.right
-                        anchors.rightMargin: page.dock === "right" ? dockPlate.width + 12 : 6
+                        anchors.rightMargin: page.dock === (Say.rightToLeft ? "left" : "right") ? dockPlate.width + 12 : 6
                         y: 15
                         spacing: 2
                         Repeater {
@@ -179,7 +179,8 @@ Column {
                         readonly property int magnified: page.pref("dock.magnify", true) && !Appearance.reduceMotion ? Math.round(page.apps.length / 2) : -1
                         width: vertical ? tile + 8 : strip.width + 10
                         height: vertical ? strip.height + 10 : tile + 8
-                        x: page.dock === "left" ? 4 : page.dock === "right" ? parent.width - width - 4 : (parent.width - width) / 2
+                        // (the dock keeps its side when the desktop is turned round)
+                        x: !vertical ? (parent.width - width) / 2 : (page.dock === "left") !== Say.rightToLeft ? 4 : parent.width - width - 4
                         y: vertical ? (parent.height - height) / 2 + 4 : parent.height - height - 4
                         radius: page.c.square ? 0 : 6
                         color: page.panelFill("dock")
@@ -248,6 +249,7 @@ Column {
                 Label { text: qsTr("Dock"); font.weight: Font.DemiBold; anchors.verticalCenter: places.verticalCenter; anchors.verticalCenterOffset: -9 }
                 Row {
                     id: places
+                    property bool upright: true      // (the dock keeps its side in every language)
                     anchors.right: parent.right; y: 14
                     spacing: 12
                     Repeater {

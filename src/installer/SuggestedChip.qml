@@ -14,6 +14,7 @@ Item {
         color: Look.mono ? chip.c.bg : Look.dark ? Look.alpha("#60A5FA", 0.18) : Look.alpha(chip.c.accent, 0.1)
     }
     Shape {
+        preferredRendererType: Shape.CurveRenderer
         anchors.fill: parent
         ShapePath {
             strokeColor: chip.line; strokeWidth: 1; fillColor: "transparent"

@@ -97,6 +97,7 @@ Item {
                     width: tiles.tw; height: 150
                     Item {
                         id: dial
+                        property bool upright: true      // (east on the right, in every language)
                         x: 14; anchors.verticalCenter: parent.verticalCenter
                         width: 62; height: 62
                         Rectangle { anchors.fill: parent; radius: 31; color: "transparent"; border.width: 1.5; border.color: Look.mono ? "#000000" : Look.rgba(Theme.c.text, 0.35) }

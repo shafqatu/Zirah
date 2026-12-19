@@ -117,6 +117,10 @@ class Canvas : public QQuickPaintedItem
     void keyReleaseEvent(QKeyEvent *e) override;
     void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
     void itemChange(ItemChange change, const ItemChangeData &value) override;
+    // Qt's own forgets "all of it" when a patch is asked for before the next frame
+    // (QQuickPaintedItem::update): only the patch under the pointer was painted, on
+    // an empty surface. So "all of it" is said as a patch too.
+    void update(const QRect &patch = QRect()) { QQuickPaintedItem::update(patch.isNull() ? boundingRect().toAlignedRect() : patch); }
     bool eventFilter(QObject *watched, QEvent *e) override;
 
   private:

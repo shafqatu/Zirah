@@ -28,8 +28,8 @@ Rectangle {
         SequentialAnimation on to {
             running: bar.value < 0 && bar.visible && !Theme.reduceMotion && Theme.level !== "Basic"
             loops: Animation.Infinite
-            NumberAnimation { from: 0; to: 1; duration: 1400; easing.type: Easing.InOutQuad }
-            NumberAnimation { from: 1; to: 0; duration: 1400; easing.type: Easing.InOutQuad }
+            NumberAnimation { from: 0; to: 1; duration: Theme.durRun; easing.type: Easing.InOutQuad }
+            NumberAnimation { from: 1; to: 0; duration: Theme.durRun; easing.type: Easing.InOutQuad }
         }
     }
 }

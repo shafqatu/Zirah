@@ -289,7 +289,8 @@ void FriendHelp::toWindow(const QVariantMap &o)
 void FriendHelp::pushState()
 {
     if (m_fd < 0 || m_state.isEmpty()) return;
-    QVariantMap o{{"page", m_state}, {"me", friendhelp::load().name}, {"friend", m_visit.name}, {"trouble", m_trouble}, {"total", kCodeSeconds}};
+    const friendhelp::Settings s = friendhelp::load();
+    QVariantMap o{{"page", m_state}, {"me", s.name}, {"friend", m_visit.name}, {"trouble", m_trouble}, {"total", kCodeSeconds}};
     if (m_state == u"code") {
         o.insert(u"number"_s, m_number);
         o.insert(u"pictures"_s, m_pictures);
@@ -297,6 +298,8 @@ void FriendHelp::pushState()
         o.insert(u"far"_s, m_far);
         o.insert(u"near"_s, m_near);
         o.insert(u"farWhy"_s, m_farWhy);
+        // A friend without Ferrix helps in a browser, when the code works from another home
+        if (m_far && !s.page.isEmpty()) o.insert(u"site"_s, s.page);
     }
     if (m_state == u"door") o.insert(u"windows"_s, m_windowsList);
     if (m_state == u"after") o.insert(u"after"_s, m_visit.view());

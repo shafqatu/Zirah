@@ -4,10 +4,13 @@ package mailbox_test
 import (
 	"context"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -266,6 +269,77 @@ func TestCrowded(t *testing.T) {
 	c.Close("lonely")
 	if got := s.Account(); got.Mailboxes != 0 {
 		t.Fatalf("%+v", got)
+	}
+}
+
+// Ferrix's own meeting point: a locked address that hears the number, says at once when nobody
+// has it, and notices a connection that died while somebody waited.
+func TestOwnMeetingPoint(t *testing.T) {
+	s := localmailbox.New()
+	s.SaysNobody = true
+	var mu sync.Mutex
+	var asked []string
+	dead := false
+	web := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		asked = append(asked, r.URL.RequestURI())
+		silent := dead
+		dead = false
+		mu.Unlock()
+		if silent { // it takes the call, welcomes, and is never heard again
+			c, err := websocket.Accept(w, r, nil)
+			if err == nil {
+				_ = c.Write(r.Context(), websocket.MessageText, []byte(`{"type":"welcome","welcome":{}}`))
+				time.Sleep(3 * time.Second)
+				_ = c.CloseNow()
+			}
+			return
+		}
+		s.ServeHTTP(w, r)
+	}))
+	defer web.Close()
+	defer s.Cut()
+	trusted := filepath.Join(t.TempDir(), "ca.pem")
+	if err := os.WriteFile(trusted, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: web.Certificate().Raw}), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SSL_CERT_FILE", trusted)
+	t.Setenv("SSL_CERT_DIR", t.TempDir())
+	url := "wss" + strings.TrimPrefix(web.URL, "https") + "/v1"
+	defer func(a, b time.Duration) { mailbox.SignOfLife, mailbox.SignAnswer = a, b }(mailbox.SignOfLife, mailbox.SignAnswer)
+	mailbox.SignOfLife, mailbox.SignAnswer = 100*time.Millisecond, 200*time.Millisecond
+
+	a, err := mailbox.New(url, "aaaaaaaaaa", "", nil, logTo(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := number(t, a)
+	_ = a.Add("pake", []byte("one"))
+	time.Sleep(500 * time.Millisecond) // (several signs of life: it stays)
+	b, _ := mailbox.New(url, "bbbbbbbbbb", n, nil, logTo(t))
+	if e := next(t, b); string(e.Body) != "one" {
+		t.Fatal(e)
+	}
+	from := time.Now()
+	c, _ := mailbox.New(url, "cccccccccc", "7", nil, logTo(t))
+	over(t, c, mailbox.ErrNobody, time.Second)
+	t.Log("nobody after ", time.Since(from))
+	mu.Lock()
+	if got := strings.Join(asked, " "); got != "/v1 /v1?n="+n+" /v1?n=7" {
+		t.Errorf("asked for %s", got)
+	}
+	dead = true
+	asked = nil
+	mu.Unlock()
+	a.Close("happy")
+	b.Close("happy")
+
+	from = time.Now()
+	d, _ := mailbox.New(url, "dddddddddd", "", nil, logTo(t))
+	// (its number was asked for and never came: a second one would leave the first behind)
+	over(t, d, mailbox.ErrUnreachable, 2*time.Second)
+	if took := time.Since(from); took < 250*time.Millisecond {
+		t.Errorf("given up after %v", took)
 	}
 }
 

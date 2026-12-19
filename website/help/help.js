@@ -4,16 +4,16 @@
 // (no cookies, no storage), and talks to three places only: the website it came
 // from, the meeting point (where.js) and the friend's computer.
 //
-//   texts.js   every word, in one object, for other languages to come
+//   texts.js   every word; words/ has the other languages
 //   where.js   the meeting point's and the finder's address
 //   code.js    the code and its pictures       rules.js   what the two may say
-//   mailbox.js the meeting point               proof.js   proof.wasm, the desktop's own proof
+//   mailbox.js the meeting point               proof.js   the desktop's proof, with tweetnacl.js
 //   visit.js   one visit, from start to end    screen.js  their screen   keys.js  the keyboard
 import { digits, exactly, leading, matching, readPictures, spelled, wholeCode } from "./code.js";
-import { loadProof } from "./proof.js";
+import { Ahead, where } from "./mailbox.js";
 import { MAX_FILE, fileName, goodName } from "./rules.js";
 import { Screen } from "./screen.js";
-import { language, say as text } from "./texts.js";
+import { learn, say as text, spoken } from "./texts.js";
 import { Visit } from "./visit.js";
 import { FINDER, MEETING, reachable } from "./where.js";
 
@@ -22,9 +22,6 @@ const SVG = "http://www.w3.org/2000/svg";
 const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 const touch = matchMedia("(hover: none) and (pointer: coarse)").matches;
 const clean = (name) => name.replace(/\p{Zs}+/gu, " ").trim();
-
-document.documentElement.lang = language;
-for (const e of document.querySelectorAll("[data-t]")) e.textContent = text(e.dataset.t);
 
 // ---- pages: type, wait, over, live
 
@@ -102,6 +99,7 @@ function showTiles() {
   if (free() >= 0 && code.pictures[now]) now = free();
   slots.forEach((_, i) => showTile(i));
   $("panel").hidden = free() < 0;
+  getReady();
 }
 
 function mark(option) {
@@ -226,6 +224,7 @@ function drop(i) {
 }
 
 function startOver() {
+  $("notice").hidden = true;
   code.number = "";
   code.pictures = ["", "", ""];
   now = 0;
@@ -274,8 +273,6 @@ function makeForm() {
   $("type").addEventListener("paste", (e) => { if (e.target !== $("me") && takeAll(e.clipboardData?.getData("text") ?? "")) e.preventDefault(); });
   $("type").addEventListener("submit", (e) => { e.preventDefault(); ask(); });
   $("me").addEventListener("input", () => complain(""));
-  // The proof is fetched when somebody begins, not for everyone who looks in
-  $("fields").addEventListener("focusin", () => loadProof().catch(() => {}), { once: true });
   showNumber();
   showTiles();
   filter("");
@@ -294,17 +291,35 @@ function ask() {
   begin(spelled(code), me);
 }
 
-async function begin(whole, me) {
-  const mine = visit = { leave() { if (visit === mine) { visit = null; turnTo("type"); } } };   // until there is a real one
+// The way to the meeting point is made while the name is typed: the line is there when it's
+// needed. It says nothing yet, and goes after a minute without a question.
+let ahead = null, aheadTimer = 0, soon = 0;
+function getReady() {
+  clearTimeout(soon);
+  soon = setTimeout(goAhead, 200);   // (the number may still be growing)
+}
+function goAhead() {
+  const address = code.number && free() < 0 && !visit ? where(MEETING, code.number) : "";
+  if (ahead?.ws && ahead.address === address) return;
+  clearTimeout(aheadTimer);
+  ahead?.drop();
+  ahead = null;
+  if (!address || !reachable(MEETING, location.protocol)) return;
+  ahead = new Ahead(address);
+  aheadTimer = setTimeout(() => ahead?.drop(), 60000);
+}
+
+function begin(whole, me) {
   name = "";
   in_ = asking = paused = shaky = false;
   may = "see";
   step(1, "looking", "lookingText");
   turnTo("wait", "wait-h");
-  let proof;
-  try { proof = await loadProof(); } catch { if (visit === mine) { visit = null; over("setup"); } return; }
-  if (visit !== mine) return;
-  const real = visit = new Visit({ code: whole, name: me, proof, meeting: MEETING, finder: FINDER, on: (what, detail) => { if (visit === real || what === "over") heard(what, detail, real, me); } });
+  clearTimeout(aheadTimer);
+  clearTimeout(soon);
+  const mine = ahead;
+  ahead = null;
+  const real = visit = new Visit({ code: whole, name: me, meeting: MEETING, finder: FINDER, ahead: mine, on: (what, detail) => { if (visit === real || what === "over") heard(what, detail, real, me); } });
 }
 
 function step(n, head, under) {
@@ -561,21 +576,43 @@ function listen() {
     if (n === "drop" && in_) offer(e.dataTransfer.files[0]);
   });
   // Leaving the page closes the mailbox and says goodbye
-  window.addEventListener("pagehide", () => visit?.leave(true));
+  window.addEventListener("pagehide", () => { visit?.leave(true); ahead?.drop(); });
+  window.addEventListener("hashchange", fromLink);
+}
+
+/** A friend's link has the code behind its "#", which browsers keep to themselves: it isn't sent to
+ *  the website. It goes out of the address line at once, and so out of the browser's list of pages. */
+function fromLink() {
+  const words = location.hash.slice(1);
+  if (!words) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (visit || !wholeCode(pictures, words) || !takeAll(words)) return;
+  $("notice").hidden = false;
+  $("notice").classList.add("good");
+  $("notice").firstElementChild.textContent = text("sent");
+  $("notice").lastElementChild.textContent = text("sentText");
+  $("me").focus();
 }
 
 async function start() {
+  const drawn = fetch(new URL("pictures.json", import.meta.url));
+  drawn.catch(() => {});   // (said below)
+  await learn();
+  document.documentElement.lang = spoken.lang;
+  document.documentElement.dir = spoken.dir;
+  for (const e of document.querySelectorAll("[data-t]")) e.textContent = text(e.dataset.t);
   if (window.top !== window.self) { turnTo("type"); return shut("cantFrame"); }
   turnTo("type");
-  if (!globalThis.RTCPeerConnection || !globalThis.WebSocket || !globalThis.WebAssembly) return shut("cantBrowser");
+  if (!globalThis.RTCPeerConnection || !globalThis.WebSocket) return shut("cantBrowser");
   try {
-    const answer = await fetch(new URL("pictures.json", import.meta.url), { credentials: "omit" });
+    const answer = await drawn;
     if (!answer.ok) throw new Error("pictures.json: " + answer.status);
-    pictures = readPictures(await answer.json());
+    pictures = readPictures(await answer.json(), spoken.names, spoken.lang);
   } catch { return shut("cantLoad"); }
   makeForm();
   listen();
   if (!reachable(MEETING, location.protocol)) return shut("cantReach");
+  if (location.hash) return fromLink();
   if (!matchMedia("(pointer: coarse)").matches) $("number").focus({ preventScroll: true });
 }
 await start();

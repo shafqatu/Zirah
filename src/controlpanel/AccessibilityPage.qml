@@ -86,6 +86,7 @@ Column {
     }
 
     component Pointer: Shape {
+        property bool upright: true      // (the real pointer isn't turned either)
         property real px: 24
         width: px * 13 / 17; height: px
         preferredRendererType: Shape.CurveRenderer

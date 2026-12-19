@@ -138,7 +138,7 @@ Column {
                         color: Look.mono ? Look.ink : Look.aiMid
                         width: parent.width * Math.max(0.02, Math.min(1, parent.parent.addonComing ? (box.addon.progress || 0) / 100
                                                                         : parent.parent.dl.total > 0 ? parent.parent.dl.done / parent.parent.dl.total : 0))
-                        Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 400 } }
+                        Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.durSlow } }
                     }
                 }
                 Text {
@@ -227,7 +227,7 @@ Column {
                 height: 6; radius: Look.square ? 0 : 3
                 color: (box.st === "finishing" || (box.st === "painting" && index < (box.pic?.done || 0)))
                        ? (Look.mono ? Look.ink : Look.aiMid) : Look.track
-                Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: 300 } }
+                Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.durSlow } }
             }
         }
     }

@@ -16,6 +16,10 @@
 //
 // Apps that stop answering turn grey, and the shell hears of it: frozen.hpp.
 //
+// When a screen's size changes, the windows on it are told, so they draw at
+// the new one instead of being stretched to it, and the ones that no longer fit
+// are brought back onto it.
+//
 // A window opened just this once can't put anything on the clipboard
 // (copyout.hpp), and the shell hears of a click on its chip.
 #include "copyout.hpp"
@@ -30,6 +34,12 @@
 #include <wayfire/core.hpp>
 #include <wayfire/output-layout.hpp>
 #include <wayfire/signal-definitions.hpp>
+#include <wayfire/toplevel.hpp>
+#include <wayfire/toplevel-view.hpp>
+#include <wayfire/workarea.hpp>
+#include <wayfire/workspace-set.hpp>
+#include <wayfire/scene.hpp>
+#include <wayfire/unstable/wlr-surface-node.hpp>
 #include <wayfire/util.hpp>
 #include <wayfire/nonstd/wlroots-full.hpp>
 extern "C" {
@@ -39,6 +49,7 @@ extern "C" {
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -340,8 +351,157 @@ class ferrix_desktop_screen : public wf::per_output_plugin_instance_t
         OpenGL::render_end();
     }
 
+    // ---- windows learn the screen's new size ------------------------------
+    //
+    // Wayfire 0.9 tells a window how big to draw (fractional-scale-v1) only when
+    // it comes onto a screen (wlr_surface_node_t::update_pending_outputs), not
+    // when the size of the screen it's on changes. Whatever was open kept drawing
+    // at the old size and was stretched to the new one: soft text and icons. The
+    // desktop itself always was, on a screen that isn't at 100%, since it sets
+    // the size after it has started (applyDisplays in the shell; 19 Dec 2026).
+    // The same two messages as Wayfire's, for the largest screen a window is on.
+    static void tell_scale(wf::scene::node_t *node)
+    {
+        if (auto surface_node = dynamic_cast<wf::scene::wlr_surface_node_t*>(node))
+        {
+            if (wlr_surface *surface = surface_node->get_surface())
+            {
+                float scale = 0;
+                wlr_surface_output *on;
+                wl_list_for_each(on, &surface->current_outputs, link)
+                {
+                    scale = std::max(scale, on->output->scale);
+                }
+
+                if (scale > 0)
+                {
+                    scale = std::max(scale, 1.0f);
+                    wlr_fractional_scale_v1_notify_scale(surface, scale);
+                    wlr_surface_set_preferred_buffer_scale(surface, scale);
+                }
+            }
+        }
+
+        for (auto& child : node->get_children())
+        {
+            tell_scale(child.get());
+        }
+    }
+
+    // ---- windows stay on the screen ---------------------------------------
+    //
+    // Wayfire keeps a window's place in proportion when the screen's size in
+    // points changes (change_output_geometry), but not its size: at 125% a window
+    // that fitted at 100% ran off the bottom edge (19 Dec 2026). The ones that no
+    // longer fit between the bar and the dock are moved and, only when that isn't
+    // enough, made smaller, never below what the app allows. What they had before
+    // is kept, so going back (or not keeping the new size in Control Panel) puts
+    // them back where they were, unless they were moved or resized meanwhile.
+    // Full-screen windows and snapped ones follow by themselves (Wayfire, grid).
+    struct fitted_t : public wf::custom_data_t
+    {
+        double x, y;               // the place it had, as a part of the screen
+        wf::dimensions_t size;     // and its size
+        wf::geometry_t given;      // what it got instead
+        wf::dimensions_t screen;   // on a screen this large
+    };
+
+    wf::dimensions_t screen_size{0, 0};
+    wf::wl_idle_call fit_idle;
+
+    void fit_windows()
+    {
+        const wf::dimensions_t old = screen_size;
+        screen_size = wf::dimensions(output->get_relative_geometry());
+        if ((old == screen_size) || (old.width <= 0) || (old.height <= 0) ||
+            (screen_size.width <= 0) || (screen_size.height <= 0))
+        {
+            return;
+        }
+
+        const wf::geometry_t area = output->workarea->get_workarea();
+        for (auto& view : output->wset()->get_views(wf::WSET_MAPPED_ONLY))
+        {
+            if (view->pending_tiled_edges() || view->pending_fullscreen())
+            {
+                continue;
+            }
+
+            const wf::geometry_t now = view->get_pending_geometry();
+            // The desktop it's on (they lie side by side), by its middle before the change
+            const double left = 1.0 * now.x * old.width / screen_size.width;
+            const double top  = 1.0 * now.y * old.height / screen_size.height;
+            const int page_x  = std::floor((left + now.width / 2.0) / old.width) * screen_size.width;
+            const int page_y  = std::floor((top + now.height / 2.0) / old.height) * screen_size.height;
+
+            double x = now.x - page_x;
+            double y = now.y - page_y;
+            wf::dimensions_t size = wf::dimensions(now);
+            if (auto had = view->get_data<fitted_t>())
+            {
+                // Still the size it was given (an app may round it, or stop at its smallest)?
+                const auto ours = [] (int is, int given, int wanted) { return is >= given - 24 && is <= wanted; };
+                if (ours(now.width, had->given.width, had->size.width) &&
+                    ours(now.height, had->given.height, had->size.height))
+                {
+                    size = had->size;
+                    const double put_x = 1.0 * had->given.x * screen_size.width / had->screen.width;
+                    const double put_y = 1.0 * had->given.y * screen_size.height / had->screen.height;
+                    if ((std::abs(put_x - x) <= 2) && (std::abs(put_y - y) <= 2))
+                    {
+                        x = had->x * screen_size.width;
+                        y = had->y * screen_size.height;
+                    }
+                }
+            }
+
+            wf::geometry_t fit{int(std::round(x)), int(std::round(y)), now.width, now.height};
+            if (view->get_allowed_actions() & wf::VIEW_ALLOW_RESIZE)
+            {
+                const wf::dimensions_t least = view->toplevel()->get_min_size();
+                const auto frame = view->toplevel()->pending().margins;
+                fit.width  = std::min(size.width, std::max(area.width, least.width + frame.left + frame.right));
+                fit.height = std::min(size.height, std::max(area.height, least.height + frame.top + frame.bottom));
+            }
+
+            // (One that can't be small enough keeps its title bar on the screen)
+            fit.x = std::max(area.x, std::min(fit.x, area.x + area.width - fit.width));
+            fit.y = std::max(area.y, std::min(fit.y, area.y + area.height - fit.height));
+
+            if ((wf::dimensions(fit) == size) && (std::abs(fit.x - x) <= 1) && (std::abs(fit.y - y) <= 1))
+            {
+                view->erase_data<fitted_t>();
+            } else
+            {
+                auto keep = std::make_unique<fitted_t>();
+                keep->x = x / screen_size.width;
+                keep->y = y / screen_size.height;
+                keep->size   = size;
+                keep->given  = fit;
+                keep->screen = screen_size;
+                view->store_data(std::move(keep));
+            }
+
+            fit.x += page_x;
+            fit.y += page_y;
+            if (fit != now)
+            {
+                view->set_geometry(fit);
+            }
+        }
+    }
+
     wf::signal::connection_t<wf::output_configuration_changed_signal> on_config_changed =
-        [this] (wf::output_configuration_changed_signal*) { update_edge_hooks(); };
+        [this] (wf::output_configuration_changed_signal *ev)
+    {
+        update_edge_hooks();
+        // After Wayfire has put the windows in proportion and the bar and dock have their room
+        fit_idle.run_once([this] { fit_windows(); });
+        if (ev->changed_fields & wf::OUTPUT_SCALE_CHANGE)
+        {
+            tell_scale(wf::get_core().scene().get());
+        }
+    };
 
     wf::option_wrapper_t<bool> zoom_on{"ferrix-desktop/zoom"};
     wf::option_wrapper_t<wf::keybinding_t> modifier{"ferrix-desktop/zoom_modifier"};
@@ -374,6 +534,7 @@ class ferrix_desktop_screen : public wf::per_output_plugin_instance_t
 
         watch_pointer_size();
         output->connect(&on_config_changed);
+        screen_size = wf::dimensions(output->get_relative_geometry());
         update_edge_hooks();
 
         OpenGL::render_begin();

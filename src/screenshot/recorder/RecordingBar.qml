@@ -144,8 +144,8 @@ Window {
                             running: Recorder.paused && !Theme.reduceMotion
                             loops: Animation.Infinite
                             onRunningChanged: if (!running) dot.opacity = 1
-                            NumberAnimation { to: 0.25; duration: 600 }
-                            NumberAnimation { to: 1; duration: 600 }
+                            NumberAnimation { to: 0.25; duration: Theme.durBreath }
+                            NumberAnimation { to: 1; duration: Theme.durBreath }
                         }
                     }
                     Text {

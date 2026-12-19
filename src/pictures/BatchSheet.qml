@@ -60,7 +60,7 @@ Item {
                 Rectangle {
                     x: 4; width: parent.width - 8; height: 22; anchors.bottom: parent.bottom; anchors.bottomMargin: 4
                     color: Qt.rgba(0, 0, 0, 0.55)
-                    Text { x: 6; width: parent.width - 12; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: modelData.substring(modelData.lastIndexOf("/") + 1); font.family: Tokens.font; font.pixelSize: 11; color: "#FFFFFF" }
+                    Text { x: 6; width: parent.width - 12; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; text: modelData.substring(modelData.lastIndexOf("/") + 1); font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: "#FFFFFF" }
                 }
                 Rectangle {
                     visible: parent.done
@@ -74,7 +74,7 @@ Item {
         Column {
             x: parent.width - 336; y: 18; width: 318
             spacing: 9
-            Text { text: qsTr("Convert %n pictures", "", sheet.paths.length); font.family: Tokens.font; font.pixelSize: 15; font.weight: Font.Bold; color: Tokens.text }
+            Text { text: qsTr("Convert %n pictures", "", sheet.paths.length); font.family: Tokens.font; font.pixelSize: Theme.fs(15); font.weight: Font.Bold; color: Tokens.text }
             Grid {
                 columns: 4; spacing: 5
                 Repeater {
@@ -89,7 +89,7 @@ Item {
                 }
             }
             EditSlider { width: parent.width; label: qsTr("Quality"); from: 10; to: 100; value: sheet.quality; onMoved: (v) => sheet.quality = v; visible: (sheet.ed.kinds.find((k) => k.id === sheet.kind) || {}).lossy === true }
-            Text { text: qsTr("Longest side"); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.muted }
+            Text { text: qsTr("Longest side"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.muted }
             Row {
                 spacing: 5
                 Repeater {
@@ -97,7 +97,7 @@ Item {
                     delegate: EditChip { required property var modelData; width: (318 - 15) / 4; height: 30; text: modelData.t; on: sheet.longest === modelData.v; onClicked: sheet.longest = modelData.v }
                 }
             }
-            Text { text: qsTr("Names ({n} counts, {name} keeps the old name)"); font.family: Tokens.font; font.pixelSize: 12; color: Tokens.muted }
+            Text { text: qsTr("Names ({n} counts, {name} keeps the old name)"); font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.muted }
             Field { width: parent.width; text: sheet.pattern; name: qsTr("Names"); onEdited: sheet.pattern = text }
             PanelSwitch { width: parent.width; text: qsTr("Leave out where they were taken"); checked: !sheet.keepLocation; onToggled: (on) => sheet.keepLocation = !on }
             PanelSwitch { width: parent.width; text: qsTr("Keep camera details"); checked: sheet.keepDetails; onToggled: (on) => sheet.keepDetails = on }
@@ -109,9 +109,9 @@ Item {
                 radius: Tokens.ir; color: Tokens.tile; border.width: 1; border.color: Tokens.ringOff
                 Column {
                     x: 10; y: 9; width: parent.width - 20; spacing: 6
-                    Text { text: qsTr("%1 of %2 done").arg(sheet.b.done || 0).arg(sheet.b.total || sheet.paths.length); font.family: Tokens.font; font.pixelSize: 12; font.weight: Font.Bold; color: Tokens.text }
+                    Text { text: qsTr("%1 of %2 done").arg(sheet.b.done || 0).arg(sheet.b.total || sheet.paths.length); font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.Bold; color: Tokens.text }
                     Rectangle { width: parent.width; height: 6; radius: 3; color: Tokens.track; Rectangle { width: parent.width * (sheet.b.done || 0) / Math.max(1, sheet.b.total || 1); height: 6; radius: 3; color: Tokens.accFill } }
-                    Text { width: parent.width; elide: Text.ElideMiddle; text: sheet.b.running ? qsTr("The originals aren't touched") : (sheet.b.text || "") + " · " + (sheet.b.folder || ""); font.family: Tokens.font; font.pixelSize: 11; color: Tokens.muted }
+                    Text { width: parent.width; elide: Text.ElideMiddle; text: sheet.b.running ? qsTr("The originals aren't touched") : (sheet.b.text || "") + " · " + (sheet.b.folder || ""); font.family: Tokens.font; font.pixelSize: Theme.fs(11); color: Tokens.muted }
                 }
             }
         }

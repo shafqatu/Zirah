@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// ferrix-friend: the windows of "Get help from a friend" (../CONTRACT.md).
-//   ferrix-friend              asks the desktop to open "Get help from a friend"
-//   ferrix-friend --asked      that window, started by the desktop with its socket
+// ferrix-friend: the windows of "Help between friends" (../CONTRACT.md).
+//   ferrix-friend              asks the desktop to open the app
+//   ferrix-friend --asked      its window, started by the desktop with its socket:
+//                              the first page, and "Get help from a friend"
 //   ferrix-friend --give       "Help a friend"
 #include "activation.h"
 #include "askedapp.h"
@@ -45,8 +46,9 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("ferrix-friend"));
     app.setOrganizationName(QStringLiteral("Ferrix"));
-    app.setApplicationDisplayName(asked ? QObject::tr("Get help from a friend") : QObject::tr("Help a friend"));
-    app.setDesktopFileName(asked ? QStringLiteral("org.ferrix.Friend") : QStringLiteral("org.ferrix.FriendGive"));
+    // (two programs, one app: one name and one place in the dock)
+    app.setApplicationDisplayName(QObject::tr("Help between friends"));
+    app.setDesktopFileName(QStringLiteral("org.ferrix.Friend"));
     QIcon::setFallbackThemeName(QStringLiteral("Adwaita"));
     QIcon::setThemeName(QStringLiteral("Papirus"));
     ferrix::useActivationTokens();

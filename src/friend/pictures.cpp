@@ -11,6 +11,7 @@
 #include <QLocale>
 #include <QPainter>
 #include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QSvgRenderer>
 
 #include <algorithm>
@@ -110,6 +111,10 @@ QString exactly(const QString &typed)
 QStringList code(const QString &words)
 {
     if (words.size() > 400) return {};
+    // As a link has it, by the pictures' ids: they mean the same everywhere ("sun" is a hedgehog in Hungarian)
+    static const QRegularExpression asLink(QStringLiteral("(?:^|[#\\s])([0-9]{1,6})-([a-z0-9]{2,16})-([a-z0-9]{2,16})-([a-z0-9]{2,16})\\s*$"));
+    if (const auto m = asLink.match(words); m.hasMatch() && known(m.captured(2)) && known(m.captured(3)) && known(m.captured(4)))
+        return {m.captured(1), m.captured(2), m.captured(3), m.captured(4)};
     QString number;
     qsizetype i = 0;
     while (i < words.size() && words[i].digitValue() < 0) ++i;

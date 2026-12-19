@@ -302,6 +302,7 @@ Item {
         width: parent.width
         Grid {
             id: pad
+            property bool upright: true      // (7 8 9 from the left, in every language)
             x: 11
             anchors.top: parent.top; anchors.topMargin: 11
             anchors.bottom: more.top; anchors.bottomMargin: 12
