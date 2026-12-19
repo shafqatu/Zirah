@@ -4,7 +4,8 @@
 Installed Ferrix has no apt: a Debian fix reaches people only with the next
 Ferrix version. This compares the packages in the newest version in out/publish
 (both chips, its add-ons too) with Debian 13 as it is now, and lists what's
-missing, security fixes first, then the parts whose version is set by hand.
+missing, security fixes first; then the known holes Debian itself hasn't fixed
+yet; then the parts whose version is set by hand.
 
   scripts/debian-check.py [VERSION]   the check (make debian-check); VERSION: a
                                       release build that isn't published yet
@@ -25,6 +26,12 @@ Where things come from:
 - Which security advisory (DSA) a fix belongs to: the Debian security team's
   list. A DSA counts even when the package lists don't show it, and the other
   way round.
+- Holes without a fix: Debian's security tracker (every known hole, and where
+  it's fixed), and CISA's list of those that attackers use already.
+- What's built into Ferrix's own Go programs: the packages their licence file
+  names and the functions in the file itself, read from the image too. Go's own
+  list of holes says which functions each one is in, so holes in parts of a
+  library that aren't in the program are left out.
 Nothing about this computer or Ferrix is sent: it only fetches public files.
 """
 import concurrent.futures as cf
@@ -33,6 +40,7 @@ import functools
 import gzip
 import hashlib
 import http.client
+import io
 import json
 import lzma
 import os
@@ -44,6 +52,7 @@ import sys
 import threading
 import time
 import urllib.request
+import zipfile
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
@@ -57,6 +66,9 @@ SUITES = {"trixie": DEBIAN, "trixie-updates": DEBIAN, "trixie-security": SECURIT
 # The image takes main and non-free-firmware; add-ons contrib and non-free too
 COMPONENTS = ("main", "contrib", "non-free", "non-free-firmware")
 DSA_LIST = "https://salsa.debian.org/security-tracker-team/security-tracker/-/raw/master/data/DSA/list"
+TRACKER = "https://security-tracker.debian.org/tracker"
+ATTACKED = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
+GO_HOLES = "https://vuln.go.dev/vulndb.zip"
 
 # A fix in one of these shouldn't wait for the weekly version: they face the
 # network, guard the system, or open files that come from strangers
@@ -78,6 +90,15 @@ URGENT = {src: why for why, names in URGENT.items() for src in names.split()}
 # Ferrix's own rebuilds of a Debian package: Debian's newer one wins in the next
 # image by itself, but it's the fat or Evolution-linked original until rebuilt
 REBUILT = {"mupdf": "pkg-mupdf", "bluez": "pkg-obexd"}
+
+# Holes somebody looked at and that can wait, with the reason. (Those our own
+# patches close needn't be here: their numbers are read from src/*/fixes.)
+LOOKED_AT = {
+    "CVE-2026-135389": "pion dtls: only for a server that keeps sessions; Help from a friend keeps none",
+    "CVE-2026-135390": "pion dtls: the same",
+    "CVE-2026-135392": "pion dtls: a connection that isn't proved yet costs more memory; a visit has one try and ends",
+    "CVE-2026-135393": "pion dtls: the same, with more work",
+}
 
 
 class Trouble(Exception):
@@ -253,21 +274,31 @@ def debian_now(pool):
     return now, dates
 
 
+def kept_or_new(name, what, get):
+    """(a list, a note when it isn't today's). One from the last three hours will
+    do: running this twice is quick. An older one is better than none."""
+    kept = WORK / "lists" / name
+    if kept.exists() and time.time() - kept.stat().st_mtime < 3 * 3600:
+        return kept.read_bytes(), ""
+    try:
+        return get(), ""
+    except Trouble:
+        if not kept.exists():
+            return None, f"{what} couldn't be fetched"
+        day = date(dt.datetime.fromtimestamp(kept.stat().st_mtime).astimezone().isoformat())
+        return kept.read_bytes(), f"{what} couldn't be fetched; this uses the one from {day}."
+
+
 def advisories():
     """{source: [(fixed version, DSA, date, number of CVEs)]} for trixie, and a
     note when that isn't today's list. Its server is slow and sometimes cuts
     off; security fixes are found from the package lists too, so an older list
     (or none) only leaves out names and links."""
-    found, dsa, note, kept = {}, None, "", WORK / "lists/DSA-list"
-    try:
-        # (one from the last three hours will do: running this twice is quick)
-        recent = kept.exists() and time.time() - kept.stat().st_mtime < 3 * 3600
-        text = kept.read_text() if recent else fetch(DSA_LIST, 30, keep=kept.name).decode()
-    except Trouble:
-        if not kept.exists():
-            return {}, "Debian's list of security advisories couldn't be fetched, so fixes are shown without their numbers."
-        text = kept.read_text()
-        note = f"Debian's list of security advisories couldn't be fetched; this uses the one from {date(dt.datetime.fromtimestamp(kept.stat().st_mtime).astimezone().isoformat())}."
+    found, dsa = {}, None
+    text, note = kept_or_new("DSA-list", "Debian's list of security advisories", lambda: fetch(DSA_LIST, 30, keep="DSA-list"))
+    if text is None:
+        return {}, note + ", so fixes are shown without their numbers."
+    text = text.decode()
     for line in text.splitlines():
         if m := re.match(r"\[(\d+ \w+ \d+)\] (DSA-\S+) ", line):
             dsa = [m[2], m[1], 0]
@@ -278,6 +309,120 @@ def advisories():
     if not found:
         raise Trouble("Debian's list of security advisories came back empty.")
     return found, note
+
+
+# ---------- holes without a fix ----------
+
+def open_holes():
+    """{source: {CVE: {fixed, minor, about}}}: what the tracker knows to be open
+    in trixie, and a note when that isn't today's list. fixed: the version of
+    Debian's next release that has the fix, or "". minor: Debian's own word."""
+    def get():
+        try:
+            everything = json.loads(fetch(f"{TRACKER}/data/json", 60, keep="tracker"))
+        except ValueError as e:
+            raise Trouble(f"Debian's list of holes can't be read: {e}")
+        found = {}
+        for source, cves in everything.items():
+            for cve, hole in cves.items():
+                here, next_ = (hole.get("releases", {}).get(r, {}) for r in ("trixie", "sid"))
+                if here.get("status") != "open" or here.get("urgency") == "unimportant":
+                    continue
+                said = here.get("nodsa", "")
+                found.setdefault(source, {})[cve] = {
+                    "fixed": next_.get("fixed_version", "") if next_.get("status") == "resolved" else "",
+                    "minor": "minor" in said.lower() or here.get("nodsa_reason") == "ignored",
+                    "about": " ".join(hole.get("description", "").split())[:300]}
+        if len(found) < 500 or "linux" not in found:   # (there are always thousands)
+            raise Trouble("Debian's list of holes came back nearly empty.")
+        data = json.dumps(found).encode()
+        write(WORK / "lists/holes.json", data)
+        return data
+    data, note = kept_or_new("holes.json", "Debian's list of known holes", get)
+    return (json.loads(data), note) if data else ({}, note + ", so they aren't shown.")
+
+
+def first_seen(holes):
+    """{"source CVE": when it was first on Debian's list}, 0 for those that were
+    there when this check began. It's noted for every package, so a new Ferrix
+    with more in it doesn't make old holes look new."""
+    kept, now = WORK / "holes-seen.json", time.time()
+    try:
+        seen = json.loads(kept.read_text())
+    except (OSError, ValueError):
+        seen = None
+    if not holes:
+        return seen or {}
+    noted = {f"{source} {cve}" for source, cves in holes.items() for cve in cves}
+    new = {k: 0 if seen is None else seen.get(k, now) for k in noted}
+    if new != seen:
+        write(kept, json.dumps(new))
+    return new
+
+
+def attacked():
+    """The CVEs attackers are known to use (CISA's list), and a note when it isn't today's."""
+    data, note = kept_or_new("attacked.json", "CISA's list of holes that attackers use", lambda: fetch(ATTACKED, keep="attacked.json"))
+    if not data:
+        return set(), note + "."
+    return {v["cveID"] for v in json.loads(data)["vulnerabilities"]}, note
+
+
+def go_places(cves):
+    """{CVE: [(Go package, its functions)]} for those Go's own list knows, and a note."""
+    data, note = kept_or_new("go-holes.zip", "Go's list of holes", lambda: fetch(GO_HOLES, keep="go-holes.zip"))
+    if not data:
+        return {}, note + ", so holes in parts our programs don't have are shown too."
+    found = {}
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for entry in json.loads(z.read("index/vulns.json")):
+            for cve in cves & set(entry.get("aliases", [])):
+                hole = json.loads(z.read(f"ID/{entry['id']}.json"))
+                found.setdefault(cve, []).extend(
+                    (place["path"], place.get("symbols", []))
+                    for a in hole.get("affected", []) for place in a.get("ecosystem_specific", {}).get("imports", []))
+    return found, note
+
+
+def in_program(source, places, functions):
+    """Is a Go hole in this program? Yes when Go's list doesn't say where it is."""
+    if not places:
+        return True
+    go_itself = re.match(r"golang-\d", source)
+    for path, names in places:
+        # (Go's own library carries copies of a few golang.org/x packages, under vendor/)
+        if go_itself:
+            path = f"vendor/{path}" if "." in path.split("/")[0] else path
+        elif "." not in path.split("/")[0]:
+            continue
+        if any(f"{path}.{n}" in functions for n in names) if names else any(f.startswith(f"{path}.") for f in functions):
+            return True
+    return False
+
+
+def unfixed(packages, holes, places=None, functions=None, settled=()):
+    """What's open in these packages: {source: {have, holes: {CVE: hole}, minor, settled}}.
+    With functions, the packages are what's built into a program: then nothing is
+    minor because Debian says so. It can't know what our program does with it."""
+    found = {}
+    for source in {p["source"] for p in packages} & set(holes):
+        have = min((p["source_version"] for p in packages if p["source"] == source), key=functools.cmp_to_key(compare))
+        row = {"have": have, "holes": {}, "minor": set(), "settled": set()}
+        for cve, hole in holes[source].items():
+            # (from backports, or ours: it can have the fix already. "0": the next release never had the hole)
+            if hole["fixed"] not in ("", "0") and compare(have, hole["fixed"]) >= 0:
+                continue
+            if functions is not None and not in_program(source, places.get(cve), functions):
+                continue
+            if cve in LOOKED_AT or cve in settled:
+                row["settled"].add(cve)
+            elif hole["minor"] and functions is None:
+                row["minor"].add(cve)
+            else:
+                row["holes"][cve] = hole
+        if row["holes"] or row["minor"] or row["settled"]:
+            found[source] = row
+    return found
 
 
 # ---------- what Ferrix has ----------
@@ -323,29 +468,61 @@ s = t.get("sectorsize", 512)
 print(p[0]["start"] * s, p[0]["size"] * s)')
 mount -t erofs -o "ro,loop,offset=$start,sizelimit=$size" "$image" "$m"
 cat "$m/share/factory/var/lib/dpkg/status"
+# What's built into Ferrix's own Go programs: the packages named in a program's
+# licence file (src/friend/go/notices.sh), and the functions in the program
+for words in "$m"/share/doc/ferrix/*-licences.txt; do
+    [ -e "$words" ] || continue
+    program=ferrix-$(basename "$words" -licences.txt)
+    printf '\n%s %s\n' "$BUILT_IN" "$program"
+    sed -nE 's/^======== (\S+) ========$/package \1/p' "$words"
+    tr '\0' '\n' < "$m/libexec/ferrix/$program" |
+        LC_ALL=C sed -nE 's/^([a-z][A-Za-z0-9._/~-]*\.[][A-Za-z0-9_(*).,/{}-]+)$/function \1/p' | sort -u
+done
 """
+BUILT_IN = "######## built into"
 
 
-def image_packages(target, version):
-    """The image's packages, from out/debian-check/packages/ or, the first time, from the image."""
+def own_fixes(target, version):
+    """The holes that this version's own patches close (src/*/fixes/*.patch name them)."""
+    info = ROOT / "out" / target / "BUILD-INFO"
+    info = info.read_text() if info.exists() else ""
+    built = re.search(r"^source: commit ([0-9a-f]+)", info, re.M) if f"Ferrix {version} " in info else None
+    for commit in (f"v{version}", built and built[1], "HEAD"):
+        if commit:
+            r = subprocess.run(["git", "-C", str(ROOT), "grep", "-hoE", "CVE-[0-9]+-[0-9]+", commit, "--", "src/*/fixes/*.patch"],
+                               capture_output=True, text=True)
+            if r.returncode in (0, 1):   # (1: none. Anything else: no such commit)
+                return sorted(set(r.stdout.split()))
+    return []
+
+
+def image_contents(target, version):
+    """{packages, programs: {name: {packages, functions}}}, from out/debian-check/packages/
+    or, the first time, from the image. programs is missing from older notes."""
     kept = WORK / "packages" / f"{target}_{version}.json"
     image = ROOT / "out" / target / f"ferrix_{version}.raw"
     stamp = [image.stat().st_size, int(image.stat().st_mtime)] if image.exists() else None
+    known = None
     if kept.exists():
         data = json.loads(kept.read_text())
         if stamp in (None, data["image"]):   # (a version can be built again before it's published)
-            return data["packages"]
+            if "programs" in data or not stamp:
+                return data
+            known = data
     limactl = shutil.which("limactl")
     running = limactl and subprocess.run([limactl, "list", VM, "--format", "{{.Status}}"], capture_output=True, text=True).stdout.strip() == "Running"
+    if not running and known:
+        return known
     if not running:
         raise Trouble(f"What's in Ferrix {version} isn't noted down yet, and reading its image needs the build VM: "
                       "make vm-start, then make debian-check once.")
-    r = subprocess.run([limactl, "shell", "--workdir", "/", VM, "--", "sudo", "bash", "-c", READ_STATUS, "read-status", str(image)],
+    r = subprocess.run([limactl, "shell", "--workdir", "/", VM, "--", "sudo", "env", f"BUILT_IN={BUILT_IN}", "bash", "-c", READ_STATUS, "read-status", str(image)],
                        capture_output=True, text=True, timeout=180)
     if r.returncode:
         raise Trouble(f"Couldn't read {image.relative_to(ROOT)} in the build VM: {r.stderr.strip()[-300:]}")
-    packages = []
-    for block in r.stdout.split("\n\n"):
+    status, *built = r.stdout.split(f"\n{BUILT_IN} ")
+    packages, programs = [], {}
+    for block in status.split("\n\n"):
         f = dict(re.findall(r"^(Package|Status|Version|Source|Depends|Pre-Depends): (.+)$", block, re.M))
         if f.get("Status", "").endswith(" installed"):
             src, srcver = source_of(f["Package"], f["Version"], f.get("Source", ""))
@@ -353,8 +530,31 @@ def image_packages(target, version):
             packages.append({"name": f["Package"], "version": f["Version"], "source": src, "source_version": srcver, "needs": needs})
     if len(packages) < 100:
         raise Trouble(f"{image.relative_to(ROOT)} seems to have only {len(packages)} packages, which can't be right.")
-    write(kept, json.dumps({"image": stamp, "packages": packages}))
-    return packages
+    for part in built:
+        name, *rows = part.splitlines()
+        programs[name] = {kind + "s": [r.partition(" ")[2] for r in rows if r.startswith(kind + " ")] for kind in ("package", "function")}
+        if not programs[name]["packages"] or len(programs[name]["functions"]) < 100:
+            raise Trouble(f"What's built into {name} couldn't be read from {image.relative_to(ROOT)}.")
+    data = {"image": stamp, "packages": packages, "programs": programs, "own_fixes": own_fixes(target, version)}
+    write(kept, json.dumps(data))
+    return data
+
+
+def built_in(target, version, data, lists):
+    """{program: packages} with the versions they were built from. Nothing in an
+    image says which those were; a build takes Debian's newest, so it's noted the
+    first time a new image is looked at (right after it's built: docs/building.md)."""
+    news = False
+    for program in data.get("programs", {}).values():
+        if isinstance(program["packages"][0], str):
+            news = True
+            offers = {n: [lists[s][n] for s in SUITES if s != "trixie-backports" and n in lists[s]] for n in program["packages"]}
+            program["packages"] = [{"name": n, "version": v, "source": src, "source_version": srcver, "needs": []}
+                                   for n, o in offers.items() if o
+                                   for v, src, srcver in [max(o, key=functools.cmp_to_key(lambda a, b: compare(a[0], b[0])))]]
+    if news:
+        write(WORK / "packages" / f"{target}_{version}.json", json.dumps(data))
+    return {name: program["packages"] for name, program in data.get("programs", {}).items()}
 
 
 def addon_packages(target, version):
@@ -478,22 +678,49 @@ def by_hand(row):
 def check(version=None):
     with cf.ThreadPoolExecutor(16) as pool:
         targets = release(version)
-        images = {t: pool.submit(image_packages, t[1], t[2]) for t in targets}
+        images = {t: pool.submit(image_contents, t[1], t[2]) for t in targets}
         hand = [pool.submit(by_hand, row) for row in BY_HAND]
-        dsa_job = pool.submit(advisories)
+        dsa_job, holes_job, attacked_job = pool.submit(advisories), pool.submit(open_holes), pool.submit(attacked)
         now, dates = debian_now(pool)
         dsas, dsa_note = dsa_job.result()
+        holes, holes_note = holes_job.result()
+        used, used_note = attacked_job.result()
+        seen = first_seen(holes)
         result = {"versions": {a: v for a, _, v in targets}, "security_list": dates["trixie-security"].isoformat(),
                   "checked": dt.datetime.now().astimezone().isoformat(timespec="seconds"), "packages": {}, "fixes": {},
-                  "unlisted": [], "elsewhere": [], "addons": [], "note": dsa_note, "by_hand": [h.result() for h in hand]}
+                  "unlisted": [], "elsewhere": [], "addons": [], "notes": [n for n in (dsa_note, holes_note, used_note) if n],
+                  "by_hand": [h.result() for h in hand], "holes": {}, "programs": []}
         for target in targets:
             arch, folder, v = target
-            image = images[target].result()
+            contents = images[target].result()
+            image = contents["packages"]
+            programs = built_in(folder, v, contents, now[ARCHES[arch]])
+            if "programs" not in contents:
+                result["notes"].append(f"What's built into Ferrix's own programs isn't noted for {v} ({arch}), so that wasn't looked at" +
+                                       (": make vm-start, then this again." if (ROOT / "out" / folder / f"ferrix_{v}.raw").exists() else "."))
+            result["programs"] = sorted(set(result["programs"]) | set(programs))
             addons, unlisted = addon_packages(folder, v)
             result["packages"][arch] = len(image)
             result["addons"] = sorted(set(result["addons"]) | set(addons))
             result["unlisted"] = sorted(set(result["unlisted"]) | set(unlisted))
-            for place, packages in [("", image)] + sorted(addons.items()):
+            go, go_note = go_places({c for ps in programs.values() for p in ps for c in holes.get(p["source"], {})}) if programs and holes else ({}, "")
+            if go_note and go_note not in result["notes"]:
+                result["notes"].append(go_note)
+            for place, packages in [("", image)] + sorted(addons.items()) + sorted(programs.items()):
+                functions = None
+                if place in programs:
+                    # (*Conn).Close in the program is Conn.Close in Go's list
+                    functions = {re.sub(r"[(*)]", "", f) for f in contents["programs"][place]["functions"]}
+                for src, row in unfixed(packages, holes, go, functions, contents.get("own_fixes", ())).items():
+                    h = result["holes"].setdefault((src, place in programs), {
+                        "source": src, "have": row["have"], "holes": {}, "minor": set(), "settled": set(), "places": [],
+                        "built_in": place in programs, "urgent": URGENT.get(src, "")})
+                    h["have"] = min(h["have"], row["have"], key=functools.cmp_to_key(compare))
+                    for cve, hole in row["holes"].items():
+                        h["holes"][cve] = {**hole, "seen": seen.get(f"{src} {cve}", 0), "attacked": cve in used}
+                    h["minor"] |= row["minor"]
+                    h["settled"] |= row["settled"]
+                    h["places"] = sorted(set(h["places"]) | {place})
                 found, elsewhere = missing_fixes(packages, now[ARCHES[arch]], dsas)
                 result["elsewhere"] = sorted(set(result["elsewhere"]) | (set(elsewhere) - {"tailscale"}))
                 for src, row in found.items():
@@ -506,6 +733,7 @@ def check(version=None):
                     for key, new in (("packages", row["packages"]), ("places", [place]), ("chips", [arch]),
                                      ("users", users_of(row["packages"], image) if not place else [])):
                         f[key] = sorted(set(f[key]) | set(new))
+    result["attacked_minor"] = sorted({f"{h['source']} {c}" for h in result["holes"].values() for c in h["minor"] & used})
     return result
 
 
@@ -516,6 +744,56 @@ def some(names, most=4):
 def date(iso):
     d = dt.datetime.fromisoformat(iso).astimezone()
     return f"{d.day} {d:%b %H:%M}"
+
+
+WEEK = 7 * 86400
+
+
+def many(n, one="problem"):
+    return f"{n} {one}{'s' * (n != 1)}"
+
+
+def holes_report(r, paint):
+    """Known holes Debian hasn't fixed: a line for each package that matters, not
+    for each hole. (There are always hundreds in the kernel alone.)"""
+    rows = sorted(r["holes"].values(), key=lambda h: (-len(h["holes"]), h["source"]))
+    open_ = [h for h in rows if h["holes"]]
+    if not rows:
+        return []
+    out = ["", paint("1;33", f"Known, but not fixed in Debian 13 yet: {many(sum(len(h['holes']) for h in open_))} in {many(len(open_), 'package')}")]
+    used = [f"{h['source']} {c}" for h in open_ for c, x in sorted(h["holes"].items()) if x["attacked"]]
+    if used:
+        out.append("  " + paint("1;31", f"Attackers use these already: {', '.join(used)}"))
+    for title, group in (("What faces strangers or guards the system", [h for h in open_ if h["urgent"] and not h["built_in"]]),
+                         ("Built into Ferrix's own programs (only what's really in them)", [h for h in open_ if h["built_in"]])):
+        if group:
+            out.append(f"  {title}:")
+        for h in group:
+            fixed = [x["fixed"] for x in h["holes"].values() if x["fixed"] not in ("", "0")]
+            n = len(h["holes"])
+            state = "no fix in Debian yet" if not fixed else f"fixed in {newest(fixed)}" if len(fixed) == n else f"{len(fixed)} fixed in {newest(fixed)}"
+            new = sum(x["seen"] > time.time() - WEEK for x in h["holes"].values())
+            out.append(f"    {h['source']}  {h['have']}: {many(n)}, {state}" + (f", {new} new this week" if new else "") +
+                       (f"  ({h['urgent']})" if h["urgent"] and not h["built_in"] else f"  (in {some(h['places'])})" if h["built_in"] else ""))
+    others = [f"{h['source']} {len(h['holes'])}" for h in open_ if not h["urgent"] and not h["built_in"]]
+    if others:
+        out.append(f"  Others: {some(others, 12)}")
+    new = sorted(((x["seen"], h["source"], c, x["about"]) for h in open_ if h["source"] != "linux" for c, x in h["holes"].items()
+                  if x["seen"] > time.time() - WEEK), reverse=True)
+    if new:
+        out.append("  New this week" + (" (without the kernel's)" if any(h["source"] == "linux" for h in open_) else "") + ":")
+        out += [f"    {src} {cve}: {about[:110].rstrip()}{'…' * (len(about) > 110)}" for _, src, cve, about in new[:10]]
+        if len(new) > 10:
+            out.append(f"    and {len(new) - 10} more")
+    minor, settled = sum(len(h["minor"]) for h in rows), sum(len(h["settled"]) for h in rows)
+    left = [f"{minor} that Debian calls minor"] * bool(minor) + [f"{settled} that Ferrix fixed itself or that can wait (LOOKED_AT)"] * bool(settled)
+    if left:
+        out.append(f"  Not counted: {' and '.join(left)}.")
+    if r["attacked_minor"]:
+        out.append(f"  Minor for Debian, though attackers use it elsewhere: {some(r['attacked_minor'])}")
+    out += ["  These come by themselves once Debian has the fix. One that can't wait: take the fix in by hand, as src/friend/fixes does.",
+            f"  Each package's holes: {TRACKER}/source-package/NAME"]
+    return out
 
 
 def report(r, colour=False):
@@ -538,7 +816,7 @@ def report(r, colour=False):
                 out.append(f"      {dsa}, {day}" + (f", {cves} problem{'s' * (cves != 1)} fixed" if cves else "") + f": https://security-tracker.debian.org/tracker/{dsa}")
             if len(f["dsas"]) > 3:
                 out.append(f"      and {len(f['dsas']) - 3} earlier, back to {f['dsas'][-1][2]}; {sum(d[3] for d in f['dsas'])} problems in all")
-            where = ["the system" if not p else f"the {p} add-on" for p in f["places"]]
+            where = ["the system" if not p else f"{p} (built in)" if p in r["programs"] else f"the {p} add-on" for p in f["places"]]
             chips = "" if len(f["chips"]) == len(r["versions"]) else f", {f['chips'][0]} only"
             out.append(f"      in {some(where)}{chips}: {some(f['packages'])}" + (f"; needed by {some(f['users'])}" if f["users"] else ""))
             if f["source"] in REBUILT:
@@ -547,6 +825,7 @@ def report(r, colour=False):
         out += ["", paint("1;32", "Nothing is missing: every Debian package is the newest.")]
     else:
         out += ["", "The next image build takes these by itself; people get them when that version is published."]
+    out += holes_report(r, paint)
     newer = [h for h in r["by_hand"] if h[2] and compare(h[3], h[2]) > 0]
     failed = [h for h in r["by_hand"] if not h[2]]
     out += ["", paint("1", "Set by hand (Debian doesn't update these)")]
@@ -555,13 +834,14 @@ def report(r, colour=False):
     if current:
         out.append(f"  Newest already: {', '.join(current)}")
     out += [f"  {what}: couldn't check ({why})" for what, _, _, why in failed]
-    notes = [r["note"]] if r["note"] else []
+    notes = list(r["notes"])
     if r["unlisted"]:
         notes.append(f"Not checked, as these add-ons were built before their packages were noted down: {', '.join(r['unlisted'])}.")
     if r["elsewhere"]:
         notes.append(f"Not in Debian 13's lists: {some(r['elsewhere'], 8)}.")
     count = " / ".join(str(n) for n in r["packages"].values())
-    out += [""] + notes + [f"Looked at {count} packages in the system" + (f", and the add-ons {', '.join(r['addons'])}." if r["addons"] else ".")]
+    out += [""] + notes + [f"Looked at {count} packages in the system" + (f", the add-ons {', '.join(r['addons'])}" if r["addons"] else "") +
+                           (f", and what's built into {', '.join(r['programs'])}." if r["programs"] else ".")]
     return "\n".join(out)
 
 
@@ -576,15 +856,16 @@ def notify(title, text):
                     "-e", "end run", title, text], check=False, timeout=30)
 
 
-WEEK = 7 * 86400
-
-
 def daily(now=None):
     """Says something only when it matters:
     - a fix to release soon: the day it's found, then weekly while it's missing;
+    - a hole that Debian hasn't fixed but attackers use: the same;
     - other security fixes: together, once a week at most;
+    - new holes without a fix in what faces strangers, guards the system or is
+      built into our programs (the kernel has new ones every day, so not those):
+      together, once a week at most;
     - no check has worked for three days: once, then weekly.
-    Ordinary updates and newer hand-set versions are only in the report."""
+    Ordinary updates, older holes and newer hand-set versions are only in the report."""
     now = now or time.time()
     kept = WORK / "daily.json"
     try:
@@ -612,19 +893,36 @@ def daily(now=None):
     security = [f for f in r["fixes"].values() if f["security"]]
     soon = {f"{f['source']} {f['newest']}": f["source"] for f in security if f["urgent"]}
     later = {f"{f['source']} {f['newest']}": f["source"] for f in security if not f["urgent"]}
-    print(f"{time.strftime('%F %T')} checked: {len(soon)} to release soon, {len(later)} for the next version")
+    struck, unfixed_ = {}, []
+    for h in r["holes"].values():
+        for cve, x in h["holes"].items():
+            if x["attacked"]:
+                struck[f"attacked {h['source']} {cve}"] = h["source"]
+            if (h["urgent"] or h["built_in"]) and h["source"] != "linux" and x["seen"] > told.get("holes", 0):
+                unfixed_.append((x["seen"], h["source"]))
+    print(f"{time.strftime('%F %T')} checked: {len(soon)} to release soon, {len(later)} for the next version, "
+          f"{len(unfixed_)} new without a fix, {len(struck)} without a fix that attackers use" if unfixed_ or struck else
+          f"{time.strftime('%F %T')} checked: {len(soon)} to release soon, {len(later)} for the next version")
     version = newest(r["versions"].values())
-    fresh = [k for k in soon if due(k)]
+    fresh, hit = [k for k in soon if due(k)], [k for k in struck if due(k)]
     if fresh:
         names = some(sorted({soon[k] for k in fresh}), 3)
         notify("Ferrix needs a new version soon", f"Debian fixed security problems in {names}. Ferrix {version} doesn't have this yet. Details: make debian-check")
-    elif later and due("later"):
-        names = some(sorted(set(later.values())), 3)
-        notify("Security fixes for the next Ferrix", f"{names}: fixed in Debian, not yet in Ferrix {version}. Details: make debian-check")
-        told["later"] = now
-    told.update({k: now for k in fresh})
+    if hit:
+        names = some(sorted({struck[k] for k in hit}), 3)
+        notify("Attackers use a hole Debian hasn't fixed", f"It's in {names}, which Ferrix {version} has. Details: make debian-check")
+    told.update({k: now for k in fresh + hit})
+    if not fresh and not hit:
+        if later and due("later"):
+            names = some(sorted(set(later.values())), 3)
+            notify("Security fixes for the next Ferrix", f"{names}: fixed in Debian, not yet in Ferrix {version}. Details: make debian-check")
+            told["later"] = now
+        elif unfixed_ and due("holes"):
+            names = some(sorted({src for _, src in unfixed_}), 3)
+            notify("New holes without a fix in Debian", f"{names}: known this week, not fixed in Debian yet, also in Ferrix {version}. Details: make debian-check")
+            told["holes"] = max(seen for seen, _ in unfixed_)
     # What's fixed by now is forgotten
-    state["told"] = {k: t for k, t in told.items() if k in soon or k in ("later", "trouble")}
+    state["told"] = {k: t for k, t in told.items() if k in soon or k in struck or k in ("later", "holes", "trouble")}
     write(kept, json.dumps(state, indent=1))
     return 0
 

@@ -159,15 +159,17 @@ make debian-check
 
 It lists security fixes to release soon (the kernel, Firefox, OpenSSL, what opens files from others…; the list is `URGENT` in `scripts/debian-check.py`), other security fixes, ordinary updates, and newer versions of what Debian doesn't update for us: Wine, rclone, Rosenpass, xwayland-satellite, Tailscale and the AI's engine, each with the file its version is set in. `VERSION=0.9.3` checks a release build before you publish it.
 
+It also lists holes that are known but that Debian 13 hasn't fixed yet, a line for each package, with the version that has the fix. Holes Debian calls minor are only counted, and so are those listed with a reason in `LOOKED_AT` in the script or closed by our own patches (`src/*/fixes/*.patch`, which name them). The libraries built into Ferrix's own Go programs (`ferrix-friend-line`) are looked at more closely: there Debian's "minor" doesn't count, and only holes in functions that are really in the program are listed.
+
 To have this Mac look every morning at 10:00, or when it next wakes:
 
 ```bash
 make debian-check-daily
 ```
 
-It notifies you only when it matters: the day a fix to release soon appears (then weekly while it's missing), once a week for other security fixes, and when no check has worked for three days. The last report is in `out/debian-check/report.txt`. `make debian-check-off` stops it.
+It notifies you only when it matters: the day a fix to release soon appears (then weekly while it's missing), once a week for other security fixes, the day a hole without a fix turns up on CISA's list of those attackers use, once a week when there are new holes without a fix in what faces strangers (the kernel's aside), and when no check has worked for three days. The last report is in `out/debian-check/report.txt`. `make debian-check-off` stops it.
 
-A new version's packages are read from its image once, with the build VM running, so run `make debian-check` after publishing. Add-ons note theirs as they're built (`out/<target>/packages/`). Not covered: the pictures add-on's stable-diffusion.cpp, which is set to one commit (`mkosi/addons/ai-pictures/sources.sh`), and Wine's Mono and Gecko, which go with the Wine version.
+A new version's packages are read from its image once, with the build VM running. Run `make debian-check VERSION=…` right after building: the versions of the libraries built into our programs aren't in the image, so the first check notes Debian's newest, which the build has just taken. Add-ons note theirs as they're built (`out/<target>/packages/`). Not covered: the libraries inside rclone, Rosenpass and xwayland-satellite (a newer version of those is shown), the pictures add-on's stable-diffusion.cpp, which is set to one commit (`mkosi/addons/ai-pictures/sources.sh`), and Wine's Mono and Gecko, which go with the Wine version.
 
 ## Branding
 

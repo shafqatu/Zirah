@@ -231,9 +231,9 @@ of Debian's and puts pion's own fixes in (`fixes/fixed.sh`, `fixes/*.patch`;
 tests that try the forgery beside them), and stops if a patch doesn't fit any
 more or if Debian's unfixed copy would be linked in (`go/notices.sh`). Left as
 they are: two ways to make a connection that isn't proved yet cost more memory
-or work (CVE-2026-135392, -135393); a visit has one try and ends. At every release,
-look at Debian's security tracker for these libraries and for Go:
-`make debian-check` doesn't know what's linked into a program.
+or work (CVE-2026-135392, -135393); a visit has one try and ends. `make debian-check`
+lists the known holes in these libraries and in Go that are in functions this
+program really has, and leaves out the ones the patches name.
 The view and the picture use libvpx (already in the image), the spoken numbers
 ICU. Without Go, libvpx's or ICU's development files the build leaves that part
 out and says so in one line; the window then says that help can't be had. An
