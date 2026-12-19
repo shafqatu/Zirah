@@ -161,6 +161,7 @@ qt_add_qml_module(ferrix-shell
         DiaryPeek.qml
         ProfessorPanel.qml
         HowTo.js
+        DockOrder.js
         # The tour and Help's "Show me on my screen": his card and his pen's ring
         GuideHost.qml
         GuideCard.qml
@@ -305,6 +306,11 @@ target_link_libraries(ferrix-keysheet-tests PRIVATE Qt6::Core Qt6::Test)
 add_executable(ferrix-backlight-tests EXCLUDE_FROM_ALL tests/tst_backlight.cpp)
 target_include_directories(ferrix-backlight-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
 target_link_libraries(ferrix-backlight-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Test)
+
+# Where a dragged app goes in the dock (make tests APP=dockorder)
+add_executable(ferrix-dockorder-tests EXCLUDE_FROM_ALL tests/tst_dockorder.cpp)
+target_compile_definitions(ferrix-dockorder-tests PRIVATE DOCKORDER_JS="${CMAKE_CURRENT_SOURCE_DIR}/DockOrder.js")
+target_link_libraries(ferrix-dockorder-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test)
 
 # What a password card says will happen (make tests APP=askwords)
 add_executable(ferrix-askwords-tests EXCLUDE_FROM_ALL tests/tst_askwords.cpp askwords.cpp askwords.h)
