@@ -85,10 +85,10 @@ audioplayer | Audio | Albums and playlists without gaps, lyrics in time, an equa
 recorder | Recorder | Voice at about 7 MB an hour, music without loss, trimming and noise reduction.
 camera | Camera | Photos, video and QR codes.
 screenshot | Screenshot | A part, a window or the whole screen, marked up or recorded as a film.
-paint | Sharper tools | Paint shows its whole page on scaled screens, and healing leaves no spokes. | 0.9.4
+paint | Sharper tools | Paint shows its whole page on scaled screens, and the healing brush marks your stroke evenly. | 0.9.4
 
 ## sharing | sky | Sharing and devices | With what's around you, and nobody in between.
-friend | Help from a friend | They see your screen, point, and with your OK use the mouse. A number and three pictures start it. | 0.9.3
+friend | Help between friends | They see your screen, point, and with your OK use the mouse and keyboard. A number and three pictures start it. Getting help and giving it are one app since 0.9.4. | 0.9.3
 nearby | Nearby Share | Files to and from phones and computers close by, with no cloud.
 phone | Phone | An iPhone's or Android phone's notifications and texts here, its battery, and a way to make it ring.
 cast | Cast | A film, your music or the screen on a TV.
