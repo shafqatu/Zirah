@@ -3,15 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ferrix</title>
-<meta name="claude:search" content="Ferrix's home page: a free Linux system built on Debian where any app you open stays in its own locker. It shows a real screenshot of a Windows program in its locker, how one gets there in four steps, the lockers for every kind of app, then the six looks, the security it has on by default, its own apps, updates and languages, with links to the download page and the source on GitHub. A frosted-glass product website, like an operating system's landing page.">
-<meta name="description" content="Ferrix is a free Linux system where any app you open stays in its own locker: Windows programs, Linux packages and Store apps install with a click, run walled off and ask before they go online. Built on Debian, for PCs and ARM computers.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f4f7fc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d0f14" media="(prefers-color-scheme: dark)">
+<title>Ferrix: a Linux desktop built from scratch</title>
+<meta name="claude:search" content="Ferrix's home page: a free Linux system with a desktop made from scratch. It shows the real desktop in six looks, takes it apart into its layers, compares it with other Linux systems, then goes through what's new, the lockers every app gets, safety, its 40 apps, the professor, updates and languages, with links to the download page and the source on GitHub. A light, colourful product website, like an operating system's landing page.">
+<meta name="description" content="Ferrix is a free Linux system with a desktop of its own, built from scratch: the bar, the dock, the windows, the settings and 40 apps, in six looks. Every app you add gets its own locker. For PCs and ARM computers.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Ferrix: open any app, and it stays in its own locker">
-<meta property="og:description" content="A free Linux system built on Debian. Windows programs, Linux packages and Store apps install with a click, run in lockers of their own and ask before they go online. Ferrix stays sealed underneath.">
+<meta property="og:title" content="Ferrix: a Linux desktop built from scratch">
+<meta property="og:description" content="The bar, the dock, the windows, the settings and 40 apps, all made for Ferrix, in six looks. Every app you add gets its own locker. Free, for PCs and ARM computers.">
 <meta property="og:image" content="{{base_url}}img/og.jpg">
 <meta property="og:url" content="{{base_url}}">
 <meta name="twitter:card" content="summary_large_image">
@@ -20,378 +19,496 @@
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<header class="bar">
-  <div class="wrap">
-    <a class="brand" href="./" aria-label="Ferrix, home"><img src="img/mark.svg" alt="" width="30" height="30"><span>Ferrix</span></a>
-    <nav aria-label="Sections">
-      <a class="first" href="#lockers">Lockers</a>
-      <a href="#looks">Looks</a>
-      <a href="#security">Security</a>
-      <a href="#apps">Apps</a>
-      <a class="opt" href="#updates">Updates</a>
-      <a class="opt" href="{{repo_url}}">GitHub</a>
-    </nav>
-    <a class="btn primary" href="download.html">Download</a>
-  </div>
-</header>
+{{nav}}
 
-<main>
-<section class="band hero blobs" aria-labelledby="top">
+<main id="main">
+
+<!-- The desktop itself: one real scene, photographed in all six looks -->
+<section class="hero" data-look="frosted" aria-labelledby="top">
   <div class="wrap">
-    <div class="glass">
-      <div>
-        <a class="pill" href="download.html" data-pill>Early development · the first beta is on its way</a>
-        <h1 id="top">Open any app. <span>It stays in its own locker.</span></h1>
+    <div class="intro">
+      <a class="pill" href="#new" data-pill>The first beta is on its way</a>
+      <h1 id="top">A Linux desktop, built from scratch</h1>
+      <p class="lead">Most Linux systems borrow their desktop. Ferrix drew its own: the bar, the dock, the windows, the settings and 40 apps. Underneath it's sealed, and every app you add gets a locker of its own.</p>
+      <div class="btns">
+        <a class="btn primary big" href="download.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>Download</a>
+        <a class="btn plain big" href="#desktop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg>Take it apart</a>
       </div>
-      <div>
-        <p class="lead">Windows programs, Linux packages from any website, apps from Ferrix Store: each installs with a click and runs in a locker of its own. It asks before it goes online, and Ferrix stays sealed underneath.</p>
-        <div class="btns">
-          <a class="btn primary" href="download.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>Download</a>
-          <a class="btn plain" href="#happen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>See it happen</a>
+      <p class="facts"><span>Free and open source</span><span>PCs and ARM computers</span><span>Try it from a USB stick</span></p>
+    </div>
+    <figure class="desk">
+      <div class="shot"><img data-desk src="img/desk-frosted.webp" width="2000" height="1250" fetchpriority="high" alt="Ferrix's desktop in the Frosted look: Files showing a folder of pictures, a calculator in front of it, the top bar and the dock, over pastel pebbles"></div>
+      <div class="lookdock" role="group" aria-label="Change the look">
+        <button type="button" data-look="frosted" aria-pressed="true"><img src="img/thumb-frosted.webp" alt="" width="320" height="200"><span>Frosted</span></button>
+        <button type="button" data-look="glass" aria-pressed="false"><img src="img/thumb-glass.webp" alt="" width="320" height="200"><span>Glass</span></button>
+        <button type="button" data-look="gel" aria-pressed="false"><img src="img/thumb-gel.webp" alt="" width="320" height="200"><span>Gel</span></button>
+        <button type="button" data-look="unix" aria-pressed="false"><img src="img/thumb-unix.webp" alt="" width="320" height="200"><span>Unix Classic</span></button>
+        <button type="button" data-look="gray" aria-pressed="false"><img src="img/thumb-gray.webp" alt="" width="320" height="200"><span>Gray Classic</span></button>
+        <button type="button" data-look="mono" aria-pressed="false"><img src="img/thumb-mono.webp" alt="" width="320" height="200"><span>Mono</span></button>
+      </div>
+      <figcaption data-desk-desc aria-live="polite"><b>Frosted.</b> Soft white glass and pastel light. Where everyone starts.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- The same screenshot, cut into the parts Ferrix draws -->
+<section class="band" id="desktop" aria-labelledby="desk-h">
+  <div class="wrap">
+    <div class="head mid">
+      <h2 id="desk-h">Not another distro with a new wallpaper</h2>
+      <p class="lead">A new Linux system usually takes a desktop somebody else made and changes its colours. Ferrix wrote the desktop itself. Here's the picture above again, in pieces.</p>
+    </div>
+    <div class="apart-wrap">
+      <div class="stage" data-stage>
+        <div class="stack apart" data-stack>
+          <div class="layer l1" data-layer="1">
+            <img src="img/mark-metal.svg" alt="" width="120" height="120">
+            <b>Linux · Debian 13</b><span>Wayfire · Qt 6</span>
+          </div>
+          <div class="layer l2" data-layer="2"><img src="img/part-wall.webp" alt="" width="1440" height="900" loading="lazy"><img class="icons" src="img/part-icons.webp" alt="" width="148" height="400" loading="lazy"></div>
+          <div class="layer l3" data-layer="3"><img class="pbar" src="img/part-bar.webp" alt="" width="2880" height="68" loading="lazy"><img class="pdock" src="img/part-dock.webp" alt="" width="1454" height="126" loading="lazy"></div>
+          <div class="layer l4" data-layer="4"><img class="pfiles" src="img/part-files.webp" alt="" width="1640" height="1016" loading="lazy"><img class="pcalc" src="img/part-calculator.webp" alt="" width="678" height="1116" loading="lazy"></div>
         </div>
-        <div class="facts"><span>Free and open source</span><span>PCs (x86-64) and ARM (arm64)</span><span>Built on Debian 13</span></div>
+      </div>
+      <div class="legend">
+        <ol reversed>
+          <li data-for="4" style="--c: var(--coral)"><b>Windows and apps</b><span>The frames, the buttons and the apps in them. The lists, menus, sliders and dialogs are Ferrix's own too.</span></li>
+          <li data-for="3" style="--c: var(--violet)"><b>The bar, the dock and the panels</b><span>Search, Quick settings, notifications, the calendar and every question Ferrix asks you.</span></li>
+          <li data-for="2" style="--c: var(--teal)"><b>The desktop</b><span>Its icons and its pictures, some of them from Ferrix's own 3D renderer.</span></li>
+          <li data-for="1" style="--c: var(--steel)"><b>What it stands on</b><span>The Linux kernel and Debian's packages. Wayfire puts windows on the screen, with five plug-ins written for Ferrix.</span></li>
+        </ol>
+        <button class="btn plain" type="button" data-apart hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5"/></svg><span>Put it together</span></button>
       </div>
     </div>
+
+    <div class="proof">
+      <figure class="tile lilac icons6">
+        <div class="matrix" aria-hidden="true">{{icon_matrix}}</div>
+        <figcaption><h3>Each icon is drawn six times</h3><p>80 icons, and one of each for every look. In Mono they're made of black and white dots.</p></figcaption>
+      </figure>
+      <figure class="tile peach papers">
+        <div class="fan" aria-hidden="true"><img src="img/paper-swirl.webp" alt="" width="640" height="400" loading="lazy"><img src="img/paper-veil.webp" alt="" width="640" height="400" loading="lazy"><img src="img/paper-droplets.webp" alt="" width="640" height="400" loading="lazy"></div>
+        <figcaption><h3>Its own pictures</h3><p>Each look comes with three 3D scenes from Ferrix's renderer, and three photographs.</p></figcaption>
+      </figure>
+      <figure class="tile sky locks">
+        <img src="img/lock.webp" width="1100" height="901" loading="lazy" alt="The lock screen: a large clock, and a card with a picture, a password field and Unlock">
+        <figcaption><h3>From the first screen on</h3><p>The start-up picture, the sign-in and the lock screen are part of it too.</p></figcaption>
+      </figure>
+      <div class="tile mint code">
+        <h3>Over 600,000 lines of its own code</h3>
+        <div class="split" role="img" aria-label="About 416,000 lines of C++ and 207,000 lines of QML"><i style="flex:416">C++<b>416,000</b></i><i style="flex:207">QML<b>207,000</b></i></div>
+        <p>QML is what draws the screens. All of it is open, and you can <a href="{{repo_url}}">read it on GitHub</a>.</p>
+      </div>
+    </div>
+
+    <div class="versus">
+      <h3>What that changes</h3>
+      <table class="stack-sm">
+        <thead><tr><td></td><th scope="col">Most Linux systems</th><th scope="col"><img src="img/mark.svg" alt="" width="20" height="20">Ferrix</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">The desktop</th><td data-l="Most Linux systems">GNOME, KDE Plasma or another shared one, with new colours</td><td data-l="Ferrix">Its own, written for it</td></tr>
+          <tr><th scope="row">Everyday apps</th><td data-l="Most Linux systems">A mix from different projects, each with its own ways</td><td data-l="Ferrix">40 of its own, and they all work alike</td></tr>
+          <tr><th scope="row">Changing the look</th><td data-l="Most Linux systems">A theme that some apps follow</td><td data-l="Ferrix">Six complete looks that all its apps follow, Firefox too</td></tr>
+          <tr><th scope="row">An app from a website</th><td data-l="Most Linux systems">Goes into the system, often from a terminal</td><td data-l="Ferrix">Opens with a double-click and gets its own locker</td></tr>
+          <tr><th scope="row">A Windows program</th><td data-l="Most Linux systems">Needs extra tools, set up by hand</td><td data-l="Ferrix">Many install and run like any other app</td></tr>
+          <tr><th scope="row">An update that goes wrong</th><td data-l="Most Linux systems">Repair it yourself, often from a terminal</td><td data-l="Ferrix">The computer starts the version before, by itself</td></tr>
+        </tbody>
+      </table>
+      <p class="small muted">Some things Ferrix leaves to those who do them best: security fixes come from Debian, Firefox is still Firefox, and Ferrix Office edits with LibreOffice.</p>
+    </div>
+  </div>
+</section>
+
+<!-- The little things of the desktop -->
+<section class="band tint-sky" aria-labelledby="ways-h">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="ways-h">You don't have to learn it first</h2>
+      <p class="lead">One place to search, one place for settings, and somebody to ask.</p>
+    </div>
+    <div class="bento">
+      <article class="card w7">
+        <img class="pic" src="img/search.webp" width="1500" height="882" loading="lazy" alt="Search with “cal” typed: Calculator on top, then Calendar, Camera and Recorder, settings, and a search in Mail">
+        <h3>One box finds everything</h3><p>Press Super and type. Apps, settings, files and what's written in them, or a sum. The list of your files never leaves the computer.</p>
+      </article>
+      <article class="card w5">
+        <img class="pic" src="img/tour.webp" width="1160" height="1000" loading="lazy" alt="A drawn professor waving: “Hello, Alex. Shall I show you around? Five small things, about a minute.”">
+        <h3>A professor shows you around</h3><p>Five small things in about a minute. He points, you click. Later he tells you in plain words when something needs you.</p>
+      </article>
+      <article class="card w7">
+        <img class="pic" src="img/shortcuts.webp" width="1180" height="556" loading="lazy" alt="A drawing of a keyboard with a picture on each key that does something with Super">
+        <h3>Hold Super to see every shortcut</h3><p>Ferrix draws your keyboard, with what each key does right on the key.</p>
+      </article>
+      <article class="card w5">
+        <img class="pic" src="img/control-panel.webp" width="1600" height="1061" loading="lazy" alt="Control Panel: a page of colourful icons, from Appearance and Wallpaper to Displays, Sound and Network">
+        <h3>Every setting in one Control Panel</h3><p>47 pages, each with a picture and plain words. Type “text too small” and you're there.</p>
+      </article>
+      <article class="card w12 keys">
+        <div class="caps" aria-hidden="true"><kbd>⌘</kbd><kbd>C</kbd><i></i><svg viewBox="0 0 120 84"><rect x="3" y="3" width="114" height="78" rx="12"/><circle cx="38" cy="46" r="6"/><circle cx="60" cy="34" r="6"/><circle cx="82" cy="46" r="6"/><path d="M38 34V20m-5 5 5-5 5 5M60 22V10m-5 5 5-5 5 5M82 34V20m-5 5 5-5 5 5"/></svg></div>
+        <div><h3>Coming from a Mac?</h3><p>Plug in an Apple keyboard and ⌘C copies, ⌘Space searches and ⌘Tab switches, as your hands expect. Swipes with three or four fingers work on any touchpad.</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 0.9.3 is out; 0.9.4 is being tested (site.js changes the words when it's released) -->
+<section class="band" id="new" aria-labelledby="new-h">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="new-h">What's new in 0.9.3</h2>
+      <p class="lead">Out since 19 December 2026. Most of it is about knowing what your computer does, and being able to undo it.</p>
+    </div>
+    <div class="bento news">
+      <article class="tile sky w7">
+        <img class="pic" src="img/friend.webp" width="940" height="446" loading="lazy" alt="“Read this to your friend”: the number 42, a teapot, a lantern and an anchor, and nine minutes left">
+        <h3><img src="img/icons/friend.svg" alt="" width="34" height="34">Help from a friend</h3>
+        <p>Read out a number and three pictures on the phone, and someone you trust sees your screen, points, and with your OK uses the mouse. <kbd>Super</kbd>+<kbd>Esc</kbd> ends it. Passwords and the lock screen stay covered. Both of you need Ferrix 0.9.3 or newer.</p>
+      </article>
+      <article class="tile sun w5">
+        <img class="pic" src="img/once.webp" width="408" height="462" loading="lazy" alt="“Just this once, 6 min”: the program sees one file, the internet is off, 38 files written, and a button to throw it all away">
+        <h3><img src="img/icons/once.svg" alt="" width="34" height="34">Open it just this once</h3>
+        <p>Not sure about a file? It runs in a locker that's thrown away when you close it. Watch what it tries meanwhile.</p>
+      </article>
+      <article class="tile mint w12 wide">
+        <div>
+          <h3><img src="img/icons/ai.svg" alt="" width="34" height="34">A report every Monday</h3>
+          <p>The professor tells you where your apps went, what was stopped, who used the camera, and how backups and updates did. It's made on your computer and nobody else gets it.</p>
+        </div>
+        <img class="pic" src="img/report.webp" width="1044" height="696" loading="lazy" alt="The report of week 52: lines from each app to where it went, 4,120 ad and tracking requests stopped, and a short list about camera, files and updates">
+      </article>
+      <article class="tile lilac w6">
+        <img class="pic" src="img/diary.webp" width="796" height="547" loading="lazy" alt="Tiny Tasks' day as a timeline: when it was open, which files, sites and the microphone it used, and when it asked for a password">
+        <h3><img src="img/icons/containers.svg" alt="" width="34" height="34">A diary for every locker</h3>
+        <p>See what each app did, day by day. If one went wrong, <b>Put it back</b> returns its locker to an earlier day and leaves your documents alone.</p>
+      </article>
+      <article class="tile peach w6">
+        <img class="pic" src="img/travel.webp" width="1044" height="696" loading="lazy" alt="“What can stay at home?”: a suitcase with what comes along, and a house with family pictures, taxes and work in it">
+        <h3><img src="img/icons/travel.svg" alt="" width="34" height="34">Travel mode</h3>
+        <p>Drag what can stay at home into the house. It leaves this computer, sealed on a drive or another computer, until you're back.</p>
+      </article>
+      <article class="tile sky w7">
+        <img class="pic" src="img/meaning.webp" width="1020" height="598" loading="lazy" alt="A search for “the hotel booking from March” finds a PDF that only says “Your reservation at Casa do Rio, 14 to 17 March, is confirmed”">
+        <h3><img src="img/icons/reader.svg" alt="" width="34" height="34">Search by meaning</h3>
+        <p>Find “the hotel booking from March” even if the file never says so, or “a dog in the snow” among your pictures. It works on your computer alone, once you turn it on (865 MB).</p>
+      </article>
+      <article class="tile mint w5">
+        <img class="pic" src="img/battery.webp" width="770" height="572" loading="lazy" alt="A laptop plugged in at 144 hertz beside the same laptop on battery: darker, and 60 hertz. Under them, a switch for each thing that changes">
+        <h3><img src="img/icons/power.svg" alt="" width="34" height="34">Less power on battery</h3>
+        <p>Unplug it and the screen dims, Ferrix draws less often, and backups wait for the charger. Power saver comes on at 20%. You can change each part.</p>
+      </article>
+      <article class="tile rose w4">
+        <div class="mock virus" aria-hidden="true"><span><img src="img/icons/viruscheck.svg" alt="" width="40" height="40"><b>invoice-2026.exe</b></span><em>Known virus · locked away</em></div>
+        <h3>Check for viruses</h3>
+        <p>Right-click a file, a folder or a stick. A program from the internet is checked before it first opens. Nothing runs in the background.</p>
+      </article>
+      <article class="tile lilac w4">
+        <div class="mock term" aria-hidden="true"><span><i>~/lamp</i> gcc main.c</span><em>from your Fedora box, in this folder only</em></div>
+        <h3>Commands from your boxes</h3>
+        <p>Type <code>gcc</code> in Ferrix Terminal and the box that has it answers, with that project folder and nothing else.</p>
+      </article>
+      <article class="tile sun w4">
+        <img class="pic" src="img/keeper.webp" width="480" height="228" loading="lazy" alt="The professor: “The desktop stopped and came back. The bar, the dock and the menus were gone for a moment. Your open apps are just as you left them.”">
+        <h3>It comes back by itself</h3>
+        <p>If the bar and the dock ever stop, they're back within seconds and your open apps stay open.</p>
+      </article>
+    </div>
+    <div class="also">
+      <h3>Also in 0.9.3</h3>
+      <ul class="ticks">
+        <li>Smaller updates: add-ons that didn't change aren't downloaded again</li>
+        <li>On a PC without a security chip, the disk always gets a password</li>
+        <li>32-bit Windows programs, on Intel and AMD and on ARM</li>
+        <li>Windows programs keep your selected text when you click away</li>
+        <li>Saved passwords are there again after a restart on Intel and AMD</li>
+        <li>Hindi, Vietnamese, Filipino and Swahili can be chosen</li>
+        <li>Keyboards for Urdu, Arabic and Hindi can be added</li>
+        <li>Number boxes take Urdu, Arabic and Hindi digits</li>
+        <li>The question whether to open a file or a link comes in your language</li>
+        <li>Holding a shortcut no longer types its letter again and again</li>
+        <li>Browsers made from Chromium uninstall cleanly</li>
+        <li>Alarms and timers take times with two digits</li>
+      </ul>
+    </div>
+
+    <div class="next" id="next">
+      <div class="head">
+        <span class="pill soon" data-next-tag>Being tested now</span>
+        <h2 data-next-title>Coming in 0.9.4: every detail, sharper</h2>
+        <p class="lead">It polishes what you look at all day.</p>
+      </div>
+      <div class="bento">
+        <article class="card w12 sharp">
+          <div class="pair"><figure><figcaption>Before</figcaption><img src="img/sharp-before.webp" width="1800" height="200" loading="lazy" alt="The end of the top bar: letters and icons with blurred edges"></figure><figure><figcaption class="now">In 0.9.4</figcaption><img src="img/sharp-after.webp" width="1800" height="200" loading="lazy" alt="The same part: crisp letters and icons"></figure></div>
+          <div><h3>Crisp at every size</h3><p>On screens that aren't set to 100%, the bar, the dock, windows and text are drawn at their real size and no longer stretched. Icons get smooth edges on graphics cards. This is a piece of the bar at 125%, enlarged.</p></div>
+        </article>
+        <article class="card w6">
+          <img class="pic fit" src="img/quick.webp" width="756" height="624" loading="lazy" alt="Quick settings: Network, VPN, Do Not Disturb, Night light, Nearby Share and Cast, Block all network, and the sound">
+          <h3>Quick settings that say what they do</h3><p>The round sign turns a thing on or off. Its name opens the networks, headphones or VPNs behind it. You see only what your computer has.</p>
+        </article>
+        <article class="card w6">
+          <img class="pic fit" src="img/password.webp" width="522" height="274" loading="lazy" alt="“An administrator's password is needed. To change this computer's clock or time zone. Asked by Control Panel.”">
+          <h3>Password questions in plain words</h3><p>Each one says what will happen and which app asks, in all 34 other languages. The technical names wait behind Details.</p>
+        </article>
+      </div>
+      <ul class="ticks">
+        <li>Nothing you read is smaller than 12 pixels, and panels are less see-through</li>
+        <li>Bigger window buttons, with room around them to click</li>
+        <li>A calmer top bar that turns orange only when something is urgent</li>
+        <li>Movements keep the same few speeds everywhere</li>
+        <li>Windows come back onto the screen when its size changes, and return to their old place</li>
+        <li>Task Manager shows start-up programs by readable names</li>
+        <li>The Wi-Fi switch stays where it is when Wi-Fi is off</li>
+        <li>Paint shows its whole page on scaled screens</li>
+        <li>The healing brush in Pictures leaves no spokes behind</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Lockers -->
+<section class="band tint-mint" id="lockers" aria-labelledby="lockers-h">
+  <div class="wrap">
+    <div class="head mid">
+      <h2 id="lockers-h">Open any app. It stays in its own locker.</h2>
+      <p class="lead">Windows programs, Linux packages from any website, apps from Ferrix Store: each installs with a click and runs walled off from the rest. It asks before it goes online, and Ferrix stays sealed underneath.</p>
+    </div>
     <!-- A real screenshot (an arm64 test machine, 17 Dec 2026): Notepad++ put in through Ferrix's
-         Installer, and Ferrix's own card when its updater went for notepad-plus-plus.org. The steel
-         frame, its tag and the gate are drawn over it. Narrow, it shows the card and the locker's wall. -->
+         Installer, and Ferrix's own card when its updater went for notepad-plus-plus.org. The frame,
+         its tag and the gate are drawn over it. Narrow, it shows the card and the locker's wall. -->
     <figure class="lshot">
       <div class="pic">
         <div class="view">
-          <picture>
-            <source srcset="img/locker-night.webp" media="(prefers-color-scheme: dark)">
-            <img src="img/locker-day.webp" width="1440" height="900" alt="Ferrix's desktop with Notepad++, a Windows program, open on a trip-notes file, and Ferrix's card beside it: “Notepad++ wants to go online. A Windows app, in walls of its own. To notepad-plus-plus.org”, with Block and Allow.">
-          </picture>
+          <img src="img/locker-day.webp" width="1440" height="900" loading="lazy" alt="Ferrix's desktop with Notepad++, a Windows program, open on a trip-notes file, and Ferrix's card beside it: “Notepad++ wants to go online. A Windows app, in walls of its own. To notepad-plus-plus.org”, with Block and Allow.">
           <svg class="full" viewBox="0 0 1440 900" aria-hidden="true">
-            <defs><linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6ecf5"/><stop offset=".45" stop-color="#9daec4"/><stop offset="1" stop-color="#52647d"/></linearGradient></defs>
-            <rect x="85" y="152" width="894" height="644" rx="26" fill="none" stroke="#0f172a" stroke-opacity=".35" stroke-width="2"/>
-            <rect x="92" y="159" width="880" height="630" rx="20" fill="none" stroke="url(#steel)" stroke-width="12"/>
-            <circle cx="112" cy="769" r="6" fill="#d5deea" stroke="#5b6b82" stroke-width="2"/>
-            <circle cx="952" cy="769" r="6" fill="#d5deea" stroke="#5b6b82" stroke-width="2"/>
-            <circle class="gate" cx="972" cy="232" r="17" stroke="#fff" stroke-width="3"/>
-            <path d="M962 232h20M972 222c3.6 3.2 3.6 16.8 0 20M972 222c-3.6 3.2-3.6 16.8 0 20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="92" y="159" width="880" height="630" rx="20" class="edge"/><rect x="92" y="159" width="880" height="630" rx="20" class="wall-line"/>
+            <circle class="gate" cx="972" cy="232" r="17"/><path class="globe" d="M962 232h20M972 222c3.6 3.2 3.6 16.8 0 20M972 222c-3.6 3.2-3.6 16.8 0 20"/>
           </svg>
           <svg class="crop" viewBox="940 34 500 333" aria-hidden="true">
-            <defs><linearGradient id="steel-crop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6ecf5"/><stop offset=".5" stop-color="#9daec4"/><stop offset="1" stop-color="#52647d"/></linearGradient></defs>
-            <rect x="92" y="159" width="880" height="630" rx="20" fill="none" stroke="url(#steel-crop)" stroke-width="12"/>
-            <rect x="85" y="152" width="894" height="644" rx="26" fill="none" stroke="#0f172a" stroke-opacity=".35" stroke-width="2"/>
-            <circle class="gate" cx="972" cy="232" r="17" stroke="#fff" stroke-width="3"/>
-            <path d="M962 232h20M972 222c3.6 3.2 3.6 16.8 0 20M972 222c-3.6 3.2-3.6 16.8 0 20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+            <rect x="92" y="159" width="880" height="630" rx="20" class="edge"/><rect x="92" y="159" width="880" height="630" rx="20" class="wall-line"/>
+            <circle class="gate" cx="972" cy="232" r="17"/><path class="globe" d="M962 232h20M972 222c3.6 3.2 3.6 16.8 0 20M972 222c-3.6 3.2-3.6 16.8 0 20"/>
           </svg>
-          <span class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>Windows app · its own locker</span>
+          <span class="tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>Windows app · its own locker</span>
         </div>
       </div>
-      <figcaption>A real screenshot of Ferrix. The steel frame marks Notepad++’s locker.</figcaption>
+      <figcaption class="small muted">A real screenshot. The teal frame marks Notepad++'s locker.</figcaption>
     </figure>
-  </div>
-</section>
 
-<section class="band happen" id="happen" aria-labelledby="happen-h">
-  <div class="wrap">
-    <div class="head">
-      <h2 id="happen-h">A Windows program, from the download to its own locker</h2>
-      <p class="lead">This is Notepad++, from its maker’s website. Nothing here needs a terminal.</p>
-    </div>
-    <ol class="howto">
+    <ol class="howto" aria-label="A Windows program, from the download to its own locker">
       <li>
-        <div class="scene" aria-hidden="true">
-          <div class="mini file"><i>.exe</i><span><b>npp.8.7.1.Installer.x64.exe</b><small>6.6 MB · in Downloads</small></span></div>
-          <span class="ok">✓ Downloaded</span>
-        </div>
-        <div class="txt"><h3>Download it as usual</h3><p>From the maker’s own website, in any browser, as you would on Windows.</p></div>
+        <div class="scene" aria-hidden="true"><div class="mini file"><i>.exe</i><span><b>npp.8.7.1.Installer.x64.exe</b><small>6.6 MB · in Downloads</small></span></div><span class="ok">✓ Downloaded</span></div>
+        <h3>Download it as usual</h3><p>From the maker's own website, in any browser.</p>
       </li>
       <li>
-        <div class="scene" aria-hidden="true">
-          <div class="mini steel"><b>Installing Notepad++</b><small>Don HO · version 8.7.1</small><span class="meter"><i></i></span><small>Its installer is open: finish it there</small></div>
-        </div>
-        <div class="txt"><h3>Double-click it</h3><p>Its own installer runs inside its locker, then Notepad++ joins your apps and dock. Your first Windows app takes about 20 seconds longer, with nothing to download.</p></div>
+        <div class="scene" aria-hidden="true"><div class="mini"><b>Installing Notepad++</b><small>Don HO · version 8.7.1</small><span class="meter"><i></i></span><small>Its installer is open: finish it there</small></div></div>
+        <h3>Double-click it</h3><p>Its installer runs inside the locker. Then it joins your apps and dock.</p>
       </li>
       <li>
-        <div class="scene" aria-hidden="true">
-          <div class="mini ask"><span class="who"><i class="npp">N++</i><b>Notepad++ wants to go online</b></span><small>To notepad-plus-plus.org</small><span class="answer"><span>Block</span><span class="yes">Allow</span></span></div>
-        </div>
-        <div class="txt"><h3>It asks before going online</h3><p>Notepad++ looks for updates. You answer once, for this time or always, and Ferrix remembers.</p></div>
+        <div class="scene" aria-hidden="true"><div class="mini ask"><span class="who"><i class="npp">N++</i><b>Notepad++ wants to go online</b></span><small>To notepad-plus-plus.org</small><span class="answer"><span>Block</span><span class="yes">Allow</span></span></div></div>
+        <h3>It asks to go online</h3><p>You answer for this time or for always, and Ferrix remembers.</p>
       </li>
       <li>
-        <div class="scene map" role="img" aria-label="Network Monitor: lines from Notepad++ to notepad-plus-plus.org and github.com">
-          <i class="npp">N++</i>
-          <svg viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C22 50 18 14 40 14M0 50C22 50 18 86 40 86" vector-effect="non-scaling-stroke"/></svg>
-          <span class="sites"><span>notepad-plus-plus.org</span><span>github.com</span></span>
-        </div>
-        <div class="txt"><h3>You can see where it went</h3><p>Network Monitor draws each place an app connects to, today and for the last 30 days.</p></div>
+        <div class="scene map" role="img" aria-label="Lines from Notepad++ to notepad-plus-plus.org and github.com"><i class="npp">N++</i><svg viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50C22 50 18 14 40 14M0 50C22 50 18 86 40 86" vector-effect="non-scaling-stroke"/></svg><span class="sites"><span>notepad-plus-plus.org</span><span>github.com</span></span></div>
+        <h3>See where it went</h3><p>Network Monitor draws each place, for the last 30 days.</p>
       </li>
     </ol>
-    <p class="after">Drag it to the Trash and its locker goes with it: its files, its settings and its own C: drive.</p>
-  </div>
-</section>
 
-<section class="band lockers" id="lockers" aria-labelledby="lockers-h">
-  <div class="wrap">
-    <div class="head">
-      <h2 id="lockers-h">Every kind of app gets its own locker</h2>
-      <p class="lead">Whatever you bring, Ferrix picks the right locker. You never choose a box or type a command.</p>
-    </div>
-    <ul class="wall">
-      <li>
-        <div class="door" aria-hidden="true"><span class="vents"><i></i><i></i><i></i></span><span class="plate">.exe · .msi</span><span class="badge" style="--c: #2563eb"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg></span><span class="vents"><i></i><i></i><i></i></span></div>
-        <h3>Windows programs</h3><p>Each gets a Windows locker with a C: drive of its own.</p><p class="more">Many programs run. Drivers, games with anti-cheat and store packages can’t.</p>
-      </li>
-      <li>
-        <div class="door" aria-hidden="true"><span class="vents"><i></i><i></i><i></i></span><span class="plate">.deb · AppImage</span><span class="badge" style="--c: #c8174d"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></span><span class="vents"><i></i><i></i><i></i></span></div>
-        <h3>Linux apps from websites</h3><p>They go into the Debian box, which has a home folder of its own.</p><p class="more">If Ferrix Store has the same app, Ferrix offers that first.</p>
-      </li>
-      <li>
-        <div class="door" aria-hidden="true"><span class="vents"><i></i><i></i><i></i></span><span class="plate">.rpm</span><span class="badge" style="--c: #3c6eb4"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></span><span class="vents"><i></i><i></i><i></i></span></div>
-        <h3>Linux apps made for Fedora</h3><p>They go into the Fedora box, kept apart the same way.</p><p class="more">Boxes never see your passwords, keys or other apps’ data.</p>
-      </li>
-      <li>
-        <div class="door" aria-hidden="true"><span class="vents"><i></i><i></i><i></i></span><span class="plate">Ferrix Store</span><span class="badge" style="--c: #15803d"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg></span><span class="vents"><i></i><i></i><i></i></span></div>
-        <h3>Apps from Ferrix Store</h3><p>Thousands from Flathub, each in Flatpak’s walls.</p><p class="more">Its page says what it can reach. One that wants your whole home folder is flagged first.</p>
-      </li>
-      <li>
-        <div class="door" aria-hidden="true"><span class="vents"><i></i><i></i><i></i></span><span class="plate">Windows 11 · Linux</span><span class="badge" style="--c: #6d28d9"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4M7 7.5h10v5H7z"/></svg></span><span class="vents"><i></i><i></i><i></i></span></div>
-        <h3>Whole computers</h3><p>Windows 11 or any Linux disc, in a window, with snapshots.</p><p class="more">Windows 11 gets a virtual security chip of its own.</p>
-      </li>
-      <li>
-        <div class="door" aria-hidden="true"><span class="vents"><i></i><i></i><i></i></span><span class="plate">Containers</span><span class="badge" style="--c: #0e7490"><svg viewBox="0 0 24 24"><path d="M3 9h18v10H3zM3 9l3-4h12l3 4M8 12v4M12 12v4M16 12v4"/></svg></span><span class="vents"><i></i><i></i><i></i></span></div>
-        <h3>Servers and tools</h3><p>Docker and Podman images run in Lockers, with no admin rights.</p><p class="more">They answer only on this computer unless you say so.</p>
-      </li>
-    </ul>
-    <div class="floor">
-      <img src="img/mark-metal.svg" alt="" width="52" height="52" loading="lazy">
-      <div><b>Underneath, Ferrix stays sealed</b><span>Signed, read only, and every update can be taken back. Nothing you install can change it.</span></div>
-    </div>
-    <div class="promises">
-      <div><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3zM12 13.5a1.5 1.5 0 1 0 .01 0M7.5 14c1.2-1.6 2.8-2.5 4.5-2.5s3.3.9 4.5 2.5c-1.2 1.6-2.8 2.5-4.5 2.5S8.7 15.6 7.5 14z"/></svg></span><div><h3>It sees what it’s given</h3><p>Windows apps and Linux boxes see your everyday folders at most, never your passwords or other apps’ data.</p></div></div>
-      <div><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/></svg></span><div><h3>It asks before going online</h3><p>The first time, site by site if you like. Change your answer later in Security Center.</p></div></div>
-      <div><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 15v2"/></svg></span><div><h3>It can’t change Ferrix</h3><p>Even an installer that asks for admin rights only changes its own locker.</p></div></div>
+    <div class="wall-wrap">
+      <h3 class="big">Ferrix picks the locker for you</h3>
+      <ul class="wall">
+        <li style="--c:#2563eb"><div class="door" aria-hidden="true"><i class="vents"></i><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01"/></svg><span>.exe · .msi</span></div><h4>Windows programs</h4><p>Each gets a C: drive of its own. Drivers, store packages and games with anti-cheat can't run.</p></li>
+        <li style="--c:#e5484d"><div class="door" aria-hidden="true"><i class="vents"></i><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>.deb · AppImage</span></div><h4>Linux apps from websites</h4><p>Into a Debian box. If Ferrix Store has the same app, it offers that first.</p></li>
+        <li style="--c:#7c5cf0"><div class="door" aria-hidden="true"><i class="vents"></i><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>.rpm</span></div><h4>Apps made for Fedora</h4><p>Into a Fedora box. No box sees your passwords or keys.</p></li>
+        <li style="--c:#16a34a"><div class="door" aria-hidden="true"><i class="vents"></i><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Ferrix Store</span></div><h4>Store apps</h4><p>Thousands from Flathub. Each page draws what the app can reach.</p></li>
+        <li style="--c:#e8880c"><div class="door" aria-hidden="true"><i class="vents"></i><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4M7 7.5h10v5H7z"/></svg><span>Windows 11 · Linux</span></div><h4>Whole computers</h4><p>In a window, with snapshots, shared folders and USB devices.</p></li>
+        <li style="--c:#0f9b8e"><div class="door" aria-hidden="true"><i class="vents"></i><svg viewBox="0 0 24 24"><path d="M3 9h18v10H3zM3 9l3-4h12l3 4M8 12v4M12 12v4M16 12v4"/></svg><span>Containers</span></div><h4>Servers and tools</h4><p>Docker and Podman images, with no administrator rights.</p></li>
+      </ul>
+      <div class="floor"><img src="img/mark-metal.svg" alt="" width="52" height="52" loading="lazy"><div><b>Underneath, Ferrix stays sealed</b><span>Signed, read-only, and checked at every start. Nothing you install can change it. Drag an app to the Trash and its locker goes with it.</span></div></div>
     </div>
   </div>
 </section>
 
-<section class="band looks" id="looks" data-look="frosted" aria-labelledby="looks-h">
+<!-- Safety -->
+<section class="band" id="security" aria-labelledby="sec-h">
   <div class="wrap">
-    <div class="glass side">
-      <h2 id="looks-h">Six looks, each with a night version</h2>
-      <p class="lead">Pick one in Control Panel › Appearance. Every app changes with it, Firefox included.</p>
-      <div class="picks" role="group" aria-label="Looks">
-        <button type="button" data-look="frosted" aria-pressed="true"><img src="img/look-frosted.webp" alt="" width="240" height="150" loading="lazy">Frosted</button>
-        <button type="button" data-look="glass" aria-pressed="false"><img src="img/look-glass.webp" alt="" width="240" height="150" loading="lazy">Glass</button>
-        <button type="button" data-look="gel" aria-pressed="false"><img src="img/look-gel.webp" alt="" width="240" height="150" loading="lazy">Gel</button>
-        <button type="button" data-look="unix" aria-pressed="false"><img src="img/look-unix.webp" alt="" width="240" height="150" loading="lazy">Unix Classic</button>
-        <button type="button" data-look="gray" aria-pressed="false"><img src="img/look-gray.webp" alt="" width="240" height="150" loading="lazy">Gray Classic</button>
-        <button type="button" data-look="mono" aria-pressed="false"><img src="img/look-mono.webp" alt="" width="240" height="150" loading="lazy">Mono</button>
-      </div>
-      <p data-desc aria-live="polite"><b>Frosted:</b> soft white glass over a photograph. Where everyone starts.</p>
-      <p class="nights">At night: Frosted Night, Glass Midnight, Gel Slate, Unix Classic Night, Gray Classic Charcoal and Mono Inverted.</p>
-    </div>
-    <figure>
-      <div class="shot"><img data-stage src="img/shot-office.webp" width="1200" height="750" alt="Ferrix Office's home page in the Frosted look" loading="lazy"></div>
-      <figcaption data-cap>Ferrix Office in Frosted</figcaption>
-    </figure>
-  </div>
-</section>
-
-<section class="band dark" id="security" aria-labelledby="sec-h">
-  <div class="wrap">
-    <div class="sec-top">
-      <div class="head">
+    <div class="duo">
+      <div class="sticky">
         <h2 id="sec-h">You decide what goes in and out</h2>
-        <p class="lead">Ferrix is safe without you having to know how. When something needs your say, it asks in plain words; otherwise it keeps quiet.</p>
+        <p class="lead">Ferrix is safe without you having to know how. When something needs your say, it asks in plain words. Otherwise it keeps quiet.</p>
+        <figure class="shotfig"><div class="shot"><img src="img/ask.webp" width="1440" height="900" alt="A card at the top right of the desktop: “A program wants to go online”, with the program, the address, and the buttons Block and Allow" loading="lazy"></div></figure>
       </div>
-      <figure style="margin:0;display:grid;gap:12px">
-        <div class="shot"><img src="img/shot-online.webp" width="1200" height="750" alt="A card at the top right: “A program wants to go online”, with Block and Allow, over Network Monitor's world map" loading="lazy"></div>
-        <figcaption class="small muted">A program wants to go online: allow it once, until it quits or always, for one site or any. Network Monitor draws where each app connects.</figcaption>
-      </figure>
-    </div>
-    <div class="grid">
-      <div class="card"><img class="ic" data-icon="security" src="img/icons/security.svg" alt="" width="48" height="48" loading="lazy"><h3>Nothing gets in uninvited</h3><p>The firewall blocks every connection from outside. A new network counts as public until you trust it.</p></div>
-      <div class="card"><img class="ic" data-icon="netmonitor" src="img/icons/netmonitor.svg" alt="" width="48" height="48" loading="lazy"><h3>Apps ask before going online</h3><p>Site by site, in Ferrix's own card. An app that changes asks again, and Block all network is one switch.</p></div>
-      <div class="card"><img class="ic" data-icon="hardware" src="img/icons/hardware.svg" alt="" width="48" height="48" loading="lazy"><h3>USB devices ask first</h3><p>A new keyboard or network adapter has to be allowed, and nothing new works while the screen is locked.</p></div>
-      <div class="card"><img class="ic" data-icon="diskusage" src="img/icons/diskusage.svg" alt="" width="48" height="48" loading="lazy"><h3>Your disk is always encrypted</h3><p>The security chip unlocks it only for Ferrix's own signed system. You get a recovery key when you install.</p></div>
-      <div class="card"><img class="ic" data-icon="updates" src="img/icons/updates.svg" alt="" width="48" height="48" loading="lazy"><h3>A system nobody changes behind your back</h3><p>The system files are read-only and checked at every start. Updates carry two signatures, one of them post-quantum.</p></div>
-      <div class="card"><img class="ic" data-icon="containers" src="img/icons/containers.svg" alt="" width="48" height="48" loading="lazy"><h3>Apps behind walls</h3><p>Store apps run walled off, other Linux apps in boxes of their own. PDFs, pictures and videos open in sealed readers with no network.</p></div>
-      <div class="card"><img class="ic" data-icon="privacy" src="img/icons/privacy.svg" alt="" width="48" height="48" loading="lazy"><h3>Camera and microphone in plain sight</h3><p>The top bar lights up while they're in use, and Privacy shows which app used them today. One switch turns them off for all.</p></div>
-      <div class="card"><img class="ic" data-icon="network" src="img/icons/network.svg" alt="" width="48" height="48" loading="lazy"><h3>Nothing reported home</h3><p>No telemetry at all. Names are looked up encrypted, and each Wi-Fi network sees a different private address.</p></div>
+      <ul class="rows">
+        <li><img src="img/icons/security.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Nothing gets in uninvited</h3><p>The firewall blocks every connection from outside. A new network counts as public until you trust it.</p></div></li>
+        <li><img src="img/icons/netmonitor.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Apps ask before going online</h3><p>For one site or for any. An app that changes asks again, and <b>Block all network</b> is one switch.</p></div></li>
+        <li><img src="img/icons/hardware.svg" alt="" width="48" height="48" loading="lazy"><div><h3>USB devices ask first</h3><p>A new keyboard or network adapter has to be allowed. Nothing new works while the screen is locked.</p></div></li>
+        <li><img src="img/icons/diskusage.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Your disk is encrypted</h3><p>The security chip opens it only for Ferrix's own signed system. You get a recovery key when you install.</p></div></li>
+        <li><img src="img/icons/passwords.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Passwords and passkeys of your own</h3><p>Kept on your computer and filled in by your browser. They lock again after five minutes.</p></div></li>
+        <li><img src="img/icons/reader.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Files open behind walls</h3><p>PDFs, pictures and videos open in sealed readers that can't go online.</p></div></li>
+        <li><img src="img/icons/privacy.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Camera and microphone in plain sight</h3><p>The top bar lights up while they're in use. One switch turns them off for every app.</p></div></li>
+        <li><img src="img/icons/network.svg" alt="" width="48" height="48" loading="lazy"><div><h3>Nothing reported home</h3><p>No telemetry, no account. Names are looked up encrypted, and each Wi-Fi network sees a different address.</p></div></li>
+      </ul>
     </div>
     <div class="levels">
-      <div class="head" style="margin:0">
-        <h3 style="font-size:clamp(22px,2.4vw,28px)">Standard or Strict</h3>
-        <p class="muted">Choose a level when you set Ferrix up, and change it any time in Security Center.</p>
-      </div>
-      <div class="scroll">
-        <table class="stack">
-          <thead><tr><th scope="col">When</th><th scope="col">Standard <span class="tag">most people</span></th><th scope="col">Strict</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">An app goes online</th><td data-l="Standard">Apps from Ferrix Store go ahead; any other app asks once</td><td data-l="Strict">Every app asks</td></tr>
-            <tr><th scope="row">A USB device is plugged in</th><td data-l="Standard">Keyboards and network adapters ask</td><td data-l="Strict">Every device asks</td></tr>
-            <tr><th scope="row">The computer starts</th><td data-l="Standard">The security chip unlocks the disk by itself</td><td data-l="Strict">The security chip and your PIN</td></tr>
-            <tr><th scope="row">You step away</th><td data-l="Standard">The screen locks after 5 minutes</td><td data-l="Strict">After 2 minutes</td></tr>
-            <tr><th scope="row">Remote login and desktop</th><td data-l="Standard">Off until you turn them on</td><td data-l="Strict">Always off</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <div><h3 class="big">Standard or Strict</h3><p class="muted">Choose when you set Ferrix up, and change it any time in Security Center.</p></div>
+      <table class="stack-sm">
+        <thead><tr><td></td><th scope="col">Standard <span class="chip">most people</span></th><th scope="col">Strict</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">An app goes online</th><td data-l="Standard">Apps from Ferrix Store go ahead, any other asks once</td><td data-l="Strict">Every app asks</td></tr>
+          <tr><th scope="row">A USB device is plugged in</th><td data-l="Standard">Keyboards and network adapters ask</td><td data-l="Strict">Every device asks</td></tr>
+          <tr><th scope="row">The computer starts</th><td data-l="Standard">The security chip unlocks the disk</td><td data-l="Strict">The security chip and your PIN</td></tr>
+          <tr><th scope="row">You step away</th><td data-l="Standard">The screen locks after 5 minutes</td><td data-l="Strict">After 2 minutes</td></tr>
+          <tr><th scope="row">Remote login and desktop</th><td data-l="Standard">Off until you turn them on</td><td data-l="Strict">Always off</td></tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </section>
 
-<section class="band" id="apps" aria-labelledby="apps-h">
+<!-- The 40 apps -->
+<section class="band tint-lilac" id="apps" aria-labelledby="apps-h">
   <div class="wrap">
     <div class="head">
-      <h2 id="apps-h">Its own apps, in the same look</h2>
-      <p class="lead">Everyday apps made for Ferrix: plain to use, and they keep your things on your computer. Firefox comes too, dressed as Ferrix, with tracking protection on.</p>
+      <h2 id="apps-h">40 apps that belong together</h2>
+      <p class="lead">Made for Ferrix, so a button is where you expect it in every one. Firefox comes too, dressed to match, with tracking protection on.</p>
     </div>
-    <div class="apps">
-      <div class="app"><img data-icon="files" src="img/icons/files.svg" alt="" width="52" height="52" loading="lazy"><b>Files</b><span>Tabs, Quick Look, undo, network shares</span></div>
-      <div class="app"><img data-icon="notes" src="img/icons/notes.svg" alt="" width="52" height="52" loading="lazy"><b>Notes</b><span>Plain text, and Markdown side by side</span></div>
-      <div class="app"><img data-icon="terminal" src="img/icons/terminal.svg" alt="" width="52" height="52" loading="lazy"><b>Terminal</b><span>Tabs, split panes, 14 colour schemes</span></div>
-      <div class="app"><img data-icon="mail" src="img/icons/mail.svg" alt="" width="52" height="52" loading="lazy"><b>Mail</b><span>Your accounts, with signed and encrypted mail</span></div>
-      <div class="app"><img data-icon="calendar" src="img/icons/calendar.svg" alt="" width="52" height="52" loading="lazy"><b>Calendar</b><span>Days, weeks, invitations and holidays</span></div>
-      <div class="app"><img data-icon="contacts" src="img/icons/contacts.svg" alt="" width="52" height="52" loading="lazy"><b>Contacts</b><span>People and birthdays, shared with Mail</span></div>
-      <div class="app"><img data-icon="passwords" src="img/icons/passwords.svg" alt="" width="52" height="52" loading="lazy"><b>Passwords</b><span>Logins, passkeys and two-step codes</span></div>
-      <div class="app"><img data-icon="office" src="img/icons/office.svg" alt="" width="52" height="52" loading="lazy"><b>Office</b><span>Documents, sheets and slides</span></div>
-      <div class="app"><img data-icon="reader" src="img/icons/reader.svg" alt="" width="52" height="52" loading="lazy"><b>Reader</b><span>PDFs and books: read, sign, fill, scan</span></div>
-      <div class="app"><img data-icon="pictures" src="img/icons/pictures.svg" alt="" width="52" height="52" loading="lazy"><b>Pictures</b><span>Every common kind, viewed and edited</span></div>
-      <div class="app"><img data-icon="videoplayer" src="img/icons/videoplayer.svg" alt="" width="52" height="52" loading="lazy"><b>Video</b><span>Plays nearly anything, with subtitles</span></div>
-      <div class="app"><img data-icon="audioplayer" src="img/icons/audioplayer.svg" alt="" width="52" height="52" loading="lazy"><b>Audio</b><span>Your music, without gaps, with lyrics</span></div>
-      <div class="app"><img data-icon="recorder" src="img/icons/recorder.svg" alt="" width="52" height="52" loading="lazy"><b>Recorder</b><span>Voice at about 7 MB an hour</span></div>
-      <div class="app"><img data-icon="paint" src="img/icons/paint.svg" alt="" width="52" height="52" loading="lazy"><b>Paint</b><span>Layers, brushes and tablet pressure</span></div>
-      <div class="app"><img data-icon="whiteboard" src="img/icons/whiteboard.svg" alt="" width="52" height="52" loading="lazy"><b>Whiteboard</b><span>Sketches and diagrams from text</span></div>
-      <div class="app"><img data-icon="camera" src="img/icons/camera.svg" alt="" width="52" height="52" loading="lazy"><b>Camera</b><span>Photos, video and QR codes</span></div>
-      <div class="app"><img data-icon="weather" src="img/icons/weather.svg" alt="" width="52" height="52" loading="lazy"><b>Weather</b><span>Forecasts with no account</span></div>
-      <div class="app"><img data-icon="clocks" src="img/icons/clocks.svg" alt="" width="52" height="52" loading="lazy"><b>Clocks</b><span>World clocks, alarms and timers</span></div>
-      <div class="app"><img data-icon="calculator" src="img/icons/calculator.svg" alt="" width="52" height="52" loading="lazy"><b>Calculator</b><span>From sums to graphs and units</span></div>
-      <div class="app"><img data-icon="dictionary" src="img/icons/dictionary.svg" alt="" width="52" height="52" loading="lazy"><b>Dictionary</b><span>Look up any word you select</span></div>
-      <div class="app"><img data-icon="downloadmanager" src="img/icons/downloadmanager.svg" alt="" width="52" height="52" loading="lazy"><b>Downloads</b><span>Big files that carry on after a restart</span></div>
-      <div class="app"><img data-icon="nearby" src="img/icons/nearby.svg" alt="" width="52" height="52" loading="lazy"><b>Nearby Share</b><span>Send files to phones close by</span></div>
-      <div class="app"><img data-icon="netmonitor" src="img/icons/netmonitor.svg" alt="" width="52" height="52" loading="lazy"><b>Network Monitor</b><span>Which app talks to which site</span></div>
-      <div class="app"><img data-icon="containers" src="img/icons/containers.svg" alt="" width="52" height="52" loading="lazy"><b>Lockers</b><span>Containers, Linux boxes, virtual machines</span></div>
-      <div class="app"><img data-icon="store" src="img/icons/store.svg" alt="" width="52" height="52" loading="lazy"><b>Store</b><span>Apps from Flathub, checked publishers first</span></div>
-      <div class="app"><img data-icon="jobs" src="img/icons/jobs.svg" alt="" width="52" height="52" loading="lazy"><b>Jobs</b><span>Run things on a schedule</span></div>
-      <div class="app"><img data-icon="workflows" src="img/icons/workflows.svg" alt="" width="52" height="52" loading="lazy"><b>Workflows</b><span>Automate with boxes and arrows</span></div>
-      <div class="app"><img data-icon="controlpanel" src="img/icons/controlpanel.svg" alt="" width="52" height="52" loading="lazy"><b>Control Panel</b><span>Every setting, with pictures</span></div>
-      <div class="app"><img data-icon="taskmanager" src="img/icons/taskmanager.svg" alt="" width="52" height="52" loading="lazy"><b>Task Manager</b><span>What's running, and what it uses</span></div>
-      <div class="app"><img data-icon="diskusage" src="img/icons/diskusage.svg" alt="" width="52" height="52" loading="lazy"><b>Disks</b><span>Space, partitions and repairs</span></div>
-      <div class="app"><img data-icon="console" src="img/icons/console.svg" alt="" width="52" height="52" loading="lazy"><b>Console</b><span>The system's log in plain words</span></div>
-      <div class="app"><img data-icon="help" src="img/icons/help.svg" alt="" width="52" height="52" loading="lazy"><b>Help</b><span>Answers, a tour and every shortcut</span></div>
+    <div class="groups">
+      <section style="--c: var(--blue)"><h3>Every day</h3><ul>
+        <li><img src="img/icons/files.svg" alt="" width="48" height="48" loading="lazy"><b>Files</b><span>Tabs, undo, quick look</span></li>
+        <li><img src="img/icons/mail.svg" alt="" width="48" height="48" loading="lazy"><b>Mail</b><span>Signed and encrypted mail</span></li>
+        <li><img src="img/icons/calendar.svg" alt="" width="48" height="48" loading="lazy"><b>Calendar</b><span>Weeks, invitations, holidays</span></li>
+        <li><img src="img/icons/contacts.svg" alt="" width="48" height="48" loading="lazy"><b>Contacts</b><span>People and birthdays</span></li>
+        <li><img src="img/icons/notes.svg" alt="" width="48" height="48" loading="lazy"><b>Notes</b><span>Plain text and Markdown</span></li>
+        <li><img src="img/icons/office.svg" alt="" width="48" height="48" loading="lazy"><b>Office</b><span>Documents, sheets, slides</span></li>
+        <li><img src="img/icons/reader.svg" alt="" width="48" height="48" loading="lazy"><b>Reader</b><span>PDFs and books, sign and scan</span></li>
+        <li><img src="img/icons/passwords.svg" alt="" width="48" height="48" loading="lazy"><b>Passwords</b><span>Logins, passkeys, codes</span></li>
+        <li><img src="img/icons/calculator.svg" alt="" width="48" height="48" loading="lazy"><b>Calculator</b><span>Sums, graphs and units</span></li>
+        <li><img src="img/icons/weather.svg" alt="" width="48" height="48" loading="lazy"><b>Weather</b><span>Forecasts with no account</span></li>
+        <li><img src="img/icons/clocks.svg" alt="" width="48" height="48" loading="lazy"><b>Clocks</b><span>Alarms, timers, the world</span></li>
+        <li><img src="img/icons/dictionary.svg" alt="" width="48" height="48" loading="lazy"><b>Dictionary</b><span>Any word you select</span></li>
+      </ul></section>
+      <section style="--c: var(--pink)"><h3>Pictures, sound and drawing</h3><ul>
+        <li><img src="img/icons/pictures.svg" alt="" width="48" height="48" loading="lazy"><b>Pictures</b><span>Every common kind, and editing</span></li>
+        <li><img src="img/icons/paint.svg" alt="" width="48" height="48" loading="lazy"><b>Paint</b><span>Layers, brushes, pen pressure</span></li>
+        <li><img src="img/icons/whiteboard.svg" alt="" width="48" height="48" loading="lazy"><b>Whiteboard</b><span>Sketches, diagrams from text</span></li>
+        <li><img src="img/icons/camera.svg" alt="" width="48" height="48" loading="lazy"><b>Camera</b><span>Photos, video, QR codes</span></li>
+        <li><img src="img/icons/screenshot.svg" alt="" width="48" height="48" loading="lazy"><b>Screenshot</b><span>Capture, mark up, record</span></li>
+        <li><img src="img/icons/videoplayer.svg" alt="" width="48" height="48" loading="lazy"><b>Video</b><span>Nearly anything, with subtitles</span></li>
+        <li><img src="img/icons/audioplayer.svg" alt="" width="48" height="48" loading="lazy"><b>Audio</b><span>Your music, without gaps</span></li>
+        <li><img src="img/icons/recorder.svg" alt="" width="48" height="48" loading="lazy"><b>Recorder</b><span>Voice, about 7 MB an hour</span></li>
+      </ul></section>
+      <section style="--c: var(--teal)"><h3>Sharing and getting things</h3><ul>
+        <li><img src="img/icons/nearby.svg" alt="" width="48" height="48" loading="lazy"><b>Nearby Share</b><span>Files to phones close by</span></li>
+        <li><img src="img/icons/phone.svg" alt="" width="48" height="48" loading="lazy"><b>Phone</b><span>Its texts and notifications</span></li>
+        <li><img src="img/icons/friend.svg" alt="" width="48" height="48" loading="lazy"><b>Get help from a friend</b><span>Show your screen safely</span></li>
+        <li><img src="img/icons/friend.svg" alt="" width="48" height="48" loading="lazy"><b>Help a friend</b><span>See theirs, and point</span></li>
+        <li><img src="img/icons/store.svg" alt="" width="48" height="48" loading="lazy"><b>Store</b><span>Thousands of walled apps</span></li>
+        <li><img src="img/icons/downloadmanager.svg" alt="" width="48" height="48" loading="lazy"><b>Downloads</b><span>Carry on after a restart</span></li>
+      </ul></section>
+      <section style="--c: var(--green)"><h3>Staying safe</h3><ul>
+        <li><img src="img/icons/containers.svg" alt="" width="48" height="48" loading="lazy"><b>Lockers</b><span>Boxes, containers, computers</span></li>
+        <li><img src="img/icons/netmonitor.svg" alt="" width="48" height="48" loading="lazy"><b>Network Monitor</b><span>Which app talks to whom</span></li>
+        <li><img src="img/icons/viruscheck.svg" alt="" width="48" height="48" loading="lazy"><b>Check for viruses</b><span>When you ask for it</span></li>
+        <li><img src="img/icons/travel.svg" alt="" width="48" height="48" loading="lazy"><b>Travel</b><span>Leave things at home</span></li>
+      </ul></section>
+      <section style="--c: var(--orange)"><h3>The computer itself</h3><ul>
+        <li><img src="img/icons/controlpanel.svg" alt="" width="48" height="48" loading="lazy"><b>Control Panel</b><span>Every setting, with pictures</span></li>
+        <li><img src="img/icons/ai.svg" alt="" width="48" height="48" loading="lazy"><b>Ask Professor</b><span>An AI that stays home</span></li>
+        <li><img src="img/icons/help.svg" alt="" width="48" height="48" loading="lazy"><b>Help</b><span>121 pages in plain words</span></li>
+        <li><img src="img/icons/terminal.svg" alt="" width="48" height="48" loading="lazy"><b>Terminal</b><span>Tabs, split panes, 14 schemes</span></li>
+        <li><img src="img/icons/jobs.svg" alt="" width="48" height="48" loading="lazy"><b>Jobs</b><span>Run things on a schedule</span></li>
+        <li><img src="img/icons/workflows.svg" alt="" width="48" height="48" loading="lazy"><b>Workflows</b><span>Automate by drawing arrows</span></li>
+        <li><img src="img/icons/taskmanager.svg" alt="" width="48" height="48" loading="lazy"><b>Task Manager</b><span>What runs, and what it uses</span></li>
+        <li><img src="img/icons/diskusage.svg" alt="" width="48" height="48" loading="lazy"><b>Disks</b><span>Space, parts and repairs</span></li>
+        <li><img src="img/icons/console.svg" alt="" width="48" height="48" loading="lazy"><b>Console</b><span>The log in plain words</span></li>
+        <li><img src="img/icons/installer.svg" alt="" width="48" height="48" loading="lazy"><b>Install Ferrix</b><span>From the stick to the disk</span></li>
+      </ul></section>
     </div>
-  </div>
-</section>
 
-<section class="band tour" aria-labelledby="tour-h">
-  <div class="wrap">
-    <div class="head">
-      <h2 id="tour-h">Take a look around</h2>
-      <p class="lead">Screenshots of the development version, taken in a virtual machine with made-up people and documents.</p>
-    </div>
-    <div class="tabs" role="tablist" aria-label="Screenshots">
-      <button type="button" role="tab" id="t-help" aria-controls="tour-panel" aria-selected="true" data-shot="help"><img data-icon="help" src="img/icons/help.svg" alt="" width="22" height="22">Help</button>
-      <button type="button" role="tab" id="t-apps" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="apps"><img data-icon="allapps" src="img/icons/allapps.svg" alt="" width="22" height="22">All apps</button>
-      <button type="button" role="tab" id="t-pictures" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="pictures"><img data-icon="pictures" src="img/icons/pictures.svg" alt="" width="22" height="22">Pictures</button>
-      <button type="button" role="tab" id="t-network" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="network"><img data-icon="netmonitor" src="img/icons/netmonitor.svg" alt="" width="22" height="22">Network Monitor</button>
-      <button type="button" role="tab" id="t-whiteboard" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="whiteboard"><img data-icon="whiteboard" src="img/icons/whiteboard.svg" alt="" width="22" height="22">Whiteboard</button>
-    </div>
-    <div class="stage" id="tour-panel" role="tabpanel" aria-labelledby="t-help">
-      <div class="shot"><img data-tour-img src="img/shot-help.webp" width="1200" height="750" alt="Ferrix Help: the professor holding a book beside “What would you like to do?” and eight topics" loading="lazy"></div>
-      <div class="about">
-        <h3 data-tour-title>Ferrix Help</h3>
-        <p data-tour-text>Ask in your own words, such as “text too small” or “printer”, or take the tour: five small things in about a minute, and you do the clicking.</p>
+    <div class="tour">
+      <div class="tabs" role="tablist" aria-label="Screenshots of apps">
+        <button type="button" role="tab" id="t-office" aria-controls="tour-panel" aria-selected="true" data-shot="office"><img src="img/icons/office.svg" alt="" width="24" height="24">Office</button>
+        <button type="button" role="tab" id="t-pictures" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="pictures"><img src="img/icons/pictures.svg" alt="" width="24" height="24">Pictures</button>
+        <button type="button" role="tab" id="t-whiteboard" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="whiteboard"><img src="img/icons/whiteboard.svg" alt="" width="24" height="24">Whiteboard</button>
+        <button type="button" role="tab" id="t-paint" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="paint"><img src="img/icons/paint.svg" alt="" width="24" height="24">Paint</button>
+        <button type="button" role="tab" id="t-notes" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="notes"><img src="img/icons/notes.svg" alt="" width="24" height="24">Notes</button>
+        <button type="button" role="tab" id="t-help" aria-controls="tour-panel" aria-selected="false" tabindex="-1" data-shot="help"><img src="img/icons/help.svg" alt="" width="24" height="24">Help</button>
+      </div>
+      <div class="panel" id="tour-panel" role="tabpanel" aria-labelledby="t-office">
+        <div class="shot"><img data-tour-img src="img/shot-office.webp" width="1200" height="750" alt="Ferrix Office's home page with recent documents, sheets and slides" loading="lazy"></div>
+        <p data-tour-text>Documents, sheets and slides, opening Word, Excel and PowerPoint files. LibreOffice does the editing, behind walls of its own.</p>
       </div>
     </div>
+    <a class="more" href="features.html"><span><b>All {{feature_count}} features</b><small>Grouped and searchable, on one page</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
   </div>
 </section>
 
-<section class="band tour" aria-labelledby="prof-h">
-  <div class="wrap prof">
-    <div class="pic">
+<!-- The professor and the AI -->
+<section class="band" aria-labelledby="prof-h">
+  <div class="wrap">
+    <div class="prof">
       <picture>
         <source srcset="img/professor-still.webp" media="(prefers-reduced-motion: reduce)">
         <img src="img/professor.webp" width="360" height="360" alt="The professor, drawn in ink and watercolour: wild white hair, round glasses, a moustache and a red tie" loading="lazy">
       </picture>
-    </div>
-    <div class="head" style="margin:0;max-width:none">
-      <h2 id="prof-h">Help from a professor, and an AI that stays home</h2>
-      <p class="lead">A drawn professor greets you, takes you on a short tour, and warns you in plain words when something needs you.</p>
-      <ul style="margin-top:12px">
-        <li><img data-icon="ai" src="img/icons/ai.svg" alt="" width="40" height="40" loading="lazy"><b>Ask Professor</b><p>A local AI model, off until you turn it on. It has no network at all, sees only what you hand it, and suggests while you do the clicking.</p></li>
-        <li><img data-icon="help" src="img/icons/help.svg" alt="" width="40" height="40" loading="lazy"><b>Ferrix Help</b><p>Search it in your own words. Super+F1 opens it from anywhere.</p></li>
-        <li><img data-icon="input" src="img/icons/input.svg" alt="" width="40" height="40" loading="lazy"><b>Hold Super</b><p>A drawing of your keyboard shows every shortcut, right where the keys are.</p></li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section class="band blue" id="updates" aria-labelledby="upd-h">
-  <div class="wrap upd">
-    <div class="head" style="margin:0">
-      <h2 id="upd-h">Updates you can take back</h2>
-      <p class="lead">Ferrix updates itself as a whole, into a second copy of the system. Restart when it suits you; the version before stays there to go back to.</p>
-      <ul style="margin-top:14px">
-        <li><b>Signed twice</b><span>Each update is checked against two signatures, one of them post-quantum (ML-DSA), before anything is written.</span></li>
-        <li><b>Goes back by itself</b><span>If a new version doesn't start, the computer starts the one before.</span></li>
-        <li><b>Only what changed</b><span>An update downloads only the pieces that changed, not the whole system.</span></li>
-      </ul>
-    </div>
-    <div>
-      <div class="copies" aria-label="Two copies of the system">
-        <div class="copy now"><small>Copy 1 · in use</small><b>Ferrix 0.9.0</b><div class="meter"><i></i></div><small>Checked at start</small></div>
-        <div class="copy"><small>Copy 2 · spare</small><b>Ferrix 0.9.1</b><div class="meter"><i></i></div><small>Downloading, 64%</small></div>
-      </div>
-      <p class="small muted" style="margin:0 0 26px">Version numbers are an example.</p>
-      <div class="sizes" role="img" aria-label="Download size of a weekly update: the whole system about 1,330 MB; a busy week about 470 MB; a small fix about 150 MB">
-        <p style="font-weight:600;margin-bottom:4px">A week's update, measured on test builds</p>
-        <div><b>Whole system</b><span class="whole" style="width:100%"></span><em>1,330 MB</em></div>
-        <div><b>Busy week</b><span style="width:35%"></span><em>~470 MB</em></div>
-        <div><b>Small fix</b><span style="width:11.5%"></span><em>~150 MB</em></div>
+      <div>
+        <h2 id="prof-h">An AI that never goes online</h2>
+        <p class="lead">Ask Professor runs on your own computer, and it's off until you want it. Its walls have no door to the internet at all.</p>
+        <ul class="ticks">
+          <li>It sees only what you hand it, and suggests while you click</li>
+          <li>Ask why an app wants something, and it explains the question</li>
+          <li>It writes and reworks text inside Ferrix Office</li>
+          <li>It paints pictures from your words, on computers that are strong enough</li>
+        </ul>
       </div>
     </div>
   </div>
 </section>
 
-<section class="band" aria-labelledby="lang-h">
+<!-- Updates and languages -->
+<section class="band pair-band" id="updates" aria-label="Updates and languages">
   <div class="wrap">
-    <div class="head">
-      <h2 id="lang-h">Speaks 35 languages</h2>
-      <p class="lead">Every app, the help and the professor, in English and 34 other languages, right to left included. Urdu and Pashto have keyboards that type the way words sound.</p>
+    <div class="tile sky upd">
+      <h2>Updates you can take back</h2>
+      <p>Ferrix updates as a whole, into a second copy of the system. Restart when it suits you. If the new one doesn't start, the computer goes back by itself.</p>
+      <div class="copies" aria-label="Two copies of the system">
+        <div class="copy now"><small>In use</small><b>Ferrix 0.9.3</b><div class="meter"><i></i></div><small>Checked at every start</small></div>
+        <div class="copy"><small>The other copy</small><b>The next version</b><div class="meter"><i></i></div><small>Downloading, 64%</small></div>
+      </div>
+      <div class="sizes" role="img" aria-label="Download size of a week's update: the whole system about 1,330 MB; a busy week about 470 MB; a small fix about 150 MB">
+        <div><b>Whole system</b><span style="--w:100%"></span><em>1,330 MB</em></div>
+        <div><b>A busy week</b><span style="--w:35%"></span><em>about 470 MB</em></div>
+        <div><b>A small fix</b><span style="--w:11.5%"></span><em>about 150 MB</em></div>
+      </div>
+      <p class="small muted">Only what changed is downloaded, and it's checked against two signatures, one of them post-quantum. Sizes measured on test builds.</p>
     </div>
-    <div class="langs">
-      <span lang="en">English</span><span lang="af">Afrikaans</span><span lang="ar" dir="rtl">العربية</span><span lang="ca">Català</span><span lang="cs">Čeština</span><span lang="da">Dansk</span><span lang="de">Deutsch</span><span lang="et">Eesti</span><span lang="es">Español</span><span lang="fil">Filipino</span><span lang="fr">Français</span><span lang="hr">Hrvatski</span><span lang="hi">हिन्दी</span><span lang="id">Bahasa Indonesia</span><span lang="it">Italiano</span><span lang="sw">Kiswahili</span><span lang="lv">Latviešu</span><span lang="lt">Lietuvių</span><span lang="hu">Magyar</span><span lang="ms">Bahasa Melayu</span><span lang="nl">Nederlands</span><span lang="nb">Norsk bokmål</span><span lang="ps" dir="rtl">پښتو</span><span lang="pl">Polski</span><span lang="pt">Português</span><span lang="pt-BR">Português do Brasil</span><span lang="ro">Română</span><span lang="sk">Slovenčina</span><span lang="sl">Slovenščina</span><span lang="fi">Suomi</span><span lang="sv">Svenska</span><span lang="vi">Tiếng Việt</span><span lang="tr">Türkçe</span><span lang="ur" dir="rtl">اردو</span><span lang="zh-CN">简体中文</span>
+    <div class="tile sun lang">
+      <h2>At home in 35 languages</h2>
+      <p>Every app and the professor, read from the right where that's how it's read. Urdu and Pashto have keyboards that type the way words sound.</p>
+      <div class="langs"><span lang="en">English</span><span lang="af">Afrikaans</span><span lang="ar" dir="rtl">العربية</span><span lang="ca">Català</span><span lang="cs">Čeština</span><span lang="da">Dansk</span><span lang="de">Deutsch</span><span lang="et">Eesti</span><span lang="es">Español</span><span lang="fil">Filipino</span><span lang="fr">Français</span><span lang="hr">Hrvatski</span><span lang="hi">हिन्दी</span><span lang="id">Bahasa Indonesia</span><span lang="it">Italiano</span><span lang="sw">Kiswahili</span><span lang="lv">Latviešu</span><span lang="lt">Lietuvių</span><span lang="hu">Magyar</span><span lang="ms">Bahasa Melayu</span><span lang="nl">Nederlands</span><span lang="nb">Norsk bokmål</span><span lang="ps" dir="rtl">پښتو</span><span lang="pl">Polski</span><span lang="pt">Português</span><span lang="pt-BR">Português do Brasil</span><span lang="ro">Română</span><span lang="sk">Slovenčina</span><span lang="sl">Slovenščina</span><span lang="fi">Suomi</span><span lang="sv">Svenska</span><span lang="vi">Tiếng Việt</span><span lang="tr">Türkçe</span><span lang="ur" dir="rtl">اردو</span><span lang="zh-CN">简体中文</span></div>
     </div>
   </div>
 </section>
 
+<!-- Try it -->
 <section class="band try" aria-labelledby="try-h">
-  <div class="wrap glass">
-    <div class="head" style="margin:0">
-      <h2 id="try-h">Try it from a USB stick</h2>
-      <p class="lead" style="color:var(--ink);opacity:.8">Ferrix starts from the stick without touching your disk. When you're ready, install it from there, on its own or beside Windows.</p>
+  <div class="wrap">
+    <div class="panel-try">
+      <div class="head mid">
+        <h2 id="try-h">Try it without touching your disk</h2>
+        <p class="lead">Ferrix starts from a USB stick. When you like it, install it from there, on its own or beside Windows.</p>
+      </div>
+      <ol class="steps">
+        <li><h3>Get Ferrix USB Maker</h3><p>For Windows, macOS or Linux. It downloads Ferrix and checks its signatures for you.</p></li>
+        <li><h3>Write a stick</h3><p>Any stick of 8 GB or more. Everything on it is erased.</p></li>
+        <li><h3>Start from it</h3><p>Open your PC's start-up menu (often <kbd>F12</kbd>, <kbd>F11</kbd> or <kbd>Esc</kbd>) and choose the stick.</p></li>
+      </ol>
+      <div class="btns mid"><a class="btn primary big" href="download.html">Download Ferrix</a><a class="btn plain big" href="features.html">See all features</a></div>
+      <p class="small muted mid">Ferrix is a beta. Try it, but keep copies of your important files somewhere else.</p>
     </div>
-    <ol class="steps">
-      <li><h3>Get Ferrix USB Maker</h3><p>For Windows, macOS or Linux. It downloads Ferrix and checks its signatures for you.</p></li>
-      <li><h3>Write a stick</h3><p>Any USB stick of 8 GB or more. Everything on it is erased.</p></li>
-      <li><h3>Start from the stick</h3><p>Open your PC's start-up menu as it starts (often <kbd>F12</kbd>, <kbd>F11</kbd> or <kbd>Esc</kbd>) and choose the stick.</p></li>
-    </ol>
-    <div class="btns">
-      <a class="btn primary" href="download.html">Download</a>
-      <a class="btn plain" href="{{repo_url}}/blob/main/docs/building.md">Build it yourself</a>
-    </div>
-    <p class="small muted">Ferrix is in early development. Try it, but keep copies of your important files somewhere else.</p>
   </div>
 </section>
 </main>
 
-<footer class="band">
-  <div class="wrap">
-    <div>
-      <a class="brand" href="./"><img src="img/mark.svg" alt="" width="30" height="30"><span>Ferrix</span></a>
-      <p>A Linux system for people who want privacy and security without becoming Linux experts.</p>
-    </div>
-    <div><h3>Ferrix</h3><ul><li><a href="download.html">Download</a></li><li><a href="{{repo_url}}/releases">All releases</a></li><li><a href="{{repo_url}}/blob/main/docs/apps.md">What's inside</a></li><li><a href="{{repo_url}}/blob/main/docs/roadmap.md">Roadmap</a></li></ul></div>
-    <div><h3>Take part</h3><ul><li><a href="{{repo_url}}">Source code</a></li><li><a href="{{repo_url}}/blob/main/docs/building.md">Build it yourself</a></li><li><a href="{{repo_url}}/blob/main/docs/design.md">Design decisions</a></li><li><a href="{{repo_url}}/issues">Report a problem</a></li></ul></div>
-    <div><h3>Licences</h3><ul><li><a href="{{repo_url}}/blob/main/LICENSE">GNU GPL 3 or later</a></li><li><a href="{{repo_url}}/blob/main/CREDITS.md">Credits</a></li><li><a href="{{repo_url}}/blob/main/TRADEMARKS.md">Name and logo</a></li></ul></div>
-    <p class="credit">Ferrix is free software under the GNU General Public License, version 3 or later; pictures and text are CC BY-SA 4.0. Photographs from Unsplash: “Mountain ranges near lake” by Kathrine Coonjohn, “Sunlight filtering through dark ocean water” by Marcos Paulo Prado and “A clear blue sky with scattered white clouds” by Iurii Bannov. Forecast in the screenshots: MET Norway, CC BY 4.0.</p>
-  </div>
-</footer>
+{{footer}}
 {{release_json}}
 <script src="site.js" defer></script>
 </body>

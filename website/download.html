@@ -6,9 +6,8 @@
 <title>Download Ferrix</title>
 <meta name="claude:search" content="The download page for Ferrix, a free Linux system: Ferrix USB Maker for Windows, macOS or Linux, the Ferrix image for PCs or ARM computers, how to start from the USB stick, what you need, and how to check the signatures. A step-by-step download page like an operating system's get-it page.">
 <meta name="description" content="Download Ferrix USB Maker and Ferrix for your PC, start it from a USB stick, and check the signatures.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f4f7fc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d0f14" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Download Ferrix">
 <meta property="og:description" content="Ferrix USB Maker and Ferrix for PCs and ARM computers, with signed checksums.">
@@ -19,33 +18,18 @@
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<header class="bar">
-  <div class="wrap">
-    <a class="brand" href="./" aria-label="Ferrix, home"><img src="img/mark.svg" alt="" width="30" height="30"><span>Ferrix</span></a>
-    <nav aria-label="Pages">
-      <a class="first" href="./#lockers">Lockers</a>
-      <a href="./#looks">Looks</a>
-      <a href="./#security">Security</a>
-      <a href="./#apps">Apps</a>
-      <a class="opt" href="#check">Checking</a>
-      <a class="opt" href="{{repo_url}}">GitHub</a>
-    </nav>
-    <a class="btn primary" href="download.html" aria-current="page">Download</a>
-  </div>
-</header>
+{{nav}}
 
-<main>
-<section class="dl-hero" style="padding-inline:max(5vw,16px)" aria-labelledby="dl-h">
+<main id="main">
+<section class="page-top" aria-labelledby="dl-h">
   <div class="wrap">
-    <div class="glass">
-      <h1 id="dl-h">Download Ferrix</h1>
-      <p class="lead" style="color:var(--ink);opacity:.85" data-status>Ferrix is in early development. The first public release, a beta, is on its way.</p>
-      <div class="facts"><span>Free, no account</span><span>Signed twice, one signature post-quantum</span><span>For PCs and ARM computers</span></div>
-    </div>
+    <h1 id="dl-h">Download Ferrix</h1>
+    <p class="lead" data-status>Ferrix is in early development. The first public release, a beta, is on its way.</p>
+    <p class="facts"><span>Free, no account</span><span>Signed twice, one signature post-quantum</span><span>For PCs and ARM computers</span></p>
   </div>
 </section>
 
-<section class="band" style="padding-top:clamp(32px,5vw,64px)" aria-label="Downloads">
+<section class="band" style="padding-top:clamp(28px,4vw,48px)" aria-label="Downloads">
   <div class="wrap dl" id="dl">
     <noscript>
       <div class="wait"><img src="img/professor-wait.webp" width="360" height="360" alt=""><div class="txt"><h2>Downloads are on GitHub</h2><p class="muted">This page lists them with a little JavaScript. Without it, every release and its files are on the project's releases page.</p><div class="btns"><a class="btn primary" href="{{repo_url}}/releases">Releases on GitHub</a></div></div></div>
@@ -65,7 +49,7 @@
   </div>
 </section>
 
-<section class="band tour" id="check" aria-labelledby="check-h">
+<section class="band tint-sky" id="check" aria-labelledby="check-h">
   <div class="wrap">
     <div class="head">
       <h2 id="check-h">Check what you downloaded</h2>
@@ -104,18 +88,7 @@ sha256sum --check --ignore-missing SHA256SUMS</code></pre>
 </section>
 </main>
 
-<footer class="band">
-  <div class="wrap">
-    <div>
-      <a class="brand" href="./"><img src="img/mark.svg" alt="" width="30" height="30"><span>Ferrix</span></a>
-      <p>A Linux system for people who want privacy and security without becoming Linux experts.</p>
-    </div>
-    <div><h3>Ferrix</h3><ul><li><a href="./">Home</a></li><li><a href="{{repo_url}}/releases">All releases</a></li><li><a href="{{repo_url}}/blob/main/docs/apps.md">What's inside</a></li><li><a href="{{repo_url}}/blob/main/docs/roadmap.md">Roadmap</a></li></ul></div>
-    <div><h3>Take part</h3><ul><li><a href="{{repo_url}}">Source code</a></li><li><a href="{{repo_url}}/blob/main/docs/building.md">Build it yourself</a></li><li><a href="{{repo_url}}/blob/main/docs/design.md">Design decisions</a></li><li><a href="{{repo_url}}/issues">Report a problem</a></li></ul></div>
-    <div><h3>Licences</h3><ul><li><a href="{{repo_url}}/blob/main/LICENSE">GNU GPL 3 or later</a></li><li><a href="{{repo_url}}/blob/main/CREDITS.md">Credits</a></li><li><a href="{{repo_url}}/blob/main/TRADEMARKS.md">Name and logo</a></li></ul></div>
-    <p class="credit">Ferrix is free software under the GNU General Public License, version 3 or later; pictures and text are CC BY-SA 4.0. Photographs from Unsplash: “Mountain ranges near lake” by Kathrine Coonjohn and “Sunlight filtering through dark ocean water” by Marcos Paulo Prado.</p>
-  </div>
-</footer>
+{{footer}}
 {{release_json}}
 <script src="site.js" defer></script>
 </body>

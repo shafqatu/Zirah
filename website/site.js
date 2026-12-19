@@ -1,5 +1,6 @@
-// Ferrix's website: the looks and screenshots on the home page, and the
-// download page drawn from the release data website/build.py puts in each page.
+// Ferrix's website: the desktop in six looks and taken apart, the list of
+// features, and the download page drawn from the release data website/build.py
+// puts in each page.
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -8,65 +9,92 @@
   const rel = data && data.release;
   const repo = (data && data.repoUrl) || 'https://github.com/shafqatu/Ferrix';
 
-  const mb = n => n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 1 : 2).replace(/\.?0+$/, '') + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB';
+  const mb = n => n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 1 : 2).replace(/\.?0+$/, '') + '\u00a0GB' : Math.max(1, Math.round(n / 1e6)) + '\u00a0MB';
   const day = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
 
-  // Icons follow the light or dark style, as Ferrix's own do (Frosted by
-  // day, Glass at night); on the always-dark bands they're Glass's.
-  const night = matchMedia('(prefers-color-scheme: dark)');
-  const icons = () => $$('img[data-icon]').forEach(img => {
-    const dark = night.matches || !!img.closest('.dark, .blue');
-    img.src = `img/${dark ? 'icons-night' : 'icons'}/${img.dataset.icon}.svg`;
-  });
-  icons();
-  night.addEventListener?.('change', icons);
+  // Is version a at least b? ("0.9.10" is newer than "0.9.4")
+  const since = (a, b) => { const [x, y] = [a, b].map(v => String(v || '').split('.').map(Number)); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return true; };
+  const version = rel ? String(rel.tag || '').replace(/^v/, '') : '';
 
-  // The pill in the hero says whether a release is out.
+  // The pill in the hero says which release is out.
   const pill = $('[data-pill]');
   if (pill && rel) {
-    pill.textContent = `${rel.name} is out`;
+    pill.textContent = `${rel.name} is out. See what’s new`;
     pill.title = `Released ${day(rel.published)}`;
     pill.classList.add('out');
   }
+  // 0.9.4 is announced until it's released; then the same part tells what it brought.
+  if (version && since(version, '0.9.4')) {
+    const t = $('[data-next-title]'), tag = $('[data-next-tag]');
+    if (t) t.textContent = 'New in 0.9.4: every detail, sharper';
+    if (tag) { tag.textContent = 'Out now'; tag.classList.add('out'); }
+  }
+  $$('.catalogue em').forEach(em => {
+    if (version && !since(version, em.textContent)) { em.textContent = `Coming in ${em.textContent}`; em.classList.add('soon'); }
+  });
 
-  // Six looks: the band takes the look's backdrop and shows an app in it.
+  // The same desktop in six looks: real photographs of one scene.
   const looks = {
-    frosted: ['office', 'Ferrix Office in Frosted', 'Ferrix Office’s home page in the Frosted look', '<b>Frosted:</b> soft white glass over a photograph. Where everyone starts.'],
-    glass: ['weather', 'Ferrix Weather in Glass', 'Ferrix Weather in the Glass look: today’s rain, a 24-hour chart and the wind', '<b>Glass:</b> charcoal glass with light text, for evenings or every day.'],
-    gel: ['files', 'Files in Gel', 'Files in the Gel look: the home folder on a blue sky', '<b>Gel:</b> glossy and bright, on a deep blue sky.'],
-    unix: ['calendar', 'Calendar in Unix Classic', 'Ferrix Calendar’s week in the Unix Classic look', '<b>Unix Classic:</b> bevelled panels and pinstripes, after the workstations of the nineties.'],
-    gray: ['lockers', 'Lockers in Gray Classic', 'Lockers making a new Linux box, in the Gray Classic look', '<b>Gray Classic:</b> crisp grey bevels on lilac stripes, after the desktops of the nineties.'],
-    mono: ['passwords', 'Passwords in Mono', 'Passwords asking for the login password, in the one-bit Mono look', '<b>Mono:</b> one bit. Black, white and a checker, like the very first desktops.'],
+    frosted: ['<b>Frosted.</b> Soft white glass and pastel light. Where everyone starts.', 'over pastel pebbles'],
+    glass: ['<b>Glass.</b> Charcoal glass with light text, for evenings or every day.', 'in charcoal glass over deep blue shapes'],
+    gel: ['<b>Gel.</b> Glossy and bright, under a summer sky.', 'with glossy blue title bars under a summer sky'],
+    unix: ['<b>Unix Classic.</b> Bevelled panels on teal, after the workstations of the nineties.', 'with bevelled panels on teal'],
+    gray: ['<b>Gray Classic.</b> Crisp grey bevels on lilac, after the desktops of the nineties.', 'with grey bevels on lilac'],
+    mono: ['<b>Mono.</b> One bit: black, white and a checker, like the very first desktops.', 'in pure black and white'],
   };
-  const lookBand = $('#looks');
-  if (lookBand) {
-    for (const k in looks) { const i = new Image(); i.src = `img/shot-${looks[k][0]}.webp`; }
-    $$('.picks button', lookBand).forEach(b => b.addEventListener('click', () => {
-      const [shot, cap, alt, desc] = looks[b.dataset.look];
-      lookBand.dataset.look = b.dataset.look;
-      $$('.picks button', lookBand).forEach(o => o.setAttribute('aria-pressed', String(o === b)));
-      const img = $('[data-stage]', lookBand);
-      img.src = `img/shot-${shot}.webp`; img.alt = alt;
-      $('[data-cap]', lookBand).textContent = cap;
-      $('[data-desc]', lookBand).innerHTML = desc;
+  const hero = $('.hero[data-look]');
+  if (hero) {
+    const img = $('[data-desk]'), buttons = $$('.lookdock button');
+    const load = k => { const i = new Image(); i.src = `img/desk-${k}.webp`; return i; };
+    addEventListener('load', () => setTimeout(() => Object.keys(looks).forEach(load), 1200));
+    buttons.forEach(b => b.addEventListener('click', async () => {
+      const k = b.dataset.look;
+      hero.dataset.look = k;
+      buttons.forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+      $('[data-desk-desc]').innerHTML = looks[k][0];
+      await load(k).decode().catch(() => {});
+      if (hero.dataset.look !== k) return;
+      img.src = `img/desk-${k}.webp`;
+      img.alt = `The same desktop in the ${b.textContent.trim()} look: Files and a calculator, ${looks[k][1]}`;
     }));
   }
 
-  // Take a look around: tabs over one screenshot.
+  // Taken apart: comes apart when it's seen, and together again with the button.
+  const stack = $('[data-stack]');
+  if (stack) {
+    const button = $('[data-apart]');
+    const set = apart => { stack.classList.toggle('apart', apart); $('span', button).textContent = apart ? 'Put it together' : 'Take it apart'; };
+    button.hidden = false;
+    button.addEventListener('click', () => set(!stack.classList.contains('apart')));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+      const stage = $('[data-stage]');
+      if (stage.getBoundingClientRect().top > innerHeight * .6) {
+        set(false);
+        const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { seen.disconnect(); setTimeout(() => set(true), 350); } }, { threshold: .5 });
+        seen.observe(stage);
+      }
+    }
+    $$('.legend li').forEach(li => {
+      li.addEventListener('pointerenter', () => { stack.dataset.on = li.dataset.for; });
+      li.addEventListener('pointerleave', () => { delete stack.dataset.on; });
+    });
+  }
+
+  // Screenshots of apps: tabs over one picture.
   const tours = {
-    help: ['Ferrix Help', 'Ask in your own words, such as “text too small” or “printer”, or take the tour: five small things in about a minute, and you do the clicking.', 'Ferrix Help: the professor holding a book beside “What would you like to do?” and eight topics'],
-    apps: ['All apps', 'Press Super to search apps, settings and files, or look through everything that came with Ferrix.', 'The launcher: a search field over a grid of Ferrix’s apps, on the lake wallpaper'],
-    pictures: ['Ferrix Pictures', 'Every common kind of picture, iPhone HEIC and camera raw included. Light, colour, crop and twelve looks, with no AI and no network.', 'Ferrix Pictures showing a lake photograph, with a strip of pictures below'],
-    network: ['Network Monitor', 'Which app talks to which country, now, today or this month. What it records stays on this computer for 30 days.', 'Network Monitor: three apps on the left, and lines on a dotted world map to the United States, Norway and Austria'],
-    whiteboard: ['Whiteboard', 'Draw by hand, or type a Mermaid diagram and watch it appear, linked to its text.', 'Whiteboard: a hand-drawn mind map about the Ferrix desktop beside the Mermaid text it comes from'],
+    office: ['img/shot-office.webp', 'Documents, sheets and slides, opening Word, Excel and PowerPoint files. LibreOffice does the editing, behind walls of its own.', 'Ferrix Office’s home page with recent documents, sheets and slides'],
+    pictures: ['img/shot-pictures.webp', 'Every common kind of picture, iPhone HEIC and camera raw included. Light, colour, crop and twelve looks, with no AI and no network.', 'Ferrix Pictures showing a lake photograph, with a strip of pictures below'],
+    whiteboard: ['img/whiteboard.webp', 'Draw by hand, or type a diagram as text and watch it appear, linked to what you typed.', 'Whiteboard: a hand-drawn mind map of a summer trip, beside the Mermaid text it comes from'],
+    paint: ['img/paint.webp', 'Layers, brushes that follow your pen, selections and filters. Tidy shapes straightens what you draw.', 'Paint with a picture of coloured pebbles open, brushes on the left, and colours and layers on the right'],
+    notes: ['img/notes.webp', 'Write in Markdown and see the finished page beside it, with an outline to jump by. Plain text stays plain.', 'Notes with a packing list: the outline, the Markdown text and the finished page side by side'],
+    help: ['img/shot-help.webp', 'Ask in your own words, such as “text too small” or “printer”. F1 opens it in every app.', 'Ferrix Help: the professor holding a book beside “What would you like to do?” and eight topics'],
   };
   const tabs = $$('[role=tab][data-shot]');
   const pick = (t, focus) => {
     tabs.forEach(o => { const on = o === t; o.setAttribute('aria-selected', String(on)); o.tabIndex = on ? 0 : -1; });
-    const [title, text, alt] = tours[t.dataset.shot];
+    const [src, text, alt] = tours[t.dataset.shot];
     const img = $('[data-tour-img]');
-    img.src = `img/shot-${t.dataset.shot}.webp`; img.alt = alt;
-    $('[data-tour-title]').textContent = title;
+    img.src = src; img.alt = alt;
     $('[data-tour-text]').textContent = text;
     $('#tour-panel').setAttribute('aria-labelledby', t.id);
     if (focus) t.focus();
@@ -78,6 +106,50 @@
       if (n) { e.preventDefault(); pick(tabs[(i + n + tabs.length) % tabs.length], true); }
     });
   });
+
+  // The menu on narrow screens closes when something in it is chosen.
+  const menu = $('.menu');
+  if (menu) {
+    $$('a', menu).forEach(a => a.addEventListener('click', () => { menu.open = false; }));
+    document.addEventListener('click', e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = false; });
+  }
+
+  // ---- All features: find by word, or only a version's
+  const find = $('[data-find]');
+  if (find) {
+    const groups = $$('.catalogue section'), chips = $$('[data-only]'), none = $('.none'), count = $('[data-count]');
+    const plain = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const texts = new Map($$('.catalogue section li').map(li => [li, plain(li.textContent)]));
+    const links = new Map($$('.catalogue nav a').map(a => [a.hash.slice(1), a]));
+    let only = '';
+    const show = () => {
+      const words = plain(find.value).split(/\s+/).filter(Boolean);
+      let n = 0;
+      groups.forEach(g => {
+        let here = 0;
+        $$('li', g).forEach(li => {
+          const on = (!only || li.dataset.tag === only) && words.every(w => texts.get(li).includes(w));
+          li.hidden = !on; here += on;
+        });
+        g.hidden = !here; n += here;
+        const a = links.get(g.id); if (a) { a.parentNode.hidden = !here; $('span', a).textContent = here; }
+      });
+      none.hidden = n > 0;
+      count.textContent = `${n} feature${n === 1 ? '' : 's'}`;
+    };
+    $('.find').hidden = false;
+    find.addEventListener('input', show);
+    chips.forEach(c => c.addEventListener('click', () => {
+      only = only === c.dataset.only ? '' : c.dataset.only;
+      chips.forEach(o => o.setAttribute('aria-pressed', String(o.dataset.only === only)));
+      show();
+    }));
+    if ('IntersectionObserver' in window) {
+      const spy = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach((a, id) => a.classList.toggle('on', id === e.target.id)); }), { rootMargin: '-20% 0px -70% 0px' });
+      groups.forEach(g => spy.observe(g));
+    }
+  }
 
   // ---- The download page
   const dl = $('#dl');

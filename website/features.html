@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All features · Ferrix</title>
+<meta name="claude:search" content="Every feature of Ferrix, a free Linux system with a desktop of its own, in one searchable list: the desktop, safety, lockers for Windows and Linux apps, everyday apps, sharing, updates, automation, help and languages, with what's new in 0.9.3 and 0.9.4 marked. A long, colour-coded feature catalogue with a side list.">
+<meta name="description" content="All {{feature_count}} features of Ferrix in one searchable list: the desktop, safety, lockers, apps, sharing, updates and more, with what's new in 0.9.3 and 0.9.4 marked.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:title" content="All features of Ferrix">
+<meta property="og:description" content="The desktop, safety, lockers, apps, sharing, updates and more, in one list.">
+<meta property="og:image" content="{{base_url}}img/og.jpg">
+<meta property="og:url" content="{{base_url}}features.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+{{nav}}
+
+<main id="main">
+<section class="page-top" aria-labelledby="all-h">
+  <div class="wrap">
+    <h1 id="all-h">Everything in Ferrix</h1>
+    <p class="lead">{{feature_count}} features, in plain words. Look through the groups, or type what you need.</p>
+    <div class="find" hidden>
+      <label><span class="sr">Find a feature</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg><input type="search" data-find placeholder="Find a feature, such as “Windows” or “backup”" autocomplete="off"></label>
+      <button type="button" data-only="0.9.3" aria-pressed="false">New in 0.9.3</button>
+      <button type="button" data-only="0.9.4" aria-pressed="false">In 0.9.4</button>
+      <span class="sr" data-count aria-live="polite"></span>
+    </div>
+  </div>
+</section>
+<div class="wrap catalogue">
+  <nav aria-label="Groups"><ul>{{feature_groups}}</ul></nav>
+  <div>
+{{features}}
+    <p class="none" hidden>Nothing here by that name. Try another word, or look at the <a href="{{repo_url}}/blob/main/docs/roadmap.md">roadmap</a> for what's planned.</p>
+  </div>
+</div>
+</main>
+
+{{footer}}
+{{release_json}}
+<script src="site.js" defer></script>
+</body>
+</html>

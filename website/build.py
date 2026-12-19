@@ -4,17 +4,18 @@
     python3 website/build.py [--out DIR] [--offline | --releases FILE]
                              [--repo OWNER/NAME] [--base-url URL] [--help-page]
 
-The pages are website/*.html, site.css and site.js. This adds what they
-show, from where it already lives in the repository, so nothing is kept
-twice:
-  - screenshots, look buttons and wallpapers from usb-maker/ui/look/ (as
-    WebP, made smaller: needs cwebp and webpmux, Debian/Homebrew "webp");
-  - the top's screenshot from website/pictures/ (a Windows program in its
-    locker: Frosted by day, Glass at night; it's the link preview too);
+The pages are website/*.html, site.css and site.js, with the top bar and
+the footer from website/parts/ ({{nav}}, {{footer}}) and the list of features
+from website/features.txt ({{features}}). This adds what they show, from where
+it already lives in the repository, so nothing is kept twice:
+  - the site's own pictures from website/pictures/: the desktop in six looks,
+    its parts for the "taken apart" drawing, and what's new;
+  - screenshots of apps from usb-maker/ui/look/ (as WebP, made
+    smaller: needs cwebp and webpmux, Debian/Homebrew "webp");
   - the professor from branding/professor/ (moving, and a still for
     people who ask for less motion);
-  - app icons from branding/icons/ (Frosted by day, Glass at night);
-  - the logo from branding/ (flat, and steel on the lockers band);
+  - app icons from branding/icons/ (Frosted's, and a few from every look);
+  - the logo from branding/ (flat, and steel);
   - fonts from usb-maker/ui/fonts/ and website/fonts/ (cut down to the
     letters the site uses, as WOFF2, when Python has fontTools and brotli;
     otherwise as they are);
@@ -44,13 +45,11 @@ FONTS = os.path.join(ROOT, "usb-maker/ui/fonts")
 
 # (source, name in img/, width or None to keep it)
 PICTURES = [(f"{LOOK}/shot-{n}.jpg", f"shot-{n}.webp", None) for n in
-            ("hello", "apps", "office", "weather", "files", "calendar", "lockers",
-             "passwords", "online", "help", "pictures", "network", "whiteboard")]
-PICTURES += [(f"{LOOK}/look-{n}.jpg", f"look-{n}.webp", None) for n in
-             ("frosted", "glass", "gel", "unix", "gray", "mono")]
-PICTURES += [(f"{HERE}/pictures/locker-{n}.jpg", f"locker-{n}.webp", None) for n in ("day", "night")]
-PICTURES += [(f"{LOOK}/wall-frosted.jpg", "wall-frosted.webp", 1600),
-             (f"{LOOK}/wall-glass.jpg", "wall-glass.webp", 1600)]
+            ("office", "help", "pictures")]
+PICTURES += [(f"{HERE}/pictures/locker-day.jpg", "locker-day.webp", None)]
+LOOKS = ("frosted", "glass", "gel", "unix", "gray", "mono")
+# Shown once in every look ("Each icon is drawn six times")
+SIX_TIMES = ("files", "mail", "paint", "passwords", "weather")
 PROFESSOR = [("hello-ink.webp", "professor"), ("waiting-ink.webp", "professor-wait")]
 
 # family, weight, file, unicode ranges kept
@@ -59,7 +58,7 @@ FONT_LIST = [
     ("Inter", "400", f"{FONTS}/Inter-Regular.otf", LATIN),
     ("Inter", "500", f"{FONTS}/Inter-Medium.otf", LATIN),
     ("Inter", "600 700", f"{FONTS}/Inter-SemiBold.otf", LATIN),
-    ("Sora", "600", f"{HERE}/fonts/Sora-SemiBold.otf", "U+0020-007E"),
+    ("Sora", "600", f"{HERE}/fonts/Sora-SemiBold.otf", "U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201D,U+2026"),
     ("Pixelify Sans", "400 700", f"{FONTS}/PixelifySans-Variable.ttf", LATIN),
     ("JetBrains Mono", "400", f"{FONTS}/JetBrainsMono-Regular.ttf", "U+0020-007E,U+00A0-00FF,U+2014,U+2018-201D,U+2026"),
 ]
@@ -104,12 +103,18 @@ def pictures(out):
         shutil.copyfile(path, os.path.join(img, name + ".webp"))
         # The still: the drawing's first frame, for less motion
         run(webpmux, "-get", "frame", "1", path, "-o", os.path.join(img, name + "-still.webp"))
-    shutil.copyfile(os.path.join(HERE, "pictures/locker-day.jpg"), os.path.join(img, "og.jpg"))
+    # The site's own, made small already; og.jpg is the link preview
+    for name in sorted(os.listdir(os.path.join(HERE, "pictures"))):
+        if name.endswith(".webp") or name == "og.jpg":
+            shutil.copyfile(os.path.join(HERE, "pictures", name), os.path.join(img, name))
     shutil.copyfile(os.path.join(ROOT, "branding/ferrix-mark-flat.svg"), os.path.join(img, "mark.svg"))
     shutil.copyfile(os.path.join(ROOT, "branding/ferrix-mark-metal.svg"), os.path.join(img, "mark-metal.svg"))
     shutil.copyfile(os.path.join(ROOT, "branding/ferrix-mark-flat-small.svg"), os.path.join(out, "favicon.svg"))
-    for look, name in (("frosted", "icons"), ("glass", "icons-night")):
-        shutil.copytree(os.path.join(ROOT, "branding/icons", look), os.path.join(img, name), dirs_exist_ok=True)
+    shutil.copytree(os.path.join(ROOT, "branding/icons/frosted"), os.path.join(img, "icons"), dirs_exist_ok=True)
+    for look in LOOKS:
+        os.makedirs(os.path.join(img, "six", look))
+        for icon in SIX_TIMES:
+            shutil.copyfile(os.path.join(ROOT, "branding/icons", look, icon + ".svg"), os.path.join(img, "six", look, icon + ".svg"))
 
 
 # ---- Fonts
@@ -238,6 +243,48 @@ def fingerprints():
 
 # ---- Pages
 
+def icon_matrix():
+    return "".join(f'<img src="img/six/{look}/{icon}.svg" alt="" width="56" height="56" loading="lazy">'
+                   for icon in SIX_TIMES for look in LOOKS)
+
+
+def features():
+    """website/features.txt as the sections of features.html, its side list,
+    and how many there are."""
+    groups = []
+    with open(os.path.join(HERE, "features.txt")) as f:
+        for number, line in enumerate(f, 1):
+            line = line.strip()
+            if not line or line.startswith("# "):
+                continue
+            parts = [p.strip() for p in line.removeprefix("## ").split(" | ")]
+            if line.startswith("## ") and len(parts) == 4:
+                groups.append((*parts, []))
+            elif not line.startswith("#") and len(parts) in (3, 4) and groups:
+                if not os.path.exists(os.path.join(ROOT, "branding/icons/frosted", parts[0] + ".svg")):
+                    die(f"features.txt:{number}: there's no icon called {parts[0]}")
+                groups[-1][4].append(parts + [""] * (4 - len(parts)))
+            else:
+                die(f"features.txt:{number}: {line!r} isn't a group or a feature")
+    e = html.escape
+    body, side = [], []
+    for gid, colour, title, sub, items in groups:
+        side.append(f'<li><a href="#{gid}" style="--c: var(--{colour})">{e(title)}<span>{len(items)}</span></a></li>')
+        rows = ""
+        for icon, name, text, tag in items:
+            mark = f" <em>{e(tag)}</em>" if tag else ""
+            rows += (f'<li data-tag="{e(tag)}"><img src="img/icons/{icon}.svg" alt="" width="44" height="44" loading="lazy">'
+                     f'<div><h3>{e(name)}{mark}</h3><p>{e(text)}</p></div></li>')
+        body.append(f'<section id="{gid}" style="--c: var(--{colour})" aria-labelledby="{gid}-h"><div class="gh"><h2 id="{gid}-h">{e(title)}</h2>'
+                    f'<p>{e(sub)}</p></div><ul>{rows}</ul></section>')
+    return "\n".join(body), "".join(side), sum(len(g[4]) for g in groups)
+
+
+def part(name):
+    with open(os.path.join(HERE, "parts", name + ".html")) as f:
+        return f.read().strip()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", default=os.path.join(ROOT, "out/site"))
@@ -282,7 +329,9 @@ def main():
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     fills = {"release_json": f'<script type="application/json" id="release-data">{blob}</script>',
              "repo_url": html.escape(repo_url), "base_url": html.escape(base),
-             "gpg_fpr": gpg, "mldsa_sha256": mldsa}
+             "gpg_fpr": gpg, "mldsa_sha256": mldsa, "nav": part("nav"), "footer": part("footer"), "icon_matrix": icon_matrix()}
+    fills["features"], fills["feature_groups"], count = features()
+    fills["feature_count"] = str(count)
     if a.help_page:
         fills["meeting_point"] = html.escape(meeting_point())
         shutil.copytree(os.path.join(HERE, "help"), os.path.join(out, "help"), ignore=shutil.ignore_patterns("build.sh", ".*"))
@@ -293,7 +342,10 @@ def main():
         if n.endswith(".html"):
             with open(src) as f:
                 page = f.read()
-            page = re.sub(r"\{\{(\w+)\}\}", lambda m: fills[m.group(1)], page)
+            for _ in range(2):  # the top bar and the footer have {{repo_url}} in them
+                page = re.sub(r"\{\{(\w+)\}\}", lambda m: fills[m.group(1)], page)
+            page = page.replace(f'<a href="{n}">', f'<a href="{n}" aria-current="page">')
+            page = page.replace(f'<a class="btn primary" href="{n}">', f'<a class="btn primary" href="{n}" aria-current="page">')
             with open(os.path.join(out, n), "w") as f:
                 f.write(page)
         elif n.endswith((".css", ".js")):

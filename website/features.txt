@@ -1,0 +1,142 @@
+# What features.html lists: website/build.py turns this into the page.
+# "## id | colour | Title | one line about it" starts a group. A feature is
+# "icon | Name | what it does | tag": the icon is one of branding/icons/frosted,
+# the tag is the version it came with, when that's worth saying.
+
+## desktop | blue | The desktop | Drawn for Ferrix, from the first screen to the last.
+appearance | Six looks | Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, each with a night version. All of Ferrix's apps change with it, and so does Firefox.
+desktop | A dock that behaves | At the bottom, left or right, with magnifying and hiding if you like. Drag an app onto its Trash to remove it.
+desktop | A top bar you can shape | Three styles or your own mix, live meters, and a light while the camera or microphone is in use.
+desktop | A calmer top bar | It turns orange only when something is urgent, and the date steps back. | 0.9.4
+network | Quick settings | Network, Bluetooth, VPN, Do Not Disturb, Night light, sharing and casting. The sign is the switch, the name opens what's behind it. | 0.9.4
+allapps | Search everything | Apps, settings, files and the words in them, or a sum, in one box. The index never leaves the computer.
+reader | Search by meaning | Finds “the hotel booking from March” in your files and “a dog in the snow” in your pictures. Off until you turn it on (865 MB). | 0.9.3
+input | Shortcut sheet | Hold Super and Ferrix draws your keyboard with what each key does.
+desktop | Four desktops and an overview | See all windows at once, snap them to halves and quarters, and set an action for each corner.
+wallpaper | Wallpapers of its own | Three photographs and three 3D scenes for each look, the classic patterns, or your own pictures as a slideshow.
+displays | Crisp on every screen | The bar, the dock, windows and text are drawn at their real size at 125%, 150% and any other, and icons have smooth edges. | 0.9.4
+displays | Windows that stay reachable | When a screen gets smaller, windows move back onto it, and return to their old place later. | 0.9.4
+desktop | Bigger window buttons | With room around them to click, and no text under 12 pixels anywhere. | 0.9.4
+notifications | Notifications | Banners, a list under the calendar, Do Not Disturb by the clock, and a choice for each app.
+desktop | It comes back by itself | If the bar and dock ever stop, they're back within seconds and your open apps stay open. | 0.9.3
+screenshot | Clipboard history | Super+V shows what you copied lately. It never keeps passwords.
+language | Emoji and symbols | Super+. opens them, searchable, for any app.
+
+## safety | green | Safety and privacy | On by default, and quiet until it needs you.
+security | Firewall | Nothing from outside gets in. A new network counts as public until you trust it.
+netmonitor | Apps ask before going online | Per site or for all of them. An app that changes asks again.
+netmonitor | Network Monitor | Which app talks to which country, on a map, for the last 30 days.
+hardware | USB devices ask first | New keyboards and network adapters have to be allowed, and nothing new works while the screen is locked.
+diskusage | Encrypted disk | Opened by the security chip, only for Ferrix's own signed system. With a recovery key for you.
+updates | A sealed system | The system files are read-only and checked at every start.
+security | Standard or Strict | Two levels to choose from. Strict asks about everything and wants a PIN at the start.
+privacy | Camera and microphone light | The top bar shows when they're in use, and Privacy shows by which app. One switch turns them off for all.
+viruscheck | Check for viruses | Compare a file, a folder or a stick with ClamAV's list, when you ask and before a program from the internet first opens. | 0.9.3
+once | Open it just this once | An unknown file runs in a locker that's thrown away when you close it. | 0.9.3
+containers | Locker diary | What each app did, day by day, and a way to put it back as it was. | 0.9.3
+ai | The Monday report | Where your apps went, what was stopped, backups, updates and space, on one page made on your computer. | 0.9.3
+travel | Travel mode | What you don't need on a trip stays at home: sealed, and off the computer. | 0.9.3
+security | Password questions in plain words | What will happen, and which app asks, in all of Ferrix's languages. | 0.9.4
+passwords | Passwords | Logins, two-step codes and notes, with warnings about weak and reused ones. Nothing leaves the computer.
+passwords | Passkeys | Sign in to sites without a password. The key stays in Ferrix's own keyring.
+users | Fingerprint | Sign in, unlock and answer administrator questions with a finger.
+certificates | Certificates | Make, import and export your own, and see which authorities you trust.
+network | A private address for each Wi-Fi | So networks can't recognise your computer. Names are looked up encrypted.
+privacy | No telemetry | Ferrix sends nothing about you anywhere, and there's no account.
+
+## lockers | teal | Lockers and apps | Whatever you bring, it's walled off from the rest.
+software | Windows programs | Double-click an .exe or .msi. Each program gets a locker with a C: drive of its own.
+software | 32-bit Windows programs | On Intel and AMD and on ARM, where many installers need them. | 0.9.3
+software | Linux packages from websites | A .deb or AppImage goes into a Debian box, an .rpm into a Fedora box.
+store | Ferrix Store | Thousands of walled apps from Flathub, checked publishers first. An app's page draws what it can reach.
+containers | Linux boxes | Debian, Fedora, Arch, Ubuntu and more, each with a home folder of its own.
+terminal | Commands from your boxes | Type gcc in Ferrix Terminal and the box that has it answers, in that project folder only. | 0.9.3
+containers | Containers | Docker and Podman images without administrator rights, open only to this computer unless you say so.
+containers | Virtual machines | Windows 11 or any Linux disc in a window, with snapshots, shared folders and USB devices.
+hardware | Hardware in boxes | Debug probes, programmers and USB serial ports, one switch per box. For electronics people.
+backup | Copies of your lockers | Boxes, containers and whole machines in your nightly backup.
+webapps | Web Apps | Any site as an app with its own window and sign-in: video, work, chat.
+webapps | Your choice of browser | Firefox comes with Ferrix. Chrome, Brave, Chromium, and Edge on PCs, get the same passwords and downloads.
+trash | Clean uninstalling | Drag an app to the Trash and its locker goes with it.
+
+## everyday | coral | Everyday apps | Plain to use, and they keep your things on your computer.
+files | Files | Tabs, side by side, quick look with Space, archives, tags, renaming many at once, and undo.
+accounts | Cloud drives in Files | Nextcloud and other WebDAV servers as folders, with files kept for when you're offline.
+files | Network folders | Windows and SFTP shares, found on the network or by address.
+notes | Notes | Plain text like a classic notepad, and Markdown with its page beside it.
+mail | Mail | Any IMAP account, with signed and encrypted mail explained in plain words.
+calendar | Calendar | Day, week, month and agenda, invitations and holidays, with CalDAV or just here.
+contacts | Contacts | One address book for Mail, Nearby Share and the rest.
+office | Office | Word, Excel and PowerPoint files, edited by LibreOffice behind walls of its own.
+reader | Reader | PDFs: read, mark up, sign, fill in, redact and rearrange. Books: a library with highlights and notes.
+reader | Scanning | From the glass, the feeder or your phone, straightened and made searchable.
+calculator | Calculator | From a plain keypad to a worksheet with graphs, units and step-by-step solving.
+dictionary | Dictionary | Select any word and look it up.
+weather | Weather | Today and the week ahead, with warnings. No account.
+clocks | Clocks | Alarms that can wake the computer, timers, a stopwatch and the world.
+downloadmanager | Downloads | Big files in parallel pieces that carry on after a restart, with their checksums checked.
+
+## media | pink | Pictures, sound and drawing | No AI and no network in any of them.
+pictures | Pictures | Every common kind, iPhone and camera raw included. Light, colour, crop, healing and twelve looks.
+paint | Paint | Layers, eight brushes, pen pressure, and shapes that tidy themselves when you hold still.
+whiteboard | Whiteboard | Draw by hand, or type a Mermaid diagram and watch it appear.
+videoplayer | Video | Nearly every file, with subtitles, clips, and picture-in-picture.
+audioplayer | Audio | Albums and playlists without gaps, lyrics in time, an equalizer and a sleep timer.
+recorder | Recorder | Voice at about 7 MB an hour, music without loss, trimming and noise reduction.
+camera | Camera | Photos, video and QR codes.
+screenshot | Screenshot | A part, a window or the whole screen, marked up or recorded as a film.
+paint | Sharper tools | Paint shows its whole page on scaled screens, and healing leaves no spokes. | 0.9.4
+
+## sharing | sky | Sharing and devices | With what's around you, and nobody in between.
+friend | Help from a friend | They see your screen, point, and with your OK use the mouse. A number and three pictures start it. | 0.9.3
+nearby | Nearby Share | Files to and from phones and computers close by, with no cloud.
+phone | Phone | An iPhone's or Android phone's notifications and texts here, its battery, and a way to make it ring.
+cast | Cast | A film, your music or the screen on a TV.
+network | VPN | WireGuard, with post-quantum keys through Rosenpass, and Tailscale as an add-on.
+network | Hotspot and limited plans | Share your connection with a code to scan, and let big downloads wait on a metered one.
+bluetooth | Bluetooth | Pair with a code, see batteries, and be visible only while you look at the page.
+sound | Sound | Outputs, inputs and a volume for each app.
+printers | Printing | Printers that need no driver, one print sheet with a preview for every app, and scanners.
+accounts | Remote login and desktop | Off until you turn them on, and off again by themselves after four hours.
+input | Apple keyboards and trackpads | ⌘ works as on a Mac, and gestures work on any touchpad.
+
+## care | orange | Looking after the computer | It tells you early, and you can go back.
+updates | Updates you can take back | A second copy of the system is updated while you work. If it doesn't start, the one before does.
+updates | Smaller updates | Only what changed is downloaded, and add-ons that stayed the same aren't fetched again. | 0.9.3
+backup | Backup | Encrypted, every hour, to a drive or a server. Pick a file from a timeline to get it back.
+documents | Older versions | Every save keeps what was there before, for 30 days. Files shows them side by side.
+diskusage | Disks | A map of your space, and every disk drawn to scale. Make Windows smaller, grow your files, repair.
+diskusage | Disk health | A warning before a disk fails, with Back up now beside it.
+hardware | Firmware updates | For the computer, its disks and docks, in Updates & Recovery.
+power | Battery | A charge limit of 80%, its health, and a power mode for plugged in and for battery.
+power | Less power on battery | A darker, slower screen, backups that wait, and Power saver at 20%. | 0.9.3
+taskmanager | Task Manager | What runs and what it uses, with readable names for everything that starts with the computer. | 0.9.4
+console | Console | The system's log, with what each message means.
+drivers | Drivers | NVIDIA's picked for your card, as a signed add-on.
+
+## automate | violet | Automating and tinkering | For when you want more.
+terminal | Terminal | Tabs, split panes, find, and 14 colour schemes. With zsh set up nicely.
+jobs | Jobs | Anything on a schedule, also while you're signed out.
+workflows | Workflows | Draw boxes and arrows: when this happens, do that.
+env | Environment and aliases | Variables, the search path and short names, checked as you edit.
+fonts | Fonts | Choose, preview and install them for every app.
+
+## help | gold | Help, AI and languages | Somebody to ask, and no need for English.
+help | Help | 121 pages in plain words, and Show me, which points at the spot on your screen.
+ai | The professor | A short tour when you start, and a warning in plain words when something needs you.
+ai | Ask Professor | A local AI, off until you want it. It never goes online and sees only what you hand it.
+office | AI in Office | Drafts, rewrites, formulas from words, and answers about the document you're in.
+wallpaper | Pictures from words | Painted on your own computer, if it's strong enough.
+accessibility | Screen reader and captions | With captions for any sound, made on this computer.
+accessibility | Easier to use | Zoom, high contrast, larger text, less motion, sticky keys and an on-screen keyboard.
+language | 35 languages | Right to left where it's read that way, with Urdu in Nastaliq.
+language | Typing Chinese, Japanese and Korean | Set up in Language & Region, with Ferrix's own word list by the cursor.
+
+## start | steel | Getting started | No risk in having a look.
+installer | Try it from a stick | Ferrix starts from a USB stick and leaves your disk alone.
+installer | Install beside Windows | Ferrix makes Windows smaller and keeps its files. You choose at each start.
+downloads | Ferrix USB Maker | Makes the stick on Windows, macOS or Linux, and checks both signatures first.
+hardware | Secure Boot | Stays on. The first time, a blue screen asks you to trust Ferrix's key.
+displays | Ferrix for Mac | Ferrix in a window on Macs with Apple silicon.
+about | PCs and ARM computers | For Intel, AMD and arm64, from one source.
+about | Free software | Under the GNU GPL, with every line to read.
