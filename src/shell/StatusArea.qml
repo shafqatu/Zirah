@@ -17,6 +17,7 @@ StatusRow {
         let exitName = ""
         const peers = ts.peers || []
         for (let i = 0; i < peers.length; ++i) if (peers[i].id === ts.exitNode) exitName = peers[i].name || ""
+        if (v.blockedForExit === true && exitName !== "") name = exitName   // it's the exit node that's down
         return {
             vpnState: v.state || "off", vpnName: name, vpnBlocked: v.blocked === true,
             // Post-quantum keys (Rosenpass) of the VPN on: on|starting|plain|waiting, "" off

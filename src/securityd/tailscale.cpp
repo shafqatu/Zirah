@@ -320,7 +320,9 @@ void Tailscale::applyExit(bool force)
             }
         }
     }
-    if (!connected) m_exitNow.clear();
+    // (started again after a fall, it's on its way back: the exit node still counts, and its kill switch holds)
+    const bool comingBack = m_running && (m_backend.isEmpty() || m_backend == QLatin1String("NoState") || m_backend == QLatin1String("Starting"));
+    if (!connected && !comingBack) m_exitNow.clear();
     emit exitNodeChanged(!m_exitNow.isEmpty(), m_allowLan, m_killSwitch);
 }
 
@@ -390,8 +392,11 @@ void Tailscale::tick(bool trusted)
         return;
     }
     if (m_ticks % 2 == 0) {
-        const bool running = QFileInfo::exists(kSock)
-                             && tools::run(QStringLiteral("/usr/bin/systemctl"), {QStringLiteral("is-active"), kUnit}, {}, 3000).out.trimmed() == "active";
+        // (a tailscaled that fell over is started again at once: still running,
+        // or its exit node's kill switch would let go just then)
+        const QByteArray unit = tools::run(QStringLiteral("/usr/bin/systemctl"), {QStringLiteral("is-active"), kUnit}, {}, 3000).out.trimmed();
+        const bool running = (unit == "active" && (m_running || QFileInfo::exists(kSock)))
+                             || (m_running && (unit == "activating" || unit == "deactivating"));
         if (running != m_running) {
             m_running = running;
             if (!running) { m_backend.clear(); m_since = 0; m_exitNow.clear(); emit exitNodeChanged(false, m_allowLan, m_killSwitch); }
@@ -451,7 +456,9 @@ void Tailscale::readStatus()
     });
     m_peers = QJsonArray();
     for (const QJsonObject &p : peers) m_peers << p;
+    bool exitMoved = false;
     if (backend == QLatin1String("Running")) {
+        exitMoved = m_exitNow.isEmpty() != exitNow.isEmpty();
         m_exitNow = exitNow;
         if (m_since == 0) m_since = tools::now();
         if (!m_signedIn) {
@@ -468,6 +475,7 @@ void Tailscale::readStatus()
     const bool wasRunning = m_backend == QLatin1String("Running");
     m_backend = backend;
     if (wasRunning != (backend == QLatin1String("Running"))) { applyExit(true); emit reachChanged(); }
+    else if (exitMoved) emit exitNodeChanged(!m_exitNow.isEmpty(), m_allowLan, m_killSwitch);
     // What went through changes all the time: told every 30 seconds, the rest at once
     auto withoutBytes = [](QJsonObject o) {
         QJsonArray peers;

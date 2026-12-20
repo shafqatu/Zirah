@@ -1217,9 +1217,9 @@ void Vpns::applyKillSwitch()
     bool names = on && (first || rule->names);
     bool local = on && !first && rule->local;
     bool forExit = false;
-    // Tailscale's exit node, no VPN on: held the same way when it drops
+    // Tailscale's exit node, no VPN on or one for some addresses only (work's): held the same way when it drops
     // (its tunnel and its own packets still get out, below)
-    if (!on && m_active.isEmpty() && m_exitOn && m_exitKill) {
+    if (!on && m_exitOn && m_exitKill && !(rule && rule->all() && !m_active.isEmpty())) {
         on = true;
         names = true;
         local = m_exitLocal;
@@ -1715,7 +1715,7 @@ QJsonObject Vpns::status() const
     const qint64 ago = m_lastHandshake > 0 ? tools::now() - m_lastHandshake : -1;
     // (an exit node that answers carries everything: its kill switch is ready, and blocks nothing)
     const bool held = m_killOn && !(m_killForExit && m_exitUp);
-    const bool blocked = held && m_state != QLatin1String("on");
+    const bool blocked = held && (m_killForExit || m_state != QLatin1String("on"));
     // The post-quantum keys of the VPN on now, and whether WireGuard itself still answers
     QJsonObject pqLive{{"state", "off"}};
     for (const Profile &p : m_list)
@@ -1726,7 +1726,7 @@ QJsonObject Vpns::status() const
     return QJsonObject{{"state", m_active.isEmpty() ? (held ? QStringLiteral("blocked") : QStringLiteral("off")) : m_state},
                        {"active", m_active}, {"error", m_wrong ? tr("The user name or password wasn’t accepted.") : m_error},
                        {"since", m_since}, {"handshakeAgo", ago}, {"rx", m_rx}, {"tx", m_tx}, {"rxHist", m_rxHist}, {"txHist", m_txHist},
-                       {"killSwitch", m_killOn}, {"blocked", blocked}, {"iface", tunnelIface()}, {"asking", m_askId}, {"lastUsed", m_lastUsed}, {"list", list},
+                       {"killSwitch", m_killOn}, {"blocked", blocked}, {"blockedForExit", blocked && m_killForExit}, {"iface", tunnelIface()}, {"asking", m_askId}, {"lastUsed", m_lastUsed}, {"list", list},
                        {"liveDns", QJsonArray::fromStringList(m_liveDns)}, {"liveDomains", QJsonArray::fromStringList(m_liveDomains)},
                        {"others", m_others}, {"pqLive", pqLive}, {"webOpen", m_webOpen}, {"webSeen", m_webSeen}};
 }

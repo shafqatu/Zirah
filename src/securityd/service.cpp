@@ -312,7 +312,7 @@ bool Service::start()
             QString name;
             for (const QJsonValue &p : v.value(QLatin1String("list")).toArray())
                 if (p.toObject().value(QLatin1String("id")) == v.value(QLatin1String("active"))) name = p.toObject().value(QLatin1String("name")).toString();
-            emit NetNote(QStringLiteral("vpn-dropped"), compact(QJsonObject{{"name", name}, {"blocked", v.value(QLatin1String("killSwitch"))}}));
+            emit NetNote(QStringLiteral("vpn-dropped"), compact(QJsonObject{{"name", name}, {"blocked", v.value(QLatin1String("blocked")).toBool() && !v.value(QLatin1String("blockedForExit")).toBool()}}));
         }
         m_vpnShown = state;
         emit Changed();
