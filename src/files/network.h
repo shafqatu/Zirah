@@ -19,7 +19,7 @@ class NetPlaces : public QObject
     QML_ELEMENT
     QML_SINGLETON
     Q_PROPERTY(QVariantList found READ found NOTIFY foundChanged)          // [{ name, kind (smb|sftp), host, port, address }]
-    Q_PROPERTY(QVariantList connected READ connected NOTIFY connectedChanged)   // [{ name, kind, address, path }]
+    Q_PROPERTY(QVariantList connected READ connected NOTIFY connectedChanged)   // [{ name, kind, address, path, host, remote }]
     Q_PROPERTY(QStringList recent READ recent NOTIFY recentChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
 

@@ -1,4 +1,5 @@
 #include "backupcore.h"
+#include "drivemounts.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -83,13 +84,20 @@ DeviceFacts deviceFacts()
     return f;
 }
 
+// "/dev/mapper/luks-…" is a link to "/dev/dm-0", which /dev/disk names
+QString realDevice(const QString &device)
+{
+    if (!device.startsWith(QLatin1String("/dev/"))) return device;   // (a server's "web@host:/srv" is no file)
+    const QString real = QFileInfo(device).canonicalFilePath();
+    return real.isEmpty() ? device : real;
+}
+
 Drive driveFrom(const QStorageInfo &si, const DeviceFacts &facts)
 {
     Drive d;
     d.mount = si.rootPath();
     d.device = QString::fromLocal8Bit(si.device());
-    const QString real = QFileInfo(d.device).canonicalFilePath();
-    const QString dev = real.isEmpty() ? d.device : real;
+    const QString dev = realDevice(d.device);
     d.uuid = facts.uuid.value(dev);
     d.usb = facts.usb.contains(dev);
     d.label = si.name().isEmpty() ? QFileInfo(d.mount).fileName() : si.name();
@@ -192,16 +200,9 @@ bool writeStatus(const QJsonObject &status) { return writeJson(statusPath(), sta
 
 QList<Drive> removableDrives()
 {
-    const QString user = userName();
-    const QStringList roots{QStringLiteral("/media/%1/").arg(user), QStringLiteral("/run/media/%1/").arg(user)};
     const DeviceFacts facts = deviceFacts();
     QList<Drive> out;
-    for (const QStorageInfo &si : QStorageInfo::mountedVolumes()) {
-        const QString root = si.rootPath() + u'/';
-        if (!std::any_of(roots.cbegin(), roots.cend(), [&root](const QString &r) { return root.startsWith(r); })) continue;
-        if (!si.isValid() || !si.isReady()) continue;
-        out << driveFrom(si, facts);
-    }
+    for (const QStorageInfo &si : ferrix::drivesBelow(ferrix::driveFolders(userName()))) out << driveFrom(si, facts);
     std::sort(out.begin(), out.end(), [](const Drive &a, const Drive &b) { return a.label.localeAwareCompare(b.label) < 0; });
     return out;
 }
@@ -211,7 +212,10 @@ Drive driveByUuid(const QString &uuid)
     Drive best;
     if (uuid.isEmpty()) return best;
     const DeviceFacts facts = deviceFacts();
-    for (const QStorageInfo &si : QStorageInfo::mountedVolumes()) {
+    for (const ferrix::MountLine &m : ferrix::mountLines(ferrix::mountTable())) {
+        // Only the drive itself is asked: a server that's gone must not hold a backup up
+        if (facts.uuid.value(realDevice(m.source)) != uuid) continue;
+        const QStorageInfo si(m.point);
         if (!si.isValid() || !si.isReady()) continue;
         const Drive d = driveFrom(si, facts);
         if (d.uuid != uuid) continue;

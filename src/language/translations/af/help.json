@@ -117,6 +117,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Kopieer verslag gee sy makers wat hulle nodig het. Niks word vanself gestuur nie.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Kopieer verslag, verder af, sit alles in woorde wat jy kan stuur aan iemand wat jou help.",
  "Crop or turn a picture": "Sny of draai ’n prent",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl en C kopieer, Ctrl en X knip, Ctrl en V plak. As jy ’n lêer op ’n vouer sleep, skuif dit, of kopieer dit as die vouer op ’n bediener of ’n ander skyf is.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl en C kopieer, Ctrl en X knip, Ctrl en V plak. As jy ’n lêer op ’n vouer sleep, skuif dit.",
  "Delete a file": "Vee ’n lêer uit",
  "Do a sum in the search box": "Doen ’n som in die soekblokkie",
@@ -205,6 +206,7 @@
  "Install an app": "Installeer ’n program",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "Installeer dit in ’n Linux-boks in Kluisies. Tik dit dan in Ferrix Terminaal: die boks hanteer dit.",
  "Internet and devices": "Internet en toestelle",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "Is een van hulle reeds daar? Lêers vra eers: hou albei, vervang of slaan oor.",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "Is iemand reeds in? Druk Super en Esc, skakel dan die rekenaar af.",
  "It asks for the one you have now first.": "Dit vra eers vir die een wat jy nou het.",
  "It can also come on by itself every night.": "Dit kan ook elke nag vanself aanskakel.",
@@ -270,6 +272,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Niks word vanself gestuur nie. Was die balk en dok ’n oomblik weg? Die werkskerm het herbegin; jou programme het oop gebly.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Op Maandae sit ek verlede week in vier reëls regs bo. Die ouer weke is in my ⋯-kieslys.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Op Maandae sit die Professor vier reëls regs bo. Druk Lees dit.",
+ "On the right, choose a server, a stick or another folder.": "Kies regs ’n bediener, ’n USB-stokkie of ’n ander vouer.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Sodra hulle jou inlaat, wys, trek ’n kring of skryf ’n nota op hulle skerm.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Net Windows-programme, ’n Linux-boks se programme en Ferrix Winkel s’n het een. Dit bly op hierdie rekenaar, vir jou.",
  "Open AI Assistant": "Maak KI-assistent oop",
@@ -668,6 +671,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Hulle bly op hierdie rekenaar. Voer in bring joune oor van Chrome, Firefox, Safari of Bitwarden.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Hulle gebruik die gratis LocalSend-program. Druk Aanvaar wanneer dit kom. Dit beland in Aflaaie, in die vouer Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Dit werk vir ’n verbonde Android-foon op dieselfde Wi-Fi. Vir ’n iPhone, gebruik Apple se Find My.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Merk wat jy wil kopieer en druk dan die pyl in die middel.",
  "To add a font, drop its file on this page.": "Om ’n font by te voeg, los sy lêer op hierdie bladsy.",
  "To clear what you asked, press History, then Delete all history.": "Om te vee wat jy gevra het, druk Geskiedenis, dan Vee alle geskiedenis uit.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Om dit oop te hou, druk / terwyl dit wys. Tik dan waarna jy soek.",
@@ -934,6 +938,7 @@
  "space storage@@help search words": "spasie plek stoorspasie",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "luidspreker oorfone oordoppies headset uitset hdmi monitor tv wissel toestel bluetooth ander deur",
  "specs hardware ram processor@@help search words": "spesifikasies hardeware ram verwerker specs hardware",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "gesplete aansig albei panele vergelyk skuif kopieer tussen sleep lêers dubbel bediener oplaai aflaai stuur sftp ftp webwerf nuut nuwer",
  "split view both panes compare move copy between drag files dual@@help search words": "gesplete aansig albei panele vergelyk skuif kopieer tussen sleep lêers dubbel",
  "spying@@help search words": "spioenasie spioen",
  "ssd smart@@help search words": "ssd smart",
@@ -990,5 +995,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "bedraad ethernet lan steek netwerk internet roeteerder aansluiting koppel draad",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "draadloos internet netwerk aanlyn roeteerder hotel kafee sluit aan sein wlan breëband web meld aan",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office kantoor dokument sigblad spreadsheet aanbieding skyfies slides cv verslag begroting libreoffice tik teks docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint sigblad spreadsheet libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint sigblad spreadsheet libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "“Kies wat nuut is” merk alles wat die ander kant nie het nie, of waarvan dit ’n ouer een het."
 }

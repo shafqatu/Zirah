@@ -121,6 +121,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "«Copia l’informe» dóna als seus creadors el que necessiten. No s’envia res per si sol.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "«Copia l’informe», més avall, ho posa tot en paraules que podeu enviar a algú que us ajuda.",
  "Crop or turn a picture": "Retalla o gira una imatge",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl+C copia, Ctrl+X retalla i Ctrl+V enganxa. Arrossegar un fitxer a una carpeta el mou, o el copia si la carpeta és en un servidor o en un altre disc.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl+C copia, Ctrl+X retalla i Ctrl+V enganxa. Arrossegar un fitxer a una carpeta el mou.",
  "Delete a file": "Suprimeix un fitxer",
  "Do a sum in the search box": "Fes un càlcul a la caixa de cerca",
@@ -212,6 +213,7 @@
  "Install an app": "Instal·la una aplicació",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "Instal·leu-lo en una caixa Linux a Taquilles. Després escriviu-lo a Ferrix Terminal: la caixa respon.",
  "Internet and devices": "Internet i dispositius",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "Algun ja hi és? Fitxers pregunta primer: conserva’ls tots dos, substitueix o omet.",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "Algú ja és dins? Premeu Súper i Esc, i apagueu l’ordinador.",
  "It asks for the one you have now first.": "Primer us demana el que teniu ara.",
  "It can also come on by itself every night.": "També es pot activar per si sol cada nit.",
@@ -277,6 +279,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "No s’envia res sol. Han desaparegut la barra i el dock un moment? L’escriptori s’ha reiniciat; les aplicacions han continuat obertes.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Els dilluns poso la setmana passada en quatre línies a dalt a la dreta. Les setmanes més antigues són al meu menú ⋯.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Els dilluns el Professor posa quatre línies a dalt a la dreta. Premeu Llegeix-ho.",
+ "On the right, choose a server, a stick or another folder.": "A la dreta, trieu un servidor, un llapis USB o una altra carpeta.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Quan us deixin entrar, assenyaleu, dibuixeu un cercle o escriviu una nota a la seva pantalla.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Només en tenen les aplicacions de Windows, les d’una caixa Linux i les de Ferrix Botiga. Es queda en aquest ordinador, per a vós.",
  "Open AI Assistant": "Obre Assistent d’IA",
@@ -693,6 +696,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Es queden en aquest ordinador. «Importa» porta les vostres de Chrome, Firefox, Safari o Bitwarden.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Fan servir l’aplicació gratuïta LocalSend. Premeu «Accepta» quan arribi. Va a Baixades, a la carpeta «Nearby».",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Això funciona per a un telèfon Android enllaçat a la mateixa Wi-Fi. Per a un iPhone, feu servir «Buscar» d’Apple.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Marqueu el que voleu copiar i premeu la fletxa del mig.",
  "To add a font, drop its file on this page.": "Per afegir un tipus de lletra, deixeu-ne el fitxer en aquesta pàgina.",
  "To clear what you asked, press History, then Delete all history.": "Per esborrar el que heu preguntat, premeu «Historial» i després «Suprimeix tot l’historial».",
  "To keep it open, press / while it shows. Then type what you’re after.": "Per mantenir-lo obert, premeu / mentre es mostra. Després escriviu el que busqueu.",
@@ -962,6 +966,7 @@
  "space storage@@help search words": "espai emmagatzematge",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "altaveu auriculars cascos headset sortida hdmi monitor tv canviar dispositiu bluetooth altre a través",
  "specs hardware ram processor@@help search words": "especificacions maquinari ram processador",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "vista dividida tots dos panells comparar moure copiar entre arrossegar fitxers doble servidor pujar baixar enviar sftp ftp web nou novetats",
  "split view both panes compare move copy between drag files dual@@help search words": "vista dividida tots dos panells comparar moure copiar entre arrossegar fitxers doble",
  "spying@@help search words": "espiar",
  "ssd smart@@help search words": "ssd smart",
@@ -1018,5 +1023,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "per cable ethernet lan connectar xarxa internet encaminador endoll cable",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "sense fils internet xarxa en línia encaminador hotel cafè unir senyal wlan banda ampla web connectar",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office document full de càlcul fulls presentació diapositives cv informe pressupost libreoffice escriure text docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint full de càlcul libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint full de càlcul libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "«Selecciona les novetats» marca tot el que l’altre costat no té, o que té en una versió més antiga."
 }

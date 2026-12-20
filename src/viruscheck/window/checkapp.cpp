@@ -3,6 +3,7 @@
 
 #include "activation.h"
 #include "askopener.h"
+#include "drivemounts.h"
 #include "language.h"
 #include "once.h"
 #include "opener.h"
@@ -738,9 +739,8 @@ void CheckApp::eject()
 void CheckApp::findPlaces()
 {
     m_places.clear();
-    for (const QStorageInfo &v : QStorageInfo::mountedVolumes())
-        if (v.isReady() && (v.rootPath().startsWith(QLatin1String("/media/")) || v.rootPath().startsWith(QLatin1String("/run/media/"))))
-            m_places << QVariantMap{{"key", v.rootPath()}, {"icon", "usb"}, {"name", v.name().isEmpty() ? v.rootPath().section(u'/', -1) : v.name()}, {"text", tr("%1 on it").arg(humanSize(v.bytesTotal() - v.bytesFree()))}};
+    for (const QStorageInfo &v : ferrix::drivesBelow({QStringLiteral("/media"), QStringLiteral("/run/media")}))
+        m_places << QVariantMap{{"key", v.rootPath()}, {"icon", "usb"}, {"name", v.name().isEmpty() ? v.rootPath().section(u'/', -1) : v.name()}, {"text", tr("%1 on it").arg(humanSize(v.bytesTotal() - v.bytesFree()))}};
     const QString downloads = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
     if (QFileInfo(downloads).isDir()) m_places << QVariantMap{{"key", downloads}, {"icon", "down"}, {"name", tr("Downloads")}, {"text", tr("Everything that came from websites")}};
     m_places << QVariantMap{{"key", "file"}, {"icon", "doc"}, {"name", tr("A file…")}, {"text", tr("A program, a document or an archive")}}

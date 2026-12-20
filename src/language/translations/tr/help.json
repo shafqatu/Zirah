@@ -117,6 +117,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Raporu kopyala, yapımcılarına gereken her şeyi verir. Hiçbir şey kendiliğinden gönderilmez.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Aşağıdaki Raporu kopyala, her şeyi size yardım eden birine gönderebileceğiniz sözcüklerle yazıya döker.",
  "Crop or turn a picture": "Bir resmi kırpın ya da döndürün",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl+C kopyalar, Ctrl+X keser, Ctrl+V yapıştırır. Bir dosyayı klasöre sürüklemek onu taşır; klasör bir sunucuda veya başka bir diskteyse kopyalar.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl+C kopyalar, Ctrl+X keser, Ctrl+V yapıştırır. Bir dosyayı klasöre sürüklemek onu taşır.",
  "Delete a file": "Bir dosyayı silin",
  "Do a sum in the search box": "Arama kutusunda bir işlem yapın",
@@ -205,6 +206,7 @@
  "Install an app": "Bir uygulama kurun",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "Dolaplar’da bir Linux kutusuna kurun. Sonra Ferrix Terminal’de yazın: kutu yanıtlar.",
  "Internet and devices": "İnternet ve cihazlar",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "Bunlardan biri orada zaten var mı? Dosyalar önce sorar: ikisini de sakla, değiştir ya da atla.",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "Biri zaten içeride mi? Super ve Esc tuşlarına basın, sonra bilgisayarı kapatın.",
  "It asks for the one you have now first.": "Önce şu anki parolayı sorar.",
  "It can also come on by itself every night.": "Her gece kendiliğinden de açılabilir.",
@@ -270,6 +272,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Hiçbir şey kendiliğinden gönderilmez. Çubuk ve Dock bir an için kayboldu mu? Masaüstü yeniden başladı; uygulamalarınız açık kaldı.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Pazartesi günleri geçen haftayı sağ üstte dört satırda sunarım. Daha eski haftalar ⋯ menümde.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Pazartesi günleri Profesör sağ üste dört satır koyar. “Oku”ya basın.",
+ "On the right, choose a server, a stick or another folder.": "Sağda bir sunucu, USB bellek veya başka bir klasör seçin.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Sizi içeri aldıklarında, ekranlarında gösterin, daire çizin ya da not yazın.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Yalnızca Windows uygulamalarının, bir Linux kutusundaki uygulamaların ve Ferrix Mağaza uygulamalarının günlüğü vardır. Bu bilgisayarda, sizin için kalır.",
  "Open AI Assistant": "Yapay zekâ asistanını aç",
@@ -668,6 +671,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Bu bilgisayarda kalırlar. İçe aktar, parolalarınızı Chrome’dan, Firefox’tan, Safari’den ya da Bitwarden’dan getirir.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Ücretsiz LocalSend uygulamasını kullanırlar. Geldiğinde Kabul et düğmesine basın. İndirilenler’de Nearby klasörüne düşer.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Bu, aynı Wi-Fi ağındaki bağlı bir Android telefon için çalışır. iPhone için Apple’ın Bul özelliğini kullanın.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Kopyalamak istediklerinizi işaretleyin, sonra ortadaki oka basın.",
  "To add a font, drop its file on this page.": "Bir yazı tipi eklemek için dosyasını bu sayfaya bırakın.",
  "To clear what you asked, press History, then Delete all history.": "Sorduklarınızı temizlemek için Geçmiş’e, sonra Tüm geçmişi sil düğmesine basın.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Açık tutmak için görünürken / tuşuna basın. Sonra aradığınızı yazın.",
@@ -934,6 +938,7 @@
  "space storage@@help search words": "alan depolama",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "hoparlör kulaklık kulaklıklar mikrofonlu kulaklık çıkış hdmi monitör tv değiştir cihaz bluetooth başka üzerinden",
  "specs hardware ram processor@@help search words": "özellikler donanım ram işlemci",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "bölünmüş görünüm iki bölme karşılaştır taşı kopyala arasında sürükle dosyalar çift panel sunucu yükleme indirme gönderme sftp ftp web sitesi yeni",
  "split view both panes compare move copy between drag files dual@@help search words": "bölünmüş görünüm iki bölme karşılaştır taşı kopyala arasında sürükle dosyalar çift panel",
  "spying@@help search words": "casusluk",
  "ssd smart@@help search words": "ssd smart",
@@ -990,5 +995,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "kablolu ethernet lan tak ağ internet yönlendirici priz bağlan tel",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "kablosuz internet ağ çevrimiçi yönlendirici otel kafe katıl sinyal wlan geniş bant web bağlan",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office ofis belge hesap tablosu çalışma sayfası sunum slayt özgeçmiş cv rapor bütçe libreoffice yazı metin docx xlsx mektup dilekçe",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint hesap tablosu libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint hesap tablosu libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "“Yenileri seç”, diğer tarafta olmayan veya orada daha eski olan her şeyi işaretler."
 }

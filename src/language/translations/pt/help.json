@@ -121,6 +121,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Copiar relatório dá aos seus autores o que precisam. Nada é enviado sozinho.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Copiar relatório, mais abaixo, põe tudo em palavras que pode enviar a quem o ajuda.",
  "Crop or turn a picture": "Recortar ou rodar uma imagem",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl e C copia, Ctrl e X corta, Ctrl e V cola. Arrastar um ficheiro para uma pasta move-o, ou copia-o quando a pasta está num servidor ou noutro disco.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl e C copia, Ctrl e X corta, Ctrl e V cola. Arrastar um ficheiro para uma pasta move-o.",
  "Delete a file": "Eliminar um ficheiro",
  "Do a sum in the search box": "Fazer uma conta na caixa de pesquisa",
@@ -212,6 +213,7 @@
  "Install an app": "Instalar uma aplicação",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "Instale-o numa caixa Linux em Cacifos. Depois escreva-o no Ferrix Terminal: a caixa responde.",
  "Internet and devices": "Internet e dispositivos",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "Algum deles já lá está? Ficheiros pergunta primeiro: manter ambos, substituir ou saltar.",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "Já está alguém lá dentro? Prima Super e Esc e depois desligue o computador.",
  "It asks for the one you have now first.": "Pede primeiro a que tem agora.",
  "It can also come on by itself every night.": "Também pode ativar-se sozinho todas as noites.",
@@ -277,6 +279,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Nada é enviado sozinho. A barra e a dock desapareceram por um momento? O ambiente de trabalho reiniciou; as suas aplicações ficaram abertas.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "À segunda-feira ponho a semana passada em quatro linhas no canto superior direito. As semanas mais antigas estão no meu menu ⋯.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "À segunda-feira, o Professor põe quatro linhas no canto superior direito. Prima Ler.",
+ "On the right, choose a server, a stick or another folder.": "À direita, escolha um servidor, uma pen USB ou outra pasta.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Quando o deixarem entrar, aponte, desenhe um círculo ou escreva uma nota no ecrã dele.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Só as aplicações Windows, as de uma caixa Linux e as da Ferrix Loja têm um. Fica neste computador, para si.",
  "Open AI Assistant": "Abrir o Assistente de IA",
@@ -693,6 +696,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Ficam neste computador. Importar traz as suas do Chrome, Firefox, Safari ou Bitwarden.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Usam a aplicação gratuita LocalSend. Prima Aceitar quando chegar. Fica em Transferências, na pasta Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Funciona com um telemóvel Android ligado, na mesma rede Wi-Fi. Para um iPhone, use o Encontrar da Apple.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Assinale o que quer copiar e prima a seta no meio.",
  "To add a font, drop its file on this page.": "Para adicionar um tipo de letra, largue o ficheiro nesta página.",
  "To clear what you asked, press History, then Delete all history.": "Para limpar o que perguntou, prima Histórico e depois Eliminar todo o histórico.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Para a manter aberta, prima / enquanto aparece. Depois escreva o que procura.",
@@ -962,6 +966,7 @@
  "space storage@@help search words": "espaço armazenamento",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "altifalante auscultadores fones headset saída hdmi monitor tv mudar dispositivo bluetooth outro através",
  "specs hardware ram processor@@help search words": "especificações hardware ram processador",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "vista dividida ambos painéis comparar mover copiar entre arrastar ficheiros duplo lado a lado servidor enviar carregar transferir sftp ftp site novo recente",
  "split view both panes compare move copy between drag files dual@@help search words": "vista dividida ambos painéis comparar mover copiar entre arrastar ficheiros duplo lado a lado",
  "spying@@help search words": "espiar",
  "ssd smart@@help search words": "ssd smart",
@@ -1018,5 +1023,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "com fios ethernet lan ligar rede internet router tomada conectar fio",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "sem fios internet rede online router hotel café juntar sinal wlan banda larga web ligar",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office documento folha de cálculo folha apresentação diapositivos cv currículo relatório orçamento libreoffice escrever texto docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint folha de cálculo libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint folha de cálculo libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "«Selecionar o que é novo» assinala tudo o que o outro lado não tem, ou tem mais antigo."
 }

@@ -53,8 +53,8 @@ Item {
             x: 20; y: 20
             width: parent.width - 40
             spacing: 10
-            Text { width: parent.width; text: dialog.title; wrapMode: Text.Wrap; color: dialog.t.text; font.family: dialog.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
-            Text { width: parent.width; text: dialog.body; wrapMode: Text.Wrap; color: dialog.t.muted; font.family: dialog.t.font; font.pixelSize: Theme.fs(13) }
+            Text { width: parent.width; text: dialog.title; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: dialog.t.text; font.family: dialog.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold }
+            Text { width: parent.width; text: dialog.body; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: dialog.t.muted; font.family: dialog.t.font; font.pixelSize: Theme.fs(13) }
             Item { width: 1; height: 6 }
             Item {
                 width: parent.width; height: buttons.height

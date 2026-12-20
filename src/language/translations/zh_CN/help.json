@@ -117,6 +117,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "“复制报告”会把开发者需要的信息交给他们。不会自动发送任何内容。",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "下方的“复制报告”会把所有信息整理成文字，你可以发给帮你的人。",
  "Crop or turn a picture": "裁剪或旋转图片",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl+C 复制，Ctrl+X 剪切，Ctrl+V 粘贴。把文件拖到文件夹上即可移动；如果文件夹在服务器或其他磁盘上，则会复制。",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl+C 复制，Ctrl+X 剪切，Ctrl+V 粘贴。把文件拖到文件夹上即可移动。",
  "Delete a file": "删除文件",
  "Do a sum in the search box": "在搜索框中做算术",
@@ -205,6 +206,7 @@
  "Install an app": "安装应用",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "请在“储物柜”的 Linux 盒子中安装它。然后在 Ferrix 终端中输入：盒子会负责。",
  "Internet and devices": "互联网和设备",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "其中有已经在那里的吗？文件管理器会先问你：两个都保留、替换或跳过。",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "已经有人进来了吗？按 Super 和 Esc，然后关掉电脑。",
  "It asks for the one you have now first.": "它会先要求输入你现在的密码。",
  "It can also come on by itself every night.": "它也可以每晚自动开启。",
@@ -270,6 +272,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "不会自动发送任何内容。顶栏和程序坞是不是消失了一会儿？桌面重新启动了，你的应用仍然开着。",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "每周一，我会在右上角用四行话说说上周。更早的几周在我的 ⋯ 菜单里。",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "每周一，教授会在右上角放上四行话。点“阅读”。",
+ "On the right, choose a server, a stick or another folder.": "在右侧选择服务器、U 盘或其他文件夹。",
  "Once they let you in, point, draw a ring or write a note on their screen.": "他们让你进来后，就能在他们的屏幕上指点、画圈或写便条。",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "只有 Windows 应用、Linux 盒子里的应用和 Ferrix 商店的应用才有。它留在这台电脑上，只给你。",
  "Open AI Assistant": "打开 AI 助手",
@@ -668,6 +671,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "它们只保存在这台电脑上。“导入”可以从 Chrome、Firefox、Safari 或 Bitwarden 带来你的密码。",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "对方使用免费的 LocalSend 应用。文件到达时点击“接受”。它会保存在“下载”的“Nearby”文件夹中。",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "这适用于已关联且连在同一 Wi-Fi 的 Android 手机。iPhone 请使用 Apple 的“查找”。",
+ "Tick what you want to copy, then press the arrow in the middle.": "勾选要复制的内容，然后按中间的箭头。",
  "To add a font, drop its file on this page.": "要添加字体，把字体文件拖到这个页面上。",
  "To clear what you asked, press History, then Delete all history.": "要清除你问过的内容，点击“历史记录”，再点击“删除全部历史记录”。",
  "To keep it open, press / while it shows. Then type what you’re after.": "要让它保持打开，请在它显示时按 /，然后输入你要找的内容。",
@@ -934,6 +938,7 @@
  "space storage@@help search words": "空间 存储",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "扬声器 耳机 耳塞 头戴式耳机 输出 hdmi 显示器 电视 切换 设备 蓝牙 其他 通过",
  "specs hardware ram processor@@help search words": "规格 硬件 ram 处理器",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "分屏 并排 两个窗格 比较 移动 复制 拖动 文件 双窗格 dual 服务器 上传 下载 发送 sftp ftp 网站 新 较新",
  "split view both panes compare move copy between drag files dual@@help search words": "分屏 并排 两个窗格 比较 移动 复制 拖动 文件 双窗格 dual",
  "spying@@help search words": "监视",
  "ssd smart@@help search words": "ssd smart",
@@ -990,5 +995,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "有线 以太网 局域网 lan 插 网络 互联网 路由器 插座 连接 线",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "无线 互联网 网络 在线 路由器 酒店 咖啡馆 加入 信号 wlan 宽带 网页 登录",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office 文档 电子表格 表格 工作表 演示文稿 幻灯片 简历 cv 报告 预算 libreoffice 输入 文字 docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint 电子表格 表格 libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint 电子表格 表格 libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "“选择新内容”会勾选另一侧没有的或较旧的所有项目。"
 }

@@ -124,6 +124,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Kopier rapport gir utviklerne det de trenger. Ingenting sendes av seg selv.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Kopier rapport, lenger ned, setter alt i ord du kan sende til noen som hjelper deg.",
  "Crop or turn a picture": "Beskjær eller roter et bilde",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl og C kopierer, Ctrl og X klipper ut, Ctrl og V limer inn. Å dra en fil til en mappe flytter den, eller kopierer den når mappen er på en tjener eller en annen disk.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl og C kopierer, Ctrl og X klipper ut, Ctrl og V limer inn. Å dra en fil til en mappe flytter den.",
  "Delete a file": "Slett en fil",
  "Do a sum in the search box": "Regn ut noe i søkeboksen",
@@ -215,6 +216,7 @@
  "Install an app": "Installer en app",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "Installer den i en Linux-boks i Skap. Skriv den så i Ferrix Terminal: boksen svarer.",
  "Internet and devices": "Internett og enheter",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "Finnes en av dem allerede? Filer spør først: behold begge, erstatt eller hopp over.",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "Er noen allerede inne? Trykk Super og Esc, og slå så av datamaskinen.",
  "It asks for the one you have now first.": "Den spør først etter det du har nå.",
  "It can also come on by itself every night.": "Det kan også slå seg på av seg selv hver natt.",
@@ -280,6 +282,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Ingenting sendes av seg selv. Var linjen og dokken borte et øyeblikk? Skrivebordet startet på nytt; appene dine ble åpne.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "På mandager legger jeg forrige uke på fire linjer øverst til høyre. De eldre ukene ligger i ⋯-menyen min.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "På mandager legger professoren fire linjer øverst til høyre. Trykk på Les den.",
+ "On the right, choose a server, a stick or another folder.": "Velg en tjener, en minnepinne eller en annen mappe til høyre.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Når de har sluppet deg inn, kan du peke, tegne en ring eller skrive en lapp på skjermen deres.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Bare Windows-apper, apper fra en Linux-boks og apper fra Ferrix Butikk har en. Den blir på denne datamaskinen, for deg.",
  "Only if you’re sure the list is wrong. After 30 days a locked-away file is deleted.": "Bare hvis du er sikker på at listen tar feil. Etter 30 dager slettes en fil som er låst bort.",
@@ -705,6 +708,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "De blir på denne datamaskinen. Importer henter dine over fra Chrome, Firefox, Safari eller Bitwarden.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "De bruker den gratis appen LocalSend. Trykk på Godta når den kommer. Den havner i Nedlastinger, i mappen Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Dette fungerer for en tilkoblet Android-telefon på samme Wi-Fi. For en iPhone bruker du Apples Find My.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Kryss av for det du vil kopiere, og trykk så på pilen i midten.",
  "To add a font, drop its file on this page.": "For å legge til en skrifttype slipper du filen på denne siden.",
  "To clear what you asked, press History, then Delete all history.": "For å tømme det du har spurt om, trykk på Historikk, deretter Slett all historikk.",
  "To keep it open, press / while it shows. Then type what you’re after.": "For å holde det åpent trykker du på / mens det vises. Skriv deretter hva du er ute etter.",
@@ -977,6 +981,7 @@
  "space storage@@help search words": "plass lagring",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "høyttaler hodetelefoner øreplugger headset utgang hdmi skjerm tv bytt enhet bluetooth annen gjennom",
  "specs hardware ram processor@@help search words": "spesifikasjoner maskinvare ram prosessor",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "delt visning begge ruter sammenlign flytt kopier mellom dra filer to tjener server laste opp ned sende sftp ftp nettsted ny nyere",
  "split view both panes compare move copy between drag files dual@@help search words": "delt visning begge ruter sammenlign flytt kopier mellom dra filer to",
  "spying@@help search words": "spionering",
  "ssd smart@@help search words": "ssd smart",
@@ -1036,5 +1041,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "kablet ethernet lan koble nettverk internett ruter kontakt til ledning",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "trådløs internett nettverk på nett ruter hotell kafé bli med signal wlan bredbånd nett logg på",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office dokument regneark ark presentasjon lysbilder cv rapport budsjett libreoffice skriv tekst docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint regneark libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint regneark libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "«Velg det nye» krysser av for alt den andre siden ikke har, eller har en eldre utgave av."
 }

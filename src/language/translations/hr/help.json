@@ -121,6 +121,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Kopiraj izvješće daje njezinim izrađivačima ono što im treba. Ništa se ne šalje samo.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Kopiraj izvješće, niže, stavlja sve u riječi koje možete poslati nekome tko vam pomaže.",
  "Crop or turn a picture": "Izrežite ili okrenite sliku",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl i C kopira, Ctrl i X izrezuje, Ctrl i V lijepi. Povlačenje datoteke na mapu premješta je, ili je kopira ako je mapa na poslužitelju ili drugom disku.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl i C kopira, Ctrl i X izrezuje, Ctrl i V lijepi. Povlačenje datoteke na mapu premješta je.",
  "Delete a file": "Izbrišite datoteku",
  "Do a sum in the search box": "Izračunajte u okviru za pretraživanje",
@@ -212,6 +213,7 @@
  "Install an app": "Instaliraj aplikaciju",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "Instalirajte je u Linux kutiju u Ormarićima. Zatim je upišite u Ferrix Terminalu: kutija odgovara.",
  "Internet and devices": "Internet i uređaji",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "Je li neka od njih već tamo? Datoteke prvo pitaju: zadržati oboje, zamijeniti ili preskočiti.",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "Je li netko već unutra? Pritisnite Super i Esc, zatim isključite računalo.",
  "It asks for the one you have now first.": "Prvo traži onu koju sada imate.",
  "It can also come on by itself every night.": "Može se i sam uključivati svake noći.",
@@ -277,6 +279,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Ništa se ne šalje samo od sebe. Jesu li traka i Dock nakratko nestali? Radna površina se ponovno pokrenula; vaše su aplikacije ostale otvorene.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Ponedjeljkom stavljam prošli tjedan u četiri retka gore desno. Stariji tjedni su u mom izborniku ⋯.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Ponedjeljkom Profesor stavlja četiri retka gore desno. Pritisnite Pročitaj.",
+ "On the right, choose a server, a stick or another folder.": "Desno odaberite poslužitelj, USB stick ili drugu mapu.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Kad vas puste unutra, pokazujte, nacrtajte krug ili napišite bilješku na njihovu zaslonu.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Dnevnik imaju samo Windows aplikacije, aplikacije iz Linux kutije i one iz Ferrix Trgovine. Ostaje na ovom računalu, za vas.",
  "Open AI Assistant": "Otvori AI pomoćnika",
@@ -693,6 +696,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Ostaju na ovom računalu. Uvoz prenosi vaše iz Chromea, Firefoxa, Safarija ili Bitwardena.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Oni koriste besplatnu aplikaciju LocalSend. Pritisnite Prihvati kad stigne. Završava u Preuzimanjima, u mapi Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Ovo radi za povezani Android telefon na istoj Wi-Fi mreži. Za iPhone koristite Appleov Find My.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Označite što želite kopirati, pa pritisnite strelicu u sredini.",
  "To add a font, drop its file on this page.": "Za dodavanje fonta ispustite njegovu datoteku na ovu stranicu.",
  "To clear what you asked, press History, then Delete all history.": "Za brisanje onoga što ste pitali pritisnite Povijest, zatim Izbriši svu povijest.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Da ostane otvorena, pritisnite / dok je prikazana. Zatim upišite što tražite.",
@@ -962,6 +966,7 @@
  "space storage@@help search words": "prostor mjesto",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "zvučnik slušalice čepići headset izlaz hdmi monitor tv prebaci uređaj bluetooth drugi preko",
  "specs hardware ram processor@@help search words": "specifikacije hardver ram procesor",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "podijeljeni prikaz obje ploče usporedi premjesti kopiraj između povuci datoteke dvije poslužitelj server prijenos preuzimanje slanje sftp ftp web novo novije",
  "split view both panes compare move copy between drag files dual@@help search words": "podijeljeni prikaz obje ploče usporedi premjesti kopiraj između povuci datoteke dvije",
  "spying@@help search words": "špijuniranje",
  "ssd smart@@help search words": "ssd smart",
@@ -1018,5 +1023,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "žično ethernet lan priključi mreža internet usmjerivač utičnica poveži žica",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "bežično internet mreža online usmjerivač hotel kafić pridruži signal wlan širokopojasni web prijava",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office dokument tablica proračunska tablica prezentacija slajdovi životopis cv izvješće proračun budžet libreoffice upis tekst docx xlsx pismo",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint tablica proračunska tablica libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint tablica proračunska tablica libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "„Odaberi novo“ označava sve što druga strana nema ili ima u starijoj verziji."
 }

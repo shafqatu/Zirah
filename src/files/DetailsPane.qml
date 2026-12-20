@@ -129,7 +129,7 @@ Item {
             if (apps || fm.isRecent || fm.isNetwork) return []
             if (trash) return FileOps.trashEmpty ? [] : [{ id: "empty", label: qsTr("Empty", "button: empty the bin"), icon: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13", danger: true }]
             const here = [{ id: "newfolder", label: qsTr("New Folder"), icon: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M12 10.5v5 M9.5 13h5" }]
-            if (FileOps.canPaste) here.push({ id: "paste", label: qsTr("Paste"), icon: "M9 4h6v3H9z M7 5H5v15h14V5h-2", enabled: !FileOps.busy })
+            if (FileOps.canPaste) here.push({ id: "paste", label: qsTr("Paste"), icon: "M9 4h6v3H9z M7 5H5v15h14V5h-2" })
             if (driveHere) {
                 here.push({ id: "eject", label: qsTr("Eject"), icon: "M12 5.5l6.5 7.5h-13z M5.5 18h13", enabled: !driveHere.busy })
                 here.push({ id: "format", label: qsTr("Format"), icon: "M8 20h12 M4.5 15.5l9.5-9.5l5 5l-9 9H8.5z M10 10l5 5", danger: true, enabled: driveHere.canFormat })

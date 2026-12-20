@@ -117,6 +117,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Kopijuoti ataskaitą suteikia kūrėjams tai, ko jiems reikia. Nieko neišsiunčiama pačiam.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Kopijuoti ataskaitą, žemiau, viską surašo žodžiais, kuriuos galite nusiųsti tam, kas jums padeda.",
  "Crop or turn a picture": "Apkarpyti arba pasukti paveikslėlį",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl ir C kopijuoja, Ctrl ir X iškerpa, Ctrl ir V įklijuoja. Nuvilkus failą ant aplanko jis perkeliamas, arba nukopijuojamas, jei aplankas yra serveryje ar kitame diske.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl ir C kopijuoja, Ctrl ir X iškerpa, Ctrl ir V įklijuoja. Nuvilkus failą ant aplanko jis perkeliamas.",
  "Delete a file": "Ištrinti failą",
  "Do a sum in the search box": "Atlikti skaičiavimą paieškos laukelyje",
@@ -205,6 +206,7 @@
  "Install an app": "Įdiegti programą",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "Įdiekite ją Linux dėžėje programoje Spintelės. Tada įveskite ją Ferrix Terminale: dėžė atsako.",
  "Internet and devices": "Internetas ir įrenginiai",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "Ar kuris nors iš jų jau ten? Failai pirmiausia paklaus: palikti abu, pakeisti ar praleisti.",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "Ar kas nors jau viduje? Paspauskite Super ir Esc, tada išjunkite kompiuterį.",
  "It asks for the one you have now first.": "Pirmiausia paprašoma dabartinio.",
  "It can also come on by itself every night.": "Jis taip pat gali įsijungti pats kas naktį.",
@@ -270,6 +272,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Niekas nesiunčiama savaime. Ar juosta ir Dock akimirkai dingo? Darbalaukis pasileido iš naujo, jūsų programos liko atidarytos.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Pirmadieniais praėjusią savaitę surašau keturiomis eilutėmis viršuje dešinėje. Senesnės savaitės yra mano ⋯ meniu.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Pirmadieniais profesorius viršuje dešinėje padeda keturias eilutes. Paspauskite Perskaityti.",
+ "On the right, choose a server, a stick or another folder.": "Dešinėje pasirinkite serverį, USB atmintinę arba kitą aplanką.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Kai jie jus įleis, rodykite, apvesdinkite ratu arba parašykite užrašą jų ekrane.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Tik Windows programos, Linux dėžės programos ir Ferrix Parduotuvės programos jį turi. Jis lieka šiame kompiuteryje, jums.",
  "Open AI Assistant": "Atidaryti DI asistentą",
@@ -668,6 +671,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Jie lieka šiame kompiuteryje. Importavimas perkelia jūsiškius iš Chrome, Firefox, Safari ar Bitwarden.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Jie naudoja nemokamą programą LocalSend. Kai atkeliauja, paspauskite Priimti. Failas patenka į Atsisiuntimus, į aplanką Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Tai veikia susietam Android telefonui tame pačiame Wi-Fi tinkle. iPhone naudokite Apple Find My.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Pažymėkite, ką norite kopijuoti, tada paspauskite rodyklę viduryje.",
  "To add a font, drop its file on this page.": "Norėdami pridėti šriftą, numeskite jo failą šiame puslapyje.",
  "To clear what you asked, press History, then Delete all history.": "Norėdami išvalyti, ko klausėte, paspauskite Istorija, tada Ištrinti visą istoriją.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Kad liktų atidaryta, kol rodoma, paspauskite /. Tada įveskite, ko ieškote.",
@@ -934,6 +938,7 @@
  "space storage@@help search words": "vieta saugykla",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "garsiakalbis ausinės ausinukai su mikrofonu išvestis hdmi monitorius tv perjungti įrenginys bluetooth kitas per",
  "specs hardware ram processor@@help search words": "specifikacijos aparatinė įranga ram procesorius",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "padalytas rodinys abu langai palyginti perkelti kopijuoti tarp vilkti failai du serveris įkelti atsisiųsti siųsti sftp ftp svetainė naujas naujesnis",
  "split view both panes compare move copy between drag files dual@@help search words": "padalytas rodinys abu langai palyginti perkelti kopijuoti tarp vilkti failai du",
  "spying@@help search words": "šnipinėjimas",
  "ssd smart@@help search words": "ssd smart",
@@ -990,5 +995,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "laidinis ethernet lan prijungti tinklas internetas maršrutizatorius lizdas jungtis laidas",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "belaidis internetas tinklas prisijungęs maršrutizatorius viešbutis kavinė prisijungti signalas wlan plačiajuostis žiniatinklis",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office dokumentas skaičiuoklė lentelė lapas pristatymas skaidrės gyvenimo aprašymas cv ataskaita biudžetas libreoffice tekstas docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint skaičiuoklė libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint skaičiuoklė libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "„Pasirinkti naujus“ pažymi viską, ko kita pusė neturi arba turi senesnį."
 }

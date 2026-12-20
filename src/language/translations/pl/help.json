@@ -121,6 +121,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Kopiuj raport daje jej twórcom to, czego potrzebują. Nic nie jest wysyłane samo.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Kopiuj raport, niżej, zapisuje to wszystko słowami, które możesz wysłać osobie pomagającej ci.",
  "Crop or turn a picture": "Przytnij lub obróć obraz",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl+C kopiuje, Ctrl+X wycina, a Ctrl+V wkleja. Przeciągnięcie pliku na folder przenosi go, albo kopiuje, gdy folder jest na serwerze lub innym dysku.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl+C kopiuje, Ctrl+X wycina, a Ctrl+V wkleja. Przeciągnięcie pliku na folder przenosi go.",
  "Delete a file": "Usuń plik",
  "Do a sum in the search box": "Policz coś w polu wyszukiwania",
@@ -212,6 +213,7 @@
  "Install an app": "Zainstaluj aplikację",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "Zainstaluj je w skrzynce Linux w Skrytkach. Potem wpisz je w Ferrix Terminal: skrzynka odpowiada.",
  "Internet and devices": "Internet i urządzenia",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "Któryś z nich już tam jest? Pliki zapytają, co zrobić: zachować oba, zastąpić czy pominąć.",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "Ktoś już jest w środku? Naciśnij Super i Esc, a potem wyłącz komputer.",
  "It asks for the one you have now first.": "Najpierw prosi o obecne hasło.",
  "It can also come on by itself every night.": "Może też włączać się samo każdej nocy.",
@@ -277,6 +279,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Nic nie jest wysyłane samo. Czy pasek i Dock zniknęły na chwilę? Pulpit uruchomił się ponownie; twoje aplikacje zostały otwarte.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "W poniedziałki zapisuję zeszły tydzień w czterech wierszach w prawym górnym rogu. Starsze tygodnie są w moim menu ⋯.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "W poniedziałki Profesor umieszcza cztery wiersze w prawym górnym rogu. Naciśnij Przeczytaj.",
+ "On the right, choose a server, a stick or another folder.": "Po prawej wybierz serwer, pendrive lub inny folder.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Gdy cię wpuszczą, wskazuj, rysuj kółko lub pisz notatkę na ich ekranie.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Tylko aplikacje z Windows, ze skrzynek Linux i z Ferrix Sklep mają dziennik. Zostaje na tym komputerze, dla ciebie.",
  "Open AI Assistant": "Otwórz Asystenta AI",
@@ -693,6 +696,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Zostają na tym komputerze. Importuj przenosi twoje z przeglądarki Chrome, Firefox, Safari lub z Bitwarden.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Używają bezpłatnej aplikacji LocalSend. Gdy plik nadejdzie, naciśnij Akceptuj. Trafia do Pobranych, do folderu Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "To działa dla połączonego telefonu z Androidem w tej samej sieci Wi-Fi. W przypadku iPhone’a użyj Apple Znajdź mój.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Zaznacz, co chcesz skopiować, a potem naciśnij strzałkę pośrodku.",
  "To add a font, drop its file on this page.": "Aby dodać czcionkę, upuść jej plik na tę stronę.",
  "To clear what you asked, press History, then Delete all history.": "Aby wyczyścić to, o co pytano, naciśnij Historia, a potem Usuń całą historię.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Aby zostawić ją otwartą, naciśnij /, gdy jest widoczna. Potem wpisz, czego szukasz.",
@@ -962,6 +966,7 @@
  "space storage@@help search words": "miejsce pamięć masowa",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "głośnik słuchawki douszne zestaw słuchawkowy wyjście hdmi monitor telewizor przełącz urządzenie bluetooth inne przez",
  "specs hardware ram processor@@help search words": "specyfikacja sprzęt ram procesor",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "podzielony widok oba panele porównaj przenieś kopiuj między przeciągnij pliki dwa serwer wysyłanie pobieranie sftp ftp strona nowe nowsze",
  "split view both panes compare move copy between drag files dual@@help search words": "podzielony widok oba panele porównaj przenieś kopiuj między przeciągnij pliki dwa",
  "spying@@help search words": "szpiegowanie",
  "ssd smart@@help search words": "ssd smart",
@@ -1018,5 +1023,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "przewodowe ethernet lan podłącz sieć internet router gniazdo połącz przewód",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "bezprzewodowy internet sieć online router hotel kawiarnia dołącz sygnał wlan szerokopasmowy web zaloguj",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office dokument arkusz kalkulacyjny arkusz prezentacja slajdy cv raport budżet libreoffice pisz tekst docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint arkusz kalkulacyjny libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint arkusz kalkulacyjny libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "„Zaznacz nowe” zaznacza wszystko, czego druga strona nie ma lub co ma w starszej wersji."
 }

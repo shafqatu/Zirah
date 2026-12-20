@@ -1,4 +1,5 @@
 #include "network.h"
+#include "netmounts.h"
 
 #include <QCoreApplication>
 #include <QDBusConnection>
@@ -18,13 +19,6 @@
 namespace
 {
 const QString kAvahi = QStringLiteral("org.freedesktop.Avahi");
-
-QString runtimeDir()
-{
-    QString dir = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    if (dir.isEmpty()) dir = QDir::tempPath();
-    return dir + "/ferrix-net";
-}
 
 QString recentFile()
 {
@@ -209,9 +203,9 @@ void NetPlaces::connectSftp(const QVariantMap &where, const QString &user, const
         return;
     }
     const QString name = safeName(host + (where.value("path").toString().isEmpty() ? QString() : "-" + QFileInfo(where.value("path").toString()).fileName()));
-    const QString point = runtimeDir() + "/" + name;
+    const QString point = netmounts::sftpRoot() + "/" + name;
     QDir().mkpath(point);
-    QFile::setPermissions(runtimeDir(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    QFile::setPermissions(netmounts::sftpRoot(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     const QString who = user.isEmpty() ? qEnvironmentVariable("USER") : user;
     QStringList args{who + "@" + host + ":" + where.value("path").toString(), point, "-p", QString::number(port),
                      "-o", "reconnect,ServerAliveInterval=15,ServerAliveCountMax=3,StrictHostKeyChecking=yes"};
@@ -291,29 +285,16 @@ void NetPlaces::connectSmb(const QVariantMap &where, const QString &user, const 
 
 QVariantList NetPlaces::connected() const
 {
-    // From the mount table: ours under $XDG_RUNTIME_DIR/ferrix-net (sshfs) and /run/ferrix-net/UID (SMB)
     QVariantList out;
-    QFile f("/proc/self/mountinfo");
-    if (!f.open(QIODevice::ReadOnly)) return out;
-    const QString mine = runtimeDir() + "/", smb = QString("/run/ferrix-net/%1/").arg(getuid());
-    for (const QByteArray &line : f.readAll().split('\n')) {
-        const QList<QByteArray> fields = line.split(' ');
-        if (fields.size() < 10) continue;
-        QString point = QString::fromUtf8(fields.at(4));
-        point.replace("\\040", " ");
-        const bool sftp = point.startsWith(mine), windows = point.startsWith(smb);
-        if (!sftp && !windows) continue;
-        const int dash = fields.indexOf("-");
-        const QString source = dash > 0 && dash + 2 < fields.size() ? QString::fromUtf8(fields.at(dash + 2)) : QString();
-        out << QVariantMap{{"name", QFileInfo(point).fileName()}, {"kind", sftp ? "sftp" : "smb"}, {"address", source}, {"path", point}};
-    }
+    for (const NetMount &m : netmounts::all())
+        out << QVariantMap{{"name", m.point.section('/', -1)}, {"kind", m.kind}, {"address", m.source}, {"path", m.point}, {"host", m.host}, {"remote", m.remote}};
     return out;
 }
 
 QString NetPlaces::disconnect(const QString &path)
 {
     QProcess p;
-    if (path.startsWith(runtimeDir() + "/")) {
+    if (path.startsWith(netmounts::sftpRoot() + "/")) {
         p.start("fusermount3", {"-u", path});
         p.waitForFinished(10000);
         if (p.exitCode() != 0) return QString::fromUtf8(p.readAllStandardError()).contains("busy") ? tr("An app is still using it.") : tr("It couldn’t be closed.");

@@ -117,6 +117,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Salin laporan memberi pembuatnya apa yang mereka butuhkan. Tidak ada yang dikirim otomatis.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Salin laporan, di bagian bawah, menuliskan semuanya dengan kata-kata yang dapat Anda kirim kepada orang yang membantu Anda.",
  "Crop or turn a picture": "Pangkas atau putar gambar",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl dan C menyalin, Ctrl dan X memotong, Ctrl dan V menempel. Menyeret file ke folder akan memindahkannya, atau menyalinnya bila folder itu ada di server atau disk lain.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl dan C menyalin, Ctrl dan X memotong, Ctrl dan V menempel. Menyeret file ke folder akan memindahkannya.",
  "Delete a file": "Hapus file",
  "Do a sum in the search box": "Hitung di kotak pencarian",
@@ -205,6 +206,7 @@
  "Install an app": "Instal aplikasi",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "Instal di kotak Linux di Loker. Lalu ketik di Ferrix Terminal: kotak itu yang menangani.",
  "Internet and devices": "Internet dan perangkat",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "Salah satunya sudah ada di sana? Aplikasi File bertanya dulu: simpan keduanya, ganti, atau lewati.",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "Sudah ada yang masuk? Tekan Super dan Esc, lalu matikan komputer.",
  "It asks for the one you have now first.": "Pertama-tama akan diminta yang Anda pakai sekarang.",
  "It can also come on by itself every night.": "Dapat juga aktif sendiri setiap malam.",
@@ -270,6 +272,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Tidak ada yang dikirim sendiri. Apakah bilah dan Dock sempat hilang? Desktop dimulai ulang; aplikasi Anda tetap terbuka.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Setiap Senin saya taruh minggu lalu dalam empat baris di kanan atas. Minggu-minggu yang lebih lama ada di menu ⋯ saya.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Setiap Senin Profesor menaruh empat baris di kanan atas. Tekan Baca.",
+ "On the right, choose a server, a stick or another folder.": "Di kanan, pilih server, stik USB, atau folder lain.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Setelah mereka mengizinkan masuk, tunjuk, gambar lingkaran, atau tulis catatan di layar mereka.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Hanya aplikasi Windows, aplikasi kotak Linux, dan aplikasi Ferrix Store yang punya. Tetap di komputer ini, untuk Anda.",
  "Open AI Assistant": "Buka Asisten AI",
@@ -668,6 +671,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Semuanya tetap di komputer ini. Impor membawa kata sandi Anda dari Chrome, Firefox, Safari atau Bitwarden.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Mereka memakai aplikasi LocalSend yang gratis. Tekan Terima saat file datang. File masuk ke Unduhan, di folder Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Ini berfungsi untuk ponsel Android yang tertaut di Wi-Fi yang sama. Untuk iPhone, gunakan Find My dari Apple.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Centang yang ingin Anda salin, lalu tekan panah di tengah.",
  "To add a font, drop its file on this page.": "Untuk menambahkan font, letakkan filenya di halaman ini.",
  "To clear what you asked, press History, then Delete all history.": "Untuk menghapus apa yang Anda tanyakan, tekan Riwayat, lalu Hapus semua riwayat.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Untuk membiarkannya terbuka, tekan / saat tampil. Lalu ketik apa yang Anda cari.",
@@ -934,6 +938,7 @@
  "space storage@@help search words": "ruang penyimpanan",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "speaker headphone earphone headset keluaran output hdmi monitor tv ganti perangkat bluetooth lain lewat",
  "specs hardware ram processor@@help search words": "spesifikasi perangkat keras ram prosesor",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "tampilan terbagi kedua panel bandingkan pindah salin antar seret file ganda server unggah unduh kirim sftp ftp situs web baru",
  "split view both panes compare move copy between drag files dual@@help search words": "tampilan terbagi kedua panel bandingkan pindah salin antar seret file ganda",
  "spying@@help search words": "mata-mata mengintai",
  "ssd smart@@help search words": "ssd smart",
@@ -990,5 +995,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "berkabel ethernet lan colok jaringan internet router soket hubungkan kawat",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "nirkabel internet jaringan online router hotel kafe gabung sinyal wlan broadband web masuk",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office dokumen spreadsheet lembar kerja presentasi slide cv laporan anggaran libreoffice ketik teks docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint spreadsheet libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint spreadsheet libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "“Pilih yang baru” mencentang semua yang tidak ada di sisi lain, atau yang di sana lebih lama."
 }

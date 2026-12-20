@@ -121,6 +121,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Copiază raportul oferă creatorilor ei ce au nevoie. Nu se trimite nimic singur.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Copiază raportul, mai jos, pune totul în cuvinte pe care le puteți trimite cuiva care vă ajută.",
  "Crop or turn a picture": "Decupați sau rotiți o imagine",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl și C copiază, Ctrl și X decupează, Ctrl și V lipește. Dacă trageți un fișier peste un dosar, îl mutați, sau îl copiați când dosarul e pe un server ori pe alt disc.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl și C copiază, Ctrl și X decupează, Ctrl și V lipește. Dacă trageți un fișier peste un dosar, îl mutați.",
  "Delete a file": "Ștergeți un fișier",
  "Do a sum in the search box": "Faceți un calcul în caseta de căutare",
@@ -212,6 +213,7 @@
  "Install an app": "Instalați o aplicație",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "Instalați-o într-o cutie Linux din Dulapuri. Apoi tastați-o în Ferrix Terminal: cutia răspunde.",
  "Internet and devices": "Internet și dispozitive",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "Este deja acolo vreunul? Fișiere întreabă întâi: păstrează-le pe amândouă, înlocuiește sau omite.",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "Este cineva deja înăuntru? Apăsați Super și Esc, apoi opriți computerul.",
  "It asks for the one you have now first.": "Vă cere mai întâi parola pe care o aveți acum.",
  "It can also come on by itself every night.": "Se poate activa și singur în fiecare noapte.",
@@ -277,6 +279,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Nu se trimite nimic singur. Au dispărut bara și Dock-ul pentru o clipă? Desktopul a repornit; aplicațiile dvs. au rămas deschise.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Lunea pun săptămâna trecută în patru rânduri, în dreapta sus. Săptămânile mai vechi sunt în meniul meu ⋯.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Lunea, Profesorul pune patru rânduri în dreapta sus. Apăsați „Citește”.",
+ "On the right, choose a server, a stick or another folder.": "În dreapta, alegeți un server, un stick USB sau alt dosar.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "După ce vă lasă să intrați, arătați, desenați un cerc sau scrieți o notă pe ecranul lor.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Doar aplicațiile Windows, cele dintr-o cutie Linux și cele din Ferrix Store au unul. Rămâne pe acest computer, pentru dvs.",
  "Open AI Assistant": "Deschide Asistent AI",
@@ -693,6 +696,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Rămân pe acest computer. Importă le aduce pe ale dvs. din Chrome, Firefox, Safari sau Bitwarden.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Ei folosesc aplicația gratuită LocalSend. Apăsați Acceptă când sosește. Ajunge în Descărcări, în dosarul Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Funcționează pentru un telefon Android asociat, în aceeași rețea Wi-Fi. Pentru un iPhone, folosiți Find My de la Apple.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Bifați ce vreți să copiați, apoi apăsați săgeata din mijloc.",
  "To add a font, drop its file on this page.": "Pentru a adăuga un font, trageți fișierul lui pe această pagină.",
  "To clear what you asked, press History, then Delete all history.": "Pentru a șterge ce ați întrebat, apăsați Istoric, apoi Șterge tot istoricul.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Pentru a o ține deschisă, apăsați / cât timp este afișată. Apoi scrieți ce căutați.",
@@ -962,6 +966,7 @@
  "space storage@@help search words": "spațiu stocare",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "difuzor căști căști in-ear headset ieșire hdmi monitor tv comută dispozitiv bluetooth altul prin",
  "specs hardware ram processor@@help search words": "specificații hardware ram procesor",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "vizualizare împărțită ambele panouri compară mută copiază între trage fișiere dublu server încărcare descărcare trimitere sftp ftp site nou",
  "split view both panes compare move copy between drag files dual@@help search words": "vizualizare împărțită ambele panouri compară mută copiază între trage fișiere dublu",
  "spying@@help search words": "spionaj",
  "ssd smart@@help search words": "ssd smart",
@@ -1018,5 +1023,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "prin cablu ethernet lan conectează rețea internet router priză cablu",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "fără fir internet rețea online router hotel cafenea conectare semnal wlan bandă largă web autentificare",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office document documente foaie de calcul tabel prezentare diapozitive cv raport buget libreoffice tip text docx xlsx scrisoare",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint foaie de calcul tabel libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint foaie de calcul tabel libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "„Selectează ce e nou” bifează tot ce nu există în partea cealaltă sau e mai vechi acolo."
 }

@@ -117,6 +117,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Kopēt ziņojumu sniedz tās veidotājiem to, kas viņiem vajadzīgs. Nekas netiek sūtīts automātiski.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Kopēt ziņojumu, zemāk, saliek visu vārdos, ko varat nosūtīt kādam, kas jums palīdz.",
  "Crop or turn a picture": "Apgriezt vai pagriezt attēlu",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl un C kopē, Ctrl un X izgriež, Ctrl un V ielīmē. Velkot failu uz mapi, tas tiek pārvietots, vai nokopēts, ja mape ir serverī vai citā diskā.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl un C kopē, Ctrl un X izgriež, Ctrl un V ielīmē. Velkot failu uz mapi, tas tiek pārvietots.",
  "Delete a file": "Izdzēst failu",
  "Do a sum in the search box": "Veikt aprēķinu meklēšanas lodziņā",
@@ -205,6 +206,7 @@
  "Install an app": "Instalēt lietotni",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "Instalējiet to Linux kastē lietotnē Skapīši. Tad ierakstiet to Ferrix Terminālī: kaste atbild.",
  "Internet and devices": "Internets un ierīces",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "Vai kāds no tiem jau ir tur? Faili vispirms pajautā: paturēt abus, aizstāt vai izlaist.",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "Vai kāds jau ir iekšā? Nospiediet Super un Esc, pēc tam izslēdziet datoru.",
  "It asks for the one you have now first.": "Tas vispirms pieprasa pašreizējo.",
  "It can also come on by itself every night.": "Tas var arī ieslēgties pats katru vakaru.",
@@ -270,6 +272,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Nekas netiek nosūtīts pats. Vai josla un doks uz brīdi pazuda? Darbvirsma restartējās, jūsu lietotnes palika atvērtas.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Pirmdienās es pagājušo nedēļu ieliku četrās rindās augšējā labajā stūrī. Vecākās nedēļas ir manā ⋯ izvēlnē.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Pirmdienās Profesors augšējā labajā stūrī ieliek četras rindas. Nospiediet Izlasīt.",
+ "On the right, choose a server, a stick or another folder.": "Labajā pusē izvēlieties serveri, USB zibatmiņu vai citu mapi.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Kad viņi jūs ielaiž, norādiet, uzzīmējiet apli vai uzrakstiet piezīmi viņu ekrānā.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Tikai Windows lietotnēm, Linux kastes lietotnēm un Ferrix Veikala lietotnēm tāda ir. Tā paliek šajā datorā, jums.",
  "Open AI Assistant": "Atvērt MI asistentu",
@@ -668,6 +671,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Tās paliek šajā datorā. Importēšana pārņem jūsējās no Chrome, Firefox, Safari vai Bitwarden.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Viņi izmanto bezmaksas lietotni LocalSend. Kad fails atnāk, nospiediet Pieņemt. Tas nonāk sadaļā Lejupielādes, mapē Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Tas darbojas ar sasaistītu Android tālruni tajā pašā Wi-Fi tīklā. iPhone tālrunim izmantojiet Apple lietotni Find My.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Atzīmējiet, ko vēlaties kopēt, tad nospiediet bultiņu vidū.",
  "To add a font, drop its file on this page.": "Lai pievienotu fontu, nometiet tā failu šajā lapā.",
  "To clear what you asked, press History, then Delete all history.": "Lai notīrītu jūsu jautāto, nospiediet Vēsture, tad Dzēst visu vēsturi.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Lai to paturētu atvērtu, nospiediet /, kamēr tas redzams. Tad ierakstiet, ko meklējat.",
@@ -934,6 +938,7 @@
  "space storage@@help search words": "vieta krātuve",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "skaļrunis austiņas ausīs austiņas ar mikrofonu izvade hdmi monitors tv pārslēgt ierīce bluetooth cits caur",
  "specs hardware ram processor@@help search words": "specifikācijas aparatūra ram procesors",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "sadalīts skats abi paneļi salīdzināt pārvietot kopēt starp vilkt faili divi serveris augšupielādēt lejupielādēt sūtīt sftp ftp vietne jauns jaunāks",
  "split view both panes compare move copy between drag files dual@@help search words": "sadalīts skats abi paneļi salīdzināt pārvietot kopēt starp vilkt faili divi",
  "spying@@help search words": "spiegošana",
  "ssd smart@@help search words": "ssd smart",
@@ -990,5 +995,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "vadu ethernet lan pievienot tīkls internets maršrutētājs ligzda savienot vads",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "bezvadu internets tīkls tiešsaistē maršrutētājs viesnīca kafejnīca pievienoties signāls wlan platjosla tīmeklis pierakstīties",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office birojs dokuments izklājlapa tabula prezentācija slaidi cv atskaite ziņojums budžets libreoffice rakstīt teksts docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint izklājlapa tabula libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint izklājlapa tabula libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "„Atlasīt jauno“ atzīmē visu, kā otrā pusē nav vai kas tur ir vecāks."
 }

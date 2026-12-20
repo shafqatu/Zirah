@@ -121,6 +121,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Kopírovat zprávu dá jejím tvůrcům, co potřebují. Nic se neodesílá samo.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Kopírovat zprávu níže dá vše do slov, která můžete poslat tomu, kdo vám pomáhá.",
  "Crop or turn a picture": "Oříznout nebo otočit obrázek",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl a C kopíruje, Ctrl a X vyjímá, Ctrl a V vkládá. Přetažením souboru na složku se přesune, nebo zkopíruje, když je složka na serveru či jiném disku.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl a C kopíruje, Ctrl a X vyjímá, Ctrl a V vkládá. Přetažením souboru na složku se přesune.",
  "Delete a file": "Smazat soubor",
  "Do a sum in the search box": "Spočítat příklad v hledacím poli",
@@ -212,6 +213,7 @@
  "Install an app": "Nainstalovat aplikaci",
  "Install it in a Linux box in Lockers. Then type it in Ferrix Terminal: the box answers.": "Nainstalujte ho do linuxového boxu ve Skříňkách. Potom ho napište ve Ferrix Terminálu: box odpovídá.",
  "Internet and devices": "Internet a zařízení",
+ "Is one of them there already? Files asks first: keep both, replace it or skip it.": "Je některý z nich už tam? Soubory se nejdřív zeptají: ponechat obojí, nahradit, nebo přeskočit.",
  "Is someone already in? Press Super and Esc, then turn the computer off.": "Je už někdo uvnitř? Stiskněte Super a Esc a pak vypněte počítač.",
  "It asks for the one you have now first.": "Nejdřív se zeptá na to, které máte nyní.",
  "It can also come on by itself every night.": "Může se také zapínat samo každou noc.",
@@ -277,6 +279,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Nic se neodesílá samo. Zmizela na chvíli lišta a Dock? Plocha se restartovala, vaše aplikace zůstaly otevřené.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "V pondělí dávám minulý týden do čtyř řádků vpravo nahoře. Starší týdny jsou v mé nabídce ⋯.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "V pondělí dává Profesor čtyři řádky vpravo nahoře. Stiskněte Přečíst.",
+ "On the right, choose a server, a stick or another folder.": "Vpravo vyberte server, flash disk nebo jinou složku.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Jakmile vás vpustí, ukazujte, kreslete kroužek nebo napište poznámku na jejich obrazovku.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Deník mají jen aplikace pro Windows, aplikace z boxu Linuxu a z Ferrix Obchodu. Zůstává v tomto počítači, jen pro vás.",
  "Open AI Assistant": "Otevřít Asistent AI",
@@ -693,6 +696,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Zůstávají v tomto počítači. Import přenese vaše z Chrome, Firefoxu, Safari nebo Bitwardenu.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Používají bezplatnou aplikaci LocalSend. Až něco přijde, stiskněte Přijmout. Uloží se do Stažených souborů, do složky Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Funguje to pro propojený telefon s Androidem ve stejné síti Wi-Fi. Pro iPhone použijte Najít od Applu.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Zaškrtněte, co chcete zkopírovat, a stiskněte šipku uprostřed.",
  "To add a font, drop its file on this page.": "Chcete-li přidat písmo, přetáhněte jeho soubor na tuto stránku.",
  "To clear what you asked, press History, then Delete all history.": "Chcete-li vymazat, na co jste se ptali, stiskněte Historie a pak Smazat celou historii.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Chcete-li ji nechat otevřenou, stiskněte / , když je vidět. Pak napište, co hledáte.",
@@ -962,6 +966,7 @@
  "space storage@@help search words": "místo úložiště",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "reproduktor sluchátka špunty náhlavní souprava výstup hdmi monitor tv přepnout zařízení bluetooth jiné přes",
  "specs hardware ram processor@@help search words": "specifikace hardware ram procesor",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "rozdělené zobrazení oba panely porovnat přesunout kopírovat mezi přetáhnout soubory dva panely server nahrát stáhnout odeslat sftp ftp web nové novější",
  "split view both panes compare move copy between drag files dual@@help search words": "rozdělené zobrazení oba panely porovnat přesunout kopírovat mezi přetáhnout soubory dva panely",
  "spying@@help search words": "špehování",
  "ssd smart@@help search words": "ssd smart",
@@ -1018,5 +1023,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "kabelové ethernet lan zapojit síť internet router zásuvka připojit drát",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "bezdrátový internet síť online router hotel kavárna připojit signál wlan širokopásmový web přihlásit",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office dokument tabulka sešit prezentace snímky životopis zpráva rozpočet libreoffice psát text docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint tabulka libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint tabulka libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "„Vybrat nové“ zaškrtne vše, co druhá strana nemá nebo má ve starší verzi."
 }

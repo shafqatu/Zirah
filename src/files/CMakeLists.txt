@@ -32,9 +32,15 @@ qt_add_qml_module(ferrix-files
         QuickLookMedia.qml
         OpenWithDialog.qml
         RenameDialog.qml
+        ReplaceDialog.qml
         UnlockDialog.qml
         TabBar.qml
-        SidePane.qml
+        # Two sides: this computer and a server (or any two folders), compared
+        SideBySide.qml
+        SideFolder.qml
+        SidePlaces.qml
+        JobStrip.qml
+        Toast.qml
         NetworkView.qml
         ConnectDialog.qml
         # Cloud drives (src/clouds)
@@ -68,7 +74,8 @@ qt_add_qml_module(ferrix-files
         recent.cpp recent.h
         places.cpp
         tags.cpp
-        network.cpp network.h
+        network.cpp network.h netmounts.h
+        foldercompare.cpp foldercompare.h
         details.cpp details.h
         thumbnails.cpp thumbnails.h
         pdfpreview.cpp pdfpreview.h
@@ -124,3 +131,37 @@ if(FILES_ARCHIVE_FOUND)
 endif()
 install(TARGETS ferrix-files RUNTIME DESTINATION bin)
 install(FILES org.ferrix.Files.desktop DESTINATION share/applications)
+
+# Copying, moving, replacing and putting folders together (not installed)
+find_package(Qt6 REQUIRED COMPONENTS Test)
+add_executable(ferrix-files-tests EXCLUDE_FROM_ALL tests/tst_transfer.cpp jobs.cpp jobs.h)
+set_target_properties(ferrix-files-tests PROPERTIES AUTOMOC ON)
+target_include_directories(ferrix-files-tests PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(ferrix-files-tests PRIVATE -Wall -Wextra)
+target_link_libraries(ferrix-files-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Test)
+
+# The window's side of it: the one question, the line of waiting copies, Undo
+# (built as the file picker builds Files' code, without the cloud drives)
+add_executable(ferrix-files-window-tests EXCLUDE_FROM_ALL
+    tests/tst_fileops.cpp tests/tst_sides.h
+    fileops.cpp fileops.h fileops-drives.cpp places.cpp tags.cpp
+    folder.cpp folder.h foldercompare.cpp foldercompare.h netmounts.h jobs.cpp jobs.h archives.cpp archives.h recent.cpp recent.h
+    thumbnails.cpp thumbnails.h pdfpreview.cpp pdfpreview.h quicklook.cpp quicklook.h
+    ${CMAKE_SOURCE_DIR}/common/officepeek.cpp ${CMAKE_SOURCE_DIR}/common/officepeek.h
+    ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h
+    ${CMAKE_SOURCE_DIR}/common/opener.cpp ${CMAKE_SOURCE_DIR}/common/opener.h
+    ${CMAKE_SOURCE_DIR}/common/packageinfo.cpp ${CMAKE_SOURCE_DIR}/common/packageinfo.h
+    ${CMAKE_SOURCE_DIR}/common/peinfo.cpp ${CMAKE_SOURCE_DIR}/common/peinfo.h
+    ${CMAKE_SOURCE_DIR}/common/installedpackages.cpp ${CMAKE_SOURCE_DIR}/common/installedpackages.h
+)
+set_target_properties(ferrix-files-window-tests PROPERTIES AUTOMOC ON)
+target_include_directories(ferrix-files-window-tests PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/diskhealth ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(ferrix-files-window-tests PRIVATE -Wall -Wextra)
+target_link_libraries(ferrix-files-window-tests PRIVATE
+    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::Concurrent Qt6::DBus Qt6::Test
+    ferrixpdfrender ferrixuiplugin OpenSSL::Crypto
+)
+if(FILES_ARCHIVE_FOUND)
+    target_link_libraries(ferrix-files-window-tests PRIVATE PkgConfig::FILES_ARCHIVE)
+    target_compile_definitions(ferrix-files-window-tests PRIVATE FERRIX_HAVE_ARCHIVE)
+endif()

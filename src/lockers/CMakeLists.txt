@@ -161,7 +161,8 @@ qt_add_executable(ferrix-lockers-copy copy/main.cpp copy/copytool.h copy/common.
     copy/copyplan.cpp copy/copyplan.h copy/nbd.cpp copy/nbd.h copy/guestagent.cpp copy/guestagent.h
     qmp.cpp qmp.h vmconfig.cpp vmconfig.h
     ${CMAKE_SOURCE_DIR}/backup/backupcore.cpp ${CMAKE_SOURCE_DIR}/backup/backupcore.h)
-target_include_directories(ferrix-lockers-copy PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/copy ${CMAKE_SOURCE_DIR}/backup)
+target_include_directories(ferrix-lockers-copy PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/copy ${CMAKE_SOURCE_DIR}/backup
+    ${CMAKE_SOURCE_DIR}/common)   # drivemounts.h, for backupcore.cpp
 target_link_libraries(ferrix-lockers-copy PRIVATE Qt6::Core Qt6::Network Qt6::DBus)
 install(TARGETS ferrix-lockers-copy RUNTIME DESTINATION libexec/ferrix)
 install(FILES ferrix-lockers-wait.service ferrix-lockers-wait.timer DESTINATION lib/systemd/user)
