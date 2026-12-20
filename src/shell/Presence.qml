@@ -19,6 +19,13 @@ import Ferrix.Shell
 // Repainter repaints just after the window appears, so a first frame drawn
 // during Wayfire's 0x0 configure is painted over.
 //
+// On a graphics card every window draws in a thread of its own, with its own
+// part of the card's driver and its own copies of its pictures. Off the
+// screen it kept them for good: six panels opened once and closed left the
+// shell 233 MB bigger (measured 20 Dec 2026 with OpenGL in a VM). So a window
+// closed for a minute lets go of them (Shell.letGo), and has them made again
+// when it opens; one opened again within the minute still has them.
+//
 //   Presence { id: presence; window: win; shown: win.open; onBeforeShow: win.fit() }
 //   Component.onCompleted: { Layer.setup(win, …); presence.ready = true }
 Item {
@@ -29,16 +36,26 @@ Item {
     property bool ready: false
     // How long it stays on the screen after closing: its fade
     property int linger: 250
+    // How long after that it keeps what it draws with
+    property int keep: 60000
     signal beforeShow()
+    // Its size as it went on the screen. Wayfire first gives it 0x0; words that take more
+    // room just then set only its height again, and the professor's card stayed one pixel
+    // wide (seen 20 Dec 2026, at sign-in).
+    property int wide: 0
+    property int high: 0
 
     function update() {
         if (!ready || !window) return
         if (shown) {
             hide.stop()
+            rest.stop()
             if (!window.visible) {
                 Shell.polishNow(window)
                 p.beforeShow()
+                wide = window.width; high = window.height
                 window.visible = true
+                whole.restart()
             }
         } else if (window.visible) {
             hide.restart()
@@ -49,6 +66,12 @@ Item {
     Timer {
         id: hide
         interval: p.linger
-        onTriggered: if (!p.shown && p.window) p.window.visible = false
+        onTriggered: if (!p.shown && p.window) { p.window.visible = false; rest.restart() }
+    }
+    Timer { id: whole; interval: 400; onTriggered: if (p.window) Shell.unsquash(p.window, p.wide, p.high) }
+    Timer {
+        id: rest
+        interval: p.keep
+        onTriggered: if (!p.shown && p.window && !p.window.visible) Shell.letGo(p.window)
     }
 }

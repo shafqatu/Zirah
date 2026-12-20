@@ -1,4 +1,5 @@
 #include "hardware.h"
+#include "memory.h"
 #include "sysfacts.h"
 
 #include <QDir>
@@ -186,16 +187,7 @@ QVariantMap HardwareInfo::collect()
     if (!cpufreq.isEmpty()) addDriver(cpufreq, QObject::tr("Processor speed"));
 
     // ---- memory --------------------------------------------------------------
-    qint64 memTotal = 0, memAvail = 0;
-    {
-        QFile f("/proc/meminfo");
-        if (f.open(QIODevice::ReadOnly | QIODevice::Text))
-            for (const QString &l : QString::fromLatin1(f.readAll()).split('\n')) {
-                if (l.startsWith("MemTotal:")) memTotal = l.section(':', 1).trimmed().section(' ', 0, 0).toLongLong() * 1024;
-                if (l.startsWith("MemAvailable:")) memAvail = l.section(':', 1).trimmed().section(' ', 0, 0).toLongLong() * 1024;
-            }
-    }
-    auto gib = [](qint64 b) { return QLocale().toString(b / 1073741824.0, 'f', b < 10LL * 1073741824 ? 1 : 0) + " GB"; };
+    const ferrix::Memory memory = ferrix::memoryNow();
 
     // ---- PCI devices -----------------------------------------------------------
     struct Pci { QString path, cls, vendor, device, driver; };
@@ -382,8 +374,8 @@ QVariantMap HardwareInfo::collect()
     // ---- summary -----------------------------------------------------------------
     QVariantList summary;
     summary << QVariantMap{{"label", QObject::tr("Processor")}, {"value", ferrix::plural(coreCount, QObject::tr("1 core"), QObject::tr("%1 cores"))}, {"sub", cpuModel}};
-    summary << QVariantMap{{"label", QObject::tr("Memory")}, {"value", gib(memTotal)},
-                           {"sub", QObject::tr("%1 in use").arg(gib(memTotal - memAvail))}};
+    summary << QVariantMap{{"label", QObject::tr("Memory")}, {"value", ferrix::memorySize(memory.installed)},
+                           {"sub", QObject::tr("%1 in use").arg(ferrix::memorySize(memory.used))}};
     summary << QVariantMap{{"label", QObject::tr("Graphics")},
                            {"value", gpuNames.size() <= 1 ? (gpuNames.isEmpty() ? QObject::tr("None found") : QObject::tr("1 GPU")) : QObject::tr("%1 GPUs").arg(gpuNames.size())},
                            {"sub", gpuNames.join(" · ")}};
@@ -391,7 +383,9 @@ QVariantMap HardwareInfo::collect()
                            {"sub", encrypted ? QObject::tr("Encrypted") : QObject::tr("Not encrypted")}};
     out["summary"] = summary;
     out["facts"] = QVariantMap{{"machine", out.value("machine")}, {"cpuModel", cpuModel}, {"cores", coreCount}, {"threads", cpus},
-                               {"arch", QSysInfo::currentCpuArchitecture()}, {"memTotal", memTotal}, {"memUsed", memTotal - memAvail},
+                               {"arch", QSysInfo::currentCpuArchitecture()}, {"memTotal", memory.installed}, {"memUsed", memory.used},
+                               // (in words too, so that every page writes them alike)
+                               {"memTotalText", ferrix::memorySize(memory.installed)}, {"memUsedText", ferrix::memorySize(memory.used)},
                                {"storageTotal", storageTotal}, {"gpus", gpuNames.size()}, {"gpuList", gpuList}, {"encrypted", encrypted},
                                {"secureBoot", ferrix::secureBootState()}, {"tpm", ferrix::tpmVersion()},
                                {"efi", QFileInfo::exists("/sys/firmware/efi")}};
@@ -399,7 +393,7 @@ QVariantMap HardwareInfo::collect()
     QVariantList groupList;
     QString report = QObject::tr("Hardware of %1").arg(out.value("machine", QSysInfo::machineHostName()).toString()) + "\n";
     report += ferrix::osPrettyName() + " · Linux " + QSysInfo::kernelVersion() + " · " + QSysInfo::currentCpuArchitecture() + "\n";
-    report += QObject::tr("Memory: %1").arg(gib(memTotal)) + "\n";
+    report += QObject::tr("Memory: %1").arg(ferrix::memorySize(memory.installed)) + "\n";
     for (const QString &g : groupOrder) {
         const QVariantList rows = groups.value(g);
         if (rows.isEmpty()) continue;

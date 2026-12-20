@@ -53,7 +53,6 @@ Column {
         const i = Hardware.groups.findIndex((x) => x.key === key)
         if (i >= 0 && page.host) page.host.scrollToItem(groups.itemAt(i))
     }
-    function gb(bytes) { return bytes > 0 ? (bytes / 1073741824).toFixed(bytes < 10 * 1073741824 ? 1 : 0) + " GB" : "" }
     function humanSize(bytes) {
         if (!(bytes > 0)) return ""
         const units = ["B", "kB", "MB", "GB", "TB"]
@@ -185,7 +184,7 @@ Column {
                     GradientStop { position: 1; color: page.c.mono ? page.c.bg : hero.d.b }
                 }
                 Accessible.role: Accessible.Graphic
-                Accessible.name: qsTr("This computer: %1, %2 of memory, %3 of storage").arg(page.f.cores ? qsTr("%1 cores").arg(page.f.cores) : "").arg(page.gb(page.f.memTotal)).arg(page.humanSize(page.f.storageTotal))
+                Accessible.name: qsTr("This computer: %1, %2 of memory, %3 of storage").arg(page.f.cores ? qsTr("%1 cores").arg(page.f.cores) : "").arg(page.f.memTotalText || "").arg(page.humanSize(page.f.storageTotal))
 
                 // Traces between the parts
                 Shape {
@@ -253,7 +252,7 @@ Column {
                 Item {
                     x: 126; y: 20; width: 56; height: 104
                     Accessible.role: Accessible.Graphic
-                    Accessible.name: qsTr("Memory: %1, %2 in use").arg(page.gb(page.f.memTotal)).arg(page.gb(page.f.memUsed))
+                    Accessible.name: qsTr("Memory: %1, %2 in use").arg(page.f.memTotalText || "").arg(page.f.memUsedText || "")
                     Row {
                         spacing: 4
                         Repeater {
@@ -279,7 +278,7 @@ Column {
                         }
                     }
                 }
-                BoardText { x: 126; y: 116; text: page.gb(page.f.memTotal) }
+                BoardText { x: 126; y: 116; text: page.f.memTotalText || "" }
                 BoardSub { x: 126; y: 131; text: qsTr("%1% in use").arg(Math.round(page.memFrac * 100)) }
 
                 // Graphics
@@ -397,11 +396,13 @@ Column {
                             required property var modelData
                             required property int index
                             width: (facts.width - facts.spacing) / 2
-                            height: 66
+                            // (as tall as its words, with room under them for memory's bar)
+                            height: Math.max(66, words.height + 24)
                             radius: page.c.itemRadius
                             color: page.c.mono ? page.c.bg : page.c.card
                             border.width: 1; border.color: page.c.mono ? page.c.text : page.hue.line
                             Column {
+                                id: words
                                 x: 11; y: 9
                                 width: parent.width - 22
                                 spacing: 1

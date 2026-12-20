@@ -1,4 +1,5 @@
 #include "monitor.h"
+#include "memory.h"
 #include "opener.h"
 #include "rowsmodel.h"
 #include "sysfacts.h"
@@ -31,6 +32,7 @@
 #include <unistd.h>
 
 using ferrix::humanSize;
+using ferrix::memorySize;
 using ferrix::readLine;
 
 struct SystemMonitor::Sample
@@ -50,7 +52,7 @@ struct SystemMonitor::Sample
     QHash<QString, WindowsApp> windowsApps;   // id → its name and icon (app.json)
     QList<Proc> procs;
     quint64 totalTicks = 0, idleTicks = 0;
-    QHash<QString, qint64> mem;     // /proc/meminfo, bytes
+    ferrix::Memory mem;             // common/memory.h
     quint64 diskSectors = 0, diskBusyMs = 0, diskReadSectors = 0, diskWriteSectors = 0;
     qint64 diskTotal = 0, diskFree = 0;
     quint64 netIn = 0, netOut = 0;
@@ -190,10 +192,7 @@ SystemMonitor::Sample collect(const QString &disk)
         s.procs << p;
     }
     // memory
-    for (const QByteArray &l : readSmall("/proc/meminfo", 8192).split('\n')) {
-        const int colon = l.indexOf(':');
-        if (colon > 0) s.mem.insert(QString::fromLatin1(l.left(colon)), l.mid(colon + 1).simplified().split(' ').value(0).toLongLong() * 1024);
-    }
+    s.mem = ferrix::memoryNow();
     // disk
     for (const QByteArray &l : readSmall("/proc/diskstats", 65536).split('\n')) {
         const QList<QByteArray> f = l.simplified().split(' ');
@@ -474,7 +473,7 @@ void SystemMonitor::apply(const Sample &s)
         m_groupMine.insert(r.key, r.mine && r.category != "system");
         const double c = qMin(100.0, r.cpu);
         groups << QVariantMap{{"key", r.key}, {"name", r.name}, {"category", r.category}, {"appId", r.appId}, {"unit", r.unit}, {"picture", r.picture},
-                              {"cpu", c}, {"mem", r.mem}, {"memText", humanSize(r.mem)},
+                              {"cpu", c}, {"mem", r.mem}, {"memText", memorySize(r.mem)},
                               {"disk", r.diskKnown ? r.disk : -1.0}, {"diskText", r.diskKnown ? rate(r.disk) : QStringLiteral("—")},
                               {"count", r.count}, {"threads", r.threads}, {"note", r.note}, {"mine", r.mine},
                               {"canEnd", r.mine && r.category != "system"}, {"command", r.comm},
@@ -485,10 +484,8 @@ void SystemMonitor::apply(const Sample &s)
     rebuildView();
 
     // ---- totals and history -------------------------------------------------------
-    const qint64 memTotal = s.mem.value("MemTotal"), memAvail = s.mem.value("MemAvailable");
-    const qint64 used = memTotal - memAvail;
-    const qint64 cached = s.mem.value("Cached") + s.mem.value("Buffers") + s.mem.value("SReclaimable") - s.mem.value("Shmem");
-    const double memPct = memTotal ? 100.0 * used / memTotal : 0;
+    const ferrix::Memory mem = s.mem;
+    const double memPct = mem.percent();
     const double diskBusy = dt > 0 && s.diskBusyMs >= m_lastDiskBusyMs && m_lastDiskBusyMs ? qMin(100.0, (s.diskBusyMs - m_lastDiskBusyMs) / (dt * 10.0)) : 0;
     const double diskRate = dt > 0 && m_lastDiskSectors && s.diskSectors >= m_lastDiskSectors ? (s.diskSectors - m_lastDiskSectors) * 512.0 / dt : 0;
     const double netIn = dt > 0 && m_lastNetBytesIn && s.netIn >= m_lastNetBytesIn ? (s.netIn - m_lastNetBytesIn) / dt : 0;
@@ -529,11 +526,14 @@ void SystemMonitor::apply(const Sample &s)
                                               stat(tr("Up for"), duration(s.uptime)), stat(tr("Temperature"), s.tempC > 0 ? QLocale().toString(s.tempC, 'f', 0) + " °C" : tr("Not reported")),
                                               stat(tr("Cores"), QLocale().toString(cores))}}};
     res << QVariantMap{{"id", "memory"}, {"label", tr("Memory")}, {"color", "#7C3AED"}, {"history", hist("memory")}, {"max", 100.0},
-                       {"short", tr("%1 of %2 (%3%)").arg(gb(used), gb(memTotal), QLocale().toString(memPct, 'f', 0))},
-                       {"big", gb(used)}, {"scale", gb(memTotal)}, {"model", tr("%1 of memory").arg(gb(memTotal))},
-                       {"stats", QVariantList{stat(tr("In use"), gb(used)), stat(tr("Available"), gb(memAvail)), stat(tr("Cached"), gb(qMax<qint64>(0, cached))),
-                                              stat(tr("Swap used"), s.mem.value("SwapTotal") ? tr("%1 of %2").arg(gb(s.mem.value("SwapTotal") - s.mem.value("SwapFree")), gb(s.mem.value("SwapTotal"))) : tr("No swap")),
-                                              stat(tr("Committed"), gb(s.mem.value("Committed_AS"))), stat(tr("Total"), gb(memTotal))}}};
+                       {"short", tr("%1 of %2 (%3%)").arg(memorySize(mem.used), memorySize(mem.installed), QLocale().toString(memPct, 'f', 0))},
+                       {"big", memorySize(mem.used)}, {"scale", memorySize(mem.total)}, {"model", tr("%1 of memory").arg(memorySize(mem.installed))},
+                       {"stats", QVariantList{stat(tr("In use"), memorySize(mem.used)), stat(tr("Available"), memorySize(mem.available)), stat(tr("Cached"), memorySize(mem.cached)),
+                                              stat(tr("Swap used"), mem.swapTotal ? tr("%1 of %2").arg(memorySize(mem.swapUsed), memorySize(mem.swapTotal)) : tr("No swap")),
+                                              stat(tr("Committed"), memorySize(mem.committed)),
+                                              // For the firmware, the graphics chip and the kernel, before anything starts
+                                              stat(tr("Set aside at start-up"), memorySize(mem.setAside())),
+                                              stat(tr("Total"), memorySize(mem.installed))}}};
     res << QVariantMap{{"id", "disk"}, {"label", tr("Disk")}, {"color", "#059669"}, {"history", hist("disk")}, {"max", 100.0},
                        {"short", QLocale().toString(diskBusy, 'f', 0) + "% · " + rate(diskRate)}, {"big", rate(diskRate)}, {"scale", tr("100% busy")},
                        {"model", tr("%1 · %2 free").arg(gb(s.diskTotal), gb(s.diskFree))},
@@ -552,11 +552,12 @@ void SystemMonitor::apply(const Sample &s)
                            {"model", tr("Graphics")}, {"stats", QVariantList{stat(tr("Busy"), QString::number(s.gpuBusy) + "%")}}};
     m_resources = res;
 
-    m_memoryParts = {QVariantMap{{"label", tr("In use")}, {"bytes", used}, {"text", gb(used)}, {"share", memTotal ? double(used) / memTotal : 0}, {"opacity", 1.0}},
-                     QVariantMap{{"label", tr("Cached (given back when needed)")}, {"bytes", cached}, {"text", gb(qMax<qint64>(0, cached))},
-                                 {"share", memTotal ? qMax(0.0, double(cached) / memTotal) : 0}, {"opacity", 0.35}},
-                     QVariantMap{{"label", tr("Free")}, {"bytes", s.mem.value("MemFree")}, {"text", gb(s.mem.value("MemFree"))},
-                                 {"share", memTotal ? double(s.mem.value("MemFree")) / memTotal : 0}, {"opacity", 0.0}}};
+    auto share = [&mem](qint64 bytes) { return mem.total > 0 ? double(bytes) / double(mem.total) : 0.0; };
+    m_memoryParts = {QVariantMap{{"label", tr("In use")}, {"bytes", mem.used}, {"text", memorySize(mem.used)}, {"share", share(mem.used)}, {"opacity", 1.0}},
+                     QVariantMap{{"label", tr("Cached (given back when needed)")}, {"bytes", mem.cached}, {"text", memorySize(mem.cached)},
+                                 {"share", share(mem.cached)}, {"opacity", 0.35}},
+                     QVariantMap{{"label", tr("Free")}, {"bytes", mem.free}, {"text", memorySize(mem.free)},
+                                 {"share", share(mem.free)}, {"opacity", 0.0}}};
     QList<QVariantMap> byMem;
     for (const QVariant &g : m_groups) byMem << g.toMap();
     std::sort(byMem.begin(), byMem.end(), [](const QVariantMap &a, const QVariantMap &b) { return a.value("mem").toLongLong() > b.value("mem").toLongLong(); });
