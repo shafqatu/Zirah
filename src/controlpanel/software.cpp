@@ -367,7 +367,8 @@ QVariantMap collectInstalled(const QVariantList &apps)
             QVariantMap r = row(home, QObject::tr("%1 in the box").arg(b.value("os").toString()), QObject::tr("Shared by the box’s apps"),
                                 qint64(b.value("baseBytes").toDouble()));
             r.insert("part", true);
-            r.insert("why", QObject::tr("Goes with the last app"));
+            // (the last of the Installer's; with none of those left, the box stays until it's removed in Lockers)
+            r.insert("why", count > 0 ? QObject::tr("Goes with the last app") : QObject::tr("Goes with the box"));
             r.insert("hue", b.value("hue").toString());
             items << r;
         }
@@ -559,14 +560,17 @@ QVariantMap collectInstalled(const QVariantList &apps)
 SoftwareCatalog::SoftwareCatalog(QObject *parent) : QObject(parent)
 {
     // The list follows installs and removals (the shell's dialog, the
-    // Installer, Ferrix Store), a moment after they settle
+    // Installer, Ferrix Store), a moment after they settle, and boxes made or
+    // removed in Lockers (Podman's folder changes then, not when one starts or
+    // stops, nor when it's asked for the list)
     auto *watcher = new QFileSystemWatcher(this);
     auto *again = new QTimer(this);
     again->setSingleShot(true);
     again->setInterval(1500);
     connect(again, &QTimer::timeout, this, &SoftwareCatalog::refresh);
     for (const QString &d : {QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/applications",
-                             QStringLiteral("/var/lib/flatpak/exports/share/applications"), QStringLiteral("/run/ferrix")})
+                             QStringLiteral("/var/lib/flatpak/exports/share/applications"), QStringLiteral("/run/ferrix"),
+                             QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/containers/storage/overlay-containers"})
         if (QFileInfo(d).isDir()) watcher->addPath(d);
     connect(watcher, &QFileSystemWatcher::directoryChanged, again, qOverload<>(&QTimer::start));
     refresh();
