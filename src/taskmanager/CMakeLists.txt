@@ -28,3 +28,9 @@ target_link_libraries(ferrix-task-manager PRIVATE
 )
 install(TARGETS ferrix-task-manager RUNTIME DESTINATION bin)
 install(FILES org.ferrix.TaskManager.desktop DESTINATION share/applications)
+
+# The computer's memory, counted one way everywhere (make tests APP=memory)
+find_package(Qt6 REQUIRED COMPONENTS Test)
+add_executable(ferrix-memory-tests EXCLUDE_FROM_ALL tests/tst_memory.cpp ${CMAKE_SOURCE_DIR}/common/memory.h)
+target_include_directories(ferrix-memory-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(ferrix-memory-tests PRIVATE Qt6::Core Qt6::Test)

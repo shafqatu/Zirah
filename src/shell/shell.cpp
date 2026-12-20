@@ -43,7 +43,9 @@
 #include <QTimer>
 #include <QGuiApplication>
 #include <QWindow>
+#include <QQuickItem>
 #include <QQuickWindow>
+#include <QSGRendererInterface>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -56,6 +58,7 @@
 #include <QSysInfo>
 #include <QDebug>
 #include <grp.h>
+#include <malloc.h>
 #include <pwd.h>
 #include <unistd.h>
 
@@ -204,6 +207,9 @@ ShellController::ShellController(QObject *parent)
 {
     s_instance = this;
     detectGpu();
+    m_trimTimer.setSingleShot(true);
+    connect(&m_trimTimer, &QTimer::timeout, this, [] { malloc_trim(0); });
+    trimSoon(20000);   // what start-up used and freed
     // Screens plugged in or out: settle, then put each as it was kept
     // Until wlr-randr has said more: the leftmost screen (screens.h's rule without the file)
     {
@@ -1284,6 +1290,53 @@ void ShellController::polishNow(QObject *window)
     // and the Overlay's menus placed themselves in a 0x0 window, in its corner.
     if (!w->isVisible() && w->contentItem()) w->contentItem()->setSize(w->size());
     QQuickWindowPrivate::get(w)->polishItems();
+}
+
+// Qt 6.8 draws a Shape with the curve renderer (the smooth one, PathIcon.qml) only when its
+// path has changed: made again from nothing, its window has an empty place there. Another
+// renderer and back makes it start over.
+static void drawShapesAnew(QQuickItem *item)
+{
+    if (item->inherits("QQuickShape")) {
+        const QVariant own = item->property("preferredRendererType");
+        constexpr int geometry = 1;                 // Shape.GeometryRenderer, Shape.CurveRenderer
+        constexpr int curve = 4;
+        item->setProperty("preferredRendererType", own.toInt() == geometry ? curve : geometry);
+        item->setProperty("preferredRendererType", own);
+    }
+    const QList<QQuickItem *> inside = item->childItems();
+    for (QQuickItem *i : inside) drawShapesAnew(i);
+}
+
+void ShellController::letGo(QObject *window)
+{
+    auto *w = qobject_cast<QQuickWindow *>(window);
+    if (!w || w->isVisible() || !w->isSceneGraphInitialized()) return;
+    // Without a graphics card all windows draw in one thread, and there's nothing to give back
+    if (w->rendererInterface()->graphicsApi() == QSGRendererInterface::Software) return;
+    // Qt keeps a hidden window's drawing for good unless told not to, and lets go of it
+    // only when asked (both are read before releaseResources returns)
+    w->setPersistentSceneGraph(false);
+    w->setPersistentGraphics(false);
+    w->releaseResources();
+    w->setPersistentSceneGraph(true);
+    w->setPersistentGraphics(true);
+    drawShapesAnew(w->contentItem());
+    trimSoon();
+}
+
+void ShellController::unsquash(QObject *window, int width, int height)
+{
+    auto *w = qobject_cast<QQuickWindow *>(window);
+    if (!w || !w->isVisible() || (w->width() > 1 && w->height() > 1)) return;
+    // (from here and not from QML, where it would undo the window's own width and height)
+    w->resize(w->width() > 1 ? w->width() : width, w->height() > 1 ? w->height() : height);
+}
+
+void ShellController::trimSoon(int ms)
+{
+    // The C library keeps freed memory for later: after start-up that was 51 MB (20 Dec 2026)
+    m_trimTimer.start(ms);
 }
 
 void ShellController::setOpenPanel(const QString &p)

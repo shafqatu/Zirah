@@ -2,10 +2,12 @@ import QtQuick
 import QtQuick.Window
 import Ferrix.Ui
 import Ferrix.Shell
+import "DockOrder.js" as Order
 
 // The dock: pinned and running apps, then the Trash, along the bottom edge or
 // down the left or right edge (Shell.dockPosition). It slides away when a
-// window covers it and comes back when the pointer touches that edge.
+// window covers it and comes back when the pointer touches that edge. An app
+// dragged along it goes where it's let go (DockOrder.js).
 Window {
     id: win
     visible: false
@@ -88,15 +90,14 @@ Window {
     property real lastPointer: -1       // along the dock, kept while the tiles shrink back
     readonly property real pointerAlong: pointer.hovered ? (vertical ? pointer.point.position.y - slab.y : pointer.point.position.x - slab.x) : -1
     onPointerAlongChanged: if (pointerAlong >= 0) lastPointer = pointerAlong
-    property real lift: pointer.hovered && magnifyOn ? 1 : 0
+    property real lift: pointer.hovered && magnifyOn && dragId === "" ? 1 : 0   // (a dragged app needs the tiles to keep still)
     Behavior on lift { NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic } }
     readonly property var layout: {
         const n = shownItems.length
-        const rest = []
-        for (let k = 0; k < n; ++k) rest.push(restTile + 12)
-        rest.push(restTile + 12)             // All apps (index n)
-        rest.push(sepLength)                 // the separator (index n + 1)
-        rest.push(restTile + 12)             // the Trash (index n + 2)
+        // The tiles in the order they stand in (another one while an app is
+        // dragged), then All apps (n), the separator (n + 1) and the Trash (n + 2)
+        const seq = Order.order(n, dragFrom, dragPlace).concat([n, n + 1, n + 2])
+        const rest = seq.map(i => i === n + 1 ? sepLength : restTile + 12)
         const restTotal = rest.reduce((a, b) => a + b, 0)
         const restStart = (dockLength - restTotal) / 2
         const reach = Math.max(110 * tile / 46, 3.2 * (restTile + 12))
@@ -107,7 +108,7 @@ Window {
             const mid = at + rest[k] / 2
             at += rest[k]
             let b = 0
-            if (k !== n + 1 && q >= 0 && h > 0) {
+            if (seq[k] !== n + 1 && q >= 0 && h > 0) {
                 const u = Math.abs(q - mid) / reach
                 if (u < 1) b = (1 + Math.cos(Math.PI * u)) / 2
             }
@@ -127,10 +128,44 @@ Window {
             const lo = 20, hi = dockLength - 20 - total
             start = hi >= lo ? Math.min(Math.max(start, lo), hi) : (dockLength - total) / 2
         }
-        const pos = []
+        // Back to each tile's own number, wherever it stands
+        const pos = [], size = []
         let p = start
-        for (const l of len) { pos.push(p); p += l }
-        return { pos: pos, len: len, start: start, total: total }
+        for (let k = 0; k < seq.length; ++k) {
+            if (seq[k] >= 0) { pos[seq[k]] = p; size[seq[k]] = len[k] }
+            p += len[k]
+        }
+        return { pos: pos, len: size, start: start, total: total }
+    }
+
+    // Re-arranging: an app held over the dock opens a place among the kept
+    // ones, the others make room, and letting go puts it there. One from the
+    // launcher, or one that's only open, is kept in the dock from then on.
+    property string dragId: ""          // the app being dragged (over the dock, or picked up in it)
+    property int dragPlace: -1          // where it would go; -1: nowhere, letting go changes nothing
+    property bool ownDrag: false        // it was picked up in the dock
+    property bool letGo: false          // dropped here: it takes effect once the drag is over (dragOver())
+    readonly property int keptCount: shownItems.filter(a => a.pinned).length
+    readonly property int dragFrom: dragId === "" ? -1 : shownItems.findIndex(a => a.id === dragId)
+    function dragStarted(id) { dragId = id; dragPlace = -1; ownDrag = true; letGo = false }
+    function dragAt(id, x, y) {
+        if (id === "" || letGo) return
+        dragId = id
+        dragPlace = Order.placeAt(vertical ? y : x, dockLength, restTile + 12, sepLength, shownItems.length, keptCount, dragFrom, ownDrag)
+    }
+    function dragLeft() {
+        if (letGo) return
+        dragPlace = -1
+        if (!ownDrag) dragId = ""
+    }
+    // The drag has ended, here or anywhere else. Only now may the tiles be made
+    // anew: the one being dragged is what the drag comes from.
+    function dragOver() {
+        const id = dragId, place = letGo ? dragPlace : -1
+        const saved = Array.from(Shell.pinned)
+        ownDrag = false; letGo = false; dragPlace = -1; dragId = ""
+        if (id !== "" && place >= 0) Shell.pinned = Order.reordered(saved, saved.map(p => Shell.app(p).id || ""), id, place)
+        syncItems()
     }
 
     function anchorsFor(e) { return e === "left" ? Layer.AnchorLeft : (e === "right" ? Layer.AnchorRight : Layer.AnchorBottom) }
@@ -186,6 +221,7 @@ Window {
     property var shownItems: []
     property string shownKey: ""
     function syncItems() {
+        if (ownDrag) return             // dragOver() does it
         const key = JSON.stringify(items.map(a => [a.id, a.name, a.icon, a.pinned, a.boxLetter || "", a.boxHue || "",
                                                     a.windows.map(w => [w.id, w.focused])]))
         if (key === shownKey) return
@@ -201,6 +237,7 @@ Window {
         interval: win.hideMode === "always" ? 700 : 350
         running: win.hideMode !== "never" && (win.hideMode === "always" || Shell.dockCovered)
                  && !win.pointerInside && !win.held && win.shown && Shell.openPanel !== "launcher"
+                 && !dropArea.containsDrag && !win.dropping
         onTriggered: win.shown = false
     }
     onHideModeChanged: if (hideMode === "never") shown = true
@@ -264,11 +301,26 @@ Window {
         // rest: the apps start from the right.
         property bool upright: win.vertical
         HoverHandler { id: pointer; onHoveredChanged: win.pointerInside = hovered }
-        // A drag reaching the dock's edge brings it back, like the pointer does
+        // A drag reaching the dock's edge brings it back, like the pointer does;
+        // along the tiles it finds the app its new place. (The Trash's own area
+        // lies on top of this one.)
         DropArea {
+            id: dropArea
             anchors.fill: parent
             keys: ["application/x-ferrix-app"]
-            onEntered: win.shown = true
+            property string appId: ""
+            onEntered: (drag) => {
+                win.shown = true
+                appId = drag.getDataAsString("application/x-ferrix-app")
+                win.dragAt(appId, drag.x, drag.y)
+            }
+            onPositionChanged: (drag) => win.dragAt(appId, drag.x, drag.y)
+            onExited: win.dragLeft()
+            onDropped: (drop) => {
+                drop.accept(Qt.MoveAction)
+                win.letGo = true
+                if (!win.ownDrag) Qt.callLater(win.dragOver)    // (the dock's own: when its tile says so)
+            }
         }
         Item {
             id: slab
@@ -288,6 +340,10 @@ Window {
                 y: win.vertical ? win.layout.start - 11 : parent.height - win.band
                 width: win.vertical ? win.plateSize : win.layout.total + 22
                 height: win.vertical ? win.layout.total + 22 : win.plateSize
+                Behavior on x { enabled: win.dragId !== ""; NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+                Behavior on y { enabled: win.dragId !== ""; NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+                Behavior on width { enabled: win.dragId !== ""; NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+                Behavior on height { enabled: win.dragId !== ""; NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
             }
             Item {
                 id: strip
@@ -315,8 +371,15 @@ Window {
                                                     win.vertical ? p.y - 20 : p.y - 150, "dock")
                         }
                         edge: win.edge
+                        held: win.ownDrag && index === win.dragFrom
+                        onDragStarted: win.dragStarted(modelData.id)
+                        onDragFinished: Qt.callLater(win.dragOver)
                         x: win.vertical ? 0 : (win.layout.pos[index] ?? 0) + 1
                         y: win.vertical ? (win.layout.pos[index] ?? 0) + 1 : 0
+                        // Making room for a dragged app (not otherwise: the tiles
+                        // follow the pointer as they grow)
+                        Behavior on x { enabled: win.dragId !== ""; NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+                        Behavior on y { enabled: win.dragId !== ""; NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
                         tileSize: Math.max(8, Math.round((win.layout.len[index] ?? (win.restTile + 12)) - 12))
                         base: win.tile; rest: win.restTile; across: win.plateSize; grow: win.grow
                     }
@@ -330,6 +393,8 @@ Window {
                     readonly property bool mono: win.t.style === "mono"
                     x: win.vertical ? 0 : (win.layout.pos[at] ?? 0) + 1
                     y: win.vertical ? (win.layout.pos[at] ?? 0) + 1 : 0
+                    Behavior on x { enabled: win.dragId !== ""; NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+                    Behavior on y { enabled: win.dragId !== ""; NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
                     width: win.vertical ? win.plateSize : size + 10; height: win.vertical ? size + 10 : win.plateSize
                     Rectangle {
                         id: allTile
@@ -382,6 +447,8 @@ Window {
                     readonly property int at: win.shownItems.length + 1
                     x: win.vertical ? 0 : (win.layout.pos[at] ?? 0)
                     y: win.vertical ? (win.layout.pos[at] ?? 0) : 0
+                    Behavior on x { enabled: win.dragId !== ""; NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+                    Behavior on y { enabled: win.dragId !== ""; NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
                     width: win.vertical ? win.plateSize : win.sepLength; height: win.vertical ? win.sepLength : win.plateSize
                     Rectangle {
                         anchors.centerIn: parent
@@ -396,6 +463,8 @@ Window {
                     readonly property int size: Math.max(8, Math.round((win.layout.len[at] ?? (win.restTile + 12)) - 12))
                     x: win.vertical ? 0 : (win.layout.pos[at] ?? 0) + 1
                     y: win.vertical ? (win.layout.pos[at] ?? 0) + 1 : 0
+                    Behavior on x { enabled: win.dragId !== ""; NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+                    Behavior on y { enabled: win.dragId !== ""; NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
                     width: win.vertical ? win.plateSize : size + 10; height: win.vertical ? size + 10 : win.plateSize
                     Rectangle {
                         id: trashTile

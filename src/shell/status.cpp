@@ -1,4 +1,5 @@
 #include "status.h"
+#include "memory.h"
 #include "pwwatch.h"
 
 #include <algorithm>
@@ -25,12 +26,6 @@ QByteArray slurp(const QString &path, qint64 max = 64 * 1024)
 {
     QFile f(path);
     return f.open(QIODevice::ReadOnly) ? f.read(max) : QByteArray();
-}
-
-QString gigabytes(qint64 kib)
-{
-    const double gb = kib / 1024.0 / 1024.0;
-    return QLocale().toString(gb, 'f', gb < 10 ? 1 : 0) + " GB";
 }
 
 void push(QList<int> &hist, int v)
@@ -97,18 +92,9 @@ void ActivityMonitor::sample()
         m_prevTotal = total; m_prevIdle = idle;
     }
     // Memory and swap
-    qint64 memTotal = 0, memAvail = 0, swapTotal = 0, swapFree = 0;
-    for (const QByteArray &line : slurp("/proc/meminfo").split('\n')) {
-        const QList<QByteArray> p = line.simplified().split(' ');
-        if (p.size() < 2) continue;
-        const qint64 v = p[1].toLongLong();
-        if (p[0] == "MemTotal:") memTotal = v;
-        else if (p[0] == "MemAvailable:") memAvail = v;
-        else if (p[0] == "SwapTotal:") swapTotal = v;
-        else if (p[0] == "SwapFree:") swapFree = v;
-    }
-    const int mem = memTotal > 0 ? qBound(0, int(100.0 * (memTotal - memAvail) / memTotal + 0.5), 100) : 0;
-    const int swap = swapTotal > 0 ? qBound(0, int(100.0 * (swapTotal - swapFree) / swapTotal + 0.5), 100) : -1;
+    const ferrix::Memory memory = ferrix::memoryNow();
+    const int mem = qRound(memory.percent());
+    const int swap = memory.swapTotal > 0 ? qBound(0, qRound(100.0 * double(memory.swapUsed) / double(memory.swapTotal)), 100) : -1;
     // Graphics, where the driver says how busy it is
     int gpu = -1;
     if (!m_gpuBusyPath.isEmpty()) {
@@ -170,8 +156,8 @@ void ActivityMonitor::sample()
     push(m_hist[3], qMax(swap, 0));
     m_values = {
         {"cpu", cpu}, {"gpu", gpu}, {"mem", mem}, {"swap", swap},
-        {"memText", tr("%1 of %2").arg(gigabytes(memTotal - memAvail), gigabytes(memTotal))},
-        {"swapText", swapTotal > 0 ? tr("%1 of %2").arg(gigabytes(swapTotal - swapFree), gigabytes(swapTotal)) : QString()},
+        {"memText", tr("%1 of %2").arg(ferrix::memorySize(memory.used), ferrix::memorySize(memory.installed))},
+        {"swapText", memory.swapTotal > 0 ? tr("%1 of %2").arg(ferrix::memorySize(memory.swapUsed), ferrix::memorySize(memory.swapTotal)) : QString()},
         {"cpuHist", toList(m_hist[0])}, {"gpuHist", toList(m_hist[1])}, {"memHist", toList(m_hist[2])}, {"swapHist", toList(m_hist[3])},
         {"net", m_hist[4].isEmpty() ? 0 : m_hist[4].last()}, {"netDown", qRound64(down)}, {"netUp", qRound64(up)},
         {"netText", QStringLiteral("↓ %1  ↑ %2").arg(rate(down), rate(up))}, {"netShort", QStringLiteral("↓%1").arg(shortRate(down))},

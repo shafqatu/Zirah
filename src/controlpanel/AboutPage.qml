@@ -20,7 +20,6 @@ Column {
     readonly property var f: Hardware.facts || ({})
     readonly property real memFrac: f.memTotal > 0 ? Math.min(1, f.memUsed / f.memTotal) : 0
     readonly property real diskFrac: about.diskTotal > 0 ? Math.min(1, 1 - about.diskFree / about.diskTotal) : 0
-    function gb(bytes) { return bytes > 0 ? (bytes / 1073741824).toFixed(bytes < 10 * 1073741824 ? 1 : 0) + " GB" : "" }
 
     component Glyph: Shape {
         property string d
@@ -166,7 +165,7 @@ Column {
                         Meter {
                             d: "M3 8h18v8H3z M7 8v8 M11 8v8 M15 8v8 M6 16v3 M18 16v3"
                             label: qsTr("Memory")
-                            value: page.f.memTotal ? qsTr("%1 of %2").arg(page.gb(page.f.memUsed)).arg(page.gb(page.f.memTotal)) : ""
+                            value: page.f.memTotal ? qsTr("%1 of %2").arg(page.f.memUsedText || "").arg(page.f.memTotalText || "") : ""
                             frac: page.memFrac
                         }
                         Meter {

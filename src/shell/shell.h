@@ -133,6 +133,13 @@ public:
     /** Size and lay out a hidden window's items now (Qt does it only as it shows it and
         draws a frame), so a panel about to be shown knows its real size first (Presence.qml). */
     Q_INVOKABLE void polishNow(QObject *window);
+    /** Give back what a hidden window drew with: its drawing thread, its part of the graphics
+        card's memory and its pictures there. It makes them again when it's next shown (Presence.qml). */
+    Q_INVOKABLE void letGo(QObject *window);
+    /** A window left one pixel wide or high by going on the screen gets the size it had before (Presence.qml). */
+    Q_INVOKABLE void unsquash(QObject *window, int width, int height);
+    /** Give memory the shell has freed back to the system, once things have settled. */
+    void trimSoon(int ms = 3000);
     QString wallpaper() const;
     /** A theme's wallpaper: a Ferrix wallpaper id, a picture's path, "pattern" for the theme's own, or "" for the default. */
     Q_INVOKABLE void setWallpaper(const QString &theme, const QString &value);
@@ -383,6 +390,7 @@ private:
     bool m_securityHooked = false;   // following the security service's status (security.h)
     QTimer m_offerTimer;               // offering to Trash installed packages
     QTimer m_powerTimer;               // the power question's countdown
+    QTimer m_trimTimer;                // freed memory goes back to the system (trimSoon)
     QString m_powerAsk, m_powerStage;
     int m_powerSeconds = 0;
     QTimer m_closeTimer;               // waiting for apps to close first

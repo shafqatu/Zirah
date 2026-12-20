@@ -16,7 +16,10 @@ Item {
     property int rest: base         // the tile at rest now (smaller when the dock is crowded)
     property int across: 64         // the plate's thickness
     property int grow: 14           // how much it grows at most at that size
+    property bool held: false       // it's being dragged: what stays here is its place
     signal menuRequested(real x, real y)    // in the dock window's coordinates
+    signal dragStarted()
+    signal dragFinished()           // wherever it was let go
     readonly property var t: Theme.t
     readonly property bool vertical: edge !== "bottom"
     // At rest the tile sits in the middle of the plate (10 Dec 2026); it grows
@@ -33,6 +36,7 @@ Item {
 
     AppTile {
         id: tile
+        opacity: item.held ? 0.35 : 1
         appId: item.app.id || ""
         icon: item.app.icon || ""
         badge: item.app.boxLetter || ""
@@ -98,7 +102,7 @@ Item {
 
     // Name: above the tile, or beside it on a side dock
     Rectangle {
-        visible: item.hovered
+        visible: item.hovered && !item.held
         width: nameText.implicitWidth + 20; height: 24
         x: item.edge === "left" ? tile.x + tile.size + 8
          : item.edge === "right" ? tile.x - width - 8
@@ -109,9 +113,15 @@ Item {
         Text { id: nameText; anchors.centerIn: parent; text: item.app.name || ""; color: item.t.text; font.family: item.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Medium }
     }
 
-    // Dragging the app out: onto the Trash uninstalls it (a real drag, so it
-    // also works between the launcher's and the dock's surfaces).
-    AppDrag { id: appDrag; appId: item.app.id || ""; source: tile; active: mouse.drag.active }
+    // Dragging the app: along the dock it gets another place (Dock.qml), onto
+    // the Trash it's uninstalled (a real drag, so it also works between the
+    // launcher's and the dock's surfaces).
+    AppDrag {
+        id: appDrag
+        appId: item.app.id || ""; source: tile; active: mouse.drag.active
+        onStarted: item.dragStarted()
+        onFinished: item.dragFinished()
+    }
 
     MouseArea {
         id: mouse
