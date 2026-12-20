@@ -253,8 +253,9 @@ tbody th { font-weight: 600; color: var(--head); width: 24%; padding-left: 0 }
 @media (max-width: 760px) { .ticks { grid-template-columns: 1fr } }
 
 /* 0.9.4 */
-.next { margin-top: clamp(56px, 7vw, 100px); padding: clamp(24px, 4.2vw, 60px); border-radius: 36px; background: radial-gradient(60% 50% at 100% 0%, #ffe3c9, transparent 70%), radial-gradient(60% 60% at 0% 100%, #d9ecff, transparent 70%), #fff7ea; display: grid; gap: 32px }
+.next { padding: clamp(24px, 4.2vw, 60px); border-radius: 36px; background: radial-gradient(60% 50% at 100% 0%, #ffe3c9, transparent 70%), radial-gradient(60% 60% at 0% 100%, #d9ecff, transparent 70%), #fff7ea; display: grid; gap: 32px }
 .next .head { margin: 0; justify-items: start }
+.head.before { margin-top: clamp(56px, 7vw, 100px) }
 .next .card { border-color: rgba(140, 90, 20, .12) }
 .pill.soon { border-color: #f3d59a; color: #7c4a02 }
 .sharp { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: center; gap: clamp(20px, 3vw, 40px) }
@@ -516,7 +517,7 @@ main .which > div { max-width: none; padding-bottom: 8px }
 .seg { display: flex; width: fit-content; padding: 4px; border-radius: 13px; background: var(--t-blue) }
 .seg button { font: 600 15px/1 Inter, system-ui, sans-serif; min-height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: none; color: var(--ink); cursor: pointer } .seg [aria-selected=true] { background: #fff; color: var(--accent); box-shadow: 0 2px 8px -2px var(--shadow) }
 .box [role=tabpanel] { display: grid; gap: 12px }
-.cmd { position: relative } .cmd pre { padding-right: 96px } .copy { display: grid; place-items: center; position: absolute; right: 10px; top: 10px; min-height: 34px; padding: 0 13px; font: 600 14px/1 Inter, system-ui, sans-serif; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--head); cursor: pointer } .copy:hover { border-color: var(--accent); color: var(--accent) }
+.cmd { position: relative } .cmd pre { padding-right: 96px } .cmd .copy { display: grid; place-items: center; position: absolute; right: 10px; top: 10px; min-height: 34px; padding: 0 13px; font: 600 14px/1 Inter, system-ui, sans-serif; border-radius: 9px; border: 1px solid var(--line); background: #fff; color: var(--head); cursor: pointer } .cmd .copy:hover { border-color: var(--accent); color: var(--accent) }
 .files { overflow-x: auto; max-height: 420px; border: 1px solid var(--line); border-radius: 14px; background: #fff }
 .files table { font-size: 14.5px } .files th, .files td { padding: 10px 16px } .files .n { text-align: right; white-space: nowrap }
 .files tr:first-child td { border-top: 0 }
@@ -530,7 +531,7 @@ main .which > div { max-width: none; padding-bottom: 8px }
   .get { grid-template-columns: 1fr } .lap { display: none } .parthead { display: grid; gap: 12px }
   .bootkeys { gap: 8px } .bootkeys li { display: grid; align-content: center; padding: 12px 14px }
   .get { padding: 20px } .get .btn, .tips .btn { width: 100%; padding-inline: 12px } .get > .btn.big { font-size: 17px }
-  .um li { padding: 14px } .um li div { width: 100%; justify-content: space-between; gap: 10px } .um .btn { padding-inline: 12px } .um .alt { min-width: 0 } .copy { position: static; margin-top: 8px } .cmd pre { padding-right: 18px }
+  .um li { padding: 14px } .um li div { width: 100%; justify-content: space-between; gap: 10px } .um .btn { padding-inline: 12px } .um .alt { min-width: 0 } .cmd .copy { position: static; margin-top: 8px } .cmd pre { padding-right: 18px }
 }
 main details { border-top: 1px solid var(--line) }
 main details:last-of-type { border-bottom: 1px solid var(--line) }

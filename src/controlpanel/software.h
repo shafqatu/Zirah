@@ -1,7 +1,7 @@
 #pragma once
 // Control Panel › Software: everything installed, wherever it lives (Ferrix
-// Store's apps, the Debian apps box and the Fedora box, signed add-ons,
-// Ferrix's own apps), with sizes; which app opens what
+// Store's apps, the Debian apps box and the Fedora box, the person's own Linux
+// boxes, signed add-ons, Ferrix's own apps), with sizes; which app opens what
 // (~/.config/mimeapps.list) and what starts when you log in (XDG autostart,
 // which the shell runs).
 //
@@ -9,7 +9,10 @@
 //   Ferrix Store   flatpak list --system/--user (sizes, origin flathub = checked,
 //                  flathub-community = Community), metainfo for the publisher and
 //                  a proprietary licence
-//   boxes          /usr/libexec/ferrix/ferrix-apps-box list (src/lockers/appsbox.cpp)
+//   boxes          the Installer's two: /usr/libexec/ferrix/ferrix-apps-box list
+//                  (src/lockers/appsbox.cpp); the person's own, made in Lockers:
+//                  their apps' entries (ferrix-box-BOX-APP.desktop, X-Ferrix-Box*)
+//                  and podman ps, which starts none of them
 //   add-ons        ferrix-updated's Addons() on the system bus (Stage C), else
 //                  /run/ferrix/addons.json
 //   Ferrix's own   the app entries the image came with
@@ -30,12 +33,15 @@ class SoftwareCatalog : public QObject
     Q_PROPERTY(QVariantList defaults READ defaults NOTIFY defaultsChanged)
     Q_PROPERTY(QVariantList startup READ startup NOTIFY startupChanged)
     Q_PROPERTY(bool ready READ ready NOTIFY appsChanged)
-    // Where software lives: [{ key, name, where, bytes, count, countText, hue, letter }]
+    // Where software lives: [{ key, name, where, bytes, count, countText, hue, letter }];
+    // a box of the person's own has key "box:NAME", own: true and ring: its bytes
+    // without the Linux another box here shares with it
     Q_PROPERTY(QVariantList homes READ homes NOTIFY installedChanged)
     // Everything, one row each: [{ key, home, name, sub, appId, icon, bytes, badge, hue, label,
     //                              part, why, action (remove, drivers, none), removeId }]
     Q_PROPERTY(QVariantList installed READ installed NOTIFY installedChanged)
-    // The boxes, by home key: { os, title, letter, hue, made, updated, folders, repos, home, mic }
+    // The boxes, by home key: { os, title, letter, hue, made, updated, folders, repos, home, mic };
+    // the person's own: { own, os, title, letter, hue, made, folders, home, exists, known (Podman said so) }
     Q_PROPERTY(QVariantMap boxes READ boxes NOTIFY installedChanged)
     Q_PROPERTY(bool installedReady READ installedReady NOTIFY installedChanged)
     // For pictures: the filter and order to start with (FERRIX_SOFTWARE_FILTER, FERRIX_SOFTWARE_SORT)

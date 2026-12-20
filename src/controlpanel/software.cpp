@@ -217,6 +217,62 @@ QVariantMap row(const QString &home, const QString &name, const QString &sub, qi
             {"part", false}, {"why", QString()}, {"action", "none"}, {"removeId", QString()}};
 }
 
+// The apps from Linux boxes that are in Applications, as Lockers and the
+// Installer put them there (src/lockers: ferrix-box-BOX-APP.desktop, X-Ferrix-Box*)
+struct BoxApp { QString id, name, comment, icon, box, system, letter, hue; };
+QList<BoxApp> boxApps()
+{
+    QList<BoxApp> out;
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/applications";
+    for (const QFileInfo &fi : QDir(dir).entryInfoList({"ferrix-box-*.desktop"}, QDir::Files, QDir::Name)) {
+        const auto kv = readEntry(fi.filePath());
+        const QString box = kv.value("X-Ferrix-Box");
+        if (box.isEmpty() || kv.value("NoDisplay") == "true" || kv.value("Hidden") == "true") continue;
+        QString name = localized(kv, "Name");
+        if (name.isEmpty()) name = kv.value("X-Ferrix-Box-App");
+        out << BoxApp{fi.completeBaseName(), name, localized(kv, "Comment"), kv.value("Icon"), box,
+                      kv.value("X-Ferrix-Box-System"), kv.value("X-Ferrix-Box-Letter").left(1), kv.value("X-Ferrix-Box-Hue")};
+    }
+    return out;
+}
+
+// A box as Podman knows it. Asking starts nothing; the sizes are the ones
+// Podman measures on the disk, the Linux it was made from included (image)
+struct BoxFacts { QString system, apps, image, home; qint64 bytes = 0, imageBytes = 0; QDateTime made; QStringList folders; };
+QMap<QString, BoxFacts> boxFacts(bool *known)
+{
+    QMap<QString, BoxFacts> out;
+    *known = false;
+    if (QStandardPaths::findExecutable("podman").isEmpty()) return out;
+    const QStringList ask{"ps", "--all", "--no-trunc", "--filter", "label=org.ferrix.box=1", "--format", "json"};
+    QByteArray said = runOut("podman", ask + QStringList{"--size"}, 60000);
+    if (said.isEmpty()) said = runOut("podman", ask);   // (a size can't be had while a box is being made or removed)
+    const QJsonDocument doc = QJsonDocument::fromJson(said);
+    *known = doc.isArray() || said.trimmed() == "null";
+    const QString person = QDir::homePath();
+    for (const auto &v : doc.array()) {
+        const QJsonObject c = v.toObject(), labels = c.value("Labels").toObject(), size = c.value("Size").toObject();
+        const QString name = c.value("Names").toArray().first().toString();
+        if (name.isEmpty()) continue;
+        BoxFacts b;
+        b.system = labels.value("org.ferrix.box.system").toString();
+        b.apps = labels.value("org.ferrix.box.apps").toString();
+        b.home = labels.value("org.ferrix.box.home").toString();
+        b.image = c.value("ImageID").toString();
+        b.bytes = qMax<qint64>(0, size.value("rootFsSize").toInteger());
+        b.imageBytes = qMax<qint64>(0, b.bytes - size.value("rwSize").toInteger());
+        if (const qint64 made = c.value("Created").toInteger(); made > 0) b.made = QDateTime::fromSecsSinceEpoch(made);
+        // The person's folders it sees (the rest are its own home, its windows, its sound and Ferrix's fonts)
+        for (const auto &m : c.value("Mounts").toArray()) {
+            const QString to = m.toString();
+            if (to.startsWith(person + '/') || to.startsWith("/media/") || to.startsWith("/mnt/") || to.startsWith("/run/media/")) b.folders << QFileInfo(to).fileName();
+        }
+        b.folders.sort(Qt::CaseInsensitive);
+        out.insert(name, b);
+    }
+    return out;
+}
+
 QVariantMap collectInstalled(const QVariantList &apps)
 {
     QVariantList items;
@@ -265,8 +321,9 @@ QVariantMap collectInstalled(const QVariantList &apps)
             (system ? storeBytes : userBytes) += runtimes;
         }
     }
-    // The boxes
+    // The Installer's boxes
     QMap<QString, QPair<qint64, int>> boxTotals;
+    QSet<QString> listed;   // the apps of theirs that have a row, by entry
     const QJsonObject list = QJsonDocument::fromJson(runOut("/usr/libexec/ferrix/ferrix-apps-box", {"list"}, 120000)).object();
     for (const auto &v : list.value("boxes").toArray()) {
         const QJsonObject b = v.toObject();
@@ -283,6 +340,7 @@ QVariantMap collectInstalled(const QVariantList &apps)
                         : kind == "appimage" ? QObject::tr("Single-file app, kept in Apps")
                         : QObject::tr("Added in Lockers");
             const QJsonArray entries = a.value("apps").toArray();
+            for (const auto &e : entries) listed << e.toObject().value("id").toString();
             const QString id = entries.isEmpty() ? QString() : entries.first().toObject().value("id").toString();
             QString name = a.value("name").toString();
             if (name.isEmpty()) name = a.value("package").toString();
@@ -324,6 +382,88 @@ QVariantMap collectInstalled(const QVariantList &apps)
                                                                      : QObject::tr("not yet")},
                                        {"repos", repos}, {"folders", folders}, {"home", b.value("home").toString()}, {"mic", b.value("mic").toBool(true)},
                                        {"name", b.value("name").toString()}, {"exists", b.value("exists").toBool()}, {"who", who}});
+    }
+    // The person's own boxes, made in Lockers: each a home of its own, with its
+    // apps that are in Applications. No box is started for this, so an app's
+    // size isn't known: the box's is, as a whole
+    QVariantList ownHomes;
+    {
+        const QHash<QString, QString> installers{{"debian-apps", "debian"}, {"fedora-apps", "fedora"}};
+        bool known = false;
+        QMap<QString, BoxFacts> facts = boxFacts(&known);
+        QMap<QString, QList<BoxApp>> appsOf;
+        for (const BoxApp &a : boxApps()) appsOf[a.box] << a;
+        auto add = [&items](const QString &home, const BoxApp &a, const QString &sub) {
+            QVariantMap r = row(home, a.name, sub, 0);
+            r.insert("key", home + ':' + a.id);
+            r.insert("appId", a.id);
+            r.insert("icon", a.icon);
+            r.insert("badge", a.letter);
+            r.insert("hue", a.hue);
+            r.insert("action", "remove");
+            r.insert("removeId", a.id);
+            r.insert("diary", "box:" + a.box + ':' + a.id);
+            items << r;
+        };
+        QSet<QString> counted;   // the images that are in a box's size already
+        for (auto it = installers.begin(); it != installers.end(); ++it) {
+            // An app Lockers added to one of the Installer's boxes isn't in its record
+            for (const BoxApp &a : appsOf.take(it.key())) {
+                if (listed.contains(a.id)) continue;
+                add(it.value(), a, QObject::tr("Added in Lockers"));
+                ++boxTotals[it.value()].second;
+            }
+            if (facts.contains(it.key())) counted << facts.take(it.key()).image;
+        }
+        QStringList names = facts.keys();
+        for (const QString &n : appsOf.keys()) if (!names.contains(n)) names << n;
+        std::sort(names.begin(), names.end(), [](const QString &a, const QString &b) { return a.localeAwareCompare(b) < 0; });
+        for (const QString &name : std::as_const(names)) {
+            const BoxFacts b = facts.value(name);
+            if (!b.apps.isEmpty()) continue;
+            const QList<BoxApp> its = appsOf.value(name);
+            const bool gone = known && !facts.contains(name);
+            QString system = b.system, letter, hue;
+            if (!its.isEmpty()) {
+                letter = its.first().letter;
+                hue = its.first().hue;
+                if (system.isEmpty()) system = its.first().system;
+            } else {
+                // Lockers' own note of it (src/lockers/boxanswers.h)
+                QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/ferrix/lockers/commands/" + name + ".json");
+                if (f.open(QIODevice::ReadOnly) && f.size() < 32 * 1024 * 1024) {
+                    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+                    letter = o.value("letter").toString().left(1);
+                    hue = o.value("hue").toString();
+                }
+            }
+            if (system.isEmpty()) system = QObject::tr("Linux box");
+            if (letter.isEmpty()) letter = system.left(1).toUpper();
+            if (hue.isEmpty()) hue = "#64748B";
+            const QString home = "box:" + name;
+            for (const BoxApp &a : its) add(home, a, a.comment.isEmpty() ? QObject::tr("Added in Lockers") : a.comment);
+            if (b.bytes > 0) {
+                QVariantMap r = row(home, QObject::tr("%1 with its apps").arg(system), QObject::tr("The whole box, measured together"), b.bytes);
+                r.insert("part", true);
+                r.insert("why", QObject::tr("Goes with the box"));
+                r.insert("hue", hue);
+                items << r;
+            }
+            // Two boxes made from the same Linux share it on the disk: the ring counts it once
+            const qint64 shared = !b.image.isEmpty() && counted.contains(b.image) ? b.imageBytes : 0;
+            counted << b.image;
+            const int count = int(its.size());
+            ownHomes << QVariantMap{{"key", home}, {"name", name}, {"own", true},
+                                    {"where", gone ? QObject::tr("The box is gone, so its apps can’t open") : QObject::tr("%1 · in Lockers").arg(system)},
+                                    {"bytes", double(b.bytes)}, {"ring", double(b.bytes - shared)}, {"count", count},
+                                    {"countText", count == 0 ? QObject::tr("No apps yet") : count == 1 ? QObject::tr("1 app") : QObject::tr("%1 apps").arg(count)},
+                                    {"hue", hue}, {"letter", letter}};
+            QString place = b.home;
+            if (place.startsWith(QDir::homePath() + '/')) place = place.mid(QDir::homePath().size() + 1);
+            boxes.insert(home, QVariantMap{{"own", true}, {"title", name}, {"name", name}, {"os", system}, {"letter", letter}, {"hue", hue}, {"who", who},
+                                           {"made", b.made.isValid() ? QLocale().toString(b.made.date(), "d MMM") : QString()},
+                                           {"folders", b.folders}, {"home", place}, {"exists", !gone}, {"known", known && !gone}});
+        }
     }
     // Add-ons (Stage C: ferrix-updated's list, or this boot's file)
     qint64 addonBytes = 0;
@@ -387,20 +527,23 @@ QVariantMap collectInstalled(const QVariantList &apps)
         ++ferrixCount;
     }
     auto countText = [](int n, const char *one, const char *many) { return n == 1 ? QObject::tr(one) : QObject::tr(many).arg(n); };
+    auto here = [&boxes, &boxTotals](const QString &key) { return boxes.contains(key) || boxTotals.value(key).second > 0; };
     const QString yours = who.isEmpty() ? QObject::tr("Yours") : QObject::tr("%1’s").arg(who);
     QVariantList homes{
         QVariantMap{{"key", "store"}, {"name", QObject::tr("Ferrix Store")}, {"where", QObject::tr("For everyone · /var/lib/flatpak")},
                     {"bytes", double(storeBytes)}, {"count", storeApps}, {"countText", countText(storeApps, "1 app", "%1 apps")}, {"hue", "#6366F1"}, {"fx", "software"}},
         QVariantMap{{"key", "debian"}, {"name", QObject::tr("Debian apps box")},
-                    {"where", boxes.contains("debian") ? QObject::tr("%1, in Lockers · updates itself").arg(yours) : QObject::tr("Made with your first .deb")},
+                    {"where", here("debian") ? QObject::tr("%1, in Lockers · updates itself").arg(yours) : QObject::tr("Made with your first .deb")},
                     {"bytes", double(boxTotals.value("debian").first)}, {"count", boxTotals.value("debian").second},
-                    {"countText", boxes.contains("debian") ? countText(boxTotals.value("debian").second, "1 app", "%1 apps") : QObject::tr("Not yet")},
+                    {"countText", here("debian") ? countText(boxTotals.value("debian").second, "1 app", "%1 apps") : QObject::tr("Not yet")},
                     {"hue", "#BE123C"}, {"letter", "D"}},
         QVariantMap{{"key", "fedora"}, {"name", QObject::tr("Fedora box")},
-                    {"where", boxes.contains("fedora") ? QObject::tr("%1, in Lockers · updates itself").arg(yours) : QObject::tr("Made with your first .rpm")},
+                    {"where", here("fedora") ? QObject::tr("%1, in Lockers · updates itself").arg(yours) : QObject::tr("Made with your first .rpm")},
                     {"bytes", double(boxTotals.value("fedora").first)}, {"count", boxTotals.value("fedora").second},
-                    {"countText", boxes.contains("fedora") ? countText(boxTotals.value("fedora").second, "1 app", "%1 apps") : QObject::tr("Not yet")},
-                    {"hue", "#2563EB"}, {"letter", "F"}},
+                    {"countText", here("fedora") ? countText(boxTotals.value("fedora").second, "1 app", "%1 apps") : QObject::tr("Not yet")},
+                    {"hue", "#2563EB"}, {"letter", "F"}}};
+    homes += ownHomes;
+    homes += QVariantList{
         QVariantMap{{"key", "user"}, {"name", QObject::tr("Just for you")}, {"where", QObject::tr("%1, installed with flatpak --user").arg(yours)},
                     {"bytes", double(userBytes)}, {"count", userApps}, {"countText", countText(userApps, "1 app", "%1 apps")}, {"hue", "#0D9488"},
                     {"letter", who.isEmpty() ? QStringLiteral("Y") : who.left(1).toUpper()}},
