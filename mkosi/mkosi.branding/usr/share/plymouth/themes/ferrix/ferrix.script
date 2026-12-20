@@ -12,6 +12,10 @@
 # on black, at the very same pixels as the UKI's splash (branding/
 # boot-splash.py makes both), and then the light comes up from the door into
 # Morning steel, in 0.8 s, while the name and the bar fade in.
+#
+# Shutting down and restarting show this theme too. Since 20 Dec 2026 they say
+# so: Morning steel at once, the mark, "Shutting down…" or "Restarting…", and
+# no progress bar (until then: "Starting Ferrix…", with the bar filling).
 
 # Black until the light is up, as around the boot file's picture; the pale
 # steel afterwards, for screens the background doesn't cover
@@ -76,6 +80,27 @@ fun ease (f, a, b) {
 }
 lit = 0;
 t0 = -1;
+
+# The light is up: the steel and the mark with its name, nothing else
+fun light_is_up () {
+  global.lit = 1;
+  light1.sprite.SetOpacity(0);
+  light2.sprite.SetOpacity(0);
+  glow.sprite.SetOpacity(0);
+  door.sprite.SetOpacity(0);
+  bg.sprite.SetOpacity(1);
+  mark.sprite.SetOpacity(1);
+  Window.SetBackgroundTopColor(0.965, 0.973, 0.984);
+  Window.SetBackgroundBottomColor(0.875, 0.906, 0.945);
+}
+
+# Shutting down or restarting (plymouth-poweroff.service, plymouth-reboot.
+# service): the line to show, "" while starting. The desktop was just there, so
+# no light comes up, and nothing says how far it is, so there's no bar.
+leaving = "";
+if (Plymouth.GetMode() == "shutdown") leaving = "big-shutdown";
+if (Plymouth.GetMode() == "reboot") leaving = "big-restart";
+if (leaving != "") light_is_up();
 
 # ---- the progress bar (board "Start-up screens", style B "blocks") ------------
 # A trough of 24 blocks with the percentage beside it, the two centred
@@ -184,6 +209,7 @@ asking = 0;
 frame = 0;
 fun refresh_callback () {
   # Plymouth calls this about 50 times a second.
+  if (global.leaving != "") return;
   global.frame = global.frame + 1;
   # The light comes up in 0.8 s: the small light from the door, then the
   # large one, then the steel itself; the glow goes, the name and the bar
@@ -201,15 +227,7 @@ fun refresh_callback () {
     bg.sprite.SetOpacity(ease(t, 0.3, 0.8));
     glow.sprite.SetOpacity(1 - ease(t, 0.04, 0.42));
     mark.sprite.SetOpacity(opacity);
-    if (t >= 0.8) {
-      global.lit = 1;
-      light1.sprite.SetOpacity(0);
-      light2.sprite.SetOpacity(0);
-      glow.sprite.SetOpacity(0);
-      door.sprite.SetOpacity(0);
-      Window.SetBackgroundTopColor(0.965, 0.973, 0.984);
-      Window.SetBackgroundBottomColor(0.875, 0.906, 0.945);
-    }
+    if (t >= 0.8) light_is_up();
   }
   # The line for the stage, one step at a time
   if (global.stage_shown < global.stage_want && global.frame - global.stage_since >= 30) {
@@ -471,8 +489,10 @@ Plymouth.SetMessageFunction(message_callback);
 # Other statuses (systemd sends unit names) are ignored. The words are
 # pictures (text-*.png, made by branding/startup-text.py), versions are put
 # together from pictures of single characters.
-# (under the progress bar, in the place of the line saying what is starting)
+# (under the progress bar, in the place of the line saying what is starting;
+# where the bar would be when there's none)
 msg_y = status_y + 34;
+if (leaving != "") msg_y = status_y;
 msg_n = 0;
 
 fun field (s, n) {
@@ -659,3 +679,11 @@ fun status_callback (status) {
   if (global.asking) msg_hide();
 }
 Plymouth.SetUpdateStatusFunction(status_callback);
+
+# Shutting down or restarting says so from the first picture on. Restarting
+# into an update or for new firmware has its own words (the statuses above)
+if (leaving != "") {
+  line_start();
+  line_text(leaving, 0);
+  line_place(msg_y);
+}

@@ -10,6 +10,7 @@
 #   password (unlocking the encrypted disk; board "Start-up screens", step 5),
 #   and "Too many tries. Use your recovery key" (the chip's lockout)
 #   "Getting the firmware update ready" (restarting for a firmware update)
+#   "Shutting down…", "Restarting…"
 #   what is starting, under the progress bar ("Checking the disk…"), and its
 #   percentage (digits and "%")
 # Versions are drawn from single characters (digits and the dot). Every piece
@@ -34,7 +35,8 @@ PIECES = {
             # The chip's lockout after too many wrong PINs (it refuses even the right one for a while)
             "toomany": "Too many tries. Use your recovery key",
             # Restarting for a firmware update (ferrix-firmware-helper)
-            "firmware": "Getting the firmware update ready"},
+            "firmware": "Getting the firmware update ready",
+            "shutdown": "Shutting down…", "restart": "Restarting…"},
     "gold": {"dot": "·", "try": "try", "of": "of", "recovery": "Enter your recovery key"},
     "small": {"ifnot": "If it doesn’t start, this computer goes back to", "byitself": "by itself.",
               "nothing": "Nothing of yours is changed. Ferrix tells you more once it’s running.",
