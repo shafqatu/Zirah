@@ -12,6 +12,7 @@
 // keeps installed add-ons in step with updates.
 #include "updated.h"
 #include "powerstate.h"
+#include "usrsets.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -30,6 +31,7 @@
 #include <memory>
 
 #include <sys/stat.h>
+#include <unistd.h>
 
 namespace {
 const QString kAddons = QStringLiteral("/var/lib/ferrix/addons");
@@ -745,6 +747,38 @@ void Updates::afterAddons()
     else maybeAutoDownload();
 }
 
+// The services that were running when the set of add-ons changed see the old
+// one (usrsets.h): it's lifted off /usr in each of their mount namespaces, and
+// the new one is there. What they have open stays open.
+static void showNewSet()
+{
+    const auto nsOf = [](const QString &pid, const char *kind) {
+        char to[64];
+        const ssize_t n = ::readlink(QStringLiteral("/proc/%1/ns/%2").arg(pid, QLatin1String(kind)).toLocal8Bit().constData(), to, sizeof to);
+        return n > 0 ? QByteArray(to, n) : QByteArray();
+    };
+    const QByteArray users = nsOf(QStringLiteral("1"), "user");
+    QSet<QByteArray> seen{nsOf(QStringLiteral("1"), "mnt"), QByteArray()};
+    for (const QString &pid : QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        if (pid.at(0) < QLatin1Char('1') || pid.at(0) > QLatin1Char('9')) continue;
+        const QByteArray ns = nsOf(pid, "mnt");
+        if (seen.contains(ns)) continue;
+        seen.insert(ns);
+        if (nsOf(pid, "user") != users) continue;   // (a box's or a browser's own walls: not Ferrix's to change)
+        for (int i = 0; i < 8; ++i) {
+            QFile mounts(QStringLiteral("/proc/%1/mountinfo").arg(pid));
+            if (!mounts.open(QIODevice::ReadOnly) || !usrsets::overtaken(mounts.readAll())) break;
+            QProcess lift;
+            lift.start(QStringLiteral("/usr/bin/nsenter"), {QStringLiteral("--target"), pid, QStringLiteral("--mount"), QStringLiteral("--"),
+                                                           QStringLiteral("/usr/bin/umount"), QStringLiteral("--lazy"), QStringLiteral("/usr")});
+            if (!lift.waitForFinished(5000) || lift.exitCode() != 0) {
+                qWarning("ferrix-updated: process %s keeps the add-ons it started with: %s", qPrintable(pid), lift.readAllStandardError().trimmed().constData());
+                break;
+            }
+        }
+    }
+}
+
 // An add-on that joins the running system at once (Live=yes): its signature
 // checked and linked into /run/extensions by ferrix-addons-link, then
 // systemd-sysext merges it (systemd does the mount, in the system's own
@@ -768,6 +802,7 @@ void Updates::mergeLive(const QString &name)
                 m_addonErrors[name] = tr("It’s downloaded, but couldn’t join the system now. It comes in at the next restart.");
                 qWarning("ferrix-updated: merging %s now: %s", qPrintable(name), merge->readAllStandardError().constData());
             } else {
+                showNewSet();
                 m_addonErrors.remove(name);
                 qInfo("ferrix-updated: add-on %s joined the running system", qPrintable(name));
             }

@@ -11,6 +11,7 @@
 // that runs out (found again), a server that's away ("unreachable"), and an
 // add-on that didn't change (nothing downloaded).
 #include "../pieces.h"
+#include "../usrsets.h"
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -129,6 +130,20 @@ int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
     root = argc > 1 ? QString::fromLocal8Bit(argv[1]) : QStringLiteral(FERRIX_SOURCE_ROOT);
+
+    // Which set of add-ons a service sees (usrsets.h), as a running Ferrix
+    // has it: the verified /usr, an overlay over it
+    const QByteArray usr = "726 1 0:26 / / rw,relatime shared:561 master:1 - ext4 /dev/mapper/root rw\n"
+                           "727 726 254:0 / /usr ro,relatime shared:562 master:2 - erofs /dev/mapper/usr ro,user_xattr\n";
+    const QByteArray oldOnTop = "728 %1 0:58 / /usr ro,nodev,relatime shared:563 - overlay sysext ro,lowerdir=/run/systemd/sysext/meta/usr:/usr\n";
+    const QByteArray newSet = "632 727 0:81 / /usr ro,nodev,relatime shared:191 master:188 - overlay sysext ro,lowerdir=/run/systemd/sysext/meta/usr:/usr\n";
+    const QByteArray more = "733 726 0:70 / /usr/share/x ro - overlay sysext ro\n";
+    check(!usrsets::overtaken(usr), QStringLiteral("no add-ons: nothing to lift"));
+    check(!usrsets::overtaken(usr + QByteArray(oldOnTop).replace("%1", "727") + more), QStringLiteral("one set: nothing to lift"));
+    check(usrsets::overtaken(usr + QByteArray(oldOnTop).replace("%1", "632") + newSet), QStringLiteral("the set it started with, on top of the new one: to be lifted"));
+    check(!usrsets::overtaken(usr + newSet), QStringLiteral("…and nothing after that"));
+    check(!usrsets::overtaken(usr + newSet + "740 632 254:0 / /usr ro - erofs /dev/mapper/usr ro\n"), QStringLiteral("something else on top: left alone"));
+
     QTemporaryDir tmp;
     const QString srv = tmp.filePath(QStringLiteral("srv")), mine = tmp.filePath(QStringLiteral("mine")), ctl = tmp.filePath(QStringLiteral("control.json"));
     QDir().mkpath(srv);

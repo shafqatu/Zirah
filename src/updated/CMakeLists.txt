@@ -2,7 +2,7 @@
 # into the spare copy with systemd-sysupdate, restarts into it, goes back.
 # Control Panel › Updates & Recovery and the shell talk to it on the system bus.
 find_package(Qt6 REQUIRED COMPONENTS Network)
-add_executable(ferrix-updated main.cpp updated.cpp updated.h addons.cpp smaller.cpp pieces.cpp pieces.h)
+add_executable(ferrix-updated main.cpp updated.cpp updated.h addons.cpp usrsets.h smaller.cpp pieces.cpp pieces.h)
 target_link_libraries(ferrix-updated PRIVATE Qt6::Core Qt6::DBus Qt6::Network)
 target_include_directories(ferrix-updated PRIVATE ${CMAKE_SOURCE_DIR}/common)   # powerstate.h
 install(TARGETS ferrix-updated RUNTIME DESTINATION libexec/ferrix)

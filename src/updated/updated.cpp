@@ -126,7 +126,7 @@ Updates::~Updates() { qDeleteAll(findChildren<PieceJob *>(Qt::FindDirectChildren
 // lifting /usr there still doesn't reach the running system.
 void Updates::setSysupdate(QProcess *p, const QStringList &args)
 {
-    bool overlay = false;
+    int overlays = 0;   // (two if an add-on joined meanwhile and the old set couldn't be lifted off: usrsets.h)
     QFile mi(QStringLiteral("/proc/self/mountinfo"));
     if (mi.open(QIODevice::ReadOnly | QIODevice::Text)) {
         // readAll, not atEnd()/readLine(): /proc files report size 0, so
@@ -137,17 +137,17 @@ void Updates::setSysupdate(QProcess *p, const QStringList &args)
             const QStringList f = line.split(QLatin1Char(' '));
             const int dash = f.indexOf(QStringLiteral("-"));
             if (f.size() > 4 && f[4] == QLatin1String("/usr") && dash > 0 && dash + 1 < f.size())
-                overlay = f[dash + 1] == QLatin1String("overlay");   // the last /usr mount is the one on top
+                overlays += f[dash + 1] == QLatin1String("overlay");
         }
     }
-    if (!overlay) {
+    if (overlays == 0) {
         p->setProgram(kSysupdate);
         p->setArguments(args);
         return;
     }
     p->setProgram(QStringLiteral("/usr/bin/unshare"));
     p->setArguments(QStringList{QStringLiteral("--mount"), QStringLiteral("--propagation"), QStringLiteral("slave"), QStringLiteral("/bin/sh"),
-                                QStringLiteral("-c"), QStringLiteral("umount -l /usr && exec %1 \"$@\"").arg(kSysupdate), QStringLiteral("systemd-sysupdate")}
+                                QStringLiteral("-c"), QStringLiteral("umount -l /usr && ").repeated(overlays) + QStringLiteral("exec %1 \"$@\"").arg(kSysupdate), QStringLiteral("systemd-sysupdate")}
                     + args);
 }
 
