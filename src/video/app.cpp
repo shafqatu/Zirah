@@ -4,6 +4,7 @@
 #include "idleinhibit.h"
 #include "mpris.h"
 #include "askopener.h"
+#include "drivemounts.h"
 #include "opener.h"
 #include "thumbnailer.h"
 
@@ -49,33 +50,11 @@ const QStringList &audioSuffixes()
     return s;
 }
 
-// Drives mounted for you (under /media and /run/media), from the kernel's own list
-// of mounts. QStorageInfo::mountedVolumes() opens the top folder of every mount on
-// the system to look (/, /run, /boot…), which the app's wall refuses; this reads
-// only the list. Where it's mounted is the fifth field, a space written \040.
+// Drives mounted for you, from the kernel's own list of mounts (drivemounts.h):
+// asking each mount means opening its top folder, which the app's wall refuses
 QStringList driveMounts()
 {
-    QStringList out;
-    QFile f(QStringLiteral("/proc/self/mountinfo"));
-    if (!f.open(QIODevice::ReadOnly))
-        return out;
-    for (const QByteArray &line : f.readAll().split('\n')) {
-        const QList<QByteArray> fields = line.split(' ');
-        if (fields.size() < 5)
-            continue;
-        const QByteArray &raw = fields.at(4);
-        QByteArray path;
-        for (qsizetype i = 0; i < raw.size(); ++i) {
-            bool ok = false;
-            const int c = (raw.at(i) == '\\' && i + 3 < raw.size()) ? raw.mid(i + 1, 3).toInt(&ok, 8) : 0;
-            if (ok) { path += char(c); i += 3; }
-            else path += raw.at(i);
-        }
-        const QString p = QString::fromUtf8(path);
-        if ((p.startsWith(QLatin1String("/media/")) || p.startsWith(QLatin1String("/run/media/"))) && !out.contains(p))
-            out << p;
-    }
-    return out;
+    return ferrix::mountsBelow(ferrix::mountTable(), {QStringLiteral("/media"), QStringLiteral("/run/media")});
 }
 
 QVariantMap defaults()

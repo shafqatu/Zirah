@@ -1,4 +1,5 @@
 #include "desktop.h"
+#include "drivemounts.h"
 #include "launchtoken.h"
 #include "packagekind.h"
 #include "shell.h"
@@ -226,13 +227,10 @@ void DesktopModel::refresh()
     if (m_showTrash) list << Entry{tr("Trash"), trashFiles(), "trash", "trash", {}};
     // Drives that are plugged in: what udisks2 mounted for this person
     if (m_showDrives) {
-        const QString user = qEnvironmentVariable("USER");
         QList<Entry> drives;
-        for (const QStorageInfo &v : QStorageInfo::mountedVolumes()) {
+        for (const QStorageInfo &v : ferrix::drivesBelow(ferrix::driveFolders(qEnvironmentVariable("USER")))) {
             const QString root = v.rootPath();
-            if (!v.isValid() || !v.isReady() || user.isEmpty()) continue;
-            if (!root.startsWith("/media/" + user + "/") && !root.startsWith("/run/media/" + user + "/")) continue;
-            const QString name = v.displayName().isEmpty() ? QFileInfo(root).fileName() : v.displayName();
+            const QString name = v.name().isEmpty() ? QFileInfo(root).fileName() : v.name();
             drives << Entry{name, root, "drive", "drive", QString::fromUtf8(v.device())};
         }
         std::sort(drives.begin(), drives.end(), [](const Entry &a, const Entry &b) { return a.name < b.name; });

@@ -9,6 +9,7 @@
 // can attack the kernel. So they're listed here as "closed", and a click
 // opens them.
 #include "../diskhealth/healthwords.h"
+#include "drivemounts.h"
 #include "fileops.h"
 #include "folder.h"
 #include "netmounts.h"
@@ -258,10 +259,8 @@ void FileOps::rebuildDrives()
 
     QVariantList list;
     // Open: mounted for you under /media/NAME
-    const QStringList places = user.isEmpty() ? QStringList() : netmounts::below(netmounts::table(), {"/media/" + user, "/run/media/" + user});
-    for (const QString &root : places) {
-        const QStorageInfo v(root);
-        if (!v.isValid() || !v.isReady() || v.rootPath() != root) continue;
+    for (const QStorageInfo &v : ferrix::drivesBelow(ferrix::driveFolders(user))) {
+        const QString root = v.rootPath();
         const qint64 total = v.bytesTotal(), free = qRound64(double(v.bytesAvailable()) / 1e7) * 10'000'000;
         const QString name = v.displayName().isEmpty() || v.displayName() == root ? QFileInfo(root).fileName() : v.displayName();
         const UdBlock *b = blockAt(QString::fromUtf8(v.device()));

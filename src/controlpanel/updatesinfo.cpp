@@ -1,4 +1,5 @@
 #include "updatesinfo.h"
+#include "drivemounts.h"
 #include "passwordwait.h"
 
 #include <QDateTime>
@@ -158,12 +159,10 @@ QVariantList UpdatesInfo::reportPlaces() const
             out << QVariantMap{{"name", name}, {"path", path}, {"drive", false}};
     }
     // Drives plugged in (udisks2 mounts them under /run/media/<you>/ or /media/<you>/)
-    const QString me = qEnvironmentVariable("USER");
-    for (const QStorageInfo &v : QStorageInfo::mountedVolumes()) {
+    for (const QStorageInfo &v : ferrix::drivesBelow(ferrix::driveFolders(qEnvironmentVariable("USER")))) {
         const QString root = v.rootPath();
-        if (me.isEmpty() || !(root.startsWith(QStringLiteral("/run/media/") + me + '/') || root.startsWith(QStringLiteral("/media/") + me + '/'))) continue;
-        if (!v.isReady() || v.isReadOnly() || !QFileInfo(root).isWritable()) continue;
-        out << QVariantMap{{"name", v.displayName().isEmpty() ? QFileInfo(root).fileName() : v.displayName()}, {"path", root}, {"drive", true}};
+        if (v.isReadOnly() || !QFileInfo(root).isWritable()) continue;
+        out << QVariantMap{{"name", v.name().isEmpty() ? QFileInfo(root).fileName() : v.name()}, {"path", root}, {"drive", true}};
     }
     return out;
 }

@@ -307,6 +307,12 @@ add_executable(ferrix-backlight-tests EXCLUDE_FROM_ALL tests/tst_backlight.cpp)
 target_include_directories(ferrix-backlight-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
 target_link_libraries(ferrix-backlight-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Test)
 
+# The open drives, found without asking a server that may be gone
+# (src/common/drivemounts.h; make tests APP=drivemounts)
+add_executable(ferrix-drivemounts-tests EXCLUDE_FROM_ALL tests/tst_drivemounts.cpp)
+target_include_directories(ferrix-drivemounts-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(ferrix-drivemounts-tests PRIVATE Qt6::Core Qt6::Test)
+
 # Where a dragged app goes in the dock (make tests APP=dockorder)
 add_executable(ferrix-dockorder-tests EXCLUDE_FROM_ALL tests/tst_dockorder.cpp)
 target_compile_definitions(ferrix-dockorder-tests PRIVATE DOCKORDER_JS="${CMAKE_CURRENT_SOURCE_DIR}/DockOrder.js")

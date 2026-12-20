@@ -3,8 +3,9 @@
 // table has them: where each one is on this computer, whose it is, and which of
 // that computer's folders. Ours are under $XDG_RUNTIME_DIR/ferrix-net (SFTP, by
 // sshfs) and /run/ferrix-net/UID (Windows and Samba, by mount.cifs).
+#include "drivemounts.h"
+
 #include <QDir>
-#include <QFile>
 #include <QList>
 #include <QRegularExpression>
 #include <QString>
@@ -46,46 +47,17 @@ inline void takeApart(NetMount *m)
     if (m->host.startsWith('[')) m->host = m->host.mid(1, m->host.size() - 2);
 }
 
-/** A field of the mount table, which writes a space as \040 (and tab, newline and backslash alike) */
-inline QString plain(const QByteArray &field)
-{
-    QByteArray out;
-    for (int i = 0; i < field.size(); ++i) {
-        bool ok = false;
-        const int code = field.at(i) == '\\' ? field.mid(i + 1, 3).toInt(&ok, 8) : 0;
-        if (ok && field.size() - i > 3) { out += char(code); i += 3; }
-        else out += field.at(i);
-    }
-    return QString::fromUtf8(out);
-}
-
-/** Every mount in @table below one of @folders: QStorageInfo::mountedVolumes()
- *  asks each one how full it is, servers too, and waits for one that's gone */
-inline QStringList below(const QByteArray &table, const QStringList &folders)
-{
-    QStringList out;
-    for (const QByteArray &line : table.split('\n')) {
-        const QString point = plain(line.split(' ').value(4));
-        for (const QString &f : folders)
-            if (point.startsWith(f + "/") && !out.contains(point)) out << point;
-    }
-    return out;
-}
-
 /** The ones in @table (/proc/self/mountinfo) under our two folders */
 inline QList<NetMount> read(const QByteArray &table, const QString &sftp, const QString &smb)
 {
     QList<NetMount> out;
-    for (const QByteArray &line : table.split('\n')) {
-        const QList<QByteArray> fields = line.split(' ');
-        if (fields.size() < 10) continue;
+    for (const ferrix::MountLine &line : ferrix::mountLines(table)) {
+        const bool bySsh = line.point.startsWith(sftp + "/");
+        if (!bySsh && !line.point.startsWith(smb + "/")) continue;
         NetMount m;
-        m.point = plain(fields.at(4));
-        const bool bySsh = m.point.startsWith(sftp + "/");
-        if (!bySsh && !m.point.startsWith(smb + "/")) continue;
+        m.point = line.point;
         m.kind = bySsh ? QStringLiteral("sftp") : QStringLiteral("smb");
-        const int dash = fields.indexOf("-");
-        if (dash > 0 && dash + 2 < fields.size()) m.source = plain(fields.at(dash + 2));
+        m.source = line.source;
         takeApart(&m);
         if (m.host.isEmpty()) m.host = m.point.section('/', -1);
         out << m;
@@ -93,15 +65,9 @@ inline QList<NetMount> read(const QByteArray &table, const QString &sftp, const 
     return out;
 }
 
-inline QByteArray table()
-{
-    QFile f(QStringLiteral("/proc/self/mountinfo"));
-    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-}
-
 inline QList<NetMount> all()
 {
-    return read(table(), sftpRoot(), smbRoot());
+    return read(ferrix::mountTable(), sftpRoot(), smbRoot());
 }
 
 /** The one @path is in (asks no server anything) */

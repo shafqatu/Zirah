@@ -2,6 +2,7 @@
 #include "travelguard.h"
 
 #include "btcontrol.h"
+#include "drivemounts.h"
 #include "opener.h"
 #include "shell.h"
 #include "travelstate.h"
@@ -19,7 +20,6 @@
 #include <QQmlEngine>
 #include <QRegularExpression>
 #include <QSaveFile>
-#include <QStorageInfo>
 #include <QTimer>
 
 namespace
@@ -181,8 +181,8 @@ void TravelGuard::atStart()
     const ferrix::travel::State s = ferrix::travel::readState();
     if (!s.away() || s.placeKind != QLatin1String("drive")) return;
     const QString folder = QStringLiteral("/Ferrix Travel/") + s.id;
-    for (const QStorageInfo &v : QStorageInfo::mountedVolumes())
-        if (v.rootPath().startsWith(QLatin1String("/media/")) && QFileInfo(v.rootPath() + folder).isDir()) { driveHere(v.rootPath()); return; }
+    for (const QString &drive : ferrix::mountsBelow(ferrix::mountTable(), {QStringLiteral("/media")}))
+        if (QFileInfo(drive + folder).isDir()) { driveHere(drive); return; }
     for (const QString &uuid : {s.driveUuid, s.secondUuid})
         if (!uuid.isEmpty()) emit wanted(uuid);
 }

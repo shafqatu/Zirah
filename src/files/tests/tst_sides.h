@@ -196,9 +196,9 @@ class TestSides : public QObject
             "92 36 0:52 / /run/ferrix-net/1000/nas-photos rw - cifs //nas/photos rw\n"
             "93 36 0:53 / /run/user/1000/doc rw - fuse.portal portal rw\n"
             "94 36 0:54 / /run/user/1000/ferrix-net/six rw - fuse.sshfs mia@work@[fd00::7]:/a@b:c rw\n";
-        QCOMPARE(netmounts::below(table, {"/run/user/1000/ferrix-net"}).size(), 3);
-        QCOMPARE(netmounts::below(table, {"/run/user/1000/ferrix"}).size(), 0);
-        QCOMPARE(netmounts::below(table, {"/media/mia", "/run/ferrix-net/1000"}), QStringList({"/run/ferrix-net/1000/nas-photos"}));
+        QCOMPARE(ferrix::mountsBelow(table, {"/run/user/1000/ferrix-net"}).size(), 3);
+        QCOMPARE(ferrix::mountsBelow(table, {"/run/user/1000/ferrix"}).size(), 0);
+        QCOMPARE(ferrix::mountsBelow(table, {"/media/mia", "/run/ferrix-net/1000"}), QStringList({"/run/ferrix-net/1000/nas-photos"}));
         const QList<NetMount> m = netmounts::read(table, "/run/user/1000/ferrix-net", "/run/ferrix-net/1000");
         QCOMPARE(m.size(), 4);
         QCOMPARE(m[0].kind, QString("sftp"));
