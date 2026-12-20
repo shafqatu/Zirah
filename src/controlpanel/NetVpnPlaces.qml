@@ -18,6 +18,7 @@ Column {
     property string vpnId: page ? page.vpnId : ""
     spacing: 14
     width: parent ? parent.width : 0
+    readonly property color quick: t.dark ? "#4ADE80" : t.style === "unix" ? "#1E5E22" : "#15803D"
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property var vpn: NetExtras.vpn || ({})
@@ -175,7 +176,7 @@ Column {
                            color: pl.c.mono ? card.ink : pl.c.muted; font.family: pl.t.font; font.pixelSize: Theme.fs(12) }
                 }
                 Text { id: msText; visible: card.ms !== undefined; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                       text: card.ms === undefined ? "" : qsTr("%1 ms").arg(Math.round(card.ms)); color: pl.c.mono ? card.ink : card.ms < 60 ? pl.c.ok : pl.c.muted; font.family: pl.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                       text: card.ms === undefined ? "" : qsTr("%1 ms").arg(Math.round(card.ms)); color: pl.c.mono ? card.ink : card.ms < 60 ? pl.quick : pl.c.muted; font.family: pl.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
                 MouseArea { id: cardArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pl.goTo(card.modelData) }
             }
         }

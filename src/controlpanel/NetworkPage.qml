@@ -71,6 +71,8 @@ Column {
     // The network this computer goes out over, by name (for the VPN and hotspot drawings)
     readonly property string uplinkName: (NetExtras.network || {}).name || hereName
                                          || (wired.connected ? qsTr("the wired network") : qsTr("this network"))
+    // A sentence that may begin with "this wired network"; a network's own name stays as it's written
+    function sentence(s) { return (NetExtras.network || {}).name ? s : s.charAt(0).toUpperCase() + s.slice(1) }
 
     // ---- the pages ----
     function go(v, id) {

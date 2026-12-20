@@ -203,8 +203,8 @@ Column {
                 SwitchRow {
                     line: false
                     title: qsTr("Keep the local network")
-                    sub: xp.exitPeer ? qsTr("%1’s printer and router still answer while the rest goes through %2.").arg(xp.uplink).arg(xp.exitPeer.name)
-                                     : qsTr("%1’s printer and router still answer while the rest goes through the exit node.").arg(xp.uplink)
+                    sub: xp.exitPeer ? xp.page.sentence(qsTr("%1’s printer and router still answer while the rest goes through %2.").arg(xp.uplink).arg(xp.exitPeer.name))
+                                     : xp.page.sentence(qsTr("%1’s printer and router still answer while the rest goes through the exit node.").arg(xp.uplink))
                     checked: xp.settings.allowLan === true
                     onToggled: (on) => NetExtras.setTailscale({ allowLan: on })
                 }

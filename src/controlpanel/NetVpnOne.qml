@@ -329,7 +329,7 @@ Column {
             Heading { text: one.mode !== "never" ? qsTr("Outside the tunnel, only these") : qsTr("Outside the tunnel") }
             Allow { lead: qsTr("The VPN server itself:"); rest: one.v ? one.v.server + ", " + (one.v.proto || "udp").toUpperCase() + " " + (one.v.port || "") : "" }
             Allow { lead: qsTr("An address from %1’s router").arg(one.uplink); rest: qsTr("(DHCP), so the network keeps working") }
-            Allow { ok: one.v !== null && one.v.local === true; lead: one.v && one.v.local ? qsTr("%1’s printers and shares,").arg(one.uplink) : qsTr("%1’s printers and shares:").arg(one.uplink)
+            Allow { ok: one.v !== null && one.v.local === true; lead: one.v && one.v.local ? one.page.sentence(qsTr("%1’s printers and shares,").arg(one.uplink)) : one.page.sentence(qsTr("%1’s printers and shares:").arg(one.uplink))
                     rest: one.v && one.v.local ? qsTr("because you allowed them") : qsTr("only through the tunnel") }
             Allow { visible: one.v !== null && one.v.names === true && one.dns.length > 0; ok: false; lead: qsTr("Names from %1’s router:").arg(one.uplink); rest: qsTr("asked through the tunnel instead") }
             Allow { visible: one.mode !== "never"; ok: false; lead: qsTr("Everything else"); rest: qsTr("waits for the tunnel") }
@@ -358,7 +358,7 @@ Column {
                 color: one.c.text
                 text: !namesCard.through ? (one.dns.length === 0 ? qsTr("This VPN gives no names server, so %1’s router answers lookups, and can see which sites you look up.").arg(one.uplink)
                                                                  : qsTr("Names go to %1’s router as usual: it can see which sites you look up. Turn on Names through the tunnel below to keep them inside.").arg(one.uplink))
-                     : one.all ? qsTr("%1’s router isn’t asked, so it can’t see which sites you look up. Lookups to any other names server outside the tunnel are blocked while the kill switch is on.").arg(one.uplink)
+                     : one.all ? one.page.sentence(qsTr("%1’s router isn’t asked, so it can’t see which sites you look up. Lookups to any other names server outside the tunnel are blocked while the kill switch is on.").arg(one.uplink))
                      : qsTr("%1 is asked only for %2; %3’s names server answers everything else.").arg(one.dns[0] || qsTr("The names server the VPN gives when it connects"))
                                                                                                     .arg(one.domains.join(", ") || qsTr("this VPN’s own names")).arg(one.uplink)
             }

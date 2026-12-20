@@ -207,7 +207,7 @@ Column {
                         width: parent.width; wrapMode: Text.Wrap
                         text: vp.connected || vp.busyState ? ""
                             : vp.vstate === "blocked" ? qsTr("The kill switch keeps apps from going out over %1 while the VPN is down.").arg(vp.uplink)
-                            : vp.list.length ? qsTr("%1 sees which sites you visit. Turn a VPN on to wrap everything in a tunnel to its server.").arg(vp.uplink)
+                            : vp.list.length ? vp.page.sentence(qsTr("%1 sees which sites you visit. Turn a VPN on to wrap everything in a tunnel to its server.").arg(vp.uplink))
                             : qsTr("A VPN provider or your work gives you a file, a QR code, or a server to type in.")
                         color: hero.soft
                         font.family: vp.t.font; font.pixelSize: Theme.fs(12.5)
@@ -316,7 +316,7 @@ Column {
                                            text: tunnel.lit && vp.pqOn ? (vp.pqTrouble ? qsTr("Rosenpass: no answer for %1").arg(F.span(Math.max(0, vp.now - (vp.pqLive.lastKey || vp.pqLive.since || vp.now))))
                                                                           : vp.pqState === "on" && vp.pqLive.lastKey > 0 ? qsTr("Rosenpass’s key, renewed %1 ago").arg(F.span(Math.max(0, vp.now - vp.pqLive.lastKey)))
                                                                           : qsTr("Rosenpass: making the first key…"))
-                                               : tunnel.lit ? qsTr("%1 can’t read it").arg(vp.uplink) : qsTr("%1 sees where you go").arg(vp.uplink) }
+                                               : tunnel.lit ? qsTr("closed to this network") : qsTr("open to this network") }
                                 }
                             }
                         }
