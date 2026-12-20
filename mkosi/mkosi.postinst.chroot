@@ -133,6 +133,11 @@ rm -f /etc/usbguard/IPCAccessControl.d/:plugdev
 chmod 0700 /etc/opensnitchd/rules
 chmod 0600 /etc/opensnitchd/rules/*.json
 
+# The VPN programs' own services stay off: Ferrix's security service starts
+# what a VPN needs, only while it's on (ferrix-vpn-run@.service)
+systemctl disable strongswan.service xl2tpd.service 2>/dev/null || true
+systemctl mask strongswan.service xl2tpd.service
+
 # Remote login: off, and no host keys in the image, so every computer makes
 # its own the first time remote login is turned on (ssh-keygen -A)
 systemctl disable ssh.service ssh.socket 2>/dev/null || true

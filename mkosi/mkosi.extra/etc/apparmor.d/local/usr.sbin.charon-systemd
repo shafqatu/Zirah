@@ -1,0 +1,6 @@
+# Ferrix: strongSwan runs only for a VPN that's on (ferrix-vpn-run@.service,
+# src/securityd/vpnrun), with its settings, keys and socket in /run/ferrix-vpn
+/run/ferrix-vpn/ r,
+/run/ferrix-vpn/** rwk,
+/usr/libexec/ferrix/ferrix-vpn-run Ux,
+/usr/libexec/ferrix/ferrix-vpn-hook Ux,

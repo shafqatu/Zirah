@@ -45,6 +45,18 @@ install(FILES ferrix-securityd.service DESTINATION lib/systemd/system)
 # VPNs: one OpenVPN unit per VPN (started by the service), and its names script
 install(FILES ferrix-vpn@.service DESTINATION lib/systemd/system)
 install(PROGRAMS ferrix-vpn-names DESTINATION libexec/ferrix)
+# Every other kind (company gateways, IKEv2, L2TP, SSTP): ferrix-vpn-run, one
+# unit per VPN (vpnrun/runner.h), and the same program as the script that
+# strongSwan and pppd run. libopenconnect is opened when it's needed, so
+# nothing here links to it.
+add_executable(ferrix-vpn-run vpnrun/main.cpp vpnrun/runner.cpp vpnrun/runner.h vpnrun/tunnel.cpp vpnrun/tunnel.h vpnrun/gateway.cpp vpnrun/gateway.h
+               vpnrun/names.cpp vpnrun/names.h vpnrun/probe.cpp vpnrun/probe.h vpnrun/link.h vpnrun/openconnect.h tools.h)
+target_link_libraries(ferrix-vpn-run PRIVATE Qt6::Core Qt6::Network ${CMAKE_DL_LIBS})
+target_compile_options(ferrix-vpn-run PRIVATE -Wall -Wextra)
+install(TARGETS ferrix-vpn-run RUNTIME DESTINATION libexec/ferrix)
+install(CODE "file(CREATE_LINK ferrix-vpn-run \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/libexec/ferrix/ferrix-vpn-hook\" SYMBOLIC)")
+install(FILES ferrix-vpn-run@.service DESTINATION lib/systemd/system)
+install(FILES ferrix-vpn.sysusers DESTINATION lib/sysusers.d RENAME ferrix-vpn.conf)
 # Post-quantum keys for a WireGuard VPN: one Rosenpass unit per VPN (started by the service)
 install(FILES ferrix-rosenpass@.service DESTINATION lib/systemd/system)
 install(FILES ferrix-rosenpass.sysusers DESTINATION lib/sysusers.d RENAME ferrix-rosenpass.conf)

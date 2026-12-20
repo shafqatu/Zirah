@@ -2,7 +2,8 @@
 #pragma once
 // VPNs (Control Panel › Network › VPN, the canvas board "VPN"): WireGuard
 // set up by systemd-networkd, OpenVPN files run as ferrix-vpn@ID.service,
-// one VPN on at a time, a kill switch and names (DNS) through the tunnel.
+// every other kind as ferrix-vpn-run@ID.service (vpnrun/), one VPN on at a
+// time, a kill switch and names (DNS) through the tunnel.
 //
 // - WireGuard: the tunnel is the kernel's (wireguard.ko); this writes
 //   /run/systemd/network/60-ferrix-vpn.{netdev,network} and has networkd
@@ -13,6 +14,18 @@
 //   program (up/down scripts, plugins…) or choose files; Ferrix adds its
 //   own: the device name, the mark, the names script, and the management
 //   socket through which the shell is asked for the sign-in.
+// - Company gateways (Cisco AnyConnect, GlobalProtect, FortiGate, Ivanti, F5,
+//   Juniper), IKEv2, L2TP with IPsec and SSTP: ferrix-vpn-run makes the
+//   tunnel and speaks OpenVPN's management language, with a few words of its
+//   own (vpnrun/runner.h), so they're watched the same way here.
+// - Signing in on a web page (a company's own, Google's or Microsoft's): the
+//   shell opens it in the person's browser; Ferrix's add-on there hands back
+//   only what this service says it may, from the gateway's own pages
+//   (webWatch). The kill switch steps aside while the page is open.
+// - A VPN with many places (a provider's .zip): one VPN here, its files in
+//   ID.places.json, and the one in use written out when it's chosen.
+// - A sign-in the person asked to keep: ID.login, readable by root only,
+//   like a VPN's keys, so a VPN can start before anyone has signed in.
 // - Commands inside VPN files (WireGuard's PostUp and the like) never run.
 // - Kill switch: the nftables table inet ferrix_vpn, checked before
 //   OpenSnitch asks about an app. Outside the tunnel only the tunnel's own
@@ -62,6 +75,14 @@ public:
     // The sign-in the shell was asked for: {user, password, code} or {cancel: true}
     void answer(const QString &askId, const QJsonObject &o);
     QString askId() const { return m_askId; }
+    // Signing in on a web page: what Ferrix's add-on in the browser may look
+    // for ({host, cookies, headers}; {} for a sign-in that isn't waiting), and
+    // what it found ({url, cookies, headers, page})
+    QJsonObject webWatch(const QString &token);
+    void webResult(const QString &token, const QJsonObject &o);
+    // A VPN with many places: [{i, name, cc, city, host}], and choosing one
+    QJsonArray places(const QString &id) const;
+    QString place(const QString &id, int index);
     // Every couple of seconds; network = the network this computer is on (id)
     // Travel mode's "VPN first": on Wi-Fi without a password, nothing but a VPN's
     // tunnel goes out, whatever the VPN's own kill switch says, and it goes on by itself
@@ -97,8 +118,9 @@ signals:
 
 private:
     struct Profile {
-        QString id, name, kind;            // wireguard | openvpn
-        QString server, endpointIp, proto; // host as written; its address last looked up; udp | tcp
+        QString id, name, kind;            // wireguard | openvpn | openconnect | ikev2 | l2tp | sstp
+        QString server, endpointIp, proto; // host as written; its address last looked up; udp | tcp,
+                                           // for openconnect: anyconnect | gp | fortinet | pulse | f5 | nc
         int port = 0;
         QString serverKey;                 // WireGuard: the server's public key
         QString ownKey;                    // WireGuard: this computer's public key (for the server's settings)
@@ -115,6 +137,16 @@ private:
         int pqPort = 9999;
         QStringList warnings;
         qint64 added = 0;
+        // Company gateways and IKEv2: the page or realm in the address, the
+        // server's and this computer's names for themselves, how to sign in
+        // (eap | psk | cert | eap-tls), the group and user name last used, a
+        // certificate trusted by hand, signing in on the gateway's own page
+        QString path, identity, localId, auth, group, user, pin;
+        bool web = false;
+        QString provider;                  // who it's from, by the Control Panel's list
+        int places = 0, place = -1;        // how many, and the one in use
+        QString placeName, placeCc;
+        bool run() const { return kind != QLatin1String("wireguard") && kind != QLatin1String("openvpn"); }
         bool all() const;                  // carries everything (0.0.0.0/0)
         QJsonObject toJson() const;
         static Profile fromJson(const QJsonObject &o);
@@ -122,11 +154,22 @@ private:
     struct Parsed {
         Profile p;
         QByteArray privateKey, presharedKey, ovpn;   // ovpn: the file, cleaned
+        QByteArray p12, p12pass, ca, secret;         // a certificate with its key, its password, the server's authority, a shared key
+        QString password;                            // given with the file or typed with the VPN
         QString error;
     };
     Parsed parse(const QString &text, const QString &fileName) const;
     Parsed parseWireGuard(const QString &text) const;
     Parsed parseOpenVpn(const QString &text) const;
+    Parsed parseApple(const QString &text) const;        // .mobileconfig
+    Parsed parseStrongSwan(const QString &text) const;   // .sswan
+    QString keep(Parsed &r, QString *id);                // writes a read VPN away
+    QString check(Parsed &r) const;
+    QString usePlace(Profile &p, int index);
+    QString createPlaces(const QJsonObject &o, QString *id);
+    bool login(const QString &id, QString *user, QString *password) const;
+    void askPerson(QJsonObject question);
+    void askOver();
     QJsonObject describe(const Profile &p) const;
     Profile *find(const QString &id);
     const Profile *wholeOne() const;   // one that carries everything: the last used
@@ -163,8 +206,14 @@ private:
     QString m_lastUsed;                  // the VPN last turned on (Quick settings' tile)
     QLocalSocket m_mgmt;
     QByteArray m_mgmtBuf;
-    QString m_askId, m_askKind;          // the sign-in being asked
+    QString m_askId;                     // the sign-in being asked
     bool m_wrong = false;                // the last sign-in wasn't accepted
+    QJsonObject m_web;                   // the web page being signed in on: {token, host, cookies, headers}
+    bool m_webOpen = false;              // the kill switch is aside for it
+    bool m_webSeen = false;              // Ferrix's add-on in the browser is watching it
+    bool m_signedOut = false;            // the person closed the sign-in card
+    QJsonObject m_asked;                 // the question itself (a certificate's hash)
+    QPair<QString, QString> m_typed;     // the sign-in to keep, once it's accepted
     int m_ticks = 0;
     bool m_openFirst = false, m_openWifi = false;   // travelling, "VPN first"; on Wi-Fi without a password now
     Rosenpass m_pq;

@@ -74,6 +74,7 @@ class Bridge : public QObject
     void generate(qint64 id, int maxLength);
     void unlock(qint64 id);
     void openPasswords(qint64 id);
+    void vpn(qint64 id, const QString &token, const QJsonObject &result);
     void passkeys(qint64 id, const QString &origin, const QString &rpId);
     void passkey(qint64 id, const QJsonObject &request, bool creating);
     /** Run `then` with the login when the keyring lists it for origin; fail with notForSite otherwise. */

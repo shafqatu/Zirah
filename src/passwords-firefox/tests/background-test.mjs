@@ -32,6 +32,7 @@ function bridgeAnswer(m) {
     case "checkSave": return { state: saveStates[`${m.origin}|${m.username}|${m.password}`] || "new", login: "alex1" };
     case "generate": return { password: "kofmuz-vyqwep-bin2Ta" };
     case "unlock": return { allowed: true };
+    case "vpnWatch": return m.token === "a".repeat(32) ? { host: "vpn.example.com", cookies: ["acSaml*"], headers: ["prelogin-cookie"] } : { ok: false, error: "notFound" };
     case "passkeys": return host.endsWith("fieldnote.example") ? { passkeys: [{ id: "cred-1", username: "alex@example.com", title: "Fieldnote", lastUsed: 0 }, { id: "bad id!" }] } : { passkeys: [] };
     case "passkeyCreate": return { credential: { credentialId: "cred-2", clientDataJSON: "e30", attestationObject: "oA", authenticatorData: "AA", publicKey: "MA", alg: -7, privateKey: "never" } };
     case "passkeyGet": return m.challenge === "bad" ? { credential: { credentialId: "<script>", clientDataJSON: "e30", authenticatorData: "AA", signature: "MA" } }
@@ -41,7 +42,8 @@ function bridgeAnswer(m) {
 }
 
 // ---- the stand-in browser -------------------------------------------------------------------------------
-const listeners = { message: [], committed: [], history: [], removed: [], clicked: [] };
+const listeners = { message: [], committed: [], history: [], removed: [], clicked: [], before: [], completed: [], headers: [] };
+let jar = [], pageHtml = "", tabUrl = "";
 const tabMessages = [], icons = [];
 let port = null, disconnectNext = false;
 const browser = {
@@ -67,8 +69,12 @@ const browser = {
     },
     onMessage: { addListener: (f) => listeners.message.push(f) }
   },
-  tabs: { sendMessage: async (tabId, m, o) => { tabMessages.push({ tabId, m, frameId: o && o.frameId }); }, onRemoved: { addListener: (f) => listeners.removed.push(f) } },
-  webNavigation: { onCommitted: { addListener: (f) => listeners.committed.push(f) }, onHistoryStateUpdated: { addListener: (f) => listeners.history.push(f) } },
+  tabs: { sendMessage: async (tabId, m, o) => { tabMessages.push({ tabId, m, frameId: o && o.frameId }); }, onRemoved: { addListener: (f) => listeners.removed.push(f) },
+          get: async (id) => ({ id, url: tabUrl, cookieStoreId: "firefox-default" }), executeScript: async (id, o) => [vm.runInNewContext(o.code, { document: { documentElement: { outerHTML: pageHtml } }, RegExp })] },
+  cookies: { getAll: async (q) => (jar.asked = q, jar.slice()), getAllCookieStores: async () => [] },
+  webRequest: { onHeadersReceived: { addListener: (f) => listeners.headers.push(f), removeListener: (f) => { listeners.headers = listeners.headers.filter((x) => x !== f); } } },
+  webNavigation: { onBeforeNavigate: { addListener: (f) => listeners.before.push(f) }, onCompleted: { addListener: (f) => listeners.completed.push(f) },
+                   onCommitted: { addListener: (f) => listeners.committed.push(f) }, onHistoryStateUpdated: { addListener: (f) => listeners.history.push(f) } },
   browserAction: {
     setIcon: async (d) => { icons.push(d); }, setTitle: async () => {},
     onClicked: { addListener: (f) => listeners.clicked.push(f) }
@@ -321,6 +327,52 @@ r = await ask({ type: "passkeyCancel", token: "abcdefgh1234" }, pkTop);
 await tick();
 check(r.ok && bridgeLog.some((m) => m.type === "passkeyCancel" && m.token === "abcdefgh1234"), "passkey: cancel goes to the keyring", bridgeLog);
 
+// signing in to a VPN on its own web page
+{
+  const start = (tabId, url, frameId = 0) => listeners.before.forEach((f) => f({ tabId, frameId, url }));
+  const done = (tabId, url) => { tabUrl = url; listeners.completed.forEach((f) => f({ tabId, frameId: 0, url })); };
+  const results = () => bridgeLog.filter((m) => m.type === "vpnResult");
+  bridgeLog.length = 0;
+  check(listeners.headers.length === 0, "vpn: no page's headers are looked at without a sign-in");
+  start(30, "http://127.0.0.1:4000/ferrix-vpn/" + "b".repeat(32));
+  await tick(); await tick();
+  check(listeners.headers.length === 0 && bridgeLog.length === 1, "vpn: a sign-in nobody is waiting for watches nothing", bridgeLog);
+  bridgeLog.length = 0;
+  start(30, "http://127.0.0.1:4000/ferrix-vpn/" + "a".repeat(32), 3);
+  start(30, "https://evil.example/ferrix-vpn/" + "a".repeat(32));
+  await tick();
+  check(bridgeLog.length === 0, "vpn: only the tab's own address on this computer counts", bridgeLog);
+  tabUrl = "http://127.0.0.1:4000/";
+  start(30, "http://127.0.0.1:4000/ferrix-vpn/" + "a".repeat(32));
+  await tick(); await tick();
+  check(listeners.headers.length === 1, "vpn: a waiting sign-in is watched");
+  jar = [{ name: "SID", value: "google" }, { name: "acSamlv2Token", value: "wrong site" }];
+  listeners.headers.forEach((f) => f({ tabId: 30, type: "main_frame", url: "https://accounts.google.com/x", responseHeaders: [{ name: "prelogin-cookie", value: "no" }] }));
+  done(30, "https://accounts.google.com/x");
+  done(31, "https://vpn.example.com/done");
+  await tick();
+  check(results().length === 0, "vpn: the company's identity pages and other tabs aren't looked at", results());
+  jar = [{ name: "webvpnlogin", value: "1" }, { name: "acSamlv2Token", value: "TOKEN" }];
+  done(30, "https://vpn.example.com/+CSCOE+/saml_ac_login.html");
+  await tick();
+  check(results().length === 1 && results()[0].token === "a".repeat(32) && results()[0].result.cookies.acSamlv2Token === "TOKEN" && !("webvpnlogin" in results()[0].result.cookies),
+        "vpn: only the cookie that finishes it goes back", results());
+  check(jar.asked.storeId === "firefox-default" && jar.asked.url.startsWith("https://vpn.example.com/"), "vpn: from this tab's own cookies", jar.asked);
+  done(30, "https://vpn.example.com/+CSCOE+/saml_ac_login.html");
+  await tick();
+  check(results().length === 1, "vpn: the same answer isn't said twice");
+  jar = [];
+  listeners.headers.forEach((f) => f({ tabId: 30, type: "main_frame", url: "https://vpn.example.com/acs", responseHeaders: [{ name: "Prelogin-Cookie", value: "PC" }, { name: "Server", value: "x" }] }));
+  await tick();
+  check(results().length === 2 && JSON.stringify(results()[1].result.headers) === '{"prelogin-cookie":"PC"}', "vpn: GlobalProtect's header", results()[1]);
+  pageHtml = "<html><!-- <prelogin-cookie>IN-PAGE</prelogin-cookie> --><p>secret words</p></html>";
+  done(30, "https://vpn.example.com/acs2");
+  await tick();
+  check(results().length === 3 && results()[2].result.page === "<prelogin-cookie>IN-PAGE</prelogin-cookie>", "vpn: and its comment, nothing else of the page", results()[2]);
+  listeners.removed.forEach((f) => f(30));
+  check(listeners.headers.length === 0, "vpn: closing the tab ends the watching");
+}
+
 // the bridge going away
 disconnectNext = true;
 r = await ask({ type: "logins" }, top);
@@ -340,7 +392,7 @@ check(!r.ok && r.error === "unavailable", "the bridge gone: unavailable, nothing
       } };
     } },
     tabs: { onRemoved: none, sendMessage: async () => {}, query: async () => [{ id: 1, url }], executeScript: async (id, o) => { looks.push(o); return [false, field]; } },
-    webNavigation: { onCommitted: none, onHistoryStateUpdated: none },
+    webNavigation: { onBeforeNavigate: none, onCompleted: none, onCommitted: none, onHistoryStateUpdated: none },
     browserAction: { setIcon: async () => {}, setTitle: async () => {}, onClicked: none }
   };
   let look = null;

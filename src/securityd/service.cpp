@@ -2241,6 +2241,20 @@ QString Service::VpnCreate(const QString &json)
     return id;
 }
 
+QString Service::VpnPlaces(const QString &id) { return QString::fromUtf8(QJsonDocument(m_vpns.places(id)).toJson(QJsonDocument::Compact)); }
+
+void Service::VpnPlace(const QString &id, int index)
+{
+    authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, id, index] { return m_vpns.place(id, index); });
+}
+
+QString Service::VpnWebWatch(const QString &token) { return compact(m_vpns.webWatch(token)); }
+
+void Service::VpnWebResult(const QString &token, const QString &json)
+{
+    if (json.size() < 128 * 1024) m_vpns.webResult(token, tools::object(json));
+}
+
 void Service::VpnConnect(const QString &id)
 {
     authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, id] { return m_vpns.connectTo(id); });

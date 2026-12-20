@@ -1,6 +1,10 @@
 #include "bridge.h"
 #include "imageversion.h"
 
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -37,7 +41,7 @@ namespace ferrix::passwords
 namespace
 {
 // ---- what a request may hold --------------------------------------------------------------------
-enum class Kind { Origin, Login, Username, Password, Title, Length, RpId, B64, B64List, Algs, Bool, Mediation, Token };
+enum class Kind { Origin, Login, Username, Password, Title, Length, RpId, B64, B64List, Algs, Bool, Mediation, Token, WebSignIn };
 struct Field
 {
     const char *name;
@@ -74,6 +78,10 @@ const QHash<QString, QList<Field>> &requestTypes()
                         {"challenge", Kind::B64, true}, {"allow", Kind::B64List, false}, {"mediation", Kind::Mediation, false},
                         {"picked", Kind::B64, false}, {"token", Kind::Token, false}}},
         {"passkeyCancel", {{"token", Kind::Token, true}}},
+        // Signing in to a VPN on its own web page (src/securityd/vpn.cpp): by the sign-in's
+        // token, what to look for on which site, and what was found there
+        {"vpnWatch", {{"token", Kind::Token, true}}},
+        {"vpnResult", {{"token", Kind::Token, true}, {"result", Kind::WebSignIn, true}}},
         // A Firefox opened just this once (src/once): whether the page in front has a password field
         {"page", {origin, {"password", Kind::Bool, true}}},
     };
@@ -138,6 +146,22 @@ bool validField(const Field &f, const QJsonValue &v)
     case Kind::Token: {
         static const QRegularExpression token(QStringLiteral("^[A-Za-z0-9]{8,64}$"));
         return v.isString() && token.match(v.toString()).hasMatch();
+    }
+    case Kind::WebSignIn: {
+        // {url, cookies: {name: value}, headers: {name: value}, page}
+        if (!v.isObject()) return false;
+        const QJsonObject o = v.toObject();
+        for (auto it = o.begin(); it != o.end(); ++it) {
+            if (it.key() == "url" || it.key() == "page") {
+                if (!it->isString() || it->toString().size() > 32768) return false;
+            } else if (it.key() == "cookies" || it.key() == "headers") {
+                if (!it->isObject() || it->toObject().size() > 32) return false;
+                const QJsonObject values = it->toObject();
+                for (auto x = values.begin(); x != values.end(); ++x)
+                    if (x.key().size() > 256 || !x->isString() || x->toString().size() > 16384 || hasControl(x->toString(), false)) return false;
+            } else return false;
+        }
+        return true;
     }
     }
     return false;
@@ -387,6 +411,10 @@ void Bridge::handle(QByteArray &json)
         }
         return;
     }
+    if (type == "vpnWatch" || type == "vpnResult") {
+        vpn(id, o.value("token").toString(), type == "vpnResult" ? o.value("result").toObject() : QJsonObject());
+        return;
+    }
     o = QJsonObject();   // drop the parsed copy (with any password) as early as possible
 
     if (type == "hello") hello(id);
@@ -599,6 +627,28 @@ void Bridge::passkey(qint64 id, const QJsonObject &request, bool creating)
         };
         if (creating) m_keyring.passkeyCreate(request, answer);
         else m_keyring.passkeyGet(request, answer);
+    });
+}
+
+// Signing in to a VPN in this browser: Ferrix's security service says what the
+// add-on may look for, and gets what it found. Nothing of it is kept here.
+void Bridge::vpn(qint64 id, const QString &token, const QJsonObject &result)
+{
+    const bool watch = result.isEmpty();
+    QDBusMessage m = QDBusMessage::createMethodCall(QStringLiteral("org.ferrix.Security"), QStringLiteral("/org/ferrix/Security"), QStringLiteral("org.ferrix.Security1"),
+                                                    watch ? QStringLiteral("VpnWebWatch") : QStringLiteral("VpnWebResult"));
+    m << token;
+    if (!watch) m << QString::fromUtf8(QJsonDocument(result).toJson(QJsonDocument::Compact));
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 10000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, id, watch](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        if (w->isError()) {
+            fail(id, QStringLiteral("unavailable"));
+            return;
+        }
+        const QJsonObject o = watch ? QJsonDocument::fromJson(QDBusPendingReply<QString>(*w).value().toUtf8()).object() : QJsonObject();
+        if (watch && o.isEmpty()) fail(id, QStringLiteral("notFound"));
+        else ok(id, o);
     });
 }
 

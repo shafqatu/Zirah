@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Ferrix Passwords",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Fills, saves and makes passwords and passkeys with Ferrix Passwords. Nothing leaves this computer.",
   "minimum_chrome_version": "120",
   "permissions": [
     "nativeMessaging",
     "webNavigation",
+    "webRequest",
+    "cookies",
     "scripting",
     "privacy",
     "alarms"

@@ -148,8 +148,14 @@ public slots:
     QString VpnAdd(const QString &text, const QString &fileName, const QString &name);
     // A WireGuard key pair for a VPN typed in: {token, public}
     QString VpnKey();
-    // {token, name, server, serverKey, address, dns, domains, routes, keepalive, psk}; returns its id
+    // {token, name, server, serverKey, address, dns, domains, routes, keepalive, psk}; returns its id.
+    // Other kinds: {kind: openconnect|ikev2|l2tp|sstp, proto, server, path, name, user, password, web,
+    // auth, secret, identity, localId, p12, p12pass, ca (files in base64)}. A provider's .zip with a
+    // file for each place: {kind, name, provider, templates, files, place, user, password} (vpn.cpp)
     QString VpnCreate(const QString &json);
+    // A VPN with many places: [{i, n, cc, city, host}], and going to one
+    QString VpnPlaces(const QString &id);
+    void VpnPlace(const QString &id, int index);
     void VpnConnect(const QString &id);
     void VpnDisconnect();
     void VpnRemove(const QString &id);
@@ -157,6 +163,11 @@ public slots:
     void VpnSet(const QString &id, const QString &json);
     // The sign-in a VPN asked for (VpnAsk): {user, password, code} or {cancel: true}
     void VpnAnswer(const QString &id, const QString &json);
+    // Signing in to a VPN on its own web page, in the person's browser. For
+    // Ferrix's add-on there, by the sign-in's token (32 random digits, in the
+    // address the shell opened): what to look for, and what it found
+    QString VpnWebWatch(const QString &token);
+    void VpnWebResult(const QString &token, const QString &json);
     // Post-quantum keys (Rosenpass) for a WireGuard VPN: this computer's keys
     // (again: new ones), its public key (a file's bytes), the server's public
     // key, and "Try again now". On, off and the rest: VpnSet {pqOn, pqMode,

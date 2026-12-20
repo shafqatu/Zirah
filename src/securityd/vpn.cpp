@@ -13,6 +13,7 @@
 #include <QRegularExpression>
 #include <QTimer>
 #include <QUuid>
+#include <QXmlStreamReader>
 
 #include <grp.h>
 #include <sys/socket.h>
@@ -176,7 +177,9 @@ QJsonObject Vpns::Profile::toJson() const
                        {"allowedIps", QJsonArray::fromStringList(allowedIps)}, {"keepalive", keepalive}, {"mtu", mtu},
                        {"killSwitch", killSwitch}, {"startWith", startWith}, {"names", names}, {"local", local}, {"signIn", signIn},
                        {"challenge", challenge}, {"lastOn", lastOn}, {"warnings", QJsonArray::fromStringList(warnings)}, {"added", added},
-                       {"pqOn", pq}, {"pqMode", pqMode}, {"pqServer", pqServer}, {"pqIp", pqIp}, {"pqPort", pqPort}};
+                       {"pqOn", pq}, {"pqMode", pqMode}, {"pqServer", pqServer}, {"pqIp", pqIp}, {"pqPort", pqPort},
+                       {"path", path}, {"identity", identity}, {"localId", localId}, {"auth", auth}, {"group", group}, {"user", user}, {"pin", pin},
+                       {"web", web}, {"provider", provider}, {"places", places}, {"place", place}, {"placeName", placeName}, {"placeCc", placeCc}};
 }
 
 Vpns::Profile Vpns::Profile::fromJson(const QJsonObject &o)
@@ -213,6 +216,19 @@ Vpns::Profile Vpns::Profile::fromJson(const QJsonObject &o)
     p.pqServer = o.value(QLatin1String("pqServer")).toString();
     p.pqIp = o.value(QLatin1String("pqIp")).toString();
     p.pqPort = o.value(QLatin1String("pqPort")).toInt(9999);
+    p.path = o.value(QLatin1String("path")).toString();
+    p.identity = o.value(QLatin1String("identity")).toString();
+    p.localId = o.value(QLatin1String("localId")).toString();
+    p.auth = o.value(QLatin1String("auth")).toString();
+    p.group = o.value(QLatin1String("group")).toString();
+    p.user = o.value(QLatin1String("user")).toString();
+    p.pin = o.value(QLatin1String("pin")).toString();
+    p.web = o.value(QLatin1String("web")).toBool();
+    p.provider = o.value(QLatin1String("provider")).toString();
+    p.places = o.value(QLatin1String("places")).toInt();
+    p.place = o.value(QLatin1String("place")).toInt(-1);
+    p.placeName = o.value(QLatin1String("placeName")).toString();
+    p.placeCc = o.value(QLatin1String("placeCc")).toString();
     return p;
 }
 
@@ -288,7 +304,7 @@ QString Vpns::tunnelIface() const
 {
     if (m_active.isEmpty()) return {};
     for (const Profile &p : m_list)
-        if (p.id == m_active) return p.kind == QLatin1String("openvpn") ? kTunIf : kWgIf;
+        if (p.id == m_active) return p.kind == QLatin1String("wireguard") ? kWgIf : kTunIf;
     return {};
 }
 
@@ -300,8 +316,11 @@ Vpns::Parsed Vpns::parse(const QString &text, const QString &fileName) const
     const bool ovpn = fileName.endsWith(QLatin1String(".ovpn"), Qt::CaseInsensitive) || text.contains(QLatin1String("\nclient"))
                       || text.startsWith(QLatin1String("client")) || text.contains(QLatin1String("<ca>"));
     const bool wg = text.contains(QLatin1String("[Interface]"), Qt::CaseInsensitive);
-    Parsed r = wg ? parseWireGuard(text) : ovpn ? parseOpenVpn(text) : Parsed{};
-    if (!wg && !ovpn) r.error = tr("This isn’t a WireGuard or OpenVPN file.");
+    const bool apple = text.contains(QLatin1String("<plist")) && text.contains(QLatin1String("com.apple.vpn.managed"));
+    const bool swan = text.trimmed().startsWith(u'{') && text.contains(QLatin1String("\"remote\"")) && text.contains(QLatin1String("\"type\""));
+    Parsed r = apple ? parseApple(text) : swan ? parseStrongSwan(text) : wg ? parseWireGuard(text) : ovpn ? parseOpenVpn(text) : Parsed{};
+    if (apple || swan) { if (r.error.isEmpty()) r.error = check(r); }
+    else if (!wg && !ovpn) r.error = tr("This isn’t a VPN file Ferrix knows.");
     if (r.p.name.isEmpty()) {
         QString base = oneLine(QFileInfo(fileName).completeBaseName()).left(64);
         base.replace(u'_', u' ').replace(u'-', u' ');
@@ -466,6 +485,251 @@ Vpns::Parsed Vpns::parseOpenVpn(const QString &text) const
     return r;
 }
 
+// ---- Files for IKEv2 and L2TP, and what every kind must have ----------------------------
+
+namespace {
+// A property list as Apple's profiles are written: dict, array, string, data,
+// integer, true and false (QVariantMap, QVariantList, …)
+QVariant plistValue(QXmlStreamReader &x, int depth = 0)
+{
+    const QString tag = x.name().toString();
+    if (depth > 12) { x.skipCurrentElement(); return {}; }
+    if (tag == QLatin1String("dict")) {
+        QVariantMap m;
+        QString key;
+        while (x.readNextStartElement()) {
+            if (x.name() == QLatin1String("key")) key = x.readElementText();
+            else m.insert(key, plistValue(x, depth + 1));
+        }
+        return m;
+    }
+    if (tag == QLatin1String("array")) {
+        QVariantList l;
+        while (x.readNextStartElement()) l << plistValue(x, depth + 1);
+        return l;
+    }
+    if (tag == QLatin1String("data")) return QByteArray::fromBase64(x.readElementText().toLatin1());
+    if (tag == QLatin1String("true") || tag == QLatin1String("false")) { x.skipCurrentElement(); return tag == QLatin1String("true"); }
+    if (tag == QLatin1String("integer")) return x.readElementText().toInt();
+    return x.readElementText();
+}
+
+// A certificate as PEM, whichever way it came
+QByteArray pem(const QByteArray &c)
+{
+    if (c.isEmpty() || c.contains("-----BEGIN CERTIFICATE-----")) return c;
+    return "-----BEGIN CERTIFICATE-----\n" + c.toBase64() + "\n-----END CERTIFICATE-----\n";
+}
+}   // namespace
+
+Vpns::Parsed Vpns::parseApple(const QString &text) const
+{
+    Parsed r;
+    // (a signed profile has its signature's bytes around the same text)
+    const qsizetype from = text.indexOf(QLatin1String("<plist")), to = text.indexOf(QLatin1String("</plist>"), from);
+    QXmlStreamReader x(to < 0 ? QString() : text.mid(from, to + 8 - from));
+    QVariantMap top;
+    if (x.readNextStartElement() && x.name() == QLatin1String("plist") && x.readNextStartElement()) top = plistValue(x).toMap();
+    QVariantMap vpn;
+    QHash<QString, QVariantMap> certificates;
+    QByteArray authorities;
+    for (const QVariant &v : top.value(QStringLiteral("PayloadContent")).toList()) {
+        const QVariantMap m = v.toMap();
+        const QString type = m.value(QStringLiteral("PayloadType")).toString();
+        if (type == QLatin1String("com.apple.vpn.managed") && vpn.isEmpty()) vpn = m;
+        else if (type == QLatin1String("com.apple.security.pkcs12")) certificates.insert(m.value(QStringLiteral("PayloadUUID")).toString(), m);
+        else if (type == QLatin1String("com.apple.security.root") || type == QLatin1String("com.apple.security.pem") || type == QLatin1String("com.apple.security.pkcs1"))
+            authorities += pem(m.value(QStringLiteral("PayloadContent")).toByteArray()) + '\n';
+    }
+    const QString type = vpn.value(QStringLiteral("VPNType")).toString();
+    Profile &p = r.p;
+    p.name = oneLine(vpn.value(QStringLiteral("UserDefinedName")).toString()).left(64);
+    r.ca = authorities;
+    const auto certificate = [&](const QVariantMap &m) {
+        const QVariantMap c = certificates.value(m.value(QStringLiteral("PayloadCertificateUUID")).toString());
+        r.p12 = c.value(QStringLiteral("PayloadContent")).toByteArray();
+        r.p12pass = c.value(QStringLiteral("Password")).toString().toUtf8();
+    };
+    if (type == QLatin1String("IKEv2")) {
+        const QVariantMap m = vpn.value(QStringLiteral("IKEv2")).toMap();
+        p.kind = QStringLiteral("ikev2");
+        p.server = oneLine(m.value(QStringLiteral("RemoteAddress")).toString());
+        p.identity = oneLine(m.value(QStringLiteral("RemoteIdentifier")).toString());
+        p.localId = oneLine(m.value(QStringLiteral("LocalIdentifier")).toString());
+        p.user = oneLine(m.value(QStringLiteral("AuthName")).toString());
+        r.password = m.value(QStringLiteral("AuthPassword")).toString();
+        const QString how = m.value(QStringLiteral("AuthenticationMethod")).toString();
+        const bool eap = m.value(QStringLiteral("ExtendedAuthEnabled")).toInt() != 0;
+        certificate(m);
+        if (how == QLatin1String("SharedSecret") && !eap) { p.auth = QStringLiteral("psk"); r.secret = m.value(QStringLiteral("SharedSecret")).toString().toUtf8(); }
+        else if (how == QLatin1String("Certificate")) p.auth = eap ? QStringLiteral("eap-tls") : QStringLiteral("cert");
+        else p.auth = QStringLiteral("eap");
+    } else if (type == QLatin1String("L2TP")) {
+        const QVariantMap ppp = vpn.value(QStringLiteral("PPP")).toMap(), ipsec = vpn.value(QStringLiteral("IPSec")).toMap();
+        p.kind = QStringLiteral("l2tp");
+        p.server = oneLine(ppp.value(QStringLiteral("CommRemoteAddress")).toString());
+        p.user = oneLine(ppp.value(QStringLiteral("AuthName")).toString());
+        r.password = ppp.value(QStringLiteral("AuthPassword")).toString();
+        const QVariant secret = ipsec.value(QStringLiteral("SharedSecret"));
+        r.secret = secret.toByteArray();
+    } else {
+        r.error = type == QLatin1String("IPSec") ? tr("This profile is for Cisco’s old IPsec, which Ferrix doesn’t have. Ask for one with IKEv2.")
+                                                 : tr("This profile’s VPN is for an app of its own (%1).").arg(type.isEmpty() ? QStringLiteral("?") : type);
+    }
+    return r;
+}
+
+Vpns::Parsed Vpns::parseStrongSwan(const QString &text) const
+{
+    Parsed r;
+    const QJsonObject o = QJsonDocument::fromJson(text.toUtf8()).object();
+    const QJsonObject remote = o.value(QLatin1String("remote")).toObject(), local = o.value(QLatin1String("local")).toObject();
+    const QString type = o.value(QLatin1String("type")).toString();
+    Profile &p = r.p;
+    p.kind = QStringLiteral("ikev2");
+    p.name = oneLine(o.value(QLatin1String("name")).toString()).left(64);
+    p.server = oneLine(remote.value(QLatin1String("addr")).toString());
+    p.identity = oneLine(remote.value(QLatin1String("id")).toString());
+    p.localId = oneLine(local.value(QLatin1String("id")).toString());
+    p.user = oneLine(local.value(QLatin1String("eap_id")).toString());
+    r.ca = pem(QByteArray::fromBase64(remote.value(QLatin1String("cert")).toString().toLatin1()));
+    r.p12 = QByteArray::fromBase64(local.value(QLatin1String("p12")).toString().toLatin1());
+    if (type == QLatin1String("ikev2-eap")) p.auth = QStringLiteral("eap");
+    else if (type == QLatin1String("ikev2-cert")) p.auth = QStringLiteral("cert");
+    else if (type == QLatin1String("ikev2-eap-tls")) p.auth = QStringLiteral("eap-tls");
+    else r.error = tr("This strongSwan profile signs in a way Ferrix doesn’t have (%1).").arg(type);
+    return r;
+}
+
+// Every VPN that ferrix-vpn-run runs, however it was added: what it must have,
+// and nothing that its programs could read as something else
+QString Vpns::check(Parsed &r) const
+{
+    Profile &p = r.p;
+    static const QStringList protos = {QStringLiteral("anyconnect"), QStringLiteral("gp"), QStringLiteral("fortinet"), QStringLiteral("pulse"), QStringLiteral("f5"), QStringLiteral("nc")};
+    static const QStringList auths = {QStringLiteral("eap"), QStringLiteral("psk"), QStringLiteral("cert"), QStringLiteral("eap-tls")};
+    static const QRegularExpression name(QStringLiteral("^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$"));
+    static const QRegularExpression path(QStringLiteral("^[A-Za-z0-9._~+/@:=?&%-]{0,200}$"));
+    if (p.kind == QLatin1String("pptp")) return tr("PPTP’s protection was broken in 2012: anyone on the way can read it. Ask for IKEv2, WireGuard or OpenVPN.");
+    if (!QStringList{QStringLiteral("openconnect"), QStringLiteral("ikev2"), QStringLiteral("l2tp"), QStringLiteral("sstp")}.contains(p.kind)) return tr("Ferrix doesn’t know this kind of VPN.");
+    if (!isAddress(p.server) && !name.match(p.server).hasMatch()) return tr("That isn’t a server name or address.");
+    if (p.kind == QLatin1String("openconnect") && !protos.contains(p.proto)) return tr("Ferrix doesn’t know this kind of VPN.");
+    if (p.port < 0 || p.port > 65535) return tr("A port is a number from 1 to 65535.");
+    if (p.port == 0) p.port = p.kind == QLatin1String("openconnect") || p.kind == QLatin1String("sstp") ? 443 : 500;
+    if (!path.match(p.path).hasMatch()) return tr("The address has something in it that doesn’t belong there.");
+    if (p.kind == QLatin1String("ikev2")) {
+        if (p.auth.isEmpty()) p.auth = QStringLiteral("eap");
+        if (!auths.contains(p.auth)) return tr("Ferrix doesn’t know this kind of VPN.");
+        if ((p.auth == QLatin1String("cert") || p.auth == QLatin1String("eap-tls")) && r.p12.isEmpty()) return tr("This VPN signs in with a certificate: add its .p12 file.");
+    }
+    if ((p.kind == QLatin1String("l2tp") || p.auth == QLatin1String("psk")) && r.secret.isEmpty()) return tr("This VPN needs its shared key.");
+    if (r.p12.size() > 256 * 1024 || r.ca.size() > 512 * 1024 || r.secret.size() > 1024) return tr("That file is too big to be a VPN’s settings.");
+    if (!r.ca.isEmpty()) r.ca = pem(r.ca);
+    p.identity = p.identity.left(255);
+    p.localId = p.localId.left(255);
+    p.user = p.user.left(255);
+    p.signIn = p.kind != QLatin1String("ikev2") || p.auth == QLatin1String("eap");
+    if (p.name.isEmpty()) p.name = p.server;
+    p.names = true;
+    // What goes through it, the server says when it connects (managementLine)
+    p.killSwitch = QStringLiteral("never");
+    return {};
+}
+
+// ---- Places: a provider's .zip with a file for each -----------------------------------------
+//
+// Control Panel sends the files taken apart, as thousands of them differ in a
+// line or two: the texts they share ("@@0", "@@1"… where a line differs), and
+// for each place its name and its own lines. What comes out when they're put
+// together is read like any other file.
+
+namespace {
+QString placeText(const QJsonObject &all, int index)
+{
+    const QJsonObject f = all.value(QLatin1String("files")).toArray().at(index).toObject();
+    const QStringList lines = all.value(QLatin1String("templates")).toArray().at(f.value(QLatin1String("t")).toInt()).toString().split(u'\n');
+    const QJsonArray own = f.value(QLatin1String("l")).toArray();
+    QString out;
+    for (const QString &l : lines) out += (l.startsWith(QLatin1String("@@")) ? own.at(QStringView(l).mid(2).toInt()).toString().section(u'\n', 0, 0) : l) + u'\n';
+    return out;
+}
+}   // namespace
+
+QString Vpns::createPlaces(const QJsonObject &o, QString *id)
+{
+    const QJsonArray files = o.value(QLatin1String("files")).toArray();
+    if (files.isEmpty() || files.size() > 20000) return tr("There’s no VPN in that file.");
+    const int index = qBound(0, o.value(QLatin1String("place")).toInt(), int(files.size()) - 1);
+    Parsed r = parse(placeText(o, index), o.value(QLatin1String("kind")).toString() == QLatin1String("wireguard") ? QStringLiteral("places.conf") : QStringLiteral("places.ovpn"));
+    if (!r.error.isEmpty()) return r.error;
+    const QJsonObject f = files.at(index).toObject();
+    r.p.name = oneLine(o.value(QLatin1String("name")).toString()).left(64);
+    if (r.p.name.isEmpty()) r.p.name = r.p.server;
+    r.p.provider = oneLine(o.value(QLatin1String("provider")).toString()).left(40);
+    r.p.places = int(files.size());
+    r.p.place = index;
+    r.p.placeName = oneLine(f.value(QLatin1String("city")).toString()).left(64);
+    r.p.placeCc = oneLine(f.value(QLatin1String("cc")).toString()).left(2);
+    r.p.user = oneLine(o.value(QLatin1String("user")).toString()).left(255);
+    r.password = oneLine(o.value(QLatin1String("password")).toString());
+    const QString why = keep(r, id);
+    if (!why.isEmpty()) return why;
+    tools::writeFile(kFiles + u'/' + *id + QStringLiteral(".places.json"),
+                     QJsonDocument(QJsonObject{{"templates", o.value(QLatin1String("templates"))}, {"files", files}}).toJson(QJsonDocument::Compact), 0600);
+    return {};
+}
+
+QJsonArray Vpns::places(const QString &id) const
+{
+    QJsonArray out;
+    if (!std::any_of(m_list.begin(), m_list.end(), [&id](const Profile &p) { return p.id == id; })) return out;
+    const QJsonArray files = QJsonDocument::fromJson(tools::readFile(kFiles + u'/' + id + QStringLiteral(".places.json"), 64 << 20)).object().value(QLatin1String("files")).toArray();
+    int i = 0;
+    for (const QJsonValue &v : files) {
+        const QJsonObject f = v.toObject();
+        out << QJsonObject{{"i", i++}, {"n", f.value(QLatin1String("n"))}, {"cc", f.value(QLatin1String("cc"))}, {"city", f.value(QLatin1String("city"))}, {"host", f.value(QLatin1String("host"))}};
+    }
+    return out;
+}
+
+QString Vpns::usePlace(Profile &p, int index)
+{
+    const QJsonObject all = QJsonDocument::fromJson(tools::readFile(kFiles + u'/' + p.id + QStringLiteral(".places.json"), 64 << 20)).object();
+    const QJsonArray files = all.value(QLatin1String("files")).toArray();
+    if (index < 0 || index >= files.size()) return tr("There’s no such place.");
+    const Parsed r = parse(placeText(all, index), p.kind == QLatin1String("wireguard") ? QStringLiteral("places.conf") : QStringLiteral("places.ovpn"));
+    if (!r.error.isEmpty()) return r.error;
+    if (r.p.kind != p.kind) return tr("There’s no such place.");
+    if (p.kind == QLatin1String("wireguard")) {
+        writeForNetworkd(kKeys + u'/' + p.id + QStringLiteral(".key"), r.privateKey + '\n');
+        if (r.p.psk) writeForNetworkd(kKeys + u'/' + p.id + QStringLiteral(".psk"), r.presharedKey + '\n');
+    } else if (!tools::writeFile(kFiles + u'/' + p.id + QStringLiteral(".ovpn"), r.ovpn, 0600)) {
+        return tr("Couldn’t keep the VPN’s file.");
+    }
+    const QJsonObject f = files.at(index).toObject();
+    p.server = r.p.server; p.port = r.p.port; p.proto = r.p.proto; p.serverKey = r.p.serverKey; p.psk = r.p.psk;
+    p.addresses = r.p.addresses; p.dns = r.p.dns; p.domains = r.p.domains; p.mtu = r.p.mtu;
+    if (!r.p.allowedIps.isEmpty()) p.allowedIps = r.p.allowedIps;
+    p.signIn = r.p.signIn;
+    p.challenge = r.p.challenge;
+    p.endpointIp = lookUp(p.server);
+    p.place = index;
+    p.placeName = oneLine(f.value(QLatin1String("city")).toString()).left(64);
+    p.placeCc = oneLine(f.value(QLatin1String("cc")).toString()).left(2);
+    save();
+    return {};
+}
+
+QString Vpns::place(const QString &id, int index)
+{
+    Profile *p = find(id);
+    if (!p) return tr("There’s no such VPN.");
+    const QString why = usePlace(*p, index);
+    if (!why.isEmpty()) return why;
+    emit changed();
+    return connectTo(id);
+}
+
 QJsonObject Vpns::describe(const Profile &p) const
 {
     QJsonObject o = p.toJson();
@@ -474,6 +738,7 @@ QJsonObject Vpns::describe(const Profile &p) const
     if (p.kind == QLatin1String("wireguard")) o.insert(QStringLiteral("pq"), m_pq.describe(p.id, pqChoice(p), p.server));
     o.insert(QStringLiteral("sends"), p.all() ? QStringLiteral("all") : QStringLiteral("some"));
     o.insert(QStringLiteral("state"), p.id == m_active ? m_state : QStringLiteral("off"));
+    o.insert(QStringLiteral("kept"), !p.id.isEmpty() && QFile::exists(kKeys + u'/' + p.id + QStringLiteral(".login")));
     return o;
 }
 
@@ -490,19 +755,31 @@ QString Vpns::add(const QString &text, const QString &fileName, const QString &n
 {
     Parsed r = parse(text, fileName);
     if (!r.error.isEmpty()) return r.error;
+    if (!oneLine(name).isEmpty()) r.p.name = oneLine(name).left(64);
+    return keep(r, id);
+}
+
+QString Vpns::keep(Parsed &r, QString *id)
+{
     if (m_list.size() >= 50) return tr("That’s a lot of VPNs: remove one first.");
     r.p.id = QUuid::createUuid().toString(QUuid::Id128).left(10);
-    if (!oneLine(name).isEmpty()) r.p.name = oneLine(name).left(64);
     r.p.name = oneLine(r.p.name);
     r.p.added = tools::now();
+    const QString key = kKeys + u'/' + r.p.id;
     if (r.p.kind == QLatin1String("wireguard")) {
-        if (!writeForNetworkd(kKeys + u'/' + r.p.id + QStringLiteral(".key"), r.privateKey + '\n')) return tr("Couldn’t keep the VPN’s key.");
+        if (!writeForNetworkd(key + QStringLiteral(".key"), r.privateKey + '\n')) return tr("Couldn’t keep the VPN’s key.");
         const tools::Ran pub = tools::run(QStringLiteral("/usr/bin/wg"), {QStringLiteral("pubkey")}, r.privateKey.trimmed());
         if (pub.ok) r.p.ownKey = QString::fromLatin1(pub.out.trimmed());
-        if (r.p.psk) writeForNetworkd(kKeys + u'/' + r.p.id + QStringLiteral(".psk"), r.presharedKey + '\n');
+        if (r.p.psk) writeForNetworkd(key + QStringLiteral(".psk"), r.presharedKey + '\n');
+    } else if (r.p.run()) {
+        // Root's alone: ferrix-vpn-run reads them
+        for (const auto &[ext, data] : {std::pair{"p12", &r.p12}, std::pair{"p12pass", &r.p12pass}, std::pair{"ca", &r.ca}, std::pair{"psk", &r.secret}})
+            if (!data->isEmpty() && !tools::writeFile(key + u'.' + QLatin1String(ext), *data, 0600)) return tr("Couldn’t keep the VPN’s key.");
     } else if (!tools::writeFile(kFiles + u'/' + r.p.id + QStringLiteral(".ovpn"), r.ovpn, 0600)) {
         return tr("Couldn’t keep the VPN’s file.");
     }
+    if (!r.password.isEmpty() && !r.p.user.isEmpty())
+        tools::writeFile(key + QStringLiteral(".login"), QJsonDocument(QJsonObject{{"user", r.p.user}, {"password", r.password}}).toJson(QJsonDocument::Compact), 0600);
     // Remember the server's address now, while it can still be looked up
     r.p.endpointIp = lookUp(r.p.server);
     m_list << r.p;
@@ -511,6 +788,14 @@ QString Vpns::add(const QString &text, const QString &fileName, const QString &n
     emit logged(QStringLiteral("vpn"), tr("VPN added: %1").arg(r.p.name));
     emit changed();
     return {};
+}
+
+bool Vpns::login(const QString &id, QString *user, QString *password) const
+{
+    const QJsonObject o = tools::readJson(kKeys + u'/' + id + QStringLiteral(".login"));
+    *user = o.value(QLatin1String("user")).toString();
+    *password = o.value(QLatin1String("password")).toString();
+    return !o.isEmpty();
 }
 
 QJsonObject Vpns::newKey()
@@ -528,6 +813,34 @@ QJsonObject Vpns::newKey()
 
 QString Vpns::create(const QJsonObject &o, QString *id)
 {
+    if (o.contains(QLatin1String("files"))) return createPlaces(o, id);
+    const QString kind = o.value(QLatin1String("kind")).toString();
+    if (!kind.isEmpty() && kind != QLatin1String("wireguard")) {
+        // A company's gateway, or an IKEv2, L2TP or SSTP server, typed in
+        const auto s = [&o](const char *k) { return oneLine(o.value(QLatin1String(k)).toString()); };
+        const auto data = [&o](const char *k) { return QByteArray::fromBase64(o.value(QLatin1String(k)).toString().toLatin1()); };
+        Parsed r;
+        r.p.kind = kind;
+        r.p.proto = s("proto");
+        const auto hp = hostPort(s("server"));
+        r.p.server = hp.first;
+        r.p.port = hp.second > 0 ? hp.second : o.value(QLatin1String("port")).toInt();
+        r.p.path = s("path");
+        r.p.identity = s("identity");
+        r.p.localId = s("localId");
+        r.p.auth = s("auth");
+        r.p.user = s("user");
+        r.p.web = o.value(QLatin1String("web")).toBool();
+        r.p.provider = s("provider");
+        r.p.name = s("name").isEmpty() ? r.p.server : s("name").left(64);
+        r.password = s("password");
+        r.secret = o.value(QLatin1String("secret")).toString().trimmed().toUtf8();
+        r.p12 = data("p12");
+        r.p12pass = o.value(QLatin1String("p12pass")).toString().toUtf8();
+        r.ca = data("ca");
+        const QString why = check(r);
+        return why.isEmpty() ? keep(r, id) : why;
+    }
     const QString token = o.value(QLatin1String("token")).toString();
     if (!m_keys.contains(token)) return tr("This computer’s key has expired: start again.");
     const QString routes = o.value(QLatin1String("routes")).toString().trimmed();
@@ -556,7 +869,9 @@ QString Vpns::remove(const QString &id)
     m_pq.forget(id);
     QFile::remove(kKeys + u'/' + id + QStringLiteral(".key"));
     QFile::remove(kKeys + u'/' + id + QStringLiteral(".psk"));
+    for (const char *ext : {"p12", "p12pass", "ca", "login"}) QFile::remove(kKeys + u'/' + id + u'.' + QLatin1String(ext));
     QFile::remove(kFiles + u'/' + id + QStringLiteral(".ovpn"));
+    QFile::remove(kFiles + u'/' + id + QStringLiteral(".places.json"));
     m_list.removeIf([&id](const Profile &q) { return q.id == id; });
     save();
     applyKillSwitch();
@@ -577,6 +892,7 @@ QString Vpns::set(const QString &id, const QJsonObject &o)
     }
     if (o.contains(QLatin1String("names"))) p->names = o.value(QLatin1String("names")).toBool();
     if (o.contains(QLatin1String("local"))) p->local = o.value(QLatin1String("local")).toBool();
+    if (o.value(QLatin1String("forget")).toBool()) QFile::remove(kKeys + u'/' + id + QStringLiteral(".login"));
     if (o.contains(QLatin1String("startWith"))) p->startWith = o.value(QLatin1String("startWith")).toString();
     // Post-quantum (WireGuard only): the keys must be there to turn it on
     bool pqChanged = false;
@@ -665,6 +981,9 @@ QString Vpns::connectTo(const QString &id)
     m_histAt = 0;
     m_histRx = m_histTx = -1;
     m_error.clear();
+    m_wrong = false;
+    m_typed = {};
+    askOver();
     setState(QStringLiteral("connecting"));
     // The kill switch first: nothing slips out while it connects
     applyKillSwitch();
@@ -734,6 +1053,20 @@ QString Vpns::bringUp(Profile &p)
         if (pq) startPq(p);
         return {};
     }
+    if (p.run()) {
+        QJsonObject o = p.toJson();
+        o.insert(QStringLiteral("ip"), p.endpointIp);
+        if (!tools::writeFile(kRun + QStringLiteral("/vpn-%1.json").arg(p.id), QJsonDocument(o).toJson(QJsonDocument::Compact), 0600)) return tr("Couldn’t write the VPN’s settings.");
+        QFile::remove(kRun + QStringLiteral("/vpn-%1.mgmt").arg(p.id));
+        m_signedOut = false;
+        systemdUnit(QStringLiteral("StopUnit"), QStringLiteral("ferrix-vpn-run@%1.service").arg(p.id));
+        const QString why = systemdUnit(QStringLiteral("StartUnit"), QStringLiteral("ferrix-vpn-run@%1.service").arg(p.id));
+        if (!why.isEmpty()) return tr("The VPN didn’t start: %1").arg(why);
+        m_mgmt.abort();
+        m_mgmtBuf.clear();
+        QTimer::singleShot(300, this, [this] { openManagement(); });
+        return {};
+    }
     // OpenVPN: the file as kept, then Ferrix's own lines
     QByteArray conf = tools::readFile(kFiles + u'/' + p.id + QStringLiteral(".ovpn"));
     if (conf.isEmpty()) return tr("The VPN’s file is missing: add it again.");
@@ -764,7 +1097,7 @@ void Vpns::disconnect(bool byHand)
         if (byHand) { p->lastOn = false; m_offOn = m_network; }
         emit logged(QStringLiteral("vpn"), tr("VPN off: %1").arg(p->name));
     }
-    if (!m_askId.isEmpty()) { emit askDone(m_askId); m_askId.clear(); }
+    askOver();
     bringDown();
     m_active.clear();
     m_error.clear();
@@ -777,8 +1110,12 @@ void Vpns::bringDown()
 {
     m_pq.stop();
     m_mgmt.abort();
-    if (!m_active.isEmpty()) systemdUnit(QStringLiteral("StopUnit"), QStringLiteral("ferrix-vpn@%1.service").arg(m_active));
-    for (const Profile &p : m_list) QFile::remove(kRun + QStringLiteral("/vpn-%1.ovpn").arg(p.id));
+    if (!m_active.isEmpty()) {
+        const Profile *p = find(m_active);
+        systemdUnit(QStringLiteral("StopUnit"), (p && p->run() ? QStringLiteral("ferrix-vpn-run@%1.service") : QStringLiteral("ferrix-vpn@%1.service")).arg(m_active));
+    }
+    for (const Profile &p : m_list)
+        for (const char *ext : {"ovpn", "json"}) QFile::remove(kRun + QStringLiteral("/vpn-%1.%2").arg(p.id, QLatin1String(ext)));
     const bool hadWg = QFile::exists(kNetdev);
     QFile::remove(kNetdev);
     QFile::remove(kNetwork);
@@ -821,7 +1158,9 @@ void Vpns::applyKillSwitch()
     // Travelling, on Wi-Fi without a password: as if the VPN were set to Always, nothing local either
     const bool first = m_openFirst && m_openWifi;
     if (first && !rule) rule = wholeOne();
-    bool on = rule && rule->all() && !m_killPaused
+    // (a page to sign in on has to open in the browser: the kill switch is
+    // aside while it waits, as it would be for a hotel's Wi-Fi page)
+    bool on = rule && rule->all() && !m_killPaused && !m_webOpen
               && (first || rule->killSwitch == QLatin1String("always") || (rule->killSwitch == QLatin1String("drop") && !m_active.isEmpty()));
     bool names = on && (first || rule->names);
     bool local = on && !first && rule->local;
@@ -967,16 +1306,80 @@ void Vpns::managementLine(const QByteArray &line)
     if (line.startsWith(">HOLD:")) {
         sendManagement("hold release");
     } else if (line.startsWith(">PASSWORD:Need 'Auth'")) {
-        // Ask the person at the computer (the shell draws it)
-        m_askId = QUuid::createUuid().toString(QUuid::Id128);
-        m_askKind = QStringLiteral("auth");
         QString code = p->challenge;
         const int sc = line.indexOf("SC:");
         if (sc >= 0) code = QString::fromUtf8(line.mid(sc + 3)).section(u',', 1);
-        setState(QStringLiteral("signin"));
-        emit ask(m_askId, QJsonObject{{"kind", "vpn-signin"}, {"vpn", p->id}, {"name", p->name}, {"server", p->server},
-                                      {"code", code}, {"again", m_wrong}});
-        emit changed();
+        // A kept sign-in answers by itself, until it's refused or a code is wanted too
+        QString user, password;
+        const bool kept = login(p->id, &user, &password);
+        if (kept && !m_wrong && code.isEmpty()) {
+            sendManagement("username \"Auth\" " + quoted(oneLine(user)));
+            sendManagement("password \"Auth\" " + quoted(oneLine(password)));
+            setState(QStringLiteral("connecting"));
+            return;
+        }
+        // Ask the person at the computer (the shell draws it)
+        askPerson(QJsonObject{{"kind", "vpn-signin"}, {"code", code}, {"again", m_wrong}, {"user", kept ? user : p->user}, {"kept", kept && !m_wrong}});
+    } else if (line.startsWith(">FERRIX:")) {
+        const QByteArray what = line.mid(8, line.indexOf(',') - 8), rest = line.mid(line.indexOf(',') + 1);
+        const auto object = [&rest] { return QJsonDocument::fromJson(QByteArray::fromBase64(rest)).object(); };
+        Profile *pp = find(m_active);
+        if (line == ">FERRIX:DONE") {
+            askOver();
+            if (m_state == QLatin1String("signin")) setState(QStringLiteral("connecting"));
+        } else if (line == ">FERRIX:CANCELLED") {
+            m_signedOut = true;
+        } else if (what == "KEEP") {
+            const QJsonObject o = object();
+            if (o.contains(QLatin1String("user"))) pp->user = oneLine(o.value(QLatin1String("user")).toString()).left(256);
+            if (o.contains(QLatin1String("group"))) pp->group = oneLine(o.value(QLatin1String("group")).toString()).left(256);
+            if (o.contains(QLatin1String("web"))) pp->web = o.value(QLatin1String("web")).toBool();
+            save();
+        } else if (what == "SENDS") {
+            // What goes through it, known now: the kill switch can do its work
+            const bool all = rest.startsWith("all");
+            const QStringList nets = all ? QStringList{QStringLiteral("0.0.0.0/0"), QStringLiteral("::/0")}
+                                         : QString::fromLatin1(rest.mid(rest.indexOf(',') + 1)).split(u' ', Qt::SkipEmptyParts);
+            const bool first = pp->allowedIps.isEmpty();
+            pp->allowedIps = nets.isEmpty() ? QStringList{QStringLiteral("pushed")} : nets;
+            if (first) pp->killSwitch = all ? QStringLiteral("drop") : QStringLiteral("never");
+            else if (!all) pp->killSwitch = QStringLiteral("never");
+            save();
+            applyKillSwitch();
+        } else if (what == "ASK") {
+            QJsonObject q = object();
+            if (q.value(QLatin1String("kind")).toString() == QLatin1String("vpn-form")) {
+                // Only a user name and a password, both kept: answered by itself
+                QString user, password;
+                const bool again = !q.value(QLatin1String("error")).toString().isEmpty();
+                const bool kept = login(p->id, &user, &password) && !again;
+                QJsonArray fields = q.value(QLatin1String("fields")).toArray();
+                QJsonObject values;
+                bool all = kept;
+                for (qsizetype i = 0; i < fields.size(); ++i) {
+                    QJsonObject f = fields[i].toObject();
+                    const QString name = f.value(QLatin1String("name")).toString(), type = f.value(QLatin1String("type")).toString();
+                    if (kept && type == QLatin1String("user")) values.insert(name, user);
+                    else if (kept && type == QLatin1String("password") && !values.contains(QStringLiteral(" password"))) {
+                        values.insert(name, password);
+                        values.insert(QStringLiteral(" password"), QString());   // the first one only
+                        f.insert(QStringLiteral("kept"), true);
+                    } else all = false;
+                    fields[i] = f;
+                }
+                values.remove(QStringLiteral(" password"));
+                if (all) {
+                    sendManagement("answer " + QJsonDocument(QJsonObject{{"fields", values}}).toJson(QJsonDocument::Compact).toBase64());
+                    return;
+                }
+                q.insert(QStringLiteral("fields"), fields);
+            }
+            m_web = q.value(QLatin1String("kind")).toString() == QLatin1String("vpn-web") && q.contains(QLatin1String("token")) ? q : QJsonObject();
+            q.remove(QStringLiteral("token"));
+            q.remove(QStringLiteral("cookies"));
+            q.remove(QStringLiteral("headers"));
+            askPerson(q);
+        }
     } else if (line.startsWith(">PASSWORD:Verification Failed")) {
         m_wrong = true;
         emit logged(QStringLiteral("vpn"), tr("%1 didn’t accept the sign-in").arg(p->name));
@@ -986,9 +1389,16 @@ void Vpns::managementLine(const QByteArray &line)
         if (what == "CONNECTED") {
             m_error.clear();
             m_wrong = false;
+            askOver();
+            // The sign-in worked: kept now, if that was asked
+            if (!m_typed.first.isEmpty()) {
+                tools::writeFile(kKeys + u'/' + m_active + QStringLiteral(".login"),
+                                 QJsonDocument(QJsonObject{{"user", m_typed.first}, {"password", m_typed.second}}).toJson(QJsonDocument::Compact), 0600);
+                m_typed = {};
+            }
             // What the server pushed: everything through the tunnel, or some addresses
             Profile *pp = find(m_active);
-            if (pp && pp->allowedIps.isEmpty()) {
+            if (pp && !pp->run() && pp->allowedIps.isEmpty()) {
                 const tools::Ran route = tools::run(QStringLiteral("/usr/sbin/ip"), {QStringLiteral("-j"), QStringLiteral("route"), QStringLiteral("get"), QStringLiteral("1.1.1.1")}, {}, 2000);
                 const bool all = QJsonDocument::fromJson(route.out).array().first().toObject().value(QLatin1String("dev")).toString() == kTunIf;
                 pp->allowedIps = all ? QStringList{QStringLiteral("0.0.0.0/0"), QStringLiteral("::/0")} : QStringList{QStringLiteral("pushed")};
@@ -998,7 +1408,15 @@ void Vpns::managementLine(const QByteArray &line)
             }
             setState(QStringLiteral("on"));
         }
-        else if (what == "RECONNECTING") setState(m_state == QLatin1String("on") ? QStringLiteral("trying") : QStringLiteral("connecting"));
+        else if (what == "CONNECTING" && p->run()) setState(QStringLiteral("connecting"));
+        else if (what == "RECONNECTING") setState(m_state == QLatin1String("on") || m_state == QLatin1String("trying") ? QStringLiteral("trying") : QStringLiteral("connecting"),
+                                                  p->run() ? QString::fromUtf8(f.value(2)) : QString());
+        else if (what == "EXITING" && p->run()) {
+            askOver();
+            // Closing the sign-in card is turning it off, not a failure
+            if (m_signedOut) QTimer::singleShot(0, this, [this] { disconnect(); });
+            else setState(QStringLiteral("failed"), QString::fromUtf8(f.value(2)));
+        }
         else if (what == "EXITING") setState(QStringLiteral("failed"), tr("OpenVPN stopped: %1").arg(QString::fromUtf8(f.value(2))));
     } else if (line.startsWith(">BYTECOUNT:")) {
         const QList<QByteArray> f = line.mid(11).split(',');
@@ -1009,18 +1427,101 @@ void Vpns::managementLine(const QByteArray &line)
     }
 }
 
+// Something for the person at the computer: the shell draws it
+void Vpns::askPerson(QJsonObject q)
+{
+    const Profile *p = find(m_active);
+    if (!p) return;
+    if (!m_askId.isEmpty()) emit askDone(m_askId);
+    m_askId = QUuid::createUuid().toString(QUuid::Id128);
+    q.insert(QStringLiteral("vpn"), p->id);
+    q.insert(QStringLiteral("name"), p->name);
+    q.insert(QStringLiteral("server"), p->server);
+    q.insert(QStringLiteral("vpnKind"), p->kind);
+    q.insert(QStringLiteral("proto"), p->proto);
+    m_asked = q;
+    setState(QStringLiteral("signin"));
+    emit ask(m_askId, q);
+    emit changed();
+}
+
+// The question isn't waiting any more (answered, or the VPN went on without it)
+void Vpns::askOver()
+{
+    if (!m_askId.isEmpty()) { emit askDone(m_askId); m_askId.clear(); }
+    m_web = {};
+    m_webSeen = false;
+    m_asked = {};
+    if (m_webOpen) { m_webOpen = false; applyKillSwitch(); }
+}
+
+QJsonObject Vpns::webWatch(const QString &token)
+{
+    if (m_web.isEmpty() || token.size() != 32 || m_web.value(QLatin1String("token")).toString() != token) return {};
+    if (!m_webSeen) { m_webSeen = true; emit changed(); }
+    return QJsonObject{{"host", m_web.value(QLatin1String("host"))}, {"cookies", m_web.value(QLatin1String("cookies"))}, {"headers", m_web.value(QLatin1String("headers"))}};
+}
+
+void Vpns::webResult(const QString &token, const QJsonObject &o)
+{
+    if (webWatch(token).isEmpty()) return;
+    const QByteArray data = QJsonDocument(o).toJson(QJsonDocument::Compact);
+    if (data.size() < 96 * 1024) sendManagement("web " + data.toBase64());
+}
+
 void Vpns::answer(const QString &askId, const QJsonObject &o)
 {
     if (askId != m_askId || m_askId.isEmpty()) return;
+    const QJsonObject asked = m_asked;
+    const QString kind = asked.value(QLatin1String("kind")).toString();
+    if (kind == QLatin1String("vpn-web") && o.value(QLatin1String("open")).toBool()) {
+        // The page is opening in the browser: the question stays until it's
+        // signed in there, and the kill switch lets the browser out
+        m_webOpen = true;
+        applyKillSwitch();
+        return;
+    }
     emit askDone(m_askId);
     m_askId.clear();
+    m_asked = {};
     if (o.value(QLatin1String("cancel")).toBool()) {
         disconnect();
         return;
     }
+    if (kind == QLatin1String("vpn-cert") || kind == QLatin1String("vpn-form")) {
+        QJsonObject a = o;
+        QString user, password;
+        const bool kept = login(m_active, &user, &password);
+        if (kind == QLatin1String("vpn-cert") && o.value(QLatin1String("trust")).toBool()) {
+            if (Profile *pp = find(m_active)) { pp->pin = asked.value(QLatin1String("hash")).toString(); save(); }
+            emit logged(QStringLiteral("vpn"), tr("The certificate of %1 trusted by hand").arg(asked.value(QLatin1String("host")).toString()));
+        }
+        // A kept password left as it is: filled in here, the shell never sees it
+        QJsonObject values = o.value(QLatin1String("fields")).toObject();
+        QString typedUser, typedPassword;
+        for (const QJsonValue &v : asked.value(QLatin1String("fields")).toArray()) {
+            const QJsonObject f = v.toObject();
+            const QString name = f.value(QLatin1String("name")).toString(), type = f.value(QLatin1String("type")).toString();
+            if (kept && f.value(QLatin1String("kept")).toBool() && values.value(name).toString().isEmpty()) values.insert(name, password);
+            if (type == QLatin1String("user")) typedUser = values.value(name).toString();
+            if (type == QLatin1String("password") && typedPassword.isEmpty()) typedPassword = values.value(name).toString();
+        }
+        m_typed = o.value(QLatin1String("keep")).toBool() ? qMakePair(typedUser, typedPassword) : QPair<QString, QString>();
+        a.insert(QStringLiteral("fields"), values);
+        a.remove(QStringLiteral("keep"));
+        sendManagement("answer " + QJsonDocument(a).toJson(QJsonDocument::Compact).toBase64());
+        m_error.clear();
+        setState(QStringLiteral("connecting"));
+        return;
+    }
     const Profile *p = find(m_active);
     // One line each: a line break would be another command to OpenVPN
-    const QString user = oneLine(o.value(QLatin1String("user")).toString()), pass = oneLine(o.value(QLatin1String("password")).toString());
+    QString keptUser, keptPassword;
+    const QString user = oneLine(o.value(QLatin1String("user")).toString());
+    QString pass = oneLine(o.value(QLatin1String("password")).toString());
+    if (pass.isEmpty() && asked.value(QLatin1String("kept")).toBool() && login(m_active, &keptUser, &keptPassword)) pass = keptPassword;
+    m_typed = o.value(QLatin1String("keep")).toBool() ? qMakePair(user, pass) : QPair<QString, QString>();
+    if (Profile *pp = find(m_active)) { pp->user = user; save(); }
     sendManagement("username \"Auth\" " + quoted(user));
     if (p && !p->challenge.isEmpty())
         sendManagement("password \"Auth\" " + quoted(QStringLiteral("SCRV1:%1:%2").arg(QString::fromLatin1(pass.toUtf8().toBase64()),
@@ -1089,7 +1590,7 @@ void Vpns::tick(const QString &network)
         m_histTx = bytes.second;
         m_histAt = tools::now();
     }
-    if (p->kind == QLatin1String("wireguard")) { m_rx = bytes.first; m_tx = bytes.second; }
+    if (p->kind != QLatin1String("openvpn")) { m_rx = bytes.first; m_tx = bytes.second; }
     // The names servers and domains the tunnel has now (systemd-resolved)
     if (m_state == QLatin1String("on") && m_ticks % 5 == 3) {
         auto words = [&iface](const QString &what) {
@@ -1121,7 +1622,7 @@ QJsonObject Vpns::status() const
                        {"since", m_since}, {"handshakeAgo", ago}, {"rx", m_rx}, {"tx", m_tx}, {"rxHist", m_rxHist}, {"txHist", m_txHist},
                        {"killSwitch", m_killOn}, {"blocked", blocked}, {"iface", tunnelIface()}, {"asking", m_askId}, {"lastUsed", m_lastUsed}, {"list", list},
                        {"liveDns", QJsonArray::fromStringList(m_liveDns)}, {"liveDomains", QJsonArray::fromStringList(m_liveDomains)},
-                       {"others", m_others}, {"pqLive", pqLive}};
+                       {"others", m_others}, {"pqLive", pqLive}, {"webOpen", m_webOpen}, {"webSeen", m_webSeen}};
 }
 
 // ---- Post-quantum keys (Rosenpass) ------------------------------------------------------

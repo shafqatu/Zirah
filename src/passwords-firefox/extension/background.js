@@ -526,6 +526,107 @@ api.tabs.onRemoved.addListener((id) => {
   tabs.delete(id);
 });
 
+// ---- signing in to a VPN on its own web page ---------------------------------------------------------------
+// A company's VPN often signs people in on a web page (its own, Google's, Microsoft's). Ferrix opens it here,
+// in the person's browser, through an address on this computer: http://127.0.0.1:PORT/ferrix-vpn/TOKEN. The
+// token is all that's taken from it. Ferrix's security service says whether such a sign-in is waiting, on which
+// site (the VPN's own) and which of its cookies or headers finish it; only those are looked at, only in that
+// tab, and they go nowhere but back to that service. Google's or Microsoft's own pages are never looked at.
+const VPN_ADDRESS = /^http:\/\/127\.0\.0\.1:\d{1,5}\/ferrix-vpn\/([0-9a-f]{32})$/;
+const VPN_MS = 15 * 60 * 1000;       // a sign-in page is waited on this long
+const signIns = new Map();           // tab id → {token, watch (null until it's known), headers, at, said}
+let signInsHeard = false;
+
+function wanted(name, patterns) {
+  name = name.toLowerCase();
+  return Array.isArray(patterns) && patterns.some((p) => {
+    p = String(p).toLowerCase();
+    return p.endsWith("*") ? name.startsWith(p.slice(0, -1)) : name === p;
+  });
+}
+
+function ofGateway(s, address) {
+  const u = parseUrl(address);
+  return !!u && !!s.watch && u.protocol === "https:" && u.hostname.toLowerCase() === s.watch.host;
+}
+
+function signInHeaders(d) {
+  const s = signIns.get(d.tabId);
+  if (!s || d.type !== "main_frame") return;
+  // (what to look for may still be on its way: then kept until it's known, or forgotten)
+  s.headers.push({ url: d.url, list: (d.responseHeaders || []).map((h) => [String(h.name).toLowerCase(), String(h.value || "")]) });
+  if (s.headers.length > 12) s.headers.shift();
+  if (s.watch) lookAtSignIn(d.tabId, d.url, false);
+}
+
+function signInsChanged() {
+  for (const [id, s] of signIns) if (Date.now() - s.at > VPN_MS) signIns.delete(id);
+  const want = signIns.size > 0;
+  if (want === signInsHeard) return;
+  signInsHeard = want;
+  if (want) api.webRequest.onHeadersReceived.addListener(signInHeaders, { urls: ["https://*/*"], types: ["main_frame"] }, ["responseHeaders"]);
+  else api.webRequest.onHeadersReceived.removeListener(signInHeaders);
+}
+
+/** The browser's cookie jar this tab uses (a private window, or one of Firefox's containers, has its own). */
+async function jarOf(tabId) {
+  try {
+    const tab = await api.tabs.get(tabId);
+    if (tab && tab.cookieStoreId) return tab.cookieStoreId;
+    for (const jar of await api.cookies.getAllCookieStores()) if (jar.tabIds.includes(tabId)) return jar.id;
+  } catch (e) { /* the usual one */ }
+  return undefined;
+}
+
+/** Only the words the VPN named, from its page's own comments (GlobalProtect says them there too). */
+function signInWords(names) {
+  const page = document.documentElement ? document.documentElement.outerHTML.slice(0, 200000) : "";
+  return names.map((n) => (page.match(new RegExp("<" + n + ">[^<]{1,8192}</" + n + ">")) || [""])[0]).join("");
+}
+
+async function lookAtSignIn(tabId, address, loaded) {
+  const s = signIns.get(tabId);
+  if (!s || !ofGateway(s, address)) return;
+  const found = { url: address, cookies: {}, headers: {}, page: "" };
+  for (const h of s.headers) if (ofGateway(s, h.url)) for (const [n, v] of h.list) if (wanted(n, s.watch.headers)) found.headers[n] = v;
+  s.headers = s.headers.filter((h) => h.url === address);
+  if ((s.watch.cookies || []).length) {
+    const storeId = await jarOf(tabId);
+    const list = await call(() => api.cookies.getAll(storeId ? { url: address, storeId } : { url: address })).catch(() => []);
+    for (const c of list) if (wanted(c.name, s.watch.cookies)) found.cookies[c.name] = c.value;
+  }
+  const names = (s.watch.headers || []).filter((n) => /^[a-z-]{1,64}$/.test(n));
+  if (loaded && names.length) {
+    const read = globalThis.browser
+      ? call(() => api.tabs.executeScript(tabId, { code: `(${signInWords})(${JSON.stringify(names)})`, runAt: "document_end" }))
+      : call(() => api.scripting.executeScript({ target: { tabId }, func: signInWords, args: [names] })).then((r) => r.map((x) => x.result));
+    found.page = String(((await read.catch(() => [])) || [])[0] || "").slice(0, 32768);
+  }
+  if (!Object.keys(found.cookies).length && !Object.keys(found.headers).length && !found.page) return;
+  const said = JSON.stringify(found);
+  if (said === s.said || signIns.get(tabId) !== s) return;
+  s.said = said;
+  bridge("vpnResult", { token: s.token, result: found }).catch(() => {});
+}
+
+api.webNavigation.onBeforeNavigate.addListener((d) => {
+  const m = d.frameId === 0 && VPN_ADDRESS.exec(d.url);
+  if (!m) return;
+  const s = { token: m[1], watch: null, headers: [], at: Date.now(), said: "" };
+  signIns.set(d.tabId, s);
+  signInsChanged();
+  bridge("vpnWatch", { token: s.token }).then((r) => {
+    if (typeof r.host !== "string" || !r.host) throw new BridgeError("notFound");
+    s.watch = { host: r.host.toLowerCase(), cookies: r.cookies, headers: r.headers };
+    return api.tabs.get(d.tabId).then((tab) => { if (tab && tab.url) return lookAtSignIn(d.tabId, tab.url, true); });
+  }).catch(() => {
+    if (signIns.get(d.tabId) === s && !s.watch) signIns.delete(d.tabId);
+    signInsChanged();
+  });
+});
+api.webNavigation.onCompleted.addListener((d) => { if (d.frameId === 0 && signIns.has(d.tabId)) lookAtSignIn(d.tabId, d.url, true); });
+api.tabs.onRemoved.addListener((id) => { if (signIns.delete(id)) signInsChanged(); });
+
 // ---- the browsers' differences ----------------------------------------------------------------------------
 /** A message listener's answer: Firefox takes the promise; Chrome-type browsers take it through sendResponse. */
 function answer(promise, sendResponse) {

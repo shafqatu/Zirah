@@ -1,0 +1,3 @@
+# Ferrix: see usr.sbin.charon-systemd here
+/run/ferrix-vpn/ r,
+/run/ferrix-vpn/** rw,

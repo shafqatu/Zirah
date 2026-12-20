@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Ferrix Passwords",
-  "version": "1.1",
+  "version": "1.2",
   "description": "Fills, saves and makes passwords and passkeys with Ferrix Passwords. Nothing leaves this computer.",
   "author": "Ferrix",
   "browser_specific_settings": {
@@ -13,6 +13,8 @@
   "permissions": [
     "nativeMessaging",
     "webNavigation",
+    "webRequest",
+    "cookies",
     "<all_urls>"
   ],
   "background": {
