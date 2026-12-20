@@ -49,6 +49,7 @@ privacy | No telemetry | Ferrix sends nothing about you anywhere, and there's no
 software | Windows programs | Double-click an .exe or .msi. Each program gets a locker with a C: drive of its own.
 software | 32-bit Windows programs | On Intel and AMD and on ARM, where many installers need them. | 0.9.3
 software | Linux packages from websites | A .deb or AppImage goes into a Debian box, an .rpm into a Fedora box.
+software | One list of what’s installed | Control Panel shows every app and where it lives, your own Linux boxes too, with how much space each place takes. | 0.9.5
 store | Ferrix Store | Thousands of walled apps from Flathub, checked publishers first. An app's page draws what it can reach.
 containers | Linux boxes | Debian, Fedora, Arch, Ubuntu and more, each with a home folder of its own.
 terminal | Commands from your boxes | Type gcc in Ferrix Terminal and the box that has it answers, in that project folder only. | 0.9.3

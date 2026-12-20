@@ -6,10 +6,13 @@ import "Paint.js" as Paint
 
 // Control Panel › Software: everything installed, wherever it lives (the
 // board "Control Panel › Software"): a ring of where the space goes and the
-// four homes as tiles (Ferrix Store, the Debian apps box, the Fedora box,
-// add-ons) that are also filters; one list by home or by size, each with its
+// homes as tiles (Ferrix Store, the Debian apps box, the Fedora box, add-ons)
+// that are also filters; one list by home or by size, each with its
 // size and Remove (the shell's dialog, as dragging to the Trash), add-ons
-// pointing to Drivers; a box picked shows what it is and sees. Windows apps
+// pointing to Drivers; a box picked shows what it is and sees. Each Linux box
+// the person made in Lockers is a home too (key "box:NAME", own: true), with
+// its apps that are in Applications: no box is started to show them, so only
+// the whole box has a size. Windows apps
 // are a home of their own (WindowsApps, `ferrix-windows list`): picked, a card
 // of their windows, count and sizes, and the apps as tiles (SoftwareWindows.qml);
 // one picked, its page (SoftwareWindowsApp.qml): --page software/windows and
@@ -185,15 +188,24 @@ Column {
     readonly property var homes: Software.homes.concat(winShown ? [winHome] : [])
     readonly property var everything: Software.installed.concat(winRows)
     function homeOf(key) { return homes.find(h => h.key === key) || ({}) }
+    // The Linux boxes: the Installer's two and the person's own
+    function isBox(key) { return key === "debian" || key === "fedora" || isOwnBox(key) }
+    function isOwnBox(key) { return key.startsWith("box:") }
+    // The box being looked at went (removed in Lockers, or its last app's entry was all there was)
+    onHomesChanged: if (isOwnBox(filter) && Software.installedReady && !homeOf(filter).key) filter = "all"
     // The person's own Flatpak installs ("Just for you") join the ring only when there are some
     readonly property var ringHomes: homes.filter(h => h.key !== "ferrix" && (h.key !== "user" || h.count > 0))
-    readonly property real ringTotal: ringHomes.reduce((n, h) => n + (h.bytes || 0), 0)
+    // A part of a joined line: in a language read from the right, "1.6 GB" stays together
+    function inOnePiece(text) { return Say.rightToLeft ? "\u2068" + text + "\u2069" : text }
+    // What a home adds to the ring: a Linux that two boxes share counts once
+    function ringBytes(h) { return (h.ring === undefined ? h.bytes : h.ring) || 0 }
+    readonly property real ringTotal: ringHomes.reduce((n, h) => n + ringBytes(h), 0)
     readonly property int ringCount: everything.filter(r => r.home !== "ferrix" && !r.part).length
     function hueOf(key) {
         const h = homeOf(key).hue || "#64748B"
         return c.mono ? c.text : t.dark ? Qt.lighter(h, 1.35) : h
     }
-    readonly property var homeOrder: ["store", "user", "debian", "fedora", "windows", "addon", "ferrix"]
+    readonly property var homeOrder: ["store", "user", "debian", "fedora"].concat(homes.filter(h => h.own).map(h => h.key), ["windows", "addon", "ferrix"])
     readonly property var rows: {
         const out = []
         const pick = everything.filter(r => filter === "all" ? true : r.home === filter)
@@ -221,7 +233,7 @@ Column {
                 const n = apps.length - shown.length
                 out.push({ kind: "more", home: key,
                            text: key === "ferrix" ? qsTr("%1 apps that came with Ferrix").arg(n)
-                               : parts.length ? qsTr("And %1 more, with their shared runtimes (%2)").arg(n).arg(humanSize(parts.reduce((x, p) => x + p.bytes, 0)))
+                               : parts.length && !isOwnBox(key) ? qsTr("And %1 more, with their shared runtimes (%2)").arg(n).arg(humanSize(parts.reduce((x, p) => x + p.bytes, 0)))
                                : qsTr("And %1 more").arg(n) })
                 if (key === "store") continue          // the runtimes go with the rest
             }
@@ -257,7 +269,7 @@ Column {
 
     PageHero {
         id: hero
-        visible: page.filter !== "debian" && page.filter !== "fedora" && page.filter !== "windows"
+        visible: !page.isBox(page.filter) && page.filter !== "windows"
         width: parent.width
         hue: "#4F46E5"
         padding: 16
@@ -269,7 +281,7 @@ Column {
                 id: ring
                 width: 128; height: 128
                 anchors.verticalCenter: parent.verticalCenter
-                property var segs: page.ringHomes.map(h => ({ v: h.bytes || 0, col: page.hueOf(h.key) }))
+                property var segs: page.ringHomes.map(h => ({ v: page.ringBytes(h), col: page.hueOf(h.key) }))
                 onSegsChanged: requestPaint()
                 Connections { target: Theme; function onTChanged() { ring.requestPaint() } }
                 onPaint: {
@@ -300,7 +312,7 @@ Column {
                 Accessible.role: Accessible.Graphic
                 Accessible.name: page.ringHomes.map(h => h.name + " " + (page.humanSize(h.bytes) || "0 B")).join(", ")
             }
-            // The four homes, also filters
+            // The homes, also filters
             Grid {
                 id: tiles
                 anchors.left: ring.right; anchors.leftMargin: 18
@@ -324,7 +336,7 @@ Column {
                         HomeMark { x: 14; anchors.verticalCenter: parent.verticalCenter; home: homeTile.modelData.key; size: 28 }
                         Column {
                             x: 50; anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 50 - sizeCol.width - 12
+                            width: parent.width - 50 - sizeCol.width - 20
                             Text { width: parent.width; elide: Text.ElideRight; text: homeTile.modelData.name; color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
                             Text { width: parent.width; elide: Text.ElideRight; text: homeTile.modelData.where; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(10.5) }
                         }
@@ -343,12 +355,14 @@ Column {
         }
     }
 
-    // One box, picked: what it is, what it sees, how it updates
+    // One box, picked: what it is, what it sees, how it updates (a box of the
+    // person's own: what Podman says of it without starting it)
     PageHero {
         id: boxHero
         readonly property var b: (Software.boxes || {})[page.filter] || ({})
         readonly property var h: page.homeOf(page.filter)
-        visible: page.filter === "debian" || page.filter === "fedora"
+        readonly property bool gone: b.own === true && !b.exists
+        visible: page.isBox(page.filter)
         width: parent.width
         hue: h.hue || "#BE123C"
         padding: 16
@@ -367,20 +381,31 @@ Column {
                     Text {
                         anchors.baseline: parent.children[0].baseline
                         text: [boxHero.b.os, boxHero.b.who ? qsTr("%1’s").arg(boxHero.b.who) : "", boxHero.b.made ? qsTr("made %1").arg(boxHero.b.made) : "",
-                               page.humanSize(boxHero.h.bytes)].filter(x => x).join(" · ")
+                               page.humanSize(boxHero.h.bytes)].filter(x => x).map(page.inOnePiece).join(" · ").replace(/^/, Say.rightToLeft ? "\u200F" : "")
                         color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                 }
+                Text {
+                    visible: boxHero.gone
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: boxHero.h.where || ""
+                    color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12)
+                }
                 Row {
+                    visible: !boxHero.gone
                     spacing: 6
-                    Glyph { anchors.verticalCenter: parent.verticalCenter; px: 14; d: "M20 12a8 8 0 1 1-2.3-5.6 M20 4v4h-4"; ink: page.c.mono ? page.c.text : "#059669" }
+                    Glyph { anchors.verticalCenter: parent.verticalCenter; px: 14; d: "M20 12a8 8 0 1 1-2.3-5.6 M20 4v4h-4"; ink: page.c.mono ? page.c.text : boxHero.b.own ? page.c.muted : "#059669" }
                     Text {
-                        text: qsTr("Updates itself daily · %1").arg(boxHero.b.updated || "")
+                        text: boxHero.b.own ? qsTr("You keep it up to date, in its terminal")
+                            : qsTr("Updates itself daily · %1").arg(boxHero.b.updated || "")
                               + ((boxHero.b.repos || []).length ? qsTr(", %1 too").arg((boxHero.b.repos || []).join(", ")) : "")
                         color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
                 Flow {
+                    // (a box of the person's own: only when Podman said what it sees)
+                    visible: boxHero.b.own !== true || boxHero.b.known === true
                     width: parent.width
                     spacing: 6
                     Text { height: 22; verticalAlignment: Text.AlignVCenter; text: qsTr("Sees"); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
@@ -403,7 +428,8 @@ Column {
                     }
                     Text {
                         height: 22; verticalAlignment: Text.AlignVCenter
-                        text: qsTr("· never hidden settings or other apps’ data") + (boxHero.b.mic === false ? qsTr(" · mic and camera off") : "")
+                        text: boxHero.b.own ? ((boxHero.b.folders || []).length ? qsTr("· and its own home folder, %1") : qsTr("only its own home folder, %1")).arg(boxHero.b.home || "")
+                            : qsTr("· never hidden settings or other apps’ data") + (boxHero.b.mic === false ? qsTr(" · mic and camera off") : "")
                         color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                 }
@@ -510,6 +536,14 @@ Column {
             x: 16; width: parent.width - 32
             topPadding: 14; bottomPadding: 14
             text: qsTr("Looking at what’s installed…")
+            color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
+        }
+        Text {
+            visible: Software.installedReady && page.isOwnBox(page.filter) && !page.homeOf(page.filter).count
+            x: 16; width: parent.width - 32
+            topPadding: 14; bottomPadding: 14
+            wrapMode: Text.Wrap
+            text: qsTr("None of this box’s apps are in Applications yet. Open it in Lockers to put some there.")
             color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12)
         }
         Repeater {
