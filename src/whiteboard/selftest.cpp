@@ -1170,6 +1170,7 @@ void testViewKept()
     c.zoomTo(150);
     const QPointF view = c.toBoard(0, 0);
     check(b.rename("Trip to the sea") && c.zoom() == 1.5 && c.toBoard(0, 0) == view, "…nor does a new name");
+    b.add(shape(Type::Rect, {200, 0, 150, 80}, false));   // (the view is saved with the next change)
     b.save();
     const QString path = b.path();
     b.startNew("Other");
