@@ -113,6 +113,9 @@ The user took seven suggestions on 18 Dec, to design one by one in this order; A
   - polish the whole look so it feels premium, drawings first: icons on whole pixels, fewer text sizes, spacings,
     corner sizes and colours, smooth small pictures;
   - weighed, not decided: a chat and call app for people you know, a paid workspace for teams.
+- **For 0.9.5** (user, 20 Dec 2026):
+  - built on branch box-uninstall-0.9.5: an app from a Linux box is uninstalled in its box too when it's uninstalled from
+    Applications, with the box's own package manager (src/lockers/boxremove.cpp, src/shell/uninstall.cpp).
 - **Later: help between friends from any browser.** Put off (user, 19 Dec 2026: "i don't want to add it now"), so it isn't in
   0.9.4. Built, tested here and switched off: Ferrix shows no link (`kPage` in src/friend/settings.h is empty) and the website
   leaves the page out (`--help-page`). Both computers need Ferrix, and they meet at Magic Wormhole's public server as in 0.9.3.

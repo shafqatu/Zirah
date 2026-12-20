@@ -31,6 +31,12 @@
 //                                          (src/once) start from, made the first time: {"image": NAME}
 //   ferrix-apps-box remove DESKTOP-ID      takes the app out of its box, with the parts only it needed;
 //                                          the box goes with its last app (its home stays)
+//                                          An app of any other box (one the person made in Lockers) is
+//                                          uninstalled in that box, with its own package manager
+//                                          (boxremove.h): --as STATE and --with NAMES are what "look" said
+//                                          and the person saw; anything else than that isn't done
+//   ferrix-apps-box look DESKTOP-ID        for such an app: what would happen (one JSON object)
+//   ferrix-apps-box rest BOX               stops a box "look" had to start, unless something runs in it
 //   ferrix-apps-box update [SYSTEM]        apt/dnf upgrade in each apps box (the daily user timer;
 //                                          waits on metered networks unless --anyway)
 //   ferrix-apps-box list                   everything installed in apps boxes, with sizes (one JSON object)
@@ -38,6 +44,7 @@
 //                                          made again from a snapshot of itself, so nothing installed is lost
 //
 // FERRIX_APPS_BOX_SAMPLE=FILE: "list" prints that file instead (pictures without Podman).
+#include "boxremove.h"
 #include "boxuse.h"
 #include "chromiumflags.h"
 #include "registry.h"
@@ -278,10 +285,10 @@ struct BoxState
     QStringList uses;
     QString made;
 };
-BoxState inspect(const Kind &k)
+BoxState inspect(const QString &box)
 {
     BoxState s;
-    const Ran r = podman({"container", "inspect", k.box});
+    const Ran r = podman({"container", "inspect", box});
     if (r.code != 0) return s;
     const QJsonObject c = QJsonDocument::fromJson(r.out).array().at(0).toObject();
     const QJsonObject labels = c.value("Config").toObject().value("Labels").toObject();
@@ -294,6 +301,7 @@ BoxState inspect(const Kind &k)
     s.made = c.value("Created").toString();
     return s;
 }
+BoxState inspect(const Kind &k) { return inspect(k.box); }
 
 // The diary of apps in lockers (src/diary), told without a word of its own: what
 // this program prints is read by whoever started it
@@ -309,31 +317,33 @@ void tellDiary(const QStringList &args)
 // A putting back to an earlier day that was left in the middle is finished before this
 // program holds the box's lock, which that needs for itself. False: it can't be, so nothing
 // is done in the box (the person is told why; src/diary)
-bool putBackDone(const Kind &k)
+bool putBackDone(const QString &box)
 {
-    if (!ferrix::putBackLeft(QStringLiteral("box_") + k.box)) return true;
-    tellDiary({QStringLiteral("ready"), QStringLiteral("box:") + k.box});
-    return !ferrix::putBackLeft(QStringLiteral("box_") + k.box);
+    if (!ferrix::putBackLeft(QStringLiteral("box_") + box)) return true;
+    tellDiary({QStringLiteral("ready"), QStringLiteral("box:") + box});
+    return !ferrix::putBackLeft(QStringLiteral("box_") + box);
 }
 
 // Starts it (or restarts it once when it was started before this login: its
 // window and sound sockets are the session's), the way ferrix-box does
-bool startBox(const Kind &k)
+bool startBox(const QString &box, QString *why = nullptr)
 {
-    if (!putBackDone(k)) return false;
+    if (!putBackDone(box)) return false;
     // As long as this program works in it, "Stop when I'm not using it" leaves
     // the box alone (its lock, shared; boxidle.cpp)
     static QSet<QString> held;
-    if (!held.contains(k.box)) {
-        const QString lock = boxLockFile(k.box);
+    if (!held.contains(box)) {
+        const QString lock = boxLockFile(box);
         QDir().mkpath(QFileInfo(lock).path());
         const int fd = open(QFile::encodeName(lock).constData(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
-        if (fd >= 0 && flock(fd, LOCK_SH) == 0) held << k.box;
+        if (fd >= 0 && flock(fd, LOCK_SH) == 0) held << box;
         else if (fd >= 0) close(fd);
     }
-    const Ran r = run("ferrix-box", {"run", k.box, "true"}, 120000);
+    const Ran r = run("ferrix-box", {"run", box, "true"}, 120000);
+    if (r.code != 0 && why) *why = lastWords(r.err, 1);
     return r.code == 0;
 }
+bool startBox(const Kind &k) { return startBox(k.box); }
 
 bool pullImage(const Kind &k)
 {
@@ -1158,6 +1168,144 @@ int removeApp(const QString &desktopIdIn)
     return 0;
 }
 
+// ---- an app in a box the person made in Lockers --------------------------------------------
+// Its entry is here, the app is in the box, and only the box's own package
+// manager knows what it's made of (boxremove.h).
+struct OwnApp
+{
+    QString id, box, app;   // app: its name in the box
+    QString why;            // not one of those
+};
+OwnApp ownApp(const QString &desktopIdIn)
+{
+    OwnApp a;
+    a.id = desktopIdIn.endsWith(QLatin1String(".desktop")) ? desktopIdIn.chopped(8) : desktopIdIn;
+    const QHash<QString, QString> kv = a.id.contains(u'/') ? QHash<QString, QString>() : readEntryFile(appsDir() + '/' + a.id + ".desktop");
+    a.box = kv.value("X-Ferrix-Box");
+    a.app = kv.value("X-Ferrix-Box-App");
+    if (!plainName(a.box) || !plainName(a.app)) a.why = tr("That app isn’t in a box.");
+    return a;
+}
+
+// An app of the Installer's two boxes that it put in itself: its record knows it
+bool installersOwn(const OwnApp &a)
+{
+    const Kind *k = kindFor(a.box);
+    if (!k || k->box != a.box) return false;
+    const QHash<QString, QString> kv = readEntryFile(appsDir() + '/' + a.id + ".desktop");
+    if (!kv.value("X-Ferrix-Box-Package").isEmpty() || kv.value("X-Ferrix-Installed") == "appimage") return true;
+    const QJsonObject rec = loadRecord(*k);
+    for (const auto &v : rec.value("apps").toArray())
+        for (const auto &e : v.toObject().value("apps").toArray())
+            if (e.toObject().value("id").toString() == a.id) return true;
+    return false;
+}
+
+BoxAppLook askBox(const OwnApp &a, const QStringList &what)
+{
+    const Ran r = podman(QStringList{"exec", "--user", "root", a.box, "sh", "-c", uninstallScript(), "uninstall"} + what, 30 * 60 * 1000);
+    BoxAppLook l = readLook(QString::fromUtf8(r.out));
+    if (l.state == QLatin1String("stuck") && l.why.isEmpty()) l.why = lastWords(r.err, 1);
+    return l;
+}
+
+int lookAt(const QString &desktopId)
+{
+    const OwnApp a = ownApp(desktopId);
+    if (!a.why.isEmpty()) return fail(a.why);
+    QJsonObject o{{"box", a.box}, {"started", false}};
+    const BoxState s = inspect(a.box);
+    if (!s.exists) {
+        o.insert("state", "nobox");
+    } else {
+        QString why;
+        if (!startBox(a.box, &why)) {
+            o.insert("state", "down");
+            o.insert("why", why);
+        } else {
+            const QJsonObject l = askBox(a, {"look", a.app}).json();
+            for (auto it = l.begin(); it != l.end(); ++it) o.insert(it.key(), it.value());
+        }
+        o.insert("started", !s.running && inspect(a.box).running);
+    }
+    say(o);
+    return 0;
+}
+
+// Out of Applications, search and the dock
+void forget(const QString &desktopId)
+{
+    const QString file = appsDir() + '/' + desktopId + ".desktop";
+    const QHash<QString, QString> kv = readEntryFile(file);
+    setPinned(desktopId, false);
+    QFile::remove(file);
+    const QString icon = kv.value("Icon"), box = kv.value("X-Ferrix-Box");
+    if (!icon.startsWith(QDir::homePath() + "/.local/share/ferrix/boxes/" + box + "/icons/") || icon.contains("..")) return;
+    for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"ferrix-box-" + box + "-*.desktop"}, QDir::Files))
+        if (readEntryFile(fi.filePath()).value("Icon") == icon) return;   // another app of the box has the same
+    QFile::remove(icon);
+}
+
+// The shell says it in the person's language (uninstall.cpp): code is "down" (the box
+// didn't start), "changed" (something else would go than was shown) or "stuck"
+int ownFail(const char *code, const QString &why)
+{
+    say({{"error", QStringLiteral("nothing was uninstalled (%1) %2").arg(QLatin1String(code), why).trimmed()}, {"code", code}, {"why", why}});
+    return 1;
+}
+
+int removeOwn(const OwnApp &a, const QString &as, const QString &with)
+{
+    const BoxState s = inspect(a.box);
+    BoxAppLook l;
+    if (!s.exists) {
+        l.state = QStringLiteral("gone");
+    } else {
+        stage("remove", 0.1, tr("Uninstalling it in the box…"));
+        QString why;
+        if (!startBox(a.box, &why)) return ownFail("down", why);
+        // Only what the person saw: an app the box's package manager doesn't
+        // have, or can't take out, just leaves Applications
+        if (as == QLatin1String("hand") || as == QLatin1String("vital")) l.state = as;
+        else l = askBox(a, {"remove", a.app, with});
+    }
+    if (l.state == QLatin1String("changed") || ((l.state == QLatin1String("hand") || l.state == QLatin1String("vital")) && l.state != as))
+        return ownFail("changed", l.why);
+    if (l.state == QLatin1String("stuck")) return ownFail("stuck", l.why);
+    stage("remove", 0.8, tr("Taking it out of Apps…"));
+    forget(a.id);
+    const bool uninstalled = l.state == QLatin1String("package");
+    if (s.exists && (uninstalled || l.state == QLatin1String("gone"))) {
+        // The other apps that went along. A single-file app the Installer
+        // keeps in its box has no entry in there
+        for (const QFileInfo &fi : QDir(appsDir()).entryInfoList({"ferrix-box-" + a.box + "-*.desktop"}, QDir::Files)) {
+            const QHash<QString, QString> e = readEntryFile(fi.filePath());
+            if (e.value("X-Ferrix-Box") != a.box || e.value("X-Ferrix-Installed") == "appimage" || l.still.contains(e.value("X-Ferrix-Box-App"))) continue;
+            forget(fi.completeBaseName());
+        }
+        // …and its commands, for Ferrix Terminal
+        run("/usr/libexec/ferrix/ferrix-box-commands", {"index", a.box}, 60000);
+    }
+    say({{"done", true}, {"box", a.box}, {"package", l.package}, {"uninstalled", uninstalled}});
+    return 0;
+}
+
+// A box that was off and started only for the Uninstall card goes off again
+int rest(const QString &box)
+{
+    if (!plainName(box)) return fail(tr("That isn’t a box."));
+    const int fd = open(QFile::encodeName(boxLockFile(box)).constData(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+    if (fd < 0) return 0;
+    const BoxState s = inspect(box);
+    // (no lock: something is opening from it right now)
+    if (s.exists && s.running && flock(fd, LOCK_EX | LOCK_NB) == 0) {
+        const BoxUse use = boxUse(s.id);
+        if (use.running && !use.any()) podman({"stop", "--time", "10", box}, 60000);
+    }
+    close(fd);
+    return 0;
+}
+
 // ---- updating ----------------------------------------------------------------------------
 int update(const QString &only, bool anyway)
 {
@@ -1315,7 +1463,7 @@ int walls(const Kind &k, bool mic)
     const BoxState s = inspect(k);
     if (!s.exists) { saveRecord(k, rec); say({{"done", true}, {"mic", mic}}); return 0; }
     if (s.uses.contains("mic") == mic) { saveRecord(k, rec); say({{"done", true}, {"mic", mic}}); return 0; }
-    if (!putBackDone(k)) return fail(tr("The %1 didn’t start.").arg(k.title));   // (made again from the older day, today's would be lost)
+    if (!putBackDone(k.box)) return fail(tr("The %1 didn’t start.").arg(k.title));   // (made again from the older day, today's would be lost)
     stage("walls", 0.1, tr("Stopping the box…"));
     podman({"stop", "--time", "5", k.box});
     stage("walls", 0.3, tr("Keeping what's installed…"));
@@ -1339,7 +1487,8 @@ int walls(const Kind &k, bool mic)
 int usage()
 {
     std::fputs("usage: ferrix-apps-box size SYSTEM | install FILE [--sha256 SUM] [--name NAME] | once-image SYSTEM\n"
-               "       ferrix-apps-box remove DESKTOP-ID | update [SYSTEM] [--anyway] | list | walls SYSTEM --mic on|off\n",
+               "       ferrix-apps-box remove DESKTOP-ID [--as STATE --with NAMES] | look DESKTOP-ID | rest BOX\n"
+               "       ferrix-apps-box update [SYSTEM] [--anyway] | list | walls SYSTEM --mic on|off\n",
                stderr);
     return 2;
 }
@@ -1366,7 +1515,14 @@ int main(int argc, char *argv[])
         const bool anyway = flag("--anyway");
         return update(args.value(0), anyway);
     }
-    if (cmd == "remove" && args.size() == 1) return removeApp(args.first());
+    if (cmd == "look" && args.size() == 1) return lookAt(args.first());
+    if (cmd == "rest" && args.size() == 1) return rest(args.first());
+    if (cmd == "remove") {
+        const QString as = option("--as"), with = option("--with");
+        if (args.size() != 1) return usage();
+        const OwnApp a = ownApp(args.first());
+        return a.why.isEmpty() && !installersOwn(a) ? removeOwn(a, as, with) : removeApp(args.first());
+    }
     if (cmd == "walls") {
         const QString mic = option("--mic");
         if (args.size() != 1 || !kindFor(args.first()) || (mic != "on" && mic != "off")) return usage();

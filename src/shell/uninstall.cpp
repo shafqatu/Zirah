@@ -28,7 +28,7 @@ namespace
 {
 const char *kHelper = "/usr/libexec/ferrix/ferrix-software-helper";
 const char *kAction = "org.ferrix.software.remove";
-// Apps in the Debian apps box and the Fedora box (src/lockers/appsbox.cpp)
+// Apps in Linux boxes: the Installer's two and the person's own (src/lockers/appsbox.cpp)
 const char *kAppsBox = "/usr/libexec/ferrix/ferrix-apps-box";
 // Windows apps (src/windows/CONTRACT.md): the person's own, removed with no password
 const char *kWindows = "/usr/bin/ferrix-windows";
@@ -38,12 +38,12 @@ const char *kStoreAdmin = "/usr/libexec/ferrix-store-admin";
 const char *kStoreAction = "org.ferrix.store.admin";
 Uninstaller *s_instance = nullptr;
 
-QString run(const QString &program, const QStringList &args, int *status = nullptr)
+QString run(const QString &program, const QStringList &args, int *status = nullptr, int ms = 20000)
 {
     QProcess p;
     p.setProcessChannelMode(QProcess::SeparateChannels);
     p.start(program, args);
-    if (!p.waitForFinished(20000)) {
+    if (!p.waitForFinished(ms)) {
         if (status) *status = -1;
         return {};
     }
@@ -117,7 +117,8 @@ QHash<QString, QString> desktopEntry(const QString &file)
 }
 
 // The app's own folders in the home folder (or a box's home): settings, data, caches
-QStringList dataFolders(const QVariantMap &app, const QString &package, const QString &kind, const QString &homeIn = {})
+QStringList dataFolders(const QVariantMap &app, const QString &package, const QString &kind, const QString &homeIn = {},
+                        const QStringList &alsoNamed = {})
 {
     const QString home = homeIn.isEmpty() ? QDir::homePath() : homeIn;
     QStringList out;
@@ -139,6 +140,7 @@ QStringList dataFolders(const QVariantMap &app, const QString &package, const QS
     addName(id.section('.', -1));
     addName(QFileInfo(app.value("exec").toString()).fileName());
     addName(app.value("wmClass").toString());
+    for (const QString &n : alsoNamed) addName(n);
     const QStringList parents{home + "/.config", home + "/.local/share", home + "/.cache", home + "/.local/state", home};
     for (const QString &parent : parents) {
         const bool hiddenOnly = parent == home;   // in the home folder itself, only ~/.name
@@ -188,6 +190,55 @@ QVariantMap windowsLookUp(QVariantMap info, const QString &win, const QString &h
     return info;
 }
 
+// Did the Installer put it in its box (src/lockers/appsbox.cpp keeps the record)?
+bool installersOwn(const QHash<QString, QString> &entry, const QString &box, const QString &id, const QString &home)
+{
+    if (!entry.value("X-Ferrix-Box-Package").isEmpty() || entry.value("X-Ferrix-Installed") == QLatin1String("appimage")) return true;
+    QFile f(home + "/.local/share/ferrix/boxes/" + box + "/apps.json");
+    if (!f.open(QIODevice::ReadOnly) || f.size() > 4 * 1024 * 1024) return false;
+    for (const auto &v : QJsonDocument::fromJson(f.readAll()).object().value("apps").toArray())
+        for (const auto &e : v.toObject().value("apps").toArray())
+            if (e.toObject().value("id").toString() == id) return true;
+    return false;
+}
+
+// An app in a Linux box the person made in Lockers. Its entry here is only a
+// way in, so the box is asked what uninstalling it there takes away (it's
+// started for that, when it was off).
+QVariantMap ownBoxLookUp(const QVariantMap &app, QVariantMap info, const QHash<QString, QString> &entry, const QString &home)
+{
+    const QString box = entry.value("X-Ferrix-Box"), key = entry.value("X-Ferrix-Box-App");
+    info.insert("kind", "ownbox");
+    info.insert("box", box);
+    info.insert("boxSystem", entry.value("X-Ferrix-Box-System"));
+    info.insert("letter", entry.value("X-Ferrix-Box-Letter"));
+    info.insert("hue", entry.value("X-Ferrix-Box-Hue"));
+    info.insert("kindText", QObject::tr("In your box %1").arg(box));
+    const QJsonObject o = QJsonDocument::fromJson(run(QString::fromLatin1(kAppsBox), {"look", info.value("appId").toString()}, nullptr, 5 * 60 * 1000).trimmed().toUtf8()).object();
+    const QString state = o.value("state").toString(QStringLiteral("down"));
+    auto list = [&o](const char *name) { return o.value(QLatin1String(name)).toVariant().toStringList(); };
+    info.insert("boxState", state);
+    info.insert("boxStarted", o.value("started").toBool());
+    info.insert("why", o.value(o.contains("error") ? "error" : "why").toString());
+    info.insert("blocked", state == QLatin1String("down") || state == QLatin1String("stuck"));
+    const QString package = o.value("package").toString();
+    info.insert("package", package);
+    if (state != QLatin1String("package")) return info;
+    info.insert("version", o.value("version").toString().section(':', -1).section('-', 0, 0));
+    info.insert("needsIt", list("needs"));
+    info.insert("otherApps", list("apps"));
+    info.insert("parts", o.value("parts").toInt());
+    info.insert("someParts", o.value("someParts").toBool());
+    const qint64 bytes = qint64(o.value("bytes").toDouble());
+    if (bytes > 0) { info.insert("sizeText", sizeText(bytes)); info.insert("freedText", sizeText(bytes)); }
+    // Its settings, in the box's own home
+    const QStringList data = dataFolders(app, package, "box", home + "/Linux files/" + box, {key, key.section('.', -1)});
+    qint64 dataBytes = 0;
+    for (const QString &d : data) dataBytes += folderSize(d);
+    if (dataBytes > 0) { info.insert("dataFolders", data); info.insert("dataText", sizeText(dataBytes)); }
+    return info;
+}
+
 QVariantMap lookUp(const QVariantMap &app, const QString &from)
 {
     QVariantMap info = app;
@@ -221,7 +272,10 @@ QVariantMap lookUp(const QVariantMap &app, const QString &from)
     QString kind, package;
     const QHash<QString, QString> own = path.startsWith(home + "/") ? desktopEntry(path) : QHash<QString, QString>();
     const QString box = own.value("X-Ferrix-Box");
-    if (!box.isEmpty() && (box == "debian-apps" || box == "fedora-apps")) {
+    const bool installers = box == "debian-apps" || box == "fedora-apps";
+    // (an app Lockers added to one of the Installer's boxes isn't in its record)
+    if (!box.isEmpty() && (!installers || !installersOwn(own, box, id, home))) return ownBoxLookUp(app, info, own, home);
+    if (installers) {
         // An app in the person's own apps box: no password (the box is
         // theirs); its package and the parts only it needed go, and the box
         // with its last app. Its settings live in the box's home.
@@ -247,7 +301,11 @@ QVariantMap lookUp(const QVariantMap &app, const QString &from)
                 info.insert("repo", a.value("repo").toString());
                 info.insert("version", a.value("version").toString());
                 info.insert("appImage", a.value("kind").toString() == "appimage");
-                info.insert("lastApp", o.value("apps").toArray().size() == 1);
+                // (an app the person added in Lockers keeps the box: removeBoxIfEmpty in appsbox.cpp)
+                QStringList others = QDir(home + "/.local/share/applications").entryList({"ferrix-box-" + box + "-*.desktop"}, QDir::Files);
+                for (const auto &e : a.value("apps").toArray()) others.removeAll(e.toObject().value("id").toString() + ".desktop");
+                others.removeAll(id + ".desktop");
+                info.insert("lastApp", o.value("apps").toArray().size() == 1 && others.isEmpty());
             }
         }
         const QString boxHome = home + "/Linux files/" + box;
@@ -363,14 +421,18 @@ void Uninstaller::ask(const QString &appId, const QString &from)
     const QVariantMap app = shell ? shell->app(appId) : QVariantMap();
     if (app.isEmpty()) return;
     shell->closePanels();
+    if (m_state == "ask") letBoxRest(m_info);   // another app's card was open
     const int generation = ++m_generation;
     m_info = {{"appId", appId}, {"name", app.value("name")}, {"icon", app.value("icon")}, {"from", from}};
+    // (a box that's off has to start first, so say where Ferrix is looking)
+    if (const QString box = app.value("box").toString(); !box.isEmpty() && box != "debian-apps" && box != "fedora-apps")
+        m_info.insert("kindText", tr("In your box %1").arg(box));
     m_doneText.clear();
     setState("loading");
     auto *watcher = new QFutureWatcher<QVariantMap>(this);
     connect(watcher, &QFutureWatcher<QVariantMap>::finished, this, [this, watcher, generation] {
         watcher->deleteLater();
-        if (generation != m_generation || m_state != "loading") return;
+        if (generation != m_generation || m_state != "loading") { letBoxRest(watcher->result()); return; }
         m_info = watcher->result();
         setState(m_info.value("kind").toString() == "builtin" ? "builtin" : "ask");
     });
@@ -379,7 +441,7 @@ void Uninstaller::ask(const QString &appId, const QString &from)
 
 void Uninstaller::confirm(const QString &password, bool deleteData)
 {
-    if (m_state != "ask") return;
+    if (m_state != "ask" || m_info.value("blocked").toBool()) return;
     m_deleteData = deleteData;
     const bool needsAdmin = m_info.value("needsAdmin").toBool();
     if (needsAdmin && password.isEmpty()) {
@@ -399,6 +461,17 @@ void Uninstaller::confirm(const QString &password, bool deleteData)
     if (needsAdmin) agent->prepare(m_info.value("storeAdmin").toBool() ? kStoreAction : kAction, password);
     setState("busy");
     runRemoval();
+}
+
+// Why an app in the person's own box wasn't uninstalled (ferrix-apps-box's codes)
+QString Uninstaller::boxSaid(const QString &code, const QString &why) const
+{
+    const QString box = m_info.value("box").toString();
+    if (code == QLatin1String("changed"))
+        return tr("Something changed in the box, and more would go now than this card says. So nothing was uninstalled. Close this and try again.");
+    const QString what = code == QLatin1String("down") ? tr("Your box %1 didn’t start, so nothing can be uninstalled in it right now.").arg(box)
+                                                       : tr("The software manager in your box %1 can’t uninstall it right now.").arg(box);
+    return why.isEmpty() ? what : what + ' ' + tr("It says: %1").arg(why);
 }
 
 void Uninstaller::runRemoval()
@@ -447,7 +520,7 @@ void Uninstaller::runRemoval()
         QString said;
         for (const QString &line : out.split('\n')) {
             const QJsonObject o = QJsonDocument::fromJson(line.toUtf8()).object();
-            if (o.contains("error")) said = o.value("error").toString();
+            if (o.contains("error")) said = o.contains("code") ? boxSaid(o.value("code").toString(), o.value("why").toString()) : o.value("error").toString();
             if (o.value("boxGone").toBool()) m_info.insert("boxGone", true);
         }
         if (status == QProcess::NormalExit && code == 0) { removed(true, {}); return; }
@@ -458,6 +531,10 @@ void Uninstaller::runRemoval()
     });
     if (kind == "windows") {
         m_process->start(QString::fromLatin1(kWindows), {"remove", m_info.value("windowsId").toString()});
+    } else if (kind == "ownbox") {
+        // What the card said, so that nothing else goes
+        m_process->start(QString::fromLatin1(kAppsBox), {"remove", m_info.value("appId").toString(), "--as", m_info.value("boxState").toString(),
+                                                         "--with", m_info.value("needsIt").toStringList().join(',')});
     } else if (kind == "box") {
         m_process->start(QString::fromLatin1(kAppsBox), {"remove", m_info.value("appId").toString()});
     } else if (kind == "flatpak" && m_info.value("storeAdmin").toBool()) {
@@ -479,6 +556,11 @@ void Uninstaller::removed(bool ok, const QString &message)
     const QString name = m_info.value("name").toString();
     const QStringList data = m_info.value("dataFolders").toStringList();
     QStringList notes;
+    const bool ownBox = m_info.value("kind").toString() == "ownbox";
+    if (ownBox && m_info.value("boxState").toString() == "package") notes << tr("It’s gone from your box %1 too.").arg(m_info.value("box").toString());
+    if (ownBox && (m_info.value("boxState").toString() == "hand" || m_info.value("boxState").toString() == "vital"))
+        notes << tr("The program is still in your box %1.").arg(m_info.value("box").toString());
+    if (ownBox) letBoxRest(m_info);
     const QString freed = m_info.value("freedText").toString();
     if (!freed.isEmpty()) notes << tr("%1 freed.").arg(freed);
     if (m_info.value("boxGone").toBool())
@@ -487,6 +569,8 @@ void Uninstaller::removed(bool ok, const QString &message)
         if (m_deleteData) {
             for (const QString &d : data) QFile::moveToTrash(d);
             notes << tr("Its settings and data are in the Trash.");
+        } else if (ownBox) {
+            notes << tr("Its settings are still in the box’s home.");
         } else {
             notes << tr("Your %1 settings are still in your home folder.").arg(name);
         }
@@ -506,11 +590,20 @@ void Uninstaller::removed(bool ok, const QString &message)
     setState("done");
 }
 
+// A box that was off and only started to look into goes off again, unless
+// something runs in it by now
+void Uninstaller::letBoxRest(const QVariantMap &info)
+{
+    if (!info.value("boxStarted").toBool()) return;
+    QProcess::startDetached(QString::fromLatin1(kAppsBox), {"rest", info.value("box").toString()});
+}
+
 void Uninstaller::cancel()
 {
     if (m_state == "busy") return;   // the password is being checked, or the app removed
     ++m_generation;
     const bool waiting = m_process != nullptr;
+    if (m_state == "ask") letBoxRest(m_info);   // (still looking: when the look ends)
     setState("");
     if (waiting) {
         // A wrong password left the request open: close it, which ends pkexec

@@ -51,6 +51,7 @@ software | 32-bit Windows programs | On Intel and AMD and on ARM, where many ins
 software | Linux packages from websites | A .deb or AppImage goes into a Debian box, an .rpm into a Fedora box.
 store | Ferrix Store | Thousands of walled apps from Flathub, checked publishers first. An app's page draws what it can reach.
 containers | Linux boxes | Debian, Fedora, Arch, Ubuntu and more, each with a home folder of its own.
+containers | Box apps uninstall like any other | Uninstall one from Ferrix and it goes from its box too, with the parts only it needed. | 0.9.5
 terminal | Commands from your boxes | Type gcc in Ferrix Terminal and the box that has it answers, in that project folder only. | 0.9.3
 containers | Containers | Docker and Podman images without administrator rights, open only to this computer unless you say so.
 containers | Virtual machines | Windows 11 or any Linux disc in a window, with snapshots, shared folders and USB devices.

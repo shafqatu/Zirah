@@ -502,6 +502,14 @@ Window {
             id: uCard
             kind: "menu"
             visible: win.uninstallOpen
+            // An app in a box the person made in Lockers (uninstall.cpp): boxState is what the box said
+            readonly property bool ownBox: win.info.kind === "ownbox"
+            readonly property string boxState: ownBox ? (win.info.boxState || "") : ""
+            readonly property bool entryOnly: ownBox && boxState !== "" && boxState !== "package" && !win.info.blocked
+            // "a, b, c and 4 more"
+            function some(list) {
+                return list.length <= 6 ? list.join(", ") : qsTr("%1 and %n more", "", list.length - 5).arg(list.slice(0, 5).join(", "))
+            }
             anchors.centerIn: parent
             width: 460
             height: uCol.implicitHeight + 44
@@ -524,14 +532,67 @@ Window {
                         Text {
                             id: uTitle
                             width: parent.width; wrapMode: Text.Wrap
-                            text: win.uState === "loading" ? qsTr("Looking at %1…").arg(win.info.name || "") : (win.info.kind === "windows" ? qsTr("Remove %1 and its files?") : win.info.kind === "site" || win.info.kind === "box" ? qsTr("Remove %1?") : qsTr("Uninstall %1?")).arg(win.info.name || "")
+                            text: win.uState === "loading" ? qsTr("Looking at %1…").arg(win.info.name || "") : (win.info.kind === "windows" ? qsTr("Remove %1 and its files?") : win.info.kind === "site" || win.info.kind === "box" || uCard.entryOnly ? qsTr("Remove %1?") : qsTr("Uninstall %1?")).arg(win.info.name || "")
                             color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold
                         }
                         Text {
                             width: parent.width; wrapMode: Text.Wrap
                             visible: text !== ""
-                            text: [((win.info.name || "") + (win.info.version ? " " + win.info.version : "")), win.info.kindText || "", win.info.sizeText || ""].filter(s => s !== "").join(" · ")
+                            text: [((win.info.name || "") + (win.info.version ? " " + win.info.version : "")), win.info.kindText || "", (win.info.sizeText || "").replace(" ", "\u00a0")].filter(s => s !== "")
+                                // (each piece with its own direction, or "49 MB" falls apart between words read from the right)
+                                .map((s, i) => Say.rightToLeft ? (i ? "" : "\u200f") + "\u2068" + s + "\u2069" : s).join(" · ")
                             color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
+                        }
+                    }
+                }
+                // An app in the person's own box: what goes, and what stays
+                Row {
+                    id: goesStays
+                    visible: win.uState !== "loading" && ["package", "hand", "vital"].indexOf(uCard.boxState) >= 0
+                    width: parent.width
+                    spacing: 10
+                    readonly property int cell: (width - spacing) / 2
+                    readonly property int tall: Math.max(goesCol.implicitHeight, staysCol.implicitHeight) + 22
+                    // (an inline component sees only what it's given, and singletons)
+                    component Side: Rectangle {
+                        radius: Theme.t.popRadius > 0 ? Math.min(10, Theme.t.popRadius) : 0
+                        color: Theme.t.fieldBg
+                        border.width: 1; border.color: Theme.t.fieldBorder
+                    }
+                    component Head: Text { font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
+                    component What: Text { width: parent.width; wrapMode: Text.Wrap; color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                    component More: Text { width: parent.width; wrapMode: Text.Wrap; color: Theme.t.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
+                    Side {
+                        width: goesStays.cell; height: goesStays.tall
+                        AppTile { x: 11; y: 11; appId: win.info.appId || ""; icon: win.info.icon || ""; size: 30 }
+                        Column {
+                            id: goesCol
+                            x: 51; y: 11; width: parent.width - 62
+                            spacing: 2
+                            Head { text: qsTr("Goes"); color: win.t.danger }
+                            What { text: uCard.boxState === "package" ? (win.info.name || "") : qsTr("Its place in Applications") }
+                            More {
+                                readonly property int parts: win.info.parts || 0
+                                visible: text !== ""
+                                text: uCard.boxState !== "package" ? "" : win.info.someParts ? qsTr("and the parts only it needed") : parts === 0 ? "" : parts === 1 ? qsTr("and the 1 part only it needed") : qsTr("and the %1 parts only it needed").arg(parts)
+                            }
+                        }
+                    }
+                    Side {
+                        width: goesStays.cell; height: goesStays.tall
+                        Rectangle {
+                            x: 11; y: 11; width: 30; height: 30
+                            radius: win.t.popRadius > 0 ? 8 : 0
+                            color: win.t.style === "mono" ? "#000000" : (win.info.hue || "#64748B")
+                            Text { anchors.centerIn: parent; text: win.info.letter || (win.info.box || "?").charAt(0).toUpperCase(); color: "#FFFFFF"; font.family: win.t.font; font.pixelSize: 16; font.weight: Font.Bold }
+                        }
+                        Column {
+                            id: staysCol
+                            x: 51; y: 11; width: parent.width - 62
+                            spacing: 2
+                            Head { text: qsTr("Stays"); color: win.t.muted }
+                            What { text: uCard.boxState === "package" ? qsTr("Your box %1").arg(win.info.box || "") : qsTr("The program, in %1").arg(win.info.box || "") }
+                            More { text: uCard.boxState === "package" ? qsTr("and your files") : (win.info.boxSystem || ""); visible: text !== "" }
                         }
                     }
                 }
@@ -540,6 +601,24 @@ Window {
                     width: parent.width; wrapMode: Text.Wrap
                     text: {
                         const name = win.info.name || ""
+                        if (uCard.ownBox) {
+                            const b = win.info.box || ""
+                            switch (uCard.boxState) {
+                            case "package": {
+                                const needs = win.info.needsIt || [], others = win.info.otherApps || []
+                                let s = qsTr("Ferrix uninstalls it in your box %1 and takes it out of Applications and the dock.").arg(b)
+                                if (needs.length) s += " " + qsTr("These need it, so they go too: %1.").arg(uCard.some(needs))
+                                if (others.length) s += " " + (others.length === 1 ? qsTr("This app goes with it: %1.") : qsTr("These apps go with it: %1.")).arg(uCard.some(others))
+                                return s + " " + qsTr("No password: the box is yours.")
+                            }
+                            case "gone": return qsTr("It’s already gone from your box %1. Only its place in Applications and on the dock is left to clear.").arg(b)
+                            case "nobox": return qsTr("Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.").arg(b)
+                            case "hand": return qsTr("It was put into your box %1 by hand, not by the box’s software manager, so Ferrix can’t uninstall it there.").arg(b)
+                            case "vital": return qsTr("Your box %1 needs it to run, so Ferrix doesn’t uninstall it there.").arg(b)
+                            case "stuck": return qsTr("The software manager in your box %1 can’t uninstall it right now.").arg(b) + (win.info.why ? " " + qsTr("It says: %1").arg(win.info.why) : "")
+                            default: return qsTr("Your box %1 didn’t start, so nothing can be uninstalled in it right now.").arg(b) + (win.info.why ? " " + qsTr("It says: %1").arg(win.info.why) : "")
+                            }
+                        }
                         if (win.info.kind === "site")
                             return win.info.own ? qsTr("It leaves your apps, and its sign-in goes with it. You can make it again from Firefox.")
                                                 : qsTr("It leaves your dock. You can add it again any time in Control Panel › Web Apps.")
@@ -594,11 +673,11 @@ Window {
                         id: dataCol
                         x: 28; width: parent.width - 28
                         spacing: 2
-                        Text { width: parent.width; wrapMode: Text.Wrap; text: win.info.kind === "site" ? qsTr("Also sign out") : win.info.kind === "box" ? qsTr("Also remove its settings, in the box’s home") : qsTr("Also delete my %1 settings and data").arg(win.info.name || ""); color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
+                        Text { width: parent.width; wrapMode: Text.Wrap; text: win.info.kind === "site" ? qsTr("Also sign out") : win.info.kind === "box" || uCard.ownBox ? qsTr("Also remove its settings, in the box’s home") : qsTr("Also delete my %1 settings and data").arg(win.info.name || ""); color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
                         Text {
                             width: parent.width; wrapMode: Text.Wrap
                             text: win.info.kind === "site" ? qsTr("Forgets its sign-in and settings. Leave this off to come back signed in.")
-                                : win.info.kind === "box" ? qsTr("%1 in the box’s home. They go to the Trash only if you tick this.").arg(win.info.dataText || "")
+                                : win.info.kind === "box" || uCard.ownBox ? qsTr("%1 in the box’s home. They go to the Trash only if you tick this.").arg(win.info.dataText || "")
                                 : qsTr("%1 in your home folder. They go to the Trash. Leave this off to keep them if you reinstall.").arg(win.info.dataText || "")
                             color: win.t.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                         }
@@ -667,10 +746,16 @@ Window {
                     Row {
                         anchors.right: parent.right
                         spacing: 8
-                        FButton { text: qsTr("Cancel"); enabled: win.uState !== "busy"; onClicked: Uninstall.cancel() }
+                        FButton { text: win.info.blocked ? qsTr("Close") : qsTr("Cancel"); enabled: win.uState !== "busy"; onClicked: Uninstall.cancel() }
+                        FButton {
+                            visible: !!win.info.blocked
+                            text: qsTr("Open Lockers")
+                            onClicked: { Uninstall.cancel(); Shell.launch("org.ferrix.Lockers") }
+                        }
                         FButton {
                             id: uninstallButton
-                            text: win.info.kind === "site" || win.info.kind === "box" || win.info.kind === "windows" ? qsTr("Remove") : qsTr("Uninstall")
+                            visible: !win.info.blocked
+                            text: win.info.kind === "site" || win.info.kind === "box" || win.info.kind === "windows" || uCard.entryOnly ? qsTr("Remove") : qsTr("Uninstall")
                             danger: true
                             enabled: win.uState === "ask" && (win.info.needsAdmin !== true || (!!win.info.admin && password.text !== ""))
                             onClicked: if (enabled) Uninstall.confirm(password.text, deleteData.checked)
@@ -933,7 +1018,7 @@ Window {
                 spacing: 3
                 Text {
                     width: parent.width; wrapMode: Text.Wrap
-                    text: win.uState === "done" ? (win.info.kind === "windows" ? qsTr("%1 was removed") : qsTr("%1 was uninstalled")).arg(win.info.name || "") : qsTr("%1 is part of Ferrix").arg(win.info.name || "")
+                    text: win.uState === "done" ? (win.info.kind === "windows" || uCard.entryOnly ? qsTr("%1 was removed") : qsTr("%1 was uninstalled")).arg(win.info.name || "") : qsTr("%1 is part of Ferrix").arg(win.info.name || "")
                     color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
                 }
                 Text {

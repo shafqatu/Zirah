@@ -8,6 +8,9 @@
 //   Flatpak apps      flatpak uninstall (Flatpak asks polkit itself if needed)
 //   Windows apps      ferrix-windows remove ID (no password: the app and its C: drive
 //                     are the person's own), the whole app with all its programs
+//   apps in a Linux box the person made in Lockers: uninstalled in the box, by its own
+//                     package manager (ferrix-apps-box look / remove; no password: the
+//                     box is theirs)
 //   your own entries  ~/.local/share/applications: the entry goes to the Trash,
 //                     with the single-file app it starts when Ferrix's installer
 //                     put it in ~/Applications (X-Ferrix-Installed=appimage)
@@ -30,7 +33,9 @@ class Uninstaller : public QObject
     // "", "loading", "ask", "busy", "builtin", "done"
     Q_PROPERTY(QString state READ state NOTIFY changed)
     // {appId, name, icon, kind, kindText, package, version, sizeText, freedText, alsoRemoves, dataFolders,
-    //  dataText, needsAdmin, admin, from, error, appFile}; Windows apps: windowsId, appIds, programs
+    //  dataText, needsAdmin, admin, from, error, appFile}; Windows apps: windowsId, appIds, programs;
+    //  kind "ownbox": box, boxSystem, letter, hue, boxState (boxremove.h, and "nobox", "down"), needsIt,
+    //  otherApps, parts, why, blocked (nothing can be done from here)
     Q_PROPERTY(QVariantMap info READ info NOTIFY changed)
     Q_PROPERTY(QString error READ error NOTIFY changed)
     Q_PROPERTY(QString doneText READ doneText NOTIFY changed)
@@ -56,6 +61,8 @@ class Uninstaller : public QObject
     void setState(const QString &s, const QString &error = {});
     void runRemoval();
     void removed(bool ok, const QString &message);
+    QString boxSaid(const QString &code, const QString &why) const;
+    void letBoxRest(const QVariantMap &info);
     QString m_state;
     QVariantMap m_info;
     QString m_error, m_doneText;
