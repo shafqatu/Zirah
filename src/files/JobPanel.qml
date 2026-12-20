@@ -46,6 +46,8 @@ Glass {
         Accessible.name: label
     }
 
+    // The ones that wait for it: more can be copied while this one goes on
+    readonly property var next: FileOps.nextJobs
     Column {
         id: column
         x: 14; y: 14
@@ -161,6 +163,42 @@ Glass {
                 text: panel.job.paused ? "" : (panel.job.left || "")
                 color: panel.t.text
                 font.family: panel.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
+            }
+        }
+        Rectangle { visible: panel.next.length > 0; width: parent.width; height: 1; color: panel.mono ? panel.t.text : panel.t.divider }
+        Column {
+            visible: panel.next.length > 0
+            width: parent.width
+            Repeater {
+                model: panel.next.slice(0, 3)
+                delegate: Item {
+                    id: later
+                    required property string modelData
+                    required property int index
+                    width: parent.width; height: 28
+                    Text {
+                        width: parent.width - 34
+                        anchors.verticalCenter: parent.verticalCenter
+                        elide: Text.ElideMiddle
+                        text: later.modelData
+                        textFormat: Text.PlainText
+                        color: panel.t.text
+                        font.family: panel.t.font; font.pixelSize: Theme.fs(12)
+                    }
+                    RoundButton {
+                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        width: 26; height: 26
+                        icon: "M6.5 6.5l11 11 M17.5 6.5l-11 11"
+                        label: qsTr("Don’t copy these")
+                        onClicked: FileOps.dropNext(later.index)
+                    }
+                }
+            }
+            Text {
+                visible: panel.next.length > 3
+                text: qsTr("and %1 more").arg(panel.next.length - 3)
+                color: panel.t.muted
+                font.family: panel.t.font; font.pixelSize: Theme.fs(12)
             }
         }
     }

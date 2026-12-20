@@ -118,6 +118,9 @@ The user took seven suggestions on 18 Dec, to design one by one in this order; A
     Applications, with the box's own package manager (src/lockers/boxremove.cpp, src/shell/uninstall.cpp).
   - joined there: Control Panel › Software lists the apps of the person's own Linux boxes, with Remove
     (src/controlpanel/software.cpp).
+  - Files asks when something is there already (replace, keep both, skip; for many at once or each on its own), queues
+    further copies, and no longer takes the original away when a file is dragged to another disk or a server
+    (src/files/ReplaceDialog.qml, jobs.cpp).
 - **Later: help between friends from any browser.** Put off (user, 19 Dec 2026: "i don't want to add it now"), so it isn't in
   0.9.4. Built, tested here and switched off: Ferrix shows no link (`kPage` in src/friend/settings.h is empty) and the website
   leaves the page out (`--help-page`). Both computers need Ferrix, and they meet at Magic Wormhole's public server as in 0.9.3.

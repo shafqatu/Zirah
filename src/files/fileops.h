@@ -12,6 +12,7 @@
 #include <QObject>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <QQmlEngine>
 #include <QSet>
 #include <QStringList>
@@ -39,6 +40,8 @@ class FileOps : public QObject
     Q_PROPERTY(bool macFileVault READ macFileVault NOTIFY macChanged)
     Q_PROPERTY(bool canPaste READ canPaste NOTIFY clipboardChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    // Copies and moves that begin when the one now is done: what each is, in words
+    Q_PROPERTY(QStringList nextJobs READ nextJobs NOTIFY nextJobsChanged)
     Q_PROPERTY(QString busyText READ busyText NOTIFY jobChanged)
     // The long job running now (copying, moving, unpacking, zipping), for its
     // panel: { active, kind, title, fraction, amount, speed, left, current,
@@ -105,6 +108,7 @@ class FileOps : public QObject
     bool diskEncrypted() const { return m_encrypted; }
     bool canPaste() const;
     bool busy() const { return m_busy; }
+    QStringList nextJobs() const;
     QString busyText() const;
     QVariantMap job() const { return m_jobInfo; }
     QString undoText() const { return m_undo.isEmpty() ? QString() : m_undo.last().label; }
@@ -177,6 +181,13 @@ class FileOps : public QObject
     /** Files dropped on a folder: moved there on the same disk, copied from
      *  another (Ctrl copies always). In the background; "" or why not. */
     Q_INVOKABLE QString transfer(const QStringList &paths, const QString &dir);
+    /** The answer to asked(): @all for what's there already ("replace", "both", "skip"),
+     *  @each for the ones told apart ({ source path: answer }). Starts the job. */
+    Q_INVOKABLE void answer(const QString &all, const QVariantMap &each);
+    /** Not that one after all: the @index-th of nextJobs. */
+    Q_INVOKABLE void dropNext(int index);
+    /** The question was closed without one: nothing is copied or moved. */
+    Q_INVOKABLE void cancelAnswer();
     /** Can these be dropped into @dir (not into itself, not where they are)? */
     Q_INVOKABLE bool canTransfer(const QStringList &paths, const QString &dir) const;
     Q_INVOKABLE bool isDir(const QString &path) const;
@@ -213,6 +224,11 @@ class FileOps : public QObject
     void trashChanged();
     void drivesChanged();
     void done(const QString &message);
+    void nextJobsChanged();
+    /** Some of it is there already, and nothing has been copied yet (ReplaceDialog.qml): { where, moving,
+     *  count, others, trash, items: [{ from, name, both, folder, canReplace, newer: new|old|same|"",
+     *  files, there, newerThere, atLeast, here: { … }, coming: { path, kind, thumb, modified, sizeText, whenText } }] } */
+    void asked(const QVariantMap &question);
     void jobChanged();
     void pinsChanged();
     void macChanged();
@@ -265,7 +281,11 @@ class FileOps : public QObject
         QString kind, label;
         QList<QPair<QString, QString>> pairs;   // (where it is now, where it was)
         QStringList made;
+        QList<QPair<QString, QString>> replaced = {};   // (in the Trash, where it was): put back after the rest
+        bool lost = false;                      // some of what was replaced is gone for good
     };
+    QString undoStep(const UndoStep &step);
+    QString putBackReplaced(const UndoStep &step);
     void pushUndo(const UndoStep &step);
     QString moveToTrashQuiet(const QStringList &paths);   // (not itself undoable)
     void watchPins();
@@ -290,7 +310,21 @@ class FileOps : public QObject
     QList<QPair<qint64, qint64>> m_jobSamples;   // (ms, bytes done), for the speed
     std::function<void(const JobResult &)> m_jobAfter;
     void putOnClipboard(const QStringList &paths, bool cut);
-    void startJob(const QStringList &sources, const QString &dir, TransferMode mode);
+    // A copy or a move: looked at first for what's there already, then begun
+    struct Transfer {
+        QStringList sources;
+        QString target;
+        TransferMode mode = TransferMode::Copy;
+        bool cut = false;                       // from the clipboard: it goes back there if it isn't done
+        QList<Clash> clashes = {};
+    };
+    void startJob(const QStringList &sources, const QString &dir, TransferMode mode, bool cut = false);
+    void runTransfer(const Transfer &t, const QHash<QString, Answer> &answers, bool ask);
+    QVariantMap questionOf(const Transfer &t) const;
+    static QVariantMap placeLook(const QString &dir);   // { name, on, kind: home|folder|drive|server }
+    void startNext();
+    std::optional<Transfer> m_waiting;          // until answer() or cancelAnswer()
+    QList<Transfer> m_next;                     // asked for meanwhile: each begins when the last one ends
     void pollDrives();
     static bool rootIsEncrypted();
     bool m_encrypted = false;

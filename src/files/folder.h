@@ -147,6 +147,8 @@ class FolderModel : public QAbstractListModel
     static QString sizeText(qint64 bytes);
     /** "Today 14:21", "Yesterday 09:02", "12 Nov 09:14", "21 Aug 2025". */
     static QString whenText(const class QDateTime &when);
+    /** How to draw it without reading it: { kind, thumb }, for ItemIcon. */
+    static QVariantMap lookOf(const QString &path, bool folder, qint64 size);
 
   signals:
     void pathChanged();

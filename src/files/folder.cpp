@@ -248,6 +248,15 @@ QString FolderModel::whenText(const QDateTime &when)
     return locale.toString(when.date(), "d MMM yyyy");
 }
 
+QVariantMap FolderModel::lookOf(const QString &path, bool folder, qint64 size)
+{
+    static QMimeDatabase mimes;
+    const QMimeType mime = folder ? QMimeType() : mimes.mimeTypeForFile(path, QMimeDatabase::MatchExtension);
+    const QString kind = kindFor(mime, folder);
+    return {{"kind", kind == QLatin1String("pkg") ? QStringLiteral("doc") : kind},
+            {"thumb", !folder && QFileInfo(path).isReadable() && previewable(mime.name(), size)}};
+}
+
 int FolderModel::rowCount(const QModelIndex &parent) const
 {
     return parent.isValid() ? 0 : m_items.size();

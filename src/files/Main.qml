@@ -871,7 +871,7 @@ Window {
         const undoEntry = FileOps.undoText ? [{ id: "undo", label: FileOps.undoText, shortcut: "Ctrl+Z", enabled: !FileOps.busy }, { separator: true }] : []
         menu.openAt(x, y, undoEntry.concat([
             { id: "newfolder", label: qsTr("New Folder"), shortcut: "Ctrl+Shift+N" },
-            { id: "paste", label: qsTr("Paste"), shortcut: "Ctrl+V", enabled: FileOps.canPaste && !FileOps.busy },
+            { id: "paste", label: qsTr("Paste"), shortcut: "Ctrl+V", enabled: FileOps.canPaste },
             { id: "copypath", label: qsTr("Copy Path"), shortcut: "Ctrl+Shift+C" },
             { id: "gopath", label: qsTr("Go to Path…"), shortcut: "Ctrl+L" },
             { id: "terminalhere", label: qsTr("Open in Terminal") },
@@ -1430,6 +1430,8 @@ Window {
         UnlockDialog { id: unlockDialog; onClosed: win.focusView() }
         ConnectDialog { id: connectDialog; onClosed: win.focusView(); onOpened: (path) => { toolbar.clearSearch(); folder.path = path } }
         RenameDialog { id: renameMany; onClosed: win.focusView(); onDone: (text) => { folder.refresh(); win.toast(text, true) } }
+        // Something is there already: replace it, keep both or skip it
+        ReplaceDialog { id: replaceDialog; onClosed: win.focusView() }
         ShareSheet { id: shareSheet; host: win }
         OriginSheet { id: originSheet; host: win }
     }

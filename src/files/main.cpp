@@ -2,6 +2,7 @@
 #include "activation.h"
 #include "cloudsclient.h"
 #include "ferrixapp.h"
+#include "fileops.h"
 #include "fullframes.h"
 #include "themeicon.h"
 #include "thumbnails.h"
@@ -49,7 +50,17 @@ int main(int argc, char *argv[])
     if (const QString command = qEnvironmentVariable("FERRIX_FILES_TEST_RUN"); !command.isEmpty()) {
         QObject *root = engine.rootObjects().constFirst();
         const int delay = qEnvironmentVariableIntValue("FERRIX_FILES_TEST_RUN_DELAY");
-        QTimer::singleShot(delay > 0 ? delay : 1500, root, [root, command] { QMetaObject::invokeMethod(root, "run", Q_ARG(QVariant, command)); });
+        QTimer::singleShot(delay > 0 ? delay : 1500, root, [root, command, &engine] {
+            // "copyto FOLDER FILE…" and "moveto FOLDER FILE…": as dragging them there would
+            const QStringList words = command.split(u' ');
+            if (words.size() > 2 && (words.first() == u"copyto" || words.first() == u"moveto")) {
+                auto *ops = engine.singletonInstance<FileOps *>("Ferrix.Files", "FileOps");
+                if (words.first() == u"copyto") ops->copyTo(words.mid(2), words.at(1));
+                else ops->moveTo(words.mid(2), words.at(1));
+                return;
+            }
+            QMetaObject::invokeMethod(root, "run", Q_ARG(QVariant, command));
+        });
     }
     ferrix::snapshotIfAsked();
     return app.exec();
