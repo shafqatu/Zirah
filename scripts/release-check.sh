@@ -117,6 +117,7 @@ if [ -n "$NAME" ]; then
     grep -qx "PRETTY_NAME=\"$NAME\"" "$U/lib/os-release" && ok "called $NAME" || bad "PRETTY_NAME isn't \"$NAME\" (scripts/release.conf)"
     st=$(sed -n 's/^FERRIX_STAGE=//p' "$U/lib/os-release")
     [ "$st" = "$STAGE" ] && ok "stage: ${STAGE:-finished}" || bad "FERRIX_STAGE is '$st', not '$STAGE'"
+    grep -qxE 'FERRIX_BUILT=20[0-9]{2}-[0-9]{2}-[0-9]{2}' "$U/lib/os-release" && ok "$(grep '^FERRIX_BUILT=' "$U/lib/os-release")" || bad "os-release has no FERRIX_BUILT (About's date)"
     [ "$ch" = "$CHANNEL" ] && ok "new computers follow $CHANNEL" || bad "updates.conf: Channel=$ch, not $CHANNEL"
     tr -d '\0' < "$T/sec.osrel" | grep -qx "PRETTY_NAME=\"$NAME\"" && ok "the UKI says $NAME" || bad "the UKI's os-release doesn't say $NAME"
 fi

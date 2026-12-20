@@ -26,6 +26,7 @@
 #include <functional>
 #include <memory>
 
+class Clipper;
 class Grabber;
 class QQmlEngine;
 class QJSEngine;
@@ -233,6 +234,7 @@ class ScreenshotApp : public QObject
     ShotSettings *m_settings;
     QQmlEngine *m_engine = nullptr;
     std::unique_ptr<Grabber> m_grabber;
+    Clipper *m_clipper = nullptr;
     WayfireIpc *m_ipc;
 
     QString m_phase, m_mode = QStringLiteral("area"), m_recordWhat = QStringLiteral("area"), m_purpose;

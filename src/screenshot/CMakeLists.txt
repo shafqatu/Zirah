@@ -14,6 +14,8 @@
 # editor/ (agent "draw") and recorder/ (agent "recorder") list their files in
 # files.cmake; they build into this program and its QML module.
 find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(WaylandClient REQUIRED IMPORTED_TARGET wayland-client)   # clipper.cpp
 
 set(SCREENSHOT_EDITOR_QML "")
 set(SCREENSHOT_EDITOR_SOURCES "")
@@ -38,6 +40,7 @@ qt_add_executable(ferrix-screenshot
     main.cpp
     service.cpp service.h
     grabber.cpp grabber.h
+    clipper.cpp clipper.h
     scrollworker.cpp scrollworker.h
     stitcher.cpp stitcher.h
     saving.cpp saving.h
@@ -94,6 +97,7 @@ endforeach()
 target_link_libraries(ferrix-screenshot PRIVATE
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickPrivate Qt6::DBus Qt6::Concurrent
     LayerShellQt::Interface
+    PkgConfig::WaylandClient
     ferrixuiplugin
     ${SCREENSHOT_EDITOR_LIBS}
     ${SCREENSHOT_RECORDER_LIBS}

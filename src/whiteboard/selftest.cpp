@@ -25,6 +25,7 @@
 #include <QRandomGenerator>
 
 #include <QBuffer>
+#include <QClipboard>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -37,6 +38,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QKeyEvent>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QProcess>
@@ -1178,6 +1180,32 @@ void testViewKept()
     QString error;
     check(b.open(path, &error) && b.find(a) && c.zoom() == 1.5 && c.toBoard(0, 0) == view, "…and the first one opens as it was left");
     QFile::remove(path);
+
+    // A window's screenshot pasted, see-through where its shadow was: it stays
+    // see-through, and one pasted again lies beside the first, not on it
+    Board p;
+    p.startNew("Pasted");
+    c.setBoard(&p);
+    QImage shot(60, 40, QImage::Format_ARGB32_Premultiplied);
+    shot.fill(QColor(0, 0, 0, 40));
+    QByteArray png;
+    QBuffer buffer(&png);
+    buffer.open(QIODevice::WriteOnly);
+    shot.save(&buffer, "PNG");
+    QImage flat = shot.convertToFormat(QImage::Format_RGB32);
+    for (int i = 0; i < 2; ++i) {
+        auto *mime = new QMimeData;   // (as another app's copy can come: imageData() without the see-through part)
+        mime->setImageData(flat);
+        mime->setData("image/png", png);
+        QGuiApplication::clipboard()->setMimeData(mime);
+        c.paste();
+    }
+    const QList<Element> &two = p.elements();
+    check(two.size() == 2 && two[0].type == Type::Picture && two[1].type == Type::Picture, "a screenshot is pasted, twice");
+    check(two.size() == 2 && two[0].box.center() != two[1].box.center(), "…the second one a step aside");
+    const Board::Picture *kept = two.isEmpty() ? nullptr : p.picture(two[0].picture);
+    check(kept && QImage::fromData(kept->data).hasAlphaChannel(), "…and what's see-through stays see-through");
+    QGuiApplication::clipboard()->clear();
 }
 
 // Pressing on things and dragging them, and pictures put on the board. The

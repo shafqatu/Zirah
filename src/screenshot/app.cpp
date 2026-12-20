@@ -1,5 +1,6 @@
 #include "app.h"
 
+#include "clipper.h"
 #include "colours.h"
 #include "fullframes.h"
 #include "grabber.h"
@@ -70,7 +71,7 @@ const QString kWhiteboard = QStringLiteral("/usr/bin/ferrix-whiteboard");
 }
 
 ScreenshotApp::ScreenshotApp(ShotSettings *settings, QObject *parent)
-    : QObject(parent), m_settings(settings), m_grabber(std::make_unique<Grabber>()), m_ipc(new WayfireIpc(this))
+    : QObject(parent), m_settings(settings), m_grabber(std::make_unique<Grabber>()), m_clipper(new Clipper(this)), m_ipc(new WayfireIpc(this))
 {
     s_app = this;
     m_whiteboard = QFileInfo(kWhiteboard).isExecutable();
@@ -585,7 +586,18 @@ void ScreenshotApp::flashThen(const QString &output, std::function<void()> then)
     m_showBar = false;
     m_purpose.clear();
     setPhase(QStringLiteral("flash"));
-    QTimer::singleShot(180, this, [then] { then(); });
+    // Shown for a moment, and until the keyboard is here (a second at most:
+    // the picture is saved all the same)
+    QElapsedTimer since;
+    since.start();
+    auto *wait = new QTimer(this);
+    connect(wait, &QTimer::timeout, this, [this, wait, since, then] {
+        if (since.elapsed() < 180 || (!m_clipper->hasKeyboard() && since.elapsed() < 1000)) return;
+        wait->deleteLater();
+        wait->stop();
+        then();
+    });
+    wait->start(20);
 }
 
 void ScreenshotApp::liveShot(Live kind, const QRect &rect, const QString &output, quint32 view, bool copy)
@@ -703,8 +715,7 @@ void ScreenshotApp::deliver(const QImage &image, bool copyOnly, const QString &o
     }
 
     // The clipboard first, while this app still has the keyboard
-    const bool copied = copyOnly || m_settings->copyToo();
-    if (copied) QGuiApplication::clipboard()->setImage(image);
+    const bool copied = (copyOnly || m_settings->copyToo()) && m_clipper->copy(image);
     end();
 
     const QString base = shots::baseName(QDateTime::currentDateTime());
@@ -1296,7 +1307,7 @@ bool ScreenshotApp::busy() const
         return true;
     if (m_recorder && m_recorder->property("recording").toBool()) return true;
     // Wayland's clipboard lives in the program that copied: leaving would empty it
-    if (QGuiApplication::clipboard()->ownsClipboard()) return true;
+    if (m_clipper->owns() || QGuiApplication::clipboard()->ownsClipboard()) return true;
     // The editor, the trim window, the recording bar… (the overlays and the
     // thumbnail's surface stay mapped and say so)
     for (QWindow *w : QGuiApplication::topLevelWindows())

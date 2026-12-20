@@ -2,6 +2,7 @@
 // Facts about this computer that several Ferrix apps show (Control Panel,
 // Files, the shell's security panel). Read from /proc, /sys and /etc only;
 // nothing here needs root.
+#include <QDate>
 #include <QString>
 
 namespace ferrix
@@ -20,6 +21,8 @@ QString osPrettyName();
 QString osVersion();
 // beta or rc for a beta or release candidate (scripts/release.conf), else empty
 QString osStage();
+// The day a release was built from (FERRIX_BUILT); not valid in a development build
+QDate osBuilt();
 
 /** The first line of a small text file, trimmed, or "". */
 QString readLine(const QString &path);

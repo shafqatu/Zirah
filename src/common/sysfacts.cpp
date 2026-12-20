@@ -84,6 +84,8 @@ QString osVersion() { return osRelease("VERSION_ID"); }
 
 QString osStage() { return osRelease("FERRIX_STAGE"); }
 
+QDate osBuilt() { return QDate::fromString(osRelease("FERRIX_BUILT"), Qt::ISODate); }
+
 QString plural(qint64 n, const QString &one, const QString &many)
 {
     return (n == 1 ? one : many).arg(QLocale().toString(n));

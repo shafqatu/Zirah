@@ -421,8 +421,12 @@ limactl shell "$VM" -- sudo bash -euo pipefail -c "
     # comes from mkosi.branding too), and on the console's login. FERRIX_STAGE
     # tells programs it's a beta (the installer's first page, Updates).
     sed -i -E -e 's/^PRETTY_NAME=.*/PRETTY_NAME=\"Ferrix $REL_SHOWN\"/' -e 's/^VERSION=.*/VERSION=\"$REL_SHOWN\"/' \\
-              -e 's/^VERSION_ID=.*/VERSION_ID=$VERSION/' -e '/^FERRIX_STAGE=/d' '$WORK/mkosi.branding/usr/lib/os-release'
+              -e 's/^VERSION_ID=.*/VERSION_ID=$VERSION/' -e '/^FERRIX_STAGE=/d' -e '/^FERRIX_BUILT=/d' '$WORK/mkosi.branding/usr/lib/os-release'
     [ -z '$REL_STAGE' ] || echo 'FERRIX_STAGE=$REL_STAGE' >> '$WORK/mkosi.branding/usr/lib/os-release'
+    # The day shown on About. Every file in the image has one fixed time
+    # (mkosi.conf, SourceDateEpoch=), so it's written down: the commit's day,
+    # the same however often this version is built.
+    echo 'FERRIX_BUILT=$(cd "$ROOT" && git log -1 --format=%cs)' >> '$WORK/mkosi.branding/usr/lib/os-release'
     printf 'Ferrix $REL_SHOWN \\\\n \\\\l\\n\\n' > '$WORK/mkosi.extra/etc/issue'
     # --- end release ---
   elif [ '$SEALED' = yes ]; then

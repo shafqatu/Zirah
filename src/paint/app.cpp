@@ -2,6 +2,7 @@
 #include "appactivation.h"
 
 #include "canvas.h"
+#include "clippicture.h"
 #include "demo.h"
 #include "ora.h"
 
@@ -717,7 +718,7 @@ void PaintApp::paste(const QPoint &visibleCentre)
         emit toast(tr("There's no picture to paste."), tr("Copy a picture first, here or in another app."));
         return;
     }
-    const QImage img = qvariant_cast<QImage>(mime->imageData());
+    const QImage img = ferrix::clipboardPicture(mime);
     if (img.isNull()) return;
     QPoint at;
     const QList<QByteArray> origin = mime->data(QString::fromLatin1(kOriginMime)).split(',');

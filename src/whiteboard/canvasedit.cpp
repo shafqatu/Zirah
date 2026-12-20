@@ -1,6 +1,7 @@
 // The canvas's editing commands: style, order, group, lock, align, the
 // clipboard, words, mind maps, pictures, library shapes and frames.
 #include "canvas.h"
+#include "clippicture.h"
 
 #include "mermaidboard.h"
 #include "roughpen.h"
@@ -11,6 +12,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QImageReader>
+#include <QLineF>
 #include <QMimeData>
 #include <QPainter>
 #include <QUrl>
@@ -354,7 +356,14 @@ void Canvas::paste()
     if (!m_board) return;
     const QMimeData *mime = QGuiApplication::clipboard()->mimeData();
     if (!mime) return;
-    const QPointF at = m_pointerInside ? boardAt(m_pointer) : boardAt(QPointF(width() / 2, height() / 2));
+    QPointF at = m_pointerInside ? boardAt(m_pointer) : boardAt(QPointF(width() / 2, height() / 2));
+    // Pasted again in the same place: a step aside, or it would lie exactly on
+    // the last one and look as if nothing had happened
+    const auto taken = [this](QPointF p) {
+        return std::any_of(m_board->elements().begin(), m_board->elements().end(),
+                           [p](const Element &e) { return isBoxType(e.type) && QLineF(e.box.center(), p).length() < 2; });
+    };
+    for (int i = 0; i < 40 && taken(at); ++i) at += QPointF(24, 24) / std::min(1.0, m_zoom);
     if (mime->hasFormat(kMime)) {
         m_board->begin();
         QPointF c;
@@ -376,7 +385,7 @@ void Canvas::paste()
         return;
     }
     if (mime->hasImage()) {
-        addPictureImage(qvariant_cast<QImage>(mime->imageData()), itemAt(at).x(), itemAt(at).y());
+        addPictureImage(ferrix::clipboardPicture(mime), itemAt(at).x(), itemAt(at).y());
         return;
     }
     if (mime->hasUrls()) {

@@ -1,6 +1,7 @@
 #include "updatesinfo.h"
 #include "drivemounts.h"
 #include "passwordwait.h"
+#include "sysfacts.h"
 
 #include <QDateTime>
 #include <QDBusConnection>
@@ -90,9 +91,10 @@ void UpdatesInfo::serviceChanged() { m_soon.start(); }
 
 QString UpdatesInfo::built() const
 {
-    // The image build writes os-release last
-    const QFileInfo f(QStringLiteral("/usr/lib/os-release"));
-    return f.exists() ? QLocale().toString(f.lastModified().date(), QStringLiteral("d MMMM yyyy")) : QString();
+    // scripts/build.sh writes it down in a release; a development build has
+    // none (every file in an image has the same fixed time, so none can tell)
+    const QDate day = ferrix::osBuilt();
+    return day.isValid() ? QLocale().toString(day, QStringLiteral("d MMMM yyyy")) : QString();
 }
 
 bool UpdatesInfo::encrypted() const
