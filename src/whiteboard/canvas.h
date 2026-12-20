@@ -248,6 +248,9 @@ class Canvas : public QQuickPaintedItem
     void hoverMoveEvent(QHoverEvent *e) override;
     void wheelEvent(QWheelEvent *e) override;
     void touchEvent(QTouchEvent *e) override;
+    void mouseUngrabEvent() override;
+    void touchUngrabEvent() override;
+    void focusOutEvent(QFocusEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override;
     void keyReleaseEvent(QKeyEvent *e) override;
     bool event(QEvent *e) override;
@@ -266,6 +269,11 @@ class Canvas : public QQuickPaintedItem
     void press(QPointF pos, Qt::MouseButton button, Qt::KeyboardModifiers mods, qreal pressure, bool tablet, bool eraserEnd);
     void move(QPointF pos, Qt::KeyboardModifiers mods, qreal pressure, bool tablet);
     void release(QPointF pos, Qt::KeyboardModifiers mods);
+    bool onItem(QPointF pos) const;               // a press here takes hold of something (not the empty board)
+    bool heldByMouse() const;                     // the gesture in progress is a mouse button's
+    void letGo();                                 // its release won't come: it ends where it got to
+    void dropGesture();                           // taken away (Esc, a pinch, the desktop): as if it never was
+    void openAt(QPointF pos);                     // a double-click: words, a diagram's text, cropping
     void finishStroke(Qt::KeyboardModifiers mods);
     bool mergeHead(const QList<QPointF> &stroke, int strokeId);
     void finishCreate(Qt::KeyboardModifiers mods);
@@ -297,6 +305,8 @@ class Canvas : public QQuickPaintedItem
     void setView(QPointF origin, qreal zoom);
     void fitFollowArea();
     void storeView();
+    bool putPicture(const QString &pid, QSizeF size, qreal x, qreal y);
+    QPointF freeSpot(QSizeF size) const;          // the centre of the nearest clear room for it, from the middle of the view
     void startEdit(int id, bool fresh);
     void fitText(Element &e) const;
     QImage renderSelection(qreal scale) const;
@@ -344,6 +354,7 @@ class Canvas : public QQuickPaintedItem
     QRectF m_startBounds;
     qreal m_startAngle = 0;
     bool m_moved = false;
+    bool m_double = false;       // this press is a double-click's second: it opens on release, unless it became a drag
     QList<QPointF> m_stroke;
     QList<qreal> m_strokePressure;
     bool m_strokeHasPressure = false;
@@ -374,7 +385,11 @@ class Canvas : public QQuickPaintedItem
     bool m_tabletSeen = false;
     bool m_eraserEnd = false;
     QPointer<QQuickWindow> m_filtered;
-    // pinch
+    // fingers
+    int m_finger = -1;           // the one that acts as the mouse (its point's id)
+    qint64 m_tapAt = 0;          // the last tap: a second one close by is a double-click
+    QPointF m_tapPos;
+    QList<int> m_pinchIds;
     qreal m_pinchDist = 0;
     QPointF m_pinchMid;
     qreal m_pinchZoom = 1;

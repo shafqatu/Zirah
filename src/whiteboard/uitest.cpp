@@ -1751,6 +1751,317 @@ void sharingUi(Driver &d, QObject *root, WhiteboardApp *app, Board *b)
     wait(100);
 }
 
+// ---- moving things: a press on an item and a drag move that item, whatever presses it (a mouse,
+// a touchpad's strip of buttons, a finger), and a screenshot put on the board comes and goes by
+// itself. Every event here goes in the way Wayland's do, lost ones included ----------------------
+void movingUi(Driver &d, WhiteboardApp *app, Board *b)
+{
+    auto put = [&](Element e) {
+        b->begin();
+        const int id = b->add(e);
+        b->commit();
+        return id;
+    };
+    auto box = [&](QRectF r) {
+        Element e;
+        e.type = Type::Rect;
+        e.box = r;
+        return put(e);
+    };
+    auto fresh = [&] {
+        app->newBoard(QString());
+        d.win->requestActivate();
+        wait(120);
+        d.canvas->zoomTo(100);
+        d.canvas->centreOn(d.canvas->width() / 2, d.canvas->height() / 2);   // the board's points are the canvas's
+        d.canvas->setTool("select");
+        d.canvas->forceActiveFocus();
+        d.origin = d.canvas->mapToScene(QPointF(0, 0));
+    };
+    auto press = [&](QPointF p, Qt::MouseButton button) {
+        d.mouse(p, Qt::NoButton, Qt::NoButton, QEvent::MouseMove);
+        d.mouse(p, button, button, QEvent::MouseButtonPress);
+    };
+    auto glide = [&](QPointF from, QPointF to, Qt::MouseButtons held) {
+        for (int i = 1; i <= 10; ++i) d.mouse(from + (to - from) * (i / 10.0), held, Qt::NoButton, QEvent::MouseMove);
+    };
+    auto dragWith = [&](Qt::MouseButton button, QPointF from, QPointF to) {
+        press(from, button);
+        glide(from, to, button);
+        d.mouse(to, Qt::NoButton, button, QEvent::MouseButtonRelease);
+        wait(30);
+    };
+    auto placeOf = [&](int id) { return b->find(id) ? b->find(id)->box.topLeft() : QPointF(-1, -1); };
+    auto viewOf = [&] { return d.canvas->toBoard(0, 0); };
+    auto near = [](QPointF p, QPointF q) { return gapOf(p, q) < 1.5; };
+    auto said = [](QPointF p) { return QStringLiteral("%1, %2").arg(p.x(), 0, 'f', 0).arg(p.y(), 0, 'f', 0); };
+
+    fresh();
+    QPointF view = viewOf();
+    int a = box(QRectF(300, 200, 160, 100));
+    dragWith(Qt::LeftButton, QPointF(380, 250), QPointF(440, 330));
+    check(near(placeOf(a), QPointF(360, 280)) && near(viewOf(), view), "a drag that starts on an item moves it, and the board stays");
+    wait(500);
+
+    // A touchpad's bottom strip: its middle quarter is the middle button (libinput's button areas)
+    dragWith(Qt::MiddleButton, QPointF(440, 330), QPointF(380, 250));
+    check(near(placeOf(a), QPointF(300, 200)) && near(viewOf(), view),
+          QStringLiteral("…pressed with the middle button too, as the middle of a touchpad's lower edge does (item at %1, board moved by %2)")
+              .arg(said(placeOf(a)), said(viewOf() - view)));
+    fresh();
+    view = viewOf();
+    a = box(QRectF(300, 200, 160, 100));
+    dragWith(Qt::MiddleButton, QPointF(600, 500), QPointF(540, 440));
+    check(near(viewOf(), view + QPointF(60, 60)) && near(placeOf(a), QPointF(300, 200)), "the middle button on the empty board still moves the board");
+    d.canvas->centreOn(d.canvas->width() / 2, d.canvas->height() / 2);
+    view = viewOf();
+    wait(500);
+
+    // A release the compositor kept (an overview, a lock screen, desktops switched mid-drag)
+    press(QPointF(380, 250), Qt::LeftButton);
+    glide(QPointF(380, 250), QPointF(420, 290), Qt::LeftButton);
+    QWindowSystemInterface::handleLeaveEvent<Sync>(d.win);
+    QWindowSystemInterface::handleEnterEvent<Sync>(d.win, d.at(QPointF(500, 400)), d.win->mapToGlobal(d.at(QPointF(500, 400))));
+    glide(QPointF(500, 400), QPointF(600, 500), Qt::NoButton);
+    check(near(placeOf(a), QPointF(340, 240)), QStringLiteral("a drag whose release never came ends where it was: the item doesn't stick to the pointer (item at %1)").arg(said(placeOf(a))));
+    const int c = box(QRectF(700, 400, 160, 100));
+    dragWith(Qt::LeftButton, QPointF(780, 450), QPointF(820, 420));
+    check(near(placeOf(c), QPointF(740, 370)) && near(placeOf(a), QPointF(340, 240)),
+          QStringLiteral("…and the next drag moves what it starts on (%1; the first at %2)").arg(said(placeOf(c)), said(placeOf(a))));
+    wait(500);
+    const QPointF cAt = placeOf(c);
+    press(cAt + QPointF(80, 50), Qt::LeftButton);
+    glide(cAt + QPointF(80, 50), cAt + QPointF(100, 50), Qt::LeftButton);
+    QWindowSystemInterface::handleLeaveEvent<Sync>(d.win);
+    const QPointF aAt = placeOf(a);
+    QWindowSystemInterface::handleEnterEvent<Sync>(d.win, d.at(aAt + QPointF(80, 50)), d.win->mapToGlobal(d.at(aAt + QPointF(80, 50))));
+    d.mouse(aAt + QPointF(80, 50), Qt::LeftButton, Qt::LeftButton, QEvent::MouseButtonPress);
+    glide(aAt + QPointF(80, 50), aAt + QPointF(80, 100), Qt::LeftButton);
+    d.mouse(aAt + QPointF(80, 100), Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease);
+    wait(30);
+    check(near(placeOf(a), aAt + QPointF(0, 50)) && near(placeOf(c), cAt + QPointF(20, 0)),
+          QStringLiteral("…pressed at once, with no movement before it, too (%1; the first at %2)").arg(said(placeOf(a)), said(placeOf(c))));
+    wait(500);
+
+    // Space held when another window takes the keyboard: its release never comes
+    fresh();
+    view = viewOf();
+    a = box(QRectF(300, 200, 160, 100));
+    QWindowSystemInterface::handleKeyEvent<Sync>(d.win, QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, QStringLiteral(" "));
+    dragWith(Qt::LeftButton, QPointF(380, 250), QPointF(440, 250));
+    check(near(viewOf(), view - QPointF(60, 0)) && near(placeOf(a), QPointF(300, 200)), "Space held: a drag moves the board, wherever it starts");
+    d.canvas->centreOn(d.canvas->width() / 2, d.canvas->height() / 2);
+    QWindowSystemInterface::handleFocusWindowChanged<Sync>(nullptr);
+    wait(50);
+    QWindowSystemInterface::handleFocusWindowChanged<Sync>(d.win);
+    wait(450);
+    view = viewOf();
+    dragWith(Qt::LeftButton, QPointF(380, 250), QPointF(440, 330));
+    check(near(placeOf(a), QPointF(360, 280)) && near(viewOf(), view),
+          QStringLiteral("Space let go while another window had the keyboard: drags move items again (item at %1, board moved by %2)").arg(said(placeOf(a)), said(viewOf() - view)));
+    QWindowSystemInterface::handleKeyEvent<Sync>(d.win, QEvent::KeyRelease, Qt::Key_Space, Qt::NoModifier, QStringLiteral(" "));
+    wait(500);
+
+    // A click to choose it and a drag straight after (a tap, then a tap and drag): no double-click
+    fresh();
+    view = viewOf();
+    a = box(QRectF(300, 200, 160, 100));
+    dragWith(Qt::LeftButton, QPointF(380, 250), QPointF(380, 250));
+    dragWith(Qt::LeftButton, QPointF(381, 250), QPointF(441, 330));
+    d.key("Escape");
+    wait(50);
+    check(near(placeOf(a), QPointF(360, 280)) && d.canvas->editingId() == 0,
+          QStringLiteral("a click, then a drag straight after: it moves and stays moved (item at %1, writing in %2)").arg(said(placeOf(a))).arg(d.canvas->editingId()));
+    wait(500);
+
+    // Fingers (a touchscreen)
+    const QPointingDevice *screen = nullptr;
+    for (const QInputDevice *dev : QInputDevice::devices())
+        if (dev->type() == QInputDevice::DeviceType::TouchScreen) screen = static_cast<const QPointingDevice *>(dev);
+    if (!screen) {
+        auto *dev = new QPointingDevice("Test screen", 9002, QInputDevice::DeviceType::TouchScreen, QPointingDevice::PointerType::Finger,
+                                        QInputDevice::Capability::Position, 10, 0);
+        QWindowSystemInterface::registerInputDevice(dev);
+        screen = dev;
+    }
+    auto touch = [&](const QList<std::pair<QPointF, QEventPoint::State>> &fingers) {
+        QList<QWindowSystemInterface::TouchPoint> pts;
+        int id = 1;
+        for (const auto &[p, state] : fingers) {
+            QWindowSystemInterface::TouchPoint tp;
+            tp.id = id++;
+            tp.state = state;
+            const QPointF w = d.at(p);
+            tp.area = QRectF(d.win->mapToGlobal(w) - QPointF(2, 2), QSizeF(4, 4));
+            tp.normalPosition = QPointF(w.x() / d.win->width(), w.y() / d.win->height());
+            tp.pressure = 1;
+            pts << tp;
+        }
+        QWindowSystemInterface::handleTouchEvent<Sync>(d.win, screen, pts);
+    };
+    const auto Down = QEventPoint::State::Pressed, Moved = QEventPoint::State::Updated, Up = QEventPoint::State::Released, Still = QEventPoint::State::Stationary;
+    fresh();
+    view = viewOf();
+    a = box(QRectF(300, 200, 160, 100));
+    touch({{QPointF(380, 250), Down}});
+    for (int i = 1; i <= 8; ++i) touch({{QPointF(380 + i * 10, 250 + i * 5), Moved}});
+    touch({{QPointF(460, 290), Up}});
+    wait(30);
+    check(near(placeOf(a), QPointF(380, 240)) && near(viewOf(), view), QStringLiteral("one finger on an item moves it (item at %1, board moved by %2)").arg(said(placeOf(a)), said(viewOf() - view)));
+    wait(500);
+    // …and a palm or a second finger landing during the drag doesn't take it away
+    touch({{QPointF(460, 290), Down}});
+    for (int i = 1; i <= 4; ++i) touch({{QPointF(460 - i * 10, 290), Moved}});
+    touch({{QPointF(420, 290), Still}, {QPointF(700, 500), Down}});
+    for (int i = 5; i <= 8; ++i) touch({{QPointF(460 - i * 10, 290), Moved}, {QPointF(700, 500), Still}});
+    touch({{QPointF(380, 290), Still}, {QPointF(700, 500), Up}});
+    touch({{QPointF(370, 290), Moved}});
+    touch({{QPointF(370, 290), Up}});
+    wait(30);
+    check(near(placeOf(a), QPointF(290, 240)) && near(viewOf(), view) && std::abs(d.canvas->zoom() - 1) < 0.001,
+          QStringLiteral("…a palm touching down during the drag doesn't turn it into moving the board (item at %1, board moved by %2)").arg(said(placeOf(a)), said(viewOf() - view)));
+    wait(500);
+    // A pinch the compositor takes over (its own gestures): the board isn't left deaf
+    d.canvas->zoomTo(100);
+    d.canvas->centreOn(d.canvas->width() / 2, d.canvas->height() / 2);
+    const QPointF was = placeOf(a);
+    touch({{QPointF(500, 450), Down}, {QPointF(700, 450), Down}});
+    touch({{QPointF(490, 450), Moved}, {QPointF(710, 450), Moved}});
+    QWindowSystemInterface::handleTouchCancelEvent<Sync>(d.win, screen);
+    wait(30);
+    d.canvas->zoomTo(100);
+    d.canvas->centreOn(d.canvas->width() / 2, d.canvas->height() / 2);
+    dragWith(Qt::LeftButton, was + QPointF(80, 50), was + QPointF(120, 50));
+    check(near(placeOf(a), was + QPointF(40, 0)), QStringLiteral("after a pinch the desktop took over, drags still move items (moved by %1)").arg(said(placeOf(a) - was)));
+    wait(500);
+    // Two fingers still move and zoom the board, the first one's press forgotten
+    fresh();
+    a = box(QRectF(300, 200, 160, 100));
+    touch({{QPointF(380, 250), Down}});
+    touch({{QPointF(380, 250), Still}, {QPointF(580, 250), Down}});
+    for (int i = 1; i <= 5; ++i) touch({{QPointF(380 - i * 10, 250), Moved}, {QPointF(580 + i * 10, 250), Moved}});
+    touch({{QPointF(330, 250), Still}, {QPointF(630, 250), Up}});
+    const QPointF after = viewOf();
+    for (int i = 1; i <= 5; ++i) touch({{QPointF(330, 250 + i * 10), Moved}});   // (the one left: nothing more)
+    touch({{QPointF(330, 300), Up}});
+    wait(30);
+    check(d.canvas->zoom() > 1.4 && near(placeOf(a), QPointF(300, 200)) && near(viewOf(), after),
+          QStringLiteral("two fingers zoom the board, and the item under one stays put (zoom %1, item at %2)").arg(d.canvas->zoom(), 0, 'f', 2).arg(said(placeOf(a))));
+    wait(500);
+    // A double tap opens its words, as a double-click does
+    fresh();
+    a = box(QRectF(300, 200, 160, 100));
+    for (int i = 0; i < 2; ++i) {
+        touch({{QPointF(380, 250), Down}});
+        touch({{QPointF(380, 250), Up}});
+        wait(40);
+    }
+    check(d.canvas->editingId() == a, "a double tap opens an item's words");
+    d.type("Kept");
+    touch({{QPointF(700, 450), Down}, {QPointF(900, 450), Down}});
+    touch({{QPointF(690, 450), Moved}, {QPointF(910, 450), Moved}});
+    QWindowSystemInterface::handleTouchCancelEvent<Sync>(d.win, screen);
+    wait(30);
+    d.key("Escape");
+    wait(30);
+    check(b->find(a) && b->find(a)->text == "Kept", "…and a pinch the desktop took over leaves the words being typed");
+    wait(500);
+
+    // ---- a screenshot on a board that has things on it ----
+    QImage shot(900, 560, QImage::Format_RGB32);
+    shot.fill(QColor(0x33, 0x66, 0x99));
+    const QString file = g_dir + QStringLiteral("/a-screenshot.png");
+    shot.save(file);
+    const QPointF middle(d.canvas->width() / 2, d.canvas->height() / 2);
+    auto othersNow = [&](int except) {
+        QJsonArray l;
+        for (const Element &e : b->elements())
+            if (e.id != except) l.append(toJson(e));
+        return l;
+    };
+    auto overOthers = [&](int id) {
+        int n = 0;
+        const QRectF r = b->find(id)->box;
+        for (const Element &e : b->elements())
+            if (e.id != id && e.type != Type::Frame && bounds(e).intersects(r)) ++n;
+        return n;
+    };
+    auto inSight = [&](int id) { return d.canvas->visibleArea().contains(b->find(id)->box); };
+    auto sent = [&] {
+        app->addPicture(file);
+        wait(60);
+        const Element *e = lastOf(b, Type::Picture);
+        return e ? e->id : 0;
+    };
+    fresh();
+    int pic = sent();
+    check(pic && near(b->find(pic)->box.center(), middle), "a screenshot sent to an empty board lands in the middle");
+    // Shapes in the middle, room at the side
+    fresh();
+    for (int i = 0; i < 3; ++i) box(QRectF(middle.x() - 160 + i * 70, middle.y() - 60 + i * 50, 120, 80));
+    QJsonArray before = othersNow(0);
+    pic = sent();
+    d.shot("moving-01-screenshot");
+    check(pic && d.canvas->selectedIds() == QList<int>{pic} && !b->find(pic)->group && othersNow(pic) == before,
+          "sent to a board with shapes on it, it comes alone: chosen by itself, in no group, nothing else changed");
+    check(pic && overOthers(pic) == 0 && inSight(pic),
+          QStringLiteral("…and lands clear of the shapes, in sight (over %1 of them, at %2)").arg(overOthers(pic)).arg(said(b->find(pic)->box.center())));
+    QPointF picAt = placeOf(pic);
+    QPointF at = d.canvas->toItem(b->find(pic)->box.center().x(), b->find(pic)->box.center().y());
+    d.drag(at, at + QPointF(50, 90));
+    check(near(placeOf(pic), picAt + QPointF(50, 90)) && othersNow(pic) == before, QStringLiteral("…dragged, it moves by itself (by %1)").arg(said(placeOf(pic) - picAt)));
+    at += QPointF(50, 90);
+    d.drag(at, d.canvas->toItem(middle.x(), middle.y()));
+    d.drag(d.canvas->toItem(middle.x(), middle.y()), at);
+    check(near(placeOf(pic), picAt + QPointF(50, 90)) && othersNow(pic) == before, "…over the shapes and off again too, and they stay where they were");
+    wait(500);
+    // A board full of shapes: beside them, and the view goes there
+    fresh();
+    for (int i = 0; i < 8; ++i)
+        for (int j = 0; j < 4; ++j) box(QRectF(20 + i * 160, 20 + j * 160, 120, 80));
+    pic = sent();
+    check(pic && overOthers(pic) == 0 && inSight(pic), QStringLiteral("no room in sight: it lands beside the shapes, and shows (over %1 of them)").arg(overOthers(pic)));
+
+    // Right-angle wires keep their course when a screenshot passes over them
+    fresh();
+    const int left = box(QRectF(middle.x() - 560, middle.y() - 40, 120, 80)), right = box(QRectF(middle.x() + 440, middle.y() + 60, 120, 80));
+    Element wire;
+    wire.type = Type::Arrow;
+    wire.elbow = true;
+    wire.points = {QPointF(middle.x() - 440, middle.y()), QPointF(middle.x() + 440, middle.y() + 100)};
+    wire.start = Bind{left, QPointF(1, 0.5)};
+    wire.end = Bind{right, QPointF(0, 0.5)};
+    const int wireId = put(wire);
+    const QList<QPointF> course = linearPath(*b->find(wireId));
+    pic = sent();
+    b->begin();
+    b->edit(pic)->box.moveCenter(middle + QPointF(0, -250));
+    b->commit();
+    press(d.canvas->toItem(middle.x(), middle.y() - 250), Qt::LeftButton);
+    glide(d.canvas->toItem(middle.x(), middle.y() - 250), d.canvas->toItem(middle.x(), middle.y()), Qt::LeftButton);
+    const bool kept = linearPath(*b->find(wireId)) == course;
+    d.shot("moving-02-over-a-wire");
+    d.mouse(d.canvas->toItem(middle.x(), middle.y()), Qt::NoButton, Qt::LeftButton, QEvent::MouseButtonRelease);
+    wait(30);
+    check(kept && linearPath(*b->find(wireId)) == course && near(b->find(pic)->box.center(), middle), "a screenshot dragged over a right-angle wire doesn't bend it");
+    wait(500);
+
+    // Over a part: its pins, out of sight under the screenshot, don't start a wire
+    fresh();
+    const int gateId = d.canvas->addItem(QStringLiteral("and"), middle.x(), middle.y());
+    const QPointF pin = anchorPoint(*b->find(gateId), Parts::pins(*b->find(gateId)).first().at);
+    pic = sent();
+    b->begin();
+    b->edit(pic)->box.moveCenter(pin + QPointF(40, 30));
+    b->commit();
+    picAt = placeOf(pic);
+    const int had = b->count();
+    d.drag(d.canvas->toItem(pin.x(), pin.y()), d.canvas->toItem(pin.x() + 70, pin.y() + 50));
+    check(b->count() == had && near(placeOf(pic), picAt + QPointF(70, 50)),
+          QStringLiteral("a screenshot over a circuit part: dragging it there moves it, and draws no wire from the part underneath (moved by %1, %2 new)").arg(said(placeOf(pic) - picAt)).arg(b->count() - had));
+    wait(500);
+}
+
 int runUiTest(const QString &folder)
 {
     g_dir = folder;
@@ -1816,6 +2127,11 @@ int runUiTest(const QString &folder)
     }
     if (qEnvironmentVariable("WB_UI_ONLY") == QLatin1String("parts")) {
         partsUi(d, root, b);
+        std::printf("\nwindow: %d passed, %d failed\n", g_passed, g_failed);
+        return g_failed ? 1 : 0;
+    }
+    if (qEnvironmentVariable("WB_UI_ONLY") == QLatin1String("moving")) {
+        movingUi(d, app, b);
         std::printf("\nwindow: %d passed, %d failed\n", g_passed, g_failed);
         return g_failed ? 1 : 0;
     }
@@ -2308,6 +2624,8 @@ int runUiTest(const QString &folder)
         }
     setLook("Frosted", false);
     wait(400);
+
+    movingUi(d, app, b);   // (last: it starts new boards)
 
     std::printf("\nwindow: %d passed, %d failed\n", g_passed, g_failed);
     return g_failed ? 1 : 0;

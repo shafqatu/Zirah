@@ -430,7 +430,9 @@ void Board::refreshJumps()
     for (int i = 0; i < m_elements.size(); ++i) {
         const Element &e = m_elements[i];
         if (isLinear(e.type) && e.elbow && e.bend == 0 && e.points.size() >= 2) wires = true;
-        else if (isBoxType(e.type) && e.type != Type::Frame && e.type != Type::Mermaid && e.type != Type::Text && e.type != Type::Page)
+        // (a picture isn't a step to go round: wires keep their course while one passes over them)
+        else if (isBoxType(e.type) && e.type != Type::Frame && e.type != Type::Mermaid && e.type != Type::Text && e.type != Type::Page
+                 && e.type != Type::Picture)
             shapesAt << i;
     }
     if (wires) {

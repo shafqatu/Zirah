@@ -181,6 +181,13 @@ bool Canvas::insertIntoWire(int partId)
     return false;
 }
 
+// What hides the things under it: a picture, a note, a shape filled in
+static bool covers(const Element &e)
+{
+    if (e.type == Type::Picture || e.type == Type::Sticky) return true;
+    return (e.type == Type::Rect || e.type == Type::Ellipse || e.type == Type::Diamond || e.type == Type::Triangle) && e.fillKind == Fill::Solid;
+}
+
 Canvas::Target Canvas::pinTarget(QPointF board) const
 {
     Target t;
@@ -192,6 +199,9 @@ Canvas::Target Canvas::pinTarget(QPointF board) const
         const int k = Parts::pinNear(e, board, 8 / m_zoom);
         if (k < 0) continue;
         const QList<Parts::Pin> pins = Parts::pins(e);
+        // Out of sight under something (a screenshot over the part): the press is for that
+        for (int j = i + 1; j < all.size(); ++j)
+            if (covers(all[j]) && m_board->onPage(all[j]) && hits(all[j], board, 0)) return t;
         t.id = e.id;
         t.at = pins[k].at;
         t.point = anchorPoint(e, t.at);

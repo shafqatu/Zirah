@@ -36,6 +36,8 @@
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QKeyEvent>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QProcess>
 #include <QQmlApplicationEngine>
@@ -1149,6 +1151,160 @@ void testDetection()
     canvas.setBoard(&b);
     canvas.setSize(QSizeF(800, 600));
     check(true, "canvas made");
+}
+
+// Pressing on things and dragging them, and pictures put on the board. The
+// events are the ones Wayland gives, with a release or a key's end missing
+// here and there (uitest.cpp sends them through a real window, fingers too)
+void testMoving()
+{
+    auto near = [](QPointF p, QPointF q) { return std::hypot(p.x() - q.x(), p.y() - q.y()) < 0.5; };
+    struct Scene {
+        Board b;
+        Canvas c;
+        Scene()
+        {
+            c.setBoard(&b);
+            c.setSize(QSizeF(1000, 700));
+            c.zoomTo(100);
+            c.centreOn(500, 350);   // the board's points are the canvas's
+        }
+        int box(QRectF r) { return b.add(shape(Type::Rect, r, false)); }
+        QPointF at(int id) const { return b.find(id) ? b.find(id)->box.topLeft() : QPointF(-1e6, -1e6); }
+        QPointF view() const { return c.toBoard(0, 0); }
+        void send(QEvent::Type type, QPointF p, Qt::MouseButton button, Qt::MouseButtons held)
+        {
+            QMouseEvent e(type, p, p, p, button, held, Qt::NoModifier);
+            QCoreApplication::sendEvent(&c, &e);
+        }
+        void press(QPointF p, Qt::MouseButton button = Qt::LeftButton) { send(QEvent::MouseButtonPress, p, button, button); }
+        void glide(QPointF from, QPointF to, Qt::MouseButtons held)
+        {
+            for (int i = 1; i <= 8; ++i) send(QEvent::MouseMove, from + (to - from) * (i / 8.0), Qt::NoButton, held);
+        }
+        void release(QPointF p, Qt::MouseButton button = Qt::LeftButton) { send(QEvent::MouseButtonRelease, p, button, Qt::NoButton); }
+        void drag(QPointF from, QPointF to, Qt::MouseButton button = Qt::LeftButton)
+        {
+            press(from, button);
+            glide(from, to, button);
+            release(to, button);
+        }
+    };
+    {
+        Scene s;
+        const int a = s.box({200, 200, 160, 100});
+        const QPointF view = s.view();
+        s.drag({280, 250}, {340, 290});
+        check(near(s.at(a), {260, 240}) && near(s.view(), view), "a drag from an item moves it, not the board");
+        s.drag({340, 290}, {280, 250}, Qt::MiddleButton);
+        check(near(s.at(a), {200, 200}) && near(s.view(), view), "…with the middle button too (the middle of a touchpad's lower edge sends it)");
+        const QPointF was = s.at(a), from = s.view();
+        s.drag({600, 500}, {560, 470}, Qt::MiddleButton);
+        check(near(s.at(a), was) && near(s.view(), from + QPointF(40, 30)), "…and from the empty board the middle button moves the board");
+    }
+    {
+        Scene s;
+        const int a = s.box({200, 200, 160, 100}), c = s.box({600, 200, 160, 100});
+        s.press({280, 250});
+        s.glide({280, 250}, {320, 250}, Qt::LeftButton);
+        s.glide({500, 500}, {560, 560}, Qt::NoButton);
+        check(near(s.at(a), {240, 200}) && !s.b.changing(), "a drag whose release got lost ends where it was");
+        s.drag({680, 250}, {680, 300});
+        check(near(s.at(c), {600, 250}) && near(s.at(a), {240, 200}), "…and the next drag moves its own item");
+        s.b.undo();
+        s.b.undo();
+        check(near(s.at(a), {200, 200}) && near(s.at(c), {600, 200}), "…each one an undo step");
+    }
+    {
+        Scene s;
+        const int a = s.box({200, 200, 160, 100});
+        const QPointF view = s.view();
+        QKeyEvent space(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier, QStringLiteral(" "));
+        QCoreApplication::sendEvent(&s.c, &space);
+        s.drag({280, 250}, {320, 250});
+        check(near(s.at(a), {200, 200}) && near(s.view(), view - QPointF(40, 0)), "with Space held a drag moves the board");
+        QFocusEvent away(QEvent::FocusOut, Qt::ActiveWindowFocusReason);
+        QCoreApplication::sendEvent(&s.c, &away);
+        s.drag({320, 250}, {320, 300});
+        check(near(s.at(a), {200, 250}) && near(s.view(), view - QPointF(40, 0)), "…and not after another window took the keyboard, Space let go there");
+    }
+    {
+        Scene s;
+        const int a = s.box({200, 200, 160, 100});
+        s.drag({280, 250}, {280, 250});
+        s.press({280, 250});
+        s.send(QEvent::MouseButtonDblClick, {280, 250}, Qt::LeftButton, Qt::LeftButton);
+        s.glide({280, 250}, {330, 290}, Qt::LeftButton);
+        s.release({330, 290});
+        check(near(s.at(a), {250, 240}) && s.c.editingId() == 0 && !s.b.changing(), "a click and then a drag, quickly: the item moves, and no words open");
+        s.press({330, 290});
+        s.send(QEvent::MouseButtonDblClick, {330, 290}, Qt::LeftButton, Qt::LeftButton);
+        s.release({330, 290});
+        check(s.c.editingId() == a, "…a double-click still opens its words");
+        s.c.cancelEdit();
+        check(near(s.at(a), {250, 240}), "…and leaves it where it is");
+    }
+
+    // ---- pictures ----
+    QImage shot(400, 260, QImage::Format_RGB32);
+    shot.fill(Qt::darkCyan);
+    auto lastId = [](const Scene &s) { return s.b.elements().last().id; };
+    auto onTopOf = [](const Scene &s, int id) {
+        int n = 0;
+        for (const Element &e : s.b.elements()) n += e.id != id && e.type != Type::Frame && bounds(e).intersects(s.b.find(id)->box);
+        return n;
+    };
+    {
+        Scene s;
+        s.c.addPictureImage(shot);
+        check(near(s.b.find(lastId(s))->box.center(), {500, 350}), "a picture put on an empty board is in the middle of the view");
+    }
+    {
+        Scene s;
+        s.box({440, 310, 120, 80});
+        s.box({500, 360, 120, 80});
+        const QPointF view = s.view();
+        s.c.addPictureImage(shot);
+        const int pic = lastId(s);
+        check(onTopOf(s, pic) == 0 && s.c.visibleArea().contains(s.b.find(pic)->box) && near(s.view(), view),
+              "…on a board with shapes, beside them and in sight, with the view as it was");
+        check(s.c.selectedIds() == QList<int>{pic} && !s.b.find(pic)->group, "…chosen alone, in no group");
+        s.c.addPictureImage(shot, 500, 350);
+        check(near(s.b.find(lastId(s))->box.center(), {500, 350}), "…and dropped somewhere, it's right there");
+    }
+    {
+        Scene s;
+        for (int i = 0; i < 10; ++i)
+            for (int j = 0; j < 8; ++j) s.box({i * 110.0 - 20, j * 100.0 - 20, 90, 70});
+        s.c.addPictureImage(shot);
+        check(onTopOf(s, lastId(s)) == 0 && s.c.visibleArea().contains(s.b.find(lastId(s))->box), "…with no room in sight, outside the shapes, and the view goes there");
+    }
+    {
+        Scene s;
+        Element w = shape(Type::Line, {}, false);
+        w.elbow = true;
+        w.points = {{100, 300}, {900, 420}};
+        const int wire = s.b.add(w);
+        s.b.refresh();
+        const QList<QPointF> course = linearPath(*s.b.find(wire));
+        s.c.addPictureImage(shot, 500, 120);
+        s.drag({500, 120}, {500, 360});
+        check(near(s.b.find(lastId(s))->box.center(), {500, 360}) && linearPath(*s.b.find(wire)) == course, "a right-angle wire isn't bent by a picture moved over it");
+    }
+    {
+        Scene s;
+        const int gate = s.c.addItem(QStringLiteral("and"), 500, 350);
+        const QPointF pin = gate ? anchorPoint(*s.b.find(gate), Parts::pins(*s.b.find(gate)).first().at) : QPointF();
+        s.c.addPictureImage(shot, pin.x() + 60, pin.y() + 40);
+        const int pic = lastId(s), had = s.b.count();
+        const QPointF was = s.at(pic);
+        s.drag(pin, pin + QPointF(50, 30));
+        check(gate && s.b.count() == had && near(s.at(pic), was + QPointF(50, 30)), "a picture over a part moves when pressed above a pin, and no wire starts there");
+        s.drag(pin + QPointF(50, 30), pin + QPointF(500, 30));
+        s.c.clearSelection();
+        s.drag(pin, pin + QPointF(-120, 60));
+        check(s.b.count() == had + 1, "…and with the picture out of the way, the pin starts a wire again");
+    }
 }
 }
 
@@ -2310,6 +2466,7 @@ int runSelfTest(const QString &folder)
     testMermaidComplete();
     testAi(folder);
     testDetection();
+    testMoving();
     testMermaid(folder);
     std::printf("\nengine: %d passed, %d failed\n\n", g_passed, g_failed);
     const int ui = qEnvironmentVariableIsSet("WB_NO_UI") ? 0 : runUiTest(folder);

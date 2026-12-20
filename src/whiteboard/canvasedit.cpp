@@ -672,19 +672,90 @@ bool Canvas::addPictureImage(const QImage &image, qreal x, qreal y)
     if (!m_board || image.isNull()) return false;
     const QString pid = m_board->addImage(image);
     if (pid.isEmpty()) return false;
+    return putPicture(pid, QSizeF(m_board->pictureSize(pid)) / std::max<qreal>(1, image.devicePixelRatio()), x, y);
+}
+
+bool Canvas::putPicture(const QString &pid, QSizeF s, qreal x, qreal y)
+{
     Element e = styled(Type::Picture);
     e.picture = pid;
-    QSizeF s = QSizeF(m_board->pictureSize(pid)) / std::max<qreal>(1, image.devicePixelRatio());
     const QSizeF room(std::min(640.0, width() * 0.7 / m_zoom), std::min(480.0, height() * 0.7 / m_zoom));
     if (s.width() > room.width() || s.height() > room.height()) s.scale(room, Qt::KeepAspectRatio);
-    const QPointF at = x < 0 ? boardAt(QPointF(width() / 2, height() / 2)) : boardAt(QPointF(x, y));
+    const QPointF at = x < 0 ? freeSpot(s) : boardAt(QPointF(x, y));
     e.box = QRectF(at - QPointF(s.width(), s.height()) / 2, s);
     m_board->begin();
     const int id = m_board->add(e);
     m_board->commit();
     setTool("select");
     setSelection({id});
+    if (x < 0 && width() > 0 && height() > 0) {
+        // No clear room in sight: the view goes as far as it takes to show it
+        const qreal margin = 24 / m_zoom;
+        const QRectF r = e.box.adjusted(-margin, -margin, margin, margin), v = visibleArea();
+        auto shift = [](qreal from, qreal to, qreal lo, qreal hi) { return from < lo ? from - lo : to > hi ? to - hi : 0.0; };
+        const QPointF d(shift(r.left(), r.right(), v.left(), v.right()), shift(r.top(), r.bottom(), v.top(), v.bottom()));
+        if (!v.contains(e.box)) setView(m_origin + d, m_zoom);
+    }
     return true;
+}
+
+// Opened from elsewhere (Screenshot, the picture list), a picture doesn't land
+// on top of what's there: the clear room nearest the middle of the view, in
+// sight if there is any
+QPointF Canvas::freeSpot(QSizeF size) const
+{
+    const QRectF view = visibleArea();
+    const QPointF middle = view.center();
+    if (!m_board || width() <= 0 || height() <= 0) return middle;
+    const qreal gap = 16 / m_zoom;
+    QList<QRectF> taken;
+    QRectF all;
+    for (const Element &e : m_board->elements()) {
+        if (e.type == Type::Frame || e.type == Type::Page || !m_board->onPage(e)) continue;
+        if (isLinear(e.type)) {
+            // Along the line, not all of the box it spans
+            const QList<QPointF> path = linearPath(e, 24);
+            for (int i = 1; i < path.size(); ++i) {
+                const QPointF run = path[i] - path[i - 1];
+                const int parts = std::clamp(int(std::hypot(run.x(), run.y()) / 80) + 1, 1, 40);
+                for (int k = 0; k < parts; ++k)
+                    taken << QRectF(path[i - 1] + run * k / parts, path[i - 1] + run * (k + 1) / parts).normalized().adjusted(-gap, -gap, gap, gap);
+            }
+        } else {
+            taken << bounds(e).adjusted(-gap, -gap, gap, gap);
+        }
+        all = all.isNull() ? bounds(e) : all.united(bounds(e));
+    }
+    auto boxAt = [&](QPointF c) { return QRectF(c - QPointF(size.width(), size.height()) / 2, size); };
+    auto clear = [&](QPointF c) {
+        const QRectF r = boxAt(c);
+        return std::none_of(taken.cbegin(), taken.cend(), [&](const QRectF &t) { return t.intersects(r); });
+    };
+    if (clear(middle)) return middle;
+    const QRectF sight = view.adjusted(gap, gap, -gap, -gap);
+    // Rings round the middle, outwards
+    const qreal step = 24 / m_zoom;
+    QPointF in, out;
+    qreal inD = -1, outD = -1;
+    const int inRings = int(std::max(width(), height()) / 48) + 1;
+    for (int ring = 1; ring <= 80; ++ring) {
+        if (inD >= 0 && ring * step > inD) break;
+        if (inD < 0 && outD >= 0 && ring > inRings && ring * step > outD) break;
+        for (int i = -ring; i <= ring; ++i) {
+            for (int j = -ring; j <= ring; j += std::abs(i) == ring ? 1 : 2 * ring) {
+                const QPointF off(i * step, j * step), c = middle + off;
+                const qreal d = std::hypot(off.x(), off.y());
+                const bool seen = sight.contains(boxAt(c));
+                if (seen ? inD >= 0 && d >= inD : outD >= 0 && d >= outD) continue;
+                if (!clear(c)) continue;
+                (seen ? in : out) = c;
+                (seen ? inD : outD) = d;
+            }
+        }
+    }
+    if (inD >= 0) return in;
+    if (outD >= 0) return out;
+    return QPointF(all.right() + gap + size.width() / 2, middle.y());
 }
 
 namespace
@@ -724,20 +795,8 @@ bool Canvas::addPictureBytes(const QByteArray &data, qreal x, qreal y)
     if (!m_board) return false;
     const QString pid = m_board->addPicture(data);
     if (pid.isEmpty()) return false;
-    Element e = styled(Type::Picture);
-    e.picture = pid;
     // Screenshots from a 2× screen come in at their on-screen size
-    QSizeF s = QSizeF(m_board->pictureSize(pid)) / pngScale(data);
-    const QSizeF room(std::min(640.0, width() * 0.7 / m_zoom), std::min(480.0, height() * 0.7 / m_zoom));
-    if (s.width() > room.width() || s.height() > room.height()) s.scale(room, Qt::KeepAspectRatio);
-    const QPointF at = x < 0 ? boardAt(QPointF(width() / 2, height() / 2)) : boardAt(QPointF(x, y));
-    e.box = QRectF(at - QPointF(s.width(), s.height()) / 2, s);
-    m_board->begin();
-    const int id = m_board->add(e);
-    m_board->commit();
-    setTool("select");
-    setSelection({id});
-    return true;
+    return putPicture(pid, QSizeF(m_board->pictureSize(pid)) / pngScale(data), x, y);
 }
 
 // ---- library shapes, frames, templates ----------------------------------------------------------

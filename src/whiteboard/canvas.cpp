@@ -16,6 +16,7 @@
 #include <QPainter>
 #include <QPointingDevice>
 #include <QQuickWindow>
+#include <QStyleHints>
 #include <QTabletEvent>
 #include <QTouchEvent>
 #include <QWheelEvent>
@@ -705,6 +706,8 @@ int Canvas::handleAt(QPointF itemPos) const
 void Canvas::mousePressEvent(QMouseEvent *e)
 {
     forceActiveFocus(Qt::MouseFocusReason);
+    // The button of the gesture in progress pressed again, or no longer held: its release got lost
+    if (heldByMouse() && (e->button() == m_button || !(e->buttons() & m_button))) letGo();
     // A tablet pen the window gives us as a mouse: its pressure isn't known
     press(e->position(), e->button(), e->modifiers(), -1, false, false);
     e->accept();
@@ -712,22 +715,89 @@ void Canvas::mousePressEvent(QMouseEvent *e)
 
 void Canvas::mouseMoveEvent(QMouseEvent *e)
 {
+    if (heldByMouse() && !(e->buttons() & m_button)) letGo();
     move(e->position(), e->modifiers(), -1, false);
     e->accept();
 }
 
 void Canvas::mouseReleaseEvent(QMouseEvent *e)
 {
-    if (e->button() != m_button) return;
+    if (e->button() != m_button || m_finger >= 0 || m_tabletDown) return;
     release(e->position(), e->modifiers());
     e->accept();
 }
 
+// Comes straight after its own press, before anyone knows whether it's a
+// double-click or a click and then a drag: release() decides
 void Canvas::mouseDoubleClickEvent(QMouseEvent *e)
 {
-    if (!m_board || e->button() != Qt::LeftButton || m_board->readOnly()) return;
-    if (m_tool != "select") return;
-    const QPointF b = boardAt(e->position());
+    if (e->button() == Qt::LeftButton && m_button == Qt::LeftButton && m_drag != Drag::Pan) m_double = true;
+}
+
+// On Wayland a press's release doesn't always come: the desktop keeps it when
+// it takes the pointer meanwhile (an overview, the lock screen, another
+// desktop). The pointer then comes back with no button held.
+bool Canvas::heldByMouse() const
+{
+    return m_drag != Drag::None && m_drag != Drag::Pinch && m_finger < 0 && !m_tabletDown;
+}
+
+void Canvas::letGo()
+{
+    m_double = false;
+    m_enterOnClick = 0;
+    release(m_lastItem, Qt::NoModifier);
+}
+
+void Canvas::dropGesture()
+{
+    if (m_drag == Drag::None) return;
+    const bool panned = m_drag == Drag::Pan;
+    // Only its own step: words may be open meanwhile (a pinch leaves them be)
+    const bool step = m_drag != Drag::Pan && m_drag != Drag::Pinch && m_drag != Drag::Marquee && m_drag != Drag::Draw && m_drag != Drag::Erase;
+    if (step && m_board && m_board->changing()) m_board->cancel();
+    m_drag = Drag::None;
+    m_button = Qt::NoButton;
+    m_double = false;
+    m_enterOnClick = 0;
+    m_activeId = 0;
+    m_hoverShape = 0;
+    m_snapshot.clear();
+    m_stroke.clear();
+    m_erasing.clear();
+    m_look.faded.clear();
+    m_marquee = QRectF();
+    setHint(QString());
+    if (panned) restoreCursor();
+    emit selectionBoxChanged();
+    update();
+}
+
+void Canvas::mouseUngrabEvent()
+{
+    if (heldByMouse()) letGo();
+}
+
+void Canvas::touchUngrabEvent()
+{
+    if (m_finger >= 0 || m_drag == Drag::Pinch) dropGesture();
+    m_finger = -1;
+}
+
+void Canvas::focusOutEvent(QFocusEvent *e)
+{
+    // Another window has the keyboard now: Space let go there is never heard of here
+    if (m_space) {
+        m_space = false;
+        if (m_drag != Drag::Pan) restoreCursor();
+    }
+    QQuickPaintedItem::focusOutEvent(e);
+}
+
+void Canvas::openAt(QPointF pos)
+{
+    if (!m_board || m_board->readOnly() || m_tool != "select") return;
+    const QPointF b = boardAt(pos);
     const int id = elementAt(b, false);
     if (id) {
         const Element *el = m_board->find(id);
@@ -852,31 +922,86 @@ void Canvas::wheelEvent(QWheelEvent *e)
     e->accept();
 }
 
+// One finger is the mouse (an item that takes touches gets no mouse events made
+// from them, so it's done here); two move and zoom the board
 void Canvas::touchEvent(QTouchEvent *e)
 {
-    const auto &pts = e->points();
-    if (pts.size() < 2) {
-        if (m_drag == Drag::Pinch && e->type() == QEvent::TouchEnd) m_drag = Drag::None;
-        e->ignore();   // one finger: draws like a mouse
+    e->accept();
+    if (e->type() == QEvent::TouchCancel) {
+        dropGesture();
+        m_finger = -1;
         return;
     }
-    const QPointF a = pts[0].position(), b = pts[1].position();
-    const QPointF mid = (a + b) / 2;
-    const qreal d = std::max(1.0, dist(a, b));
-    if (m_drag != Drag::Pinch) {
-        if (m_drag != Drag::None && m_board && m_board->changing()) m_board->cancel();
-        m_drag = Drag::Pinch;
-        m_stroke.clear();
-        m_pinchDist = d;
-        m_pinchMid = mid;
-        m_pinchZoom = m_zoom;
-        m_pinchOrigin = m_origin;
+    if (e->type() == QEvent::TouchBegin && (m_finger >= 0 || m_drag == Drag::Pinch)) {
+        // The first finger down, with one still noted from before: its end got lost
+        dropGesture();
+        m_finger = -1;
     }
-    const qreal z = std::clamp(m_pinchZoom * d / m_pinchDist, kMinZoom, kMaxZoom);
-    const QPointF anchor = m_pinchOrigin + m_pinchMid / m_pinchZoom;   // board point under the first middle
-    setView(anchor - mid / z, z);
-    if (e->type() == QEvent::TouchEnd || e->type() == QEvent::TouchCancel) m_drag = Drag::None;
-    e->accept();
+    if (m_tabletDown) return;   // the hand holding the pen
+    const auto &pts = e->points();
+    const auto mods = e->modifiers();
+    // (A touchpad's finger already moves the pointer)
+    if (pts.size() < 2 && m_drag != Drag::Pinch && e->deviceType() != QInputDevice::DeviceType::TouchScreen) {
+        e->ignore();
+        return;
+    }
+
+    // A second finger turns the first one's press into a pinch, unless that's
+    // already dragging something: then it's a palm, or a finger in the way
+    const bool dragging = m_finger >= 0 && m_drag != Drag::None && m_moved;
+    QList<const QEventPoint *> down;
+    for (const QEventPoint &p : pts)
+        if (p.state() != QEventPoint::State::Released) down << &p;
+    if (down.size() >= 2 && !dragging && (m_drag == Drag::Pinch || m_drag == Drag::None || m_finger >= 0)) {
+        if (m_drag != Drag::Pinch) dropGesture();
+        m_finger = -1;
+        m_tapAt = 0;
+        const QPointF a = down[0]->position(), b = down[1]->position();
+        const QPointF mid = (a + b) / 2;
+        const qreal d = std::max(1.0, dist(a, b));
+        const QList<int> ids{down[0]->id(), down[1]->id()};
+        if (m_drag != Drag::Pinch || ids != m_pinchIds) {
+            m_drag = Drag::Pinch;
+            m_pinchIds = ids;
+            m_pinchDist = d;
+            m_pinchMid = mid;
+            m_pinchZoom = m_zoom;
+            m_pinchOrigin = m_origin;
+        }
+        const qreal z = std::clamp(m_pinchZoom * d / m_pinchDist, kMinZoom, kMaxZoom);
+        const QPointF anchor = m_pinchOrigin + m_pinchMid / m_pinchZoom;   // board point under the first middle
+        setView(anchor - mid / z, z);
+        return;
+    }
+    if (m_drag == Drag::Pinch) {
+        // One finger left: it does nothing more until it's lifted too
+        m_pinchIds.clear();
+        if (down.isEmpty()) m_drag = Drag::None;
+        return;
+    }
+
+    for (const QEventPoint &p : pts) {
+        const QPointF pos = p.position();
+        if (p.state() == QEventPoint::State::Pressed) {
+            if (m_finger >= 0 || m_drag != Drag::None || pts.size() > 1) continue;
+            forceActiveFocus(Qt::MouseFocusReason);
+            m_finger = p.id();
+            press(pos, Qt::LeftButton, mods, -1, false, false);
+            const QStyleHints *hints = QGuiApplication::styleHints();
+            m_double = m_tapAt && QDateTime::currentMSecsSinceEpoch() - m_tapAt < hints->mouseDoubleClickInterval()
+                       && dist(pos, m_tapPos) < std::max(16, hints->touchDoubleTapDistance()) && m_drag != Drag::Pan;
+        } else if (p.id() != m_finger) {
+            continue;
+        } else if (p.state() == QEventPoint::State::Updated) {
+            move(pos, mods, -1, false);
+        } else if (p.state() == QEventPoint::State::Released) {
+            const bool second = m_double;
+            release(pos, mods);
+            m_finger = -1;
+            m_tapAt = second || m_moved ? 0 : QDateTime::currentMSecsSinceEpoch();
+            m_tapPos = pos;
+        }
+    }
 }
 
 void Canvas::itemChange(ItemChange change, const ItemChangeData &value)
@@ -970,15 +1095,8 @@ void Canvas::keyPressEvent(QKeyEvent *e)
     case Qt::Key_Delete:
     case Qt::Key_Backspace: deleteSelected(); return;
     case Qt::Key_Escape:
-        if (m_drag != Drag::None) {
-            if (m_board->changing()) m_board->cancel();
-            m_drag = Drag::None;
-            m_stroke.clear();
-            m_erasing.clear();
-            m_marquee = QRectF();
-            setHint(QString());
-            update();
-        } else if (m_cropId) endCrop();
+        if (m_drag != Drag::None) dropGesture();
+        else if (m_cropId) endCrop();
         else if (m_tool != "select") setTool("select");
         else clearSelection();
         return;
@@ -1144,9 +1262,15 @@ Element Canvas::styled(Type type) const
     return e;
 }
 
+bool Canvas::onItem(QPointF pos) const
+{
+    return handleAt(pos) >= 0 || elementAt(boardAt(pos), false) || (diagramId() && !m_diagramTab.isNull() && m_diagramTab.contains(pos));
+}
+
 void Canvas::press(QPointF pos, Qt::MouseButton button, Qt::KeyboardModifiers mods, qreal pressure, bool tablet, bool eraserEnd)
 {
     if (!m_board || m_drag != Drag::None) return;
+    m_double = false;
     m_pressItem = m_lastItem = pos;
     m_pressBoard = m_lastBoard = boardAt(pos);
     m_button = button;
@@ -1158,7 +1282,12 @@ void Canvas::press(QPointF pos, Qt::MouseButton button, Qt::KeyboardModifiers mo
     // Someone else's board, to look at only: every press pans
     const bool viewOnly = m_board->readOnly();
     if (viewOnly && button == Qt::RightButton) return;
-    if (button == Qt::MiddleButton || (button == Qt::LeftButton && (m_space || m_tool == "hand" || viewOnly))) {
+    const bool hand = m_space || m_tool == "hand" || viewOnly;
+    // Most touchpads send the middle button when pressed near the middle of their
+    // lower edge, and nothing on them says so. A press there on an item is still
+    // meant for the item; on the empty board the middle button moves the board.
+    if (button == Qt::MiddleButton && !hand && m_tool == "select" && onItem(pos)) button = Qt::LeftButton;
+    if (button == Qt::MiddleButton || (button == Qt::LeftButton && hand)) {
         m_drag = Drag::Pan;
         m_snapshot.clear();
         m_startBounds = QRectF(m_origin, QSizeF());
@@ -1326,7 +1455,7 @@ void Canvas::move(QPointF pos, Qt::KeyboardModifiers mods, qreal pressure, bool 
         if (m_tool == "eraser") update();
         return;
     }
-    if (dist(pos, m_pressItem) > 3) m_moved = true;
+    if (dist(pos, m_pressItem) > (m_finger >= 0 ? 8 : 3)) m_moved = true;   // (a fingertip rolls a little)
     switch (m_drag) {
     case Drag::Pan:
         setView(m_startBounds.topLeft() - (pos - m_pressItem) / m_zoom, m_zoom);
@@ -1437,8 +1566,10 @@ void Canvas::release(QPointF pos, Qt::KeyboardModifiers mods)
 {
     if (!m_board) return;
     const Drag drag = m_drag;
+    const bool opens = m_double && !m_moved && dist(pos, m_pressItem) <= (m_finger >= 0 ? 8 : 3);
     m_drag = Drag::None;
     m_button = Qt::NoButton;
+    m_double = false;
     switch (drag) {
     case Drag::Pan:
         restoreCursor();
@@ -1504,10 +1635,10 @@ void Canvas::release(QPointF pos, Qt::KeyboardModifiers mods)
         break;
     default: break;
     }
-    Q_UNUSED(pos);
     m_activeId = 0;
     emit selectionBoxChanged();
     update();
+    if (opens) openAt(m_pressItem);
 }
 
 void Canvas::finishCreate(Qt::KeyboardModifiers mods)
