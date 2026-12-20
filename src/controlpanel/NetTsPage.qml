@@ -120,7 +120,7 @@ Column {
                         : tp.online === tp.peers.length ? (tp.peers.length === 1 ? qsTr("Your other device is online.") : qsTr("All %1 of your other devices are online.").arg(tp.count(tp.peers.length).toLowerCase()))
                         : tp.online === 0 ? qsTr("None of your other devices is online.")
                         : qsTr("%1 of your %2 other devices are online.").arg(tp.count(tp.online)).arg(tp.count(tp.peers.length).toLowerCase()))
-           : tp.st === "stopped" ? qsTr("Signed in, and off: your devices can’t reach this computer over the tailnet, nor it them.")
+           : tp.st === "stopped" ? tp.ts.error || qsTr("Signed in, and off: your devices can’t reach this computer over the tailnet, nor it them.")
            : tp.st === "error" ? (tp.ts.error || qsTr("tailscaled stopped. Connecting again starts it."))
            : qsTr("Your devices, wherever they are, as if on one network. Sign in with your Tailscale account, or with your own control server.")
         chips: tp.st === "absent" ? [{ icon: F.icons.shield, text: qsTr("Signed by Ferrix") }, { icon: F.icons.down, text: P.mib(tp.addon.size || 0) }]

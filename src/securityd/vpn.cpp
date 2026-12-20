@@ -1216,13 +1216,16 @@ void Vpns::applyKillSwitch()
               && (first || rule->killSwitch == QLatin1String("always") || (rule->killSwitch == QLatin1String("drop") && !m_active.isEmpty()));
     bool names = on && (first || rule->names);
     bool local = on && !first && rule->local;
+    bool forExit = false;
     // Tailscale's exit node, no VPN on: held the same way when it drops
     // (its tunnel and its own packets still get out, below)
     if (!on && m_active.isEmpty() && m_exitOn && m_exitKill) {
         on = true;
         names = true;
         local = m_exitLocal;
+        forExit = true;
     }
+    if (forExit != m_killForExit) { m_killForExit = forExit; emit changed(); }
     const QString shape = on ? QStringLiteral("on/%1/%2/%3/%4").arg(names).arg(local).arg(m_tailscale).arg(m_exitOn) : QStringLiteral("off");
     if (shape == m_killShape) return;
     QByteArray script = "add table inet ferrix_vpn\ndelete table inet ferrix_vpn\n";
@@ -1710,7 +1713,9 @@ QJsonObject Vpns::status() const
     QJsonArray list;
     for (const Profile &p : m_list) list << describe(p);
     const qint64 ago = m_lastHandshake > 0 ? tools::now() - m_lastHandshake : -1;
-    const bool blocked = m_killOn && m_state != QLatin1String("on");
+    // (an exit node that answers carries everything: its kill switch is ready, and blocks nothing)
+    const bool held = m_killOn && !(m_killForExit && m_exitUp);
+    const bool blocked = held && m_state != QLatin1String("on");
     // The post-quantum keys of the VPN on now, and whether WireGuard itself still answers
     QJsonObject pqLive{{"state", "off"}};
     for (const Profile &p : m_list)
@@ -1718,7 +1723,7 @@ QJsonObject Vpns::status() const
             pqLive = m_pq.live();
             pqLive.insert(QStringLiteral("wgAnswers"), ago >= 0 && ago < kStale);
         }
-    return QJsonObject{{"state", m_active.isEmpty() ? (m_killOn ? QStringLiteral("blocked") : QStringLiteral("off")) : m_state},
+    return QJsonObject{{"state", m_active.isEmpty() ? (held ? QStringLiteral("blocked") : QStringLiteral("off")) : m_state},
                        {"active", m_active}, {"error", m_wrong ? tr("The user name or password wasn’t accepted.") : m_error},
                        {"since", m_since}, {"handshakeAgo", ago}, {"rx", m_rx}, {"tx", m_tx}, {"rxHist", m_rxHist}, {"txHist", m_txHist},
                        {"killSwitch", m_killOn}, {"blocked", blocked}, {"iface", tunnelIface()}, {"asking", m_askId}, {"lastUsed", m_lastUsed}, {"list", list},
@@ -1790,4 +1795,11 @@ void Vpns::setExitNode(bool on, bool local, bool kill)
     m_exitLocal = local;
     m_exitKill = kill;
     applyKillSwitch();
+}
+
+void Vpns::setExitUp(bool up)
+{
+    if (up == m_exitUp) return;
+    m_exitUp = up;
+    if (m_killForExit) emit changed();
 }

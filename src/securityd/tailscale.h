@@ -39,6 +39,8 @@ public:
 
     // Everything for Control Panel and the shell (netextras.h)
     QJsonObject status() const;
+    /** The exit node in use answers (true with none). */
+    bool exitUp() const;
     // {authKey, server}: start, and sign in if it must ("" or why not)
     QString up(const QJsonObject &how);
     QString down();

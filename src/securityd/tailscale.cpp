@@ -136,11 +136,16 @@ QString Tailscale::up(const QJsonObject &how)
     m_authUrl.clear();
     m_conflict.clear();
     if (!startDaemon()) return m_error;
-    QStringList args{QStringLiteral("up"), QStringLiteral("--json")};
+    // Connecting again is "up" and nothing else: with any option, even --json,
+    // Tailscale wants every setting named that isn't its own default (Ferrix
+    // always has one: --accept-dns=false) and refuses otherwise, so Connect
+    // after Disconnect did nothing (found on 20 Dec 2026). A sign-in that ran
+    // out meanwhile comes with its page in the status.
+    QStringList args{QStringLiteral("up")};
     const bool again = m_signedIn && server.isEmpty() && key.isEmpty();
     if (!again) {
         // A first sign-in: Ferrix's own choices, nothing kept from before
-        args << QStringLiteral("--reset") << QStringLiteral("--accept-dns=false")
+        args << QStringLiteral("--json") << QStringLiteral("--reset") << QStringLiteral("--accept-dns=false")
              << QStringLiteral("--accept-routes=%1").arg(m_acceptRoutes ? QStringLiteral("true") : QStringLiteral("false"));
         if (!server.isEmpty() && server != kDefaultControl) args << QStringLiteral("--login-server=") + server;
         if (!key.isEmpty()) args << QStringLiteral("--auth-key=file:") + kAuthKey;
@@ -191,6 +196,7 @@ QString Tailscale::down()
 {
     if (!m_present) return {};
     if (m_up) m_up->kill();
+    m_error.clear();
     if (m_running) {
         const tools::Ran r = ts({QStringLiteral("down")}, 10000);
         if (!r.ok) return plain(r.err);
@@ -533,6 +539,13 @@ QString Tailscale::peerName(const QString &ip) const
         if (p.value(QLatin1String("ips")).toArray().contains(ip)) return p.value(QLatin1String("name")).toString();
     }
     return {};
+}
+
+bool Tailscale::exitUp() const
+{
+    for (const QJsonValue &v : m_peers)
+        if (v.toObject().value(QLatin1String("id")).toString() == m_exitNow) return v.toObject().value(QLatin1String("online")).toBool();
+    return true;
 }
 
 QJsonObject Tailscale::status() const

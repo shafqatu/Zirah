@@ -106,6 +106,8 @@ public:
     // Tailscale's exit node: on, the local network still reachable, and
     // whether the kill switch holds traffic when it drops
     void setExitNode(bool on, bool local, bool kill);
+    /** Whether the exit node answers: with its kill switch on, the internet is blocked only while it doesn't. */
+    void setExitUp(bool up);
 
 signals:
     void changed();
@@ -225,4 +227,5 @@ private:
     bool m_openFirst = false, m_openWifi = false;   // travelling, "VPN first"; on Wi-Fi without a password now
     Rosenpass m_pq;
     bool m_exitOn = false, m_exitLocal = true, m_exitKill = true;   // Tailscale's exit node
+    bool m_exitUp = true, m_killForExit = false;                    // …it answers; the kill switch is on for it
 };

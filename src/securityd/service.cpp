@@ -328,6 +328,7 @@ bool Service::start()
     // Tailscale: its exit node and a VPN that carries everything take turns;
     // the kill switch covers the exit node; the tailnet's door is the firewall's
     connect(&m_tailscale, &Tailscale::logged, this, relayLog);
+    connect(&m_tailscale, &Tailscale::changed, this, [this] { m_vpns.setExitUp(m_tailscale.exitUp()); });
     connect(&m_tailscale, &Tailscale::changed, this, &Service::Changed);
     connect(&m_tailscale, &Tailscale::note, this, [this](const QString &kind, const QJsonObject &o) { emit NetNote(kind, compact(o)); });
     connect(&m_tailscale, &Tailscale::exitNodeChanged, &m_vpns, &Vpns::setExitNode);
