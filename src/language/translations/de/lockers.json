@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 ist nicht gestartet: %2",
  "%1 doesn’t have %2": "%1 hat %2 nicht",
  "%1 for %2 while its saved data was read": "%1 für %2, während seine gespeicherten Daten gelesen wurden",
+ "%1 found for “%2”": "%1 gefunden für „%2“",
  "%1 has no %2 yet. Get it there, with %3?": "%1 hat noch kein %2. Dort mit %3 installieren?",
  "%1 in all": "%1 insgesamt",
  "%1 is as usual again: the box you chose for each command.": "%1 ist wieder wie sonst: die Box, die du für jeden Befehl gewählt hast.",
@@ -140,6 +141,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Die Apps von %1 können Mikrofon und Kameras jetzt nicht verwenden. Ton wird weiterhin abgespielt.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "Datenträger, Firmware-Einstellungen und virtueller Chip von %1 gehen zu %2 zurück (sein Arbeitsspeicher wurde nicht behalten); darum hält es zuerst an und startet von dort.",
  "%1’s own network: services find each other by name": "Eigenes Netzwerk von %1: Dienste finden sich über ihren Namen",
+ "%1’s software couldn’t be asked. Is the network on?": "Die Software von %1 konnte nicht abgefragt werden. Ist das Netzwerk an?",
  "%n folder(s)": [
   "%n Ordner",
   "%n Ordner"
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Nur %1. Der Rest deines Persönlichen Ordners ist außer Sicht.",
  "Only folders you share": "Nur Ordner, die du teilst",
  "Only images nothing uses.": "Nur Images, die niemand verwendet.",
+ "Only in the description": "Nur in der Beschreibung",
  "Only inside %1": "Nur in %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Nur der eigene persönliche Ordner. Ein Ordner von dir öffnet sich, solange ein dort eingegebener Befehl läuft.",
  "Only this computer": "Nur dieser Computer",
@@ -819,6 +822,7 @@
  "Schedule…": "Planen …",
  "Screen follows the window": "Bildschirm folgt dem Fenster",
  "Search Docker Hub and Quay, or type a full name": "Docker Hub und Quay durchsuchen oder einen vollständigen Namen eingeben",
+ "Search in these": "In diesen suchen",
  "Secret": "Geheimnis",
  "See them": "Anzeigen",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Darin als Laufwerk zu sehen (virtio-fs). Der Rest deines Persönlichen Ordners bleibt außer Reichweite.",

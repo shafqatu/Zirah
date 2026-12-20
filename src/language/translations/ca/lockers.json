@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 no s’ha iniciat: %2",
  "%1 doesn’t have %2": "%1 no té %2",
  "%1 for %2 while its saved data was read": "%1 durant %2 mentre es llegien les dades desades",
+ "%1 found for “%2”": "%1 trobats per a «%2»",
  "%1 has no %2 yet. Get it there, with %3?": "%1 encara no té %2. Voleu obtenir-lo allà amb %3?",
  "%1 in all": "%1 en total",
  "%1 is as usual again: the box you chose for each command.": "%1 torna a ser com sempre: la caixa que heu triat per a cada ordre.",
@@ -140,6 +141,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Les aplicacions de %1 ara no poden utilitzar el micròfon ni les càmeres. El so continua reproduint-se.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "El disc, la configuració del microprogramari i el xip virtual de %1 tornen a %2 (la memòria no es va conservar), de manera que s’atura primer i s’inicia des d’allà.",
  "%1’s own network: services find each other by name": "La xarxa pròpia de %1: els serveis es troben pel nom",
+ "%1’s software couldn’t be asked. Is the network on?": "No s’ha pogut consultar el programari de %1. Hi ha xarxa?",
  "%n folder(s)": [
   "%n carpeta",
   "%n carpetes"
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Només %1. La resta de la carpeta personal queda fora de la vista.",
  "Only folders you share": "Només les carpetes que compartiu",
  "Only images nothing uses.": "Només les imatges que no utilitza res.",
+ "Only in the description": "Només a la descripció",
  "Only inside %1": "Només dins de %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Només la seva pròpia carpeta personal. Una carpeta vostra s’obre mentre s’executa una ordre que hi heu escrit.",
  "Only this computer": "Només aquest ordinador",
@@ -819,6 +822,7 @@
  "Schedule…": "Programa…",
  "Screen follows the window": "La pantalla segueix la finestra",
  "Search Docker Hub and Quay, or type a full name": "Cerqueu a Docker Hub i Quay, o escriviu un nom complet",
+ "Search in these": "Cerca en aquests",
  "Secret": "Secret",
  "See them": "Mira-les",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Es veu a dins com una unitat (virtio-fs). La resta de la carpeta personal queda fora d’abast.",

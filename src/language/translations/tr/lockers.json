@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 başlamadı: %2",
  "%1 doesn’t have %2": "%1 kutusunda %2 yok",
  "%1 for %2 while its saved data was read": "Kaydedilmiş verileri okunurken %2 için %1",
+ "%1 found for “%2”": "“%2” için %1 sonuç bulundu",
  "%1 has no %2 yet. Get it there, with %3?": "%1 kutusunda henüz %2 yok. %3 ile oraya kurulsun mu?",
  "%1 in all": "toplam %1",
  "%1 is as usual again: the box you chose for each command.": "%1 klasörü yine her komut için seçtiğiniz kutuyu kullanıyor.",
@@ -142,6 +143,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "%1 uygulamaları artık mikrofonu veya kameraları kullanamaz. Ses yine çalar.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "%1 diski, üretici yazılımı ayarları ve sanal çipi %2 durumuna döner (belleği saklanmadı), bu yüzden önce durur ve oradan başlar.",
  "%1’s own network: services find each other by name": "%1 projesinin kendi ağı: hizmetler birbirini adıyla bulur",
+ "%1’s software couldn’t be asked. Is the network on?": "%1 yazılım kaynağına sorulamadı. Ağ açık mı?",
  "%n folder(s)": [
   "%n klasör"
  ],
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Yalnızca %1. Ana klasörünüzün geri kalanı görünmez.",
  "Only folders you share": "Yalnızca paylaştığınız klasörler",
  "Only images nothing uses.": "Yalnızca hiçbir şeyin kullanmadığı imajlar.",
+ "Only in the description": "Yalnızca açıklamada",
  "Only inside %1": "Yalnızca %1 içinde",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Yalnızca kendi ana klasörü. Orada yazdığınız bir komut çalışırken sizin bir klasörünüz açılır.",
  "Only this computer": "Yalnızca bu bilgisayar",
@@ -818,6 +821,7 @@
  "Schedule…": "Zamanla…",
  "Screen follows the window": "Ekran pencereyi izler",
  "Search Docker Hub and Quay, or type a full name": "Docker Hub ve Quay’de arayın veya tam bir ad yazın",
+ "Search in these": "Bunlarda ara",
  "Secret": "Gizli",
  "See them": "Bunlara bak",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "İçeride bir sürücü olarak görünür (virtio-fs). Ana klasörünüzün geri kalanı erişilemez kalır.",

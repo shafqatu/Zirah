@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 شروع نۀ شو: %2",
  "%1 doesn’t have %2": "%1 کښې %2 نشته",
  "%1 for %2 while its saved data was read": "%1، %2 دپاره، چې محفوظ ډېټا ئې ولوستلے شي",
+ "%1 found for “%2”": "د “%2” دپاره %1 ملاؤ شول",
  "%1 has no %2 yet. Get it there, with %3?": "%1 کښې لا %2 نشته. په %3 سره ئې هلته راوړو؟",
  "%1 in all": "ټول %1",
  "%1 is as usual again: the box you chose for each command.": "%1 بيا هغسې دے لکه معمول: هغه باکس چې تاسو د هر کمانډ دپاره خوښ کړے.",
@@ -142,6 +143,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "د %1 ايپونه اوس مائک يا کېمرې نۀ شي استعمالولے. آواز بيا هم چلېږي.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "د %1 ډسک، د فرم وېر سېټنګز او ورچوئل چپ %2 ته واپس ځي (مېموري ئې نۀ وه ساتلې شوې)، نو اول بندېږي او بيا د هغه ځاے نه شروع کېږي.",
  "%1’s own network: services find each other by name": "د %1 خپل نېټ ورک: سروسونه يو بل په نوم پېدا کوي",
+ "%1’s software couldn’t be asked. Is the network on?": "د %1 د سافټ وېر نه تپوس و نۀ شو. نېټ ورک چالو دے؟",
  "%n folder(s)": [
   "%n فولډر",
   "%n فولډرونه"
@@ -700,6 +702,7 @@
  "Only %1. The rest of your home is out of sight.": "صرف %1. ستاسو د کور پاتې برخه ورته نۀ ښکاري.",
  "Only folders you share": "صرف هغه فولډرونه چې تاسو ئې شېئر کړئ",
  "Only images nothing uses.": "صرف هغه امېجونه چې هيڅ ئې نۀ استعمالوي.",
+ "Only in the description": "صرف په تفصيل کښې",
  "Only inside %1": "صرف د %1 دننه",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "صرف خپل کور. ستاسو يو فولډر هغه وخت خلاصېږي چې هلته ټائپ شوے کمانډ چلېږي.",
  "Only this computer": "صرف دا کمپيوټر",
@@ -826,6 +829,7 @@
  "Schedule…": "وخت وټاکئ…",
  "Screen follows the window": "سکرين دې د ونډو سره بدلېږي",
  "Search Docker Hub and Quay, or type a full name": "Docker Hub او Quay ولټوئ، يا پوره نوم ټائپ کړئ",
+ "Search in these": "په دې کښې ولټوئ",
  "Secret": "خفيه",
  "See them": "وئې ګورئ",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "دننه د يو ډرائيو په شکل ښکاري (virtio-fs). ستاسو د کور پاتې برخې ته لاس نۀ رسي.",

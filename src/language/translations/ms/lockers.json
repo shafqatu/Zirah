@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 tidak bermula: %2",
  "%1 doesn’t have %2": "%1 tidak mempunyai %2",
  "%1 for %2 while its saved data was read": "%1 selama %2 semasa data tersimpannya dibaca",
+ "%1 found for “%2”": "%1 ditemui untuk “%2”",
  "%1 has no %2 yet. Get it there, with %3?": "%1 belum mempunyai %2. Dapatkannya di situ, dengan %3?",
  "%1 in all": "%1 semuanya",
  "%1 is as usual again: the box you chose for each command.": "%1 kembali seperti biasa: kotak yang anda pilih untuk setiap arahan.",
@@ -142,6 +143,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Apl %1 tidak boleh menggunakan mikrofon atau kamera sekarang. Bunyi masih dimainkan.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "Cakera, tetapan perisian tegar dan cip maya %1 kembali kepada %2 (memorinya tidak disimpan), jadi ia berhenti dahulu dan bermula dari situ.",
  "%1’s own network: services find each other by name": "Rangkaian %1 sendiri: perkhidmatan mencari satu sama lain mengikut nama",
+ "%1’s software couldn’t be asked. Is the network on?": "Perisian %1 tidak dapat ditanya. Adakah rangkaian dihidupkan?",
  "%n folder(s)": [
   "%n folder"
  ],
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Hanya %1. Selebihnya rumah anda tidak kelihatan.",
  "Only folders you share": "Hanya folder yang anda kongsi",
  "Only images nothing uses.": "Hanya imej yang tidak digunakan oleh apa-apa.",
+ "Only in the description": "Hanya dalam penerangan",
  "Only inside %1": "Hanya dalam %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Hanya rumahnya sendiri. Folder anda terbuka semasa arahan yang anda taip di situ dijalankan.",
  "Only this computer": "Komputer ini sahaja",
@@ -818,6 +821,7 @@
  "Schedule…": "Jadualkan…",
  "Screen follows the window": "Skrin mengikut tetingkap",
  "Search Docker Hub and Quay, or type a full name": "Cari di Docker Hub dan Quay, atau taip nama penuh",
+ "Search in these": "Cari dalam ini",
  "Secret": "Rahsia",
  "See them": "Lihat",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Kelihatan di dalam sebagai pemacu (virtio-fs). Selebihnya rumah anda kekal di luar capaian.",

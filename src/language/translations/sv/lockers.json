@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 startade inte: %2",
  "%1 doesn’t have %2": "%1 har inte %2",
  "%1 for %2 while its saved data was read": "%1 i %2 medan dess sparade data lästes",
+ "%1 found for “%2”": "%1 hittade för ”%2”",
  "%1 has no %2 yet. Get it there, with %3?": "%1 har inte %2 än. Skaffa det där, med %3?",
  "%1 in all": "%1 totalt",
  "%1 is as usual again: the box you chose for each command.": "%1 är som vanligt igen: boxen du valde för varje kommando.",
@@ -140,6 +141,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "%1:s appar kan inte använda mikrofonen eller kamerorna nu. Ljud spelas fortfarande.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "%1:s disk, inställningar för firmware och virtuella chip går tillbaka till %2 (dess minne sparades inte), så den stoppas först och startar därifrån.",
  "%1’s own network: services find each other by name": "%1:s eget nätverk: tjänster hittar varandra via namn",
+ "%1’s software couldn’t be asked. Is the network on?": "%1:s programvara kunde inte tillfrågas. Är nätverket på?",
  "%n folder(s)": [
   "%n mapp",
   "%n mappar"
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Bara %1. Resten av ditt hem är utom synhåll.",
  "Only folders you share": "Bara mappar du delar",
  "Only images nothing uses.": "Bara avbilder som inget använder.",
+ "Only in the description": "Bara i beskrivningen",
  "Only inside %1": "Bara inuti %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Bara dess egen hemmapp. En mapp av dig öppnas medan ett kommando som du skrev där körs.",
  "Only this computer": "Bara den här datorn",
@@ -819,6 +822,7 @@
  "Schedule…": "Schemalägg…",
  "Screen follows the window": "Skärmen följer fönstret",
  "Search Docker Hub and Quay, or type a full name": "Sök i Docker Hub och Quay, eller skriv ett fullständigt namn",
+ "Search in these": "Sök bland dessa",
  "Secret": "Hemlighet",
  "See them": "Visa dem",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Syns inuti som en enhet (virtio-fs). Resten av ditt hem förblir utom räckhåll.",

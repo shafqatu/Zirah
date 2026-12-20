@@ -21,8 +21,6 @@ Item {
     PageHeader {
         id: head
         x: 18; y: 14; width: parent.width - 36
-        backButton: true
-        onBack: win.go("vms")
         title: page.name
         sub: (page.v.os || "") + " · " + (page.v.running ? qsTr("running for %1").arg(Machines.since(page.v.since)) : page.v.starting ? qsTr("starting…") : qsTr("stopped"))
              + " · " + ((page.v.cores || 0) === 1 ? qsTr("1 core") : qsTr("%1 cores").arg(page.v.cores || 0)) + " · " + Machines.niceSize(page.v.mem || 0)

@@ -61,8 +61,6 @@ Item {
         id: head
         x: 18; y: 14
         width: parent.width - 36
-        backButton: true
-        onBack: win.go("containers")
         title: qsTr("New container")
         sub: page.image.trim() === "" ? qsTr("Pick an image, then what it may reach. Everything can be changed later.")
                                       : qsTr("From %1. Everything here can be changed later.").arg(page.image.trim().replace(/^docker\.io\/(library\/)?/, ""))
@@ -370,7 +368,7 @@ Item {
                 text: page.busy ? qsTr("Making it… (the image downloads first if it isn’t here)") : page.problem
                 color: page.busy ? Theme.c.muted : Look.tone("warn").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
             }
-            PushButton { text: qsTr("Cancel"); onClicked: win.go("containers") }
+            PushButton { text: qsTr("Cancel"); onClicked: win.back() }
             PushButton { text: qsTr("Make and start"); primary: true; enabled: page.problem === "" && !page.busy; onClicked: {
                     const go = () => { page.busy = true; Lockers.create(page.spec) }
                     if (Lockers.hasImage(page.spec.image)) go()

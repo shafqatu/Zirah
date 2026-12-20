@@ -3,6 +3,7 @@
 // manager: the scripts Lockers (boxes.cpp) and the box command (boxcmd.cpp)
 // run in it, as its root.
 #include <QString>
+#include <QStringList>
 
 namespace lockers
 {
@@ -35,16 +36,27 @@ inline QString takeTurns()
 inline QString pmScript(const QString &pm, const QString &what, const QString &arg)
 {
     if (what == "find") {
+        // All it knows for these words (findWords, boxfind.h), not a first part of it: boxfind.cpp puts the
+        // likeliest first. apt and pacman read a word as a pattern, where "g++" would be any name with a g.
+        QStringList patterns;
+        for (QString w : arg.split(QLatin1Char(' '), Qt::SkipEmptyParts))
+            patterns << QLatin1Char('\'') + w.replace(QLatin1Char('.'), QLatin1String("[.]")).replace(QLatin1Char('+'), QLatin1String("[+]")) + QLatin1Char('\'');
+        const QString words = patterns.join(QLatin1Char(' '));
         if (pm == "apt-get") return takeTurns() +
             // Its package lists, unless another apt-get (Lockers adding X11) is about to bring them
             "have() { ls /var/lib/apt/lists 2>/dev/null | grep -q _Packages; }\n"
             "n=0; while ! have && others && [ $n -lt 120 ]; do n=$((n+1)); sleep 1; done\n"
-            "have || apt-get update -q >/dev/null 2>&1\n"
-            "apt-cache search --names-only -- " + arg + " | head -n 30";
-        if (pm == "dnf") return "dnf -q search " + arg + " 2>/dev/null | head -n 30";
-        if (pm == "pacman") return "pacman -Ss -- " + arg + " | head -n 60";
-        if (pm == "zypper") return "zypper -q search -- " + arg + " | head -n 34";
-        if (pm == "apk") return "apk search -d -- " + arg + " | head -n 30";
+            // (with no network, apt asks for every list's address four times, 10 s each: short questions, once.
+            // When only some lists came, the usual way: a part of them would be a part of the answer.)
+            "have || RES_OPTIONS='timeout:2 attempts:1' apt-get update -q -o Acquire::Retries=0 -o APT::Update::Error-Mode=any >/dev/null 2>&1"
+            " || { have && apt-get update -q >/dev/null 2>&1; }\n"
+            "have || exit 1\n"
+            "apt-cache search -- " + words;
+        if (pm == "dnf") return "dnf -q search " + arg + " 2>/dev/null";
+        if (pm == "pacman") return "ls /var/lib/pacman/sync/*.db >/dev/null 2>&1 || pacman -Sy >/dev/null 2>&1 || exit 2\npacman -Ss -- " + words;
+        if (pm == "zypper") return "zypper -q search -- " + arg;
+        // (-v: with its description)
+        if (pm == "apk") return "ls /var/cache/apk/APKINDEX.* >/dev/null 2>&1 || apk update -q || exit 1\napk search -v -d -- " + arg;
         return {};
     }
     if (pm == "apt-get") return takeTurns() + "begin; export DEBIAN_FRONTEND=noninteractive; pm apt-get update -q && pm apt-get install -y -- " + arg;

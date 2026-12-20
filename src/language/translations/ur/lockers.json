@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 شروع نہیں ہوا: %2",
  "%1 doesn’t have %2": "%1 میں %2 نہیں ہے",
  "%1 for %2 while its saved data was read": "محفوظ ڈیٹا پڑھنے کے دوران %2 تک %1 رہا",
+ "%1 found for “%2”": "“%2” کے لیے %1 ملے",
  "%1 has no %2 yet. Get it there, with %3?": "%1 میں ابھی %2 نہیں ہے۔ اسے %3 سے وہاں لے آنا ہے؟",
  "%1 in all": "کل %1",
  "%1 is as usual again: the box you chose for each command.": "%1 پھر معمول کے مطابق ہے: ہر کمانڈ کے لیے آپ کا چنا ہوا باکس۔",
@@ -142,6 +143,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "%1 کی ایپس اب مائیک یا کیمرے استعمال نہیں کر سکتیں۔ آواز پھر بھی چلتی ہے۔",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "%1 کی ڈسک، فرم ویئر کی ترتیبات اور ورچوئل چپ %2 والی حالت پر واپس چلی جائیں گی (اس کی میموری محفوظ نہیں کی گئی تھی)، اس لیے یہ پہلے بند ہو گی اور پھر وہیں سے شروع ہو گی۔",
  "%1’s own network: services find each other by name": "%1 کا اپنا نیٹ ورک: سروسز ایک دوسرے کو نام سے ڈھونڈتی ہیں",
+ "%1’s software couldn’t be asked. Is the network on?": "%1 کے سافٹ ویئر میں تلاش نہیں ہو سکی۔ کیا نیٹ ورک چل رہا ہے؟",
  "%n folder(s)": [
   "%n فولڈر",
   "%n فولڈرز"
@@ -700,6 +702,7 @@
  "Only %1. The rest of your home is out of sight.": "صرف %1۔ آپ کے ہوم کا باقی حصہ اسے نظر نہیں آتا۔",
  "Only folders you share": "صرف آپ کے شیئر کیے فولڈرز",
  "Only images nothing uses.": "صرف وہ امیج جنہیں کوئی استعمال نہیں کرتا۔",
+ "Only in the description": "صرف تفصیل میں",
  "Only inside %1": "صرف %1 کے اندر",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "صرف اس کا اپنا ہوم۔ وہاں لکھی ہوئی کمانڈ کے چلنے کے دوران آپ کا ایک فولڈر کھلتا ہے۔",
  "Only this computer": "صرف یہ کمپیوٹر",
@@ -826,6 +829,7 @@
  "Schedule…": "وقت مقرر کریں…",
  "Screen follows the window": "اسکرین ونڈو کے ساتھ بدلے",
  "Search Docker Hub and Quay, or type a full name": "Docker Hub اور Quay میں تلاش کریں، یا پورا نام لکھیں",
+ "Search in these": "ان میں تلاش کریں",
  "Secret": "خفیہ",
  "See them": "انہیں دیکھیں",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "اندر ایک ڈرائیو کی طرح نظر آتا ہے (virtio-fs)۔ آپ کے ہوم کا باقی حصہ پہنچ سے باہر رہتا ہے۔",

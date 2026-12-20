@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 startte niet: %2",
  "%1 doesn’t have %2": "%1 heeft %2 niet",
  "%1 for %2 while its saved data was read": "%1 voor %2 terwijl zijn bewaarde gegevens werden gelezen",
+ "%1 found for “%2”": "%1 gevonden voor “%2”",
  "%1 has no %2 yet. Get it there, with %3?": "%1 heeft %2 nog niet. Daar installeren, met %3?",
  "%1 in all": "%1 in totaal",
  "%1 is as usual again: the box you chose for each command.": "%1 is weer zoals gewoonlijk: de box die je voor elke opdracht hebt gekozen.",
@@ -140,6 +141,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "De apps van %1 kunnen de microfoon of camera’s nu niet gebruiken. Geluid wordt nog wel afgespeeld.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "De schijf, firmware-instellingen en virtuele chip van %1 gaan terug naar %2 (zijn geheugen is niet bewaard), dus hij stopt eerst en start vanaf daar.",
  "%1’s own network: services find each other by name": "Het eigen netwerk van %1: services vinden elkaar op naam",
+ "%1’s software couldn’t be asked. Is the network on?": "De software van %1 kon niet worden bevraagd. Staat het netwerk aan?",
  "%n folder(s)": [
   "%n map",
   "%n mappen"
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Alleen %1. De rest van je thuismap is buiten zicht.",
  "Only folders you share": "Alleen mappen die je deelt",
  "Only images nothing uses.": "Alleen images die nergens voor gebruikt worden.",
+ "Only in the description": "Alleen in de beschrijving",
  "Only inside %1": "Alleen in %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Alleen zijn eigen thuismap. Een map van jou gaat open zolang een opdracht die je daar typte draait.",
  "Only this computer": "Alleen deze computer",
@@ -819,6 +822,7 @@
  "Schedule…": "Plannen…",
  "Screen follows the window": "Scherm volgt het venster",
  "Search Docker Hub and Quay, or type a full name": "Zoek op Docker Hub en Quay, of typ een volledige naam",
+ "Search in these": "Zoek in deze",
  "Secret": "Geheim",
  "See them": "Bekijken",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Binnenin zichtbaar als schijf (virtio-fs). De rest van je thuismap blijft buiten bereik.",

@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 ei käynnistynyt: %2",
  "%1 doesn’t have %2": "Laatikossa %1 ei ole komentoa %2",
  "%1 for %2 while its saved data was read": "%1 ajan %2, kun sen tallennettuja tietoja luettiin",
+ "%1 found for “%2”": "Haulla ”%2” löytyi %1",
  "%1 has no %2 yet. Get it there, with %3?": "Laatikossa %1 ei ole vielä komentoa %2. Haetaanko se sinne ohjelmalla %3?",
  "%1 in all": "%1 yhteensä",
  "%1 is as usual again: the box you chose for each command.": "%1 on taas tavallinen: kullekin komennolle valitsemasi laatikko.",
@@ -140,6 +141,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Kohteen %1 sovellukset eivät voi nyt käyttää mikrofonia tai kameroita. Ääni toistuu edelleen.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "Kohteen %1 levy, laiteohjelmiston asetukset ja virtuaalinen siru palaavat tilaan %2 (sen muistia ei säilytetty), joten se pysähtyy ensin ja käynnistyy sieltä.",
  "%1’s own network: services find each other by name": "Projektin %1 oma verkko: palvelut löytävät toisensa nimellä",
+ "%1’s software couldn’t be asked. Is the network on?": "Kohteen %1 ohjelmistolta ei voitu kysyä. Onko verkko päällä?",
  "%n folder(s)": [
   "%n kansio",
   "%n kansiota"
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Vain %1. Muu kotikansiosi on piilossa.",
  "Only folders you share": "Vain jakamasi kansiot",
  "Only images nothing uses.": "Vain levykuvat, joita mikään ei käytä.",
+ "Only in the description": "Vain kuvauksessa",
  "Only inside %1": "Vain kohteen %1 sisällä",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Vain sen oma kotikansio. Kansiosi aukeaa, kun siinä kirjoittamasi komento on käynnissä.",
  "Only this computer": "Vain tämä tietokone",
@@ -819,6 +822,7 @@
  "Schedule…": "Ajasta…",
  "Screen follows the window": "Näyttö seuraa ikkunaa",
  "Search Docker Hub and Quay, or type a full name": "Hae Docker Hubista ja Quaysta tai kirjoita koko nimi",
+ "Search in these": "Hae näistä",
  "Secret": "Salaisuus",
  "See them": "Katso ne",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Näkyy sisällä asemana (virtio-fs). Muu kotikansiosi pysyy sen ulottumattomissa.",

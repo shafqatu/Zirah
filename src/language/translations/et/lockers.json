@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 ei käivitunud: %2",
  "%1 doesn’t have %2": "Kastis %1 pole käsku %2",
  "%1 for %2 while its saved data was read": "%1 / %2, kuni salvestatud andmeid loeti",
+ "%1 found for “%2”": "„%2” kohta leitud: %1",
  "%1 has no %2 yet. Get it there, with %3?": "Kastis %1 pole veel käsku %2. Kas hankida see sinna, kasutades %3?",
  "%1 in all": "%1 kokku",
  "%1 is as usual again: the box you chose for each command.": "%1 on taas tavapärane: kast, mille valisite iga käsu jaoks.",
@@ -142,6 +143,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Kasti %1 rakendused ei saa nüüd mikrofoni ega kaameraid kasutada. Heli mängib ikka.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "%1 ketas, püsivara sätted ja virtuaalkiip lähevad tagasi seisu %2 (selle mälu ei säilitatud), nii et see peatub esmalt ja käivitub sealt.",
  "%1’s own network: services find each other by name": "%1 oma võrk: teenused leiavad üksteist nime järgi",
+ "%1’s software couldn’t be asked. Is the network on?": "Allikast %1 ei saanud küsida. Kas võrk on sees?",
  "%n folder(s)": [
   "%n kaust",
   "%n kausta"
@@ -700,6 +702,7 @@
  "Only %1. The rest of your home is out of sight.": "Ainult %1. Ülejäänud kodukaust on varjul.",
  "Only folders you share": "Ainult kaustad, mida jagate",
  "Only images nothing uses.": "Ainult tõmmised, mida miski ei kasuta.",
+ "Only in the description": "Ainult kirjelduses",
  "Only inside %1": "Ainult kastis %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Ainult selle oma kodukaust. Teie kaust avatakse, kuni seal tipitud käsk töötab.",
  "Only this computer": "Ainult see arvuti",
@@ -826,6 +829,7 @@
  "Schedule…": "Ajasta…",
  "Screen follows the window": "Ekraan järgib akent",
  "Search Docker Hub and Quay, or type a full name": "Otsi Docker Hubist ja Quayst või tippige täisnimi",
+ "Search in these": "Otsi nende seast",
  "Secret": "Saladus",
  "See them": "Vaata neid",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Nähtav sees draivina (virtio-fs). Ülejäänud kodukaust jääb kättesaamatuks.",

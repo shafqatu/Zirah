@@ -1,7 +1,8 @@
 import QtQuick
 import Ferrix.Ui
 
-// A page's title, the line under it, and its buttons on the right.
+// A page's title, the line under it, and its buttons on the right. Back is
+// at the left of every page that was come to from another (Main.qml's trail).
 Item {
     id: head
     property string title: ""
@@ -10,8 +11,7 @@ Item {
     property string letter: ""
     property color hue: "#64748B"
     property bool box: false
-    property bool backButton: false
-    signal back()
+    property bool backButton: win.canGoBack
     default property alias buttons: buttonRow.data
     implicitHeight: 44
     height: 44
@@ -25,7 +25,7 @@ Item {
             visible: head.backButton
             anchors.verticalCenter: parent.verticalCenter
             icon: "back"; label: qsTr("Back")
-            onClicked: head.back()
+            onClicked: win.back()
         }
         Tile {
             visible: head.showTile

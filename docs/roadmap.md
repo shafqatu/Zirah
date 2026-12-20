@@ -123,6 +123,12 @@ The user took seven suggestions on 18 Dec, to design one by one in this order; A
     (src/files/ReplaceDialog.qml, jobs.cpp).
   - Files: Side by side (F3): two whole folders, here and on a server, with what's new marked, copying either way,
     and the window no longer stands still while it copies to a slow server (src/files/SideBySide.qml).
+  - Any VPN: a company's (Cisco, Palo Alto, Fortinet, F5, Ivanti) with its sign-in page in the person's own browser, IKEv2,
+    L2TP, SSTP, profiles made for phones, and providers' files with their places on a map; a VPN can come up by itself
+    after a restart (src/securityd/vpnrun, docs/design.md "Any VPN").
+  - Add-ons (Tailscale and the others) download right after a restart too, before Ferrix has looked for updates.
+  - Back on every page of Lockers, Find in a box lists everything its Linux has (with a
+    search in the results), and an app switched onto the dock from Lockers is there at once.
 - **Later: help between friends from any browser.** Put off (user, 19 Dec 2026: "i don't want to add it now"), so it isn't in
   0.9.4. Built, tested here and switched off: Ferrix shows no link (`kPage` in src/friend/settings.h is empty) and the website
   leaves the page out (`--help-page`). Both computers need Ferrix, and they meet at Magic Wormhole's public server as in 0.9.3.

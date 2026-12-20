@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 no se inició: %2",
  "%1 doesn’t have %2": "%1 no tiene %2",
  "%1 for %2 while its saved data was read": "%1 durante %2 mientras se leían sus datos guardados",
+ "%1 found for “%2”": "%1 encontrados para “%2”",
  "%1 has no %2 yet. Get it there, with %3?": "%1 aún no tiene %2. ¿Instalarlo ahí con %3?",
  "%1 in all": "%1 en total",
  "%1 is as usual again: the box you chose for each command.": "%1 vuelve a ser como siempre: la caja que elegiste para cada comando.",
@@ -140,6 +141,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Las apps de %1 ya no pueden usar el micrófono ni las cámaras. El sonido sigue reproduciéndose.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "El disco, los ajustes del firmware y el chip virtual de %1 vuelven a %2 (su memoria no se guardó), así que primero se detiene y se inicia desde ahí.",
  "%1’s own network: services find each other by name": "Red propia de %1: los servicios se encuentran por su nombre",
+ "%1’s software couldn’t be asked. Is the network on?": "No se pudo consultar el software de %1. ¿Hay conexión de red?",
  "%n folder(s)": [
   "%n carpeta",
   "%n carpetas"
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Solo %1. El resto de tu carpeta personal queda fuera de su vista.",
  "Only folders you share": "Solo las carpetas que compartes",
  "Only images nothing uses.": "Solo las imágenes que nada usa.",
+ "Only in the description": "Solo en la descripción",
  "Only inside %1": "Solo dentro de %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Solo su propia carpeta personal. Una carpeta tuya se abre mientras se ejecuta un comando que escribiste ahí.",
  "Only this computer": "Solo este ordenador",
@@ -819,6 +822,7 @@
  "Schedule…": "Programar…",
  "Screen follows the window": "La pantalla sigue a la ventana",
  "Search Docker Hub and Quay, or type a full name": "Busca en Docker Hub y Quay, o escribe un nombre completo",
+ "Search in these": "Buscar en estos",
  "Secret": "Secreto",
  "See them": "Verlos",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Se ve dentro como una unidad (virtio-fs). El resto de tu carpeta personal queda fuera de su alcance.",

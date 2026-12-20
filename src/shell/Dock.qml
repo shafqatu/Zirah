@@ -181,8 +181,15 @@ Window {
         updateInput(); report(); remount()
     }
 
+    // An app can be kept in the dock a moment before the list of apps knows it
+    // (Lockers writes its entry, then pins it). Shell.app() says nothing when
+    // that list changes, so the dock counts the changes and looks again.
+    property int appsRead: 0
+    Connections { target: Shell; function onAppsChanged() { win.appsRead++ } }
+
     // Items: pinned apps first (in the saved order), then running apps that aren't pinned.
     readonly property var items: {
+        if (win.appsRead < 0) return []     // (never: but only a value that's used is followed)
         const byApp = {}
         for (const w of Shell.windows) {
             if (!byApp[w.app]) byApp[w.app] = []

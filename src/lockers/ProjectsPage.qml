@@ -138,8 +138,6 @@ Item {
         PageHeader {
             id: head
             x: 18; y: 14; width: parent.width - 36
-            backButton: true
-            onBack: win.go("projects")
             showTile: true; letter: page.name.charAt(0); hue: "#7C3AED"
             title: page.name
             sub: (one.p.file !== "" ? one.p.file.replace(Lockers.homePath(), "~") + " · " : "")
@@ -307,7 +305,7 @@ Item {
                     text: qsTr("Runs with docker-compose against Podman, so compose files work as they are.")
                     color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                 }
-                PushButton { text: qsTr("Forget this project"); fontSize: 12; visible: one.p.total === 0; onClicked: { Lockers.forgetProject(page.name); win.go("projects") } }
+                PushButton { text: qsTr("Forget this project"); fontSize: 12; visible: one.p.total === 0; onClicked: { Lockers.forgetProject(page.name); win.gone("project", page.name) } }
             }
             Item {
                 anchors.left: svcList.right; anchors.leftMargin: 12

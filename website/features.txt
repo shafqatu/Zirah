@@ -52,6 +52,7 @@ software | Linux packages from websites | A .deb or AppImage goes into a Debian 
 software | One list of what’s installed | Control Panel shows every app and where it lives, your own Linux boxes too, with how much space each place takes. | 0.9.5
 store | Ferrix Store | Thousands of walled apps from Flathub, checked publishers first. An app's page draws what it can reach.
 containers | Linux boxes | Debian, Fedora, Arch, Ubuntu and more, each with a home folder of its own.
+containers | Find any app in a box | Type a word and see everything that Linux has for it, the best matches first, with a search in the results. | 0.9.5
 containers | Box apps uninstall like any other | Uninstall one from Ferrix and it goes from its box too, with the parts only it needed. | 0.9.5
 terminal | Commands from your boxes | Type gcc in Ferrix Terminal and the box that has it answers, in that project folder only. | 0.9.3
 containers | Containers | Docker and Podman images without administrator rights, open only to this computer unless you say so.

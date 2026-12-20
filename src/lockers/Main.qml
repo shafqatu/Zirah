@@ -3,6 +3,7 @@ import QtQuick.Window
 import Ferrix.Ui
 import Ferrix.App
 import Ferrix.Lockers
+import "trail.js" as Trail
 
 // Lockers, as on the design's board: the sidebar (what is here: containers,
 // Linux boxes, virtual machines, projects; what is stored) and the page on
@@ -58,12 +59,50 @@ Window {
     property string newVmSource: ""         // New virtual machine: where it starts from
     property string newVmDisc: ""
 
+    // Back (every page's arrow, Alt+Left, the mouse's back button, Esc on a
+    // page of one thing): to the page before, on the tab it was on. With
+    // nothing before it, one thing's page goes to the list it's in (trail.js).
+    property var trail: []                  // the places before this one, oldest first
+    readonly property bool canGoBack: trail.length > 0 || section !== page
+    function place() { return { page: page, selected: selected, tab: tab, image: startImage, source: newVmSource, disc: newVmDisc } }
+    // A container, box, machine or project can be removed meanwhile
+    function stillHere(s) {
+        if (s.page === "vm") return !!Machines.machine(s.selected).name
+        if (Lockers.status !== "ok") return true
+        if (s.page === "item" || s.page === "box") return !!Lockers.item(s.selected).name
+        if (s.page !== "project") return true
+        for (let i = 0; i < Lockers.projects.count; ++i) if (Lockers.projects.get(i).name === s.selected) return true
+        return false
+    }
+
     function go(p, name) {
+        const before = place()
         page = p
         selected = name || ""
         if (p === "item" || p === "vm" || p === "box" || p === "commands") tab = "overview"
         if (p !== "newVm") { newVmSource = ""; newVmDisc = "" }
         if (p === "box") Boxes.current = selected
+        trail = Trail.tidy(trail.concat([before]), place())
+    }
+    function back() {
+        const step = Trail.back(trail, place(), stillHere)
+        const to = step.to || { page: section !== page ? section : "all", selected: "", tab: "overview", image: "", source: "", disc: "" }
+        startImage = to.image; newVmSource = to.source; newVmDisc = to.disc
+        page = to.page
+        selected = to.selected
+        tab = to.tab
+        if (page === "box") Boxes.current = selected
+        trail = step.places
+    }
+    // Made: its own page, and the form that made it isn't a place to go back to
+    function goMade(p, name, form) {
+        go(p, name)
+        trail = Trail.withoutPage(trail, place(), form)
+    }
+    // Removed: no place any more, and its own page goes back
+    function gone(p, name) {
+        trail = Trail.without(trail, place(), { page: p, selected: name })
+        if (page === p && selected === name) back()
     }
     function open(name) {
         if (Machines.machine(name).name) { go("vm", name); return }
@@ -102,6 +141,7 @@ Window {
         const n = pendingOpen
         pendingOpen = ""
         open(n)
+        trail = Trail.withoutPage(trail, place(), "newContainer")
     }
 
     property string message: ""
@@ -117,7 +157,7 @@ Window {
     Connections {
         target: Machines
         function onDone(what, ok, text) { if (text !== "") win.toast(text) }
-        function onMade(name) { win.toast(qsTr("%1 is made.").arg(name)); if (win.page === "newVm") win.go("vm", name) }
+        function onMade(name) { win.toast(qsTr("%1 is made.").arg(name)); if (win.page === "newVm") win.goMade("vm", name, "newVm") }
     }
     Connections {
         target: Copies
@@ -126,7 +166,7 @@ Window {
     Connections {
         target: Boxes
         function onMessage(text) { win.toast(text) }
-        function onMade(name) { win.toast(qsTr("%1 is ready. Its apps are listed below; switch on the ones you want in search or on the dock.").arg(name)); win.go("box", name) }
+        function onMade(name) { win.toast(qsTr("%1 is ready. Its apps are listed below; switch on the ones you want in search or on the dock.").arg(name)); win.goMade("box", name, "newBox") }
     }
     Connections {
         target: Lockers
@@ -143,13 +183,21 @@ Window {
     Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: Lockers.refresh() }
     Shortcut { sequence: "Ctrl+N"; onActivated: win.newContainer("") }
     Shortcut { sequence: "Ctrl+F"; onActivated: sidebar.focusSearch() }
+    readonly property bool asking: menu.visible || putBackSheet.visible || whoSheet.visible || confirmDialog.visible
+    Shortcut { sequences: ["Alt+Left", "Back"]; enabled: win.canGoBack && !win.asking; onActivated: win.back() }
 
     Item {
         id: frame
         anchors.fill: parent
         focus: true
         readonly property real gap: win.t.panelGap
-        Keys.onEscapePressed: if (["item", "box", "project", "newContainer", "newBox", "vm", "newVm"].includes(win.page)) win.go(win.section)
+        Keys.onEscapePressed: if (win.section !== win.page) win.back()
+        // The mouse's back button, anywhere in the window
+        TapHandler {
+            acceptedButtons: Qt.BackButton
+            enabled: win.canGoBack && !win.asking
+            onTapped: win.back()
+        }
 
         WindowBackdrop { anchors.fill: parent; radius: win.radius }
 
@@ -334,20 +382,20 @@ Window {
             else if (id === "force") ask(qsTr("Turn %1 off now?").arg(v.name), qsTr("Like pulling the plug: what wasn’t saved inside it is lost."), qsTr("Turn off"), () => Machines.forceStop(v.name))
             else if (id === "remove") ask(qsTr("Remove %1?").arg(v.name),
                                           qsTr("Its disk (%1), its snapshots and its virtual security chip go for good. Shared folders stay as they are.").arg(Machines.niceSize(v.diskUsed || 0)),
-                                          qsTr("Remove"), () => { Machines.remove(v.name); win.go("vms") })
+                                          qsTr("Remove"), () => { Machines.remove(v.name); win.gone("vm", v.name) })
         })
     }
     function askRemove(row) {
         if (row.kind === "box") {
             ask(qsTr("Remove the box %1?").arg(row.name),
                 qsTr("The box and the software in it go. Its apps leave search and the dock. Its home folder (Linux files › %1) stays unless you remove it too.").arg(row.name),
-                qsTr("Remove box"), () => { Boxes.removeBox(row.name, false); if (win.selected === row.name) win.go("boxes") },
-                { alt: qsTr("Remove with its home"), onAlt: () => { Boxes.removeBox(row.name, true); if (win.selected === row.name) win.go("boxes") } })
+                qsTr("Remove box"), () => { Boxes.removeBox(row.name, false); win.gone("box", row.name) },
+                { alt: qsTr("Remove with its home"), onAlt: () => { Boxes.removeBox(row.name, true); win.gone("box", row.name) } })
             return
         }
         ask(qsTr("Remove %1?").arg(row.name),
             row.project !== "" ? qsTr("It is part of the project %1; starting the project again makes it again. Saved data (volumes) stays.").arg(row.project)
                                : qsTr("The container and anything it changed inside itself go. Folders it used and saved data (volumes) stay."),
-            qsTr("Remove"), () => { Lockers.remove(row.name); if (win.selected === row.name) win.go("containers") })
+            qsTr("Remove"), () => { Lockers.remove(row.name); win.gone("item", row.name) })
     }
 }
