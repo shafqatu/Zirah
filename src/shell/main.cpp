@@ -163,6 +163,8 @@ public slots:
         QStringList p = m_c->pinned();
         if (on && !p.contains(appId)) p << appId;
         if (!on) p.removeAll(appId);
+        // Its entry was written just now: read it at once, not when the folders are next looked at
+        if (on && m_c->app(appId).value(QStringLiteral("id")).toString() != appId) m_c->reloadApps();
         m_c->setPinned(p);
     }
     void SetAccent(const QString &color) { m_c->setAccent(color); }

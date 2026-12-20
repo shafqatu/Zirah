@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 không khởi động: %2",
  "%1 doesn’t have %2": "%1 không có %2",
  "%1 for %2 while its saved data was read": "%1 trong %2 khi đọc dữ liệu đã lưu",
+ "%1 found for “%2”": "Tìm thấy %1 cho “%2”",
  "%1 has no %2 yet. Get it there, with %3?": "%1 chưa có %2. Cài ở đó bằng %3?",
  "%1 in all": "%1 tổng cộng",
  "%1 is as usual again: the box you chose for each command.": "%1 lại như thường lệ: hộp bạn chọn cho từng lệnh.",
@@ -142,6 +143,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Ứng dụng của %1 giờ không dùng được micrô hay camera. Âm thanh vẫn phát.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "Đĩa, cài đặt phần sụn và chip ảo của %1 quay về %2 (bộ nhớ không được giữ), nên nó dừng trước rồi khởi động từ đó.",
  "%1’s own network: services find each other by name": "Mạng riêng của %1: các dịch vụ tìm nhau theo tên",
+ "%1’s software couldn’t be asked. Is the network on?": "Không hỏi được kho phần mềm của %1. Mạng có đang bật không?",
  "%n folder(s)": [
   "%n thư mục"
  ],
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Chỉ %1. Phần còn lại của thư mục cá nhân nằm ngoài tầm nhìn.",
  "Only folders you share": "Chỉ thư mục bạn chia sẻ",
  "Only images nothing uses.": "Chỉ các image không ai dùng.",
+ "Only in the description": "Chỉ có trong phần mô tả",
  "Only inside %1": "Chỉ bên trong %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Chỉ thư mục cá nhân riêng của hộp. Một thư mục của bạn mở khi lệnh bạn gõ ở đó đang chạy.",
  "Only this computer": "Chỉ máy tính này",
@@ -818,6 +821,7 @@
  "Schedule…": "Lên lịch…",
  "Screen follows the window": "Màn hình theo kích thước cửa sổ",
  "Search Docker Hub and Quay, or type a full name": "Tìm trên Docker Hub và Quay, hoặc nhập tên đầy đủ",
+ "Search in these": "Tìm trong số này",
  "Secret": "Bí mật",
  "See them": "Xem",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Hiện bên trong như một ổ đĩa (virtio-fs). Phần còn lại của thư mục cá nhân vẫn ngoài tầm với.",

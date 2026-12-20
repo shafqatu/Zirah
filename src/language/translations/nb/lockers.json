@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 startet ikke: %2",
  "%1 doesn’t have %2": "%1 har ikke %2",
  "%1 for %2 while its saved data was read": "%1 i %2 mens de lagrede dataene ble lest",
+ "%1 found for “%2”": "%1 funnet for «%2»",
  "%1 has no %2 yet. Get it there, with %3?": "%1 har ikke %2 ennå. Hente det der, med %3?",
  "%1 in all": "%1 i alt",
  "%1 is as usual again: the box you chose for each command.": "%1 er som vanlig igjen: boksen du valgte for hver kommando.",
@@ -140,6 +141,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Appene i %1 kan ikke bruke mikrofonen eller kameraene nå. Lyd spilles fortsatt av.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "Disken, fastvareinnstillingene og den virtuelle brikken til %1 settes tilbake til %2 (minnet ble ikke beholdt), så den stoppes først og starter derfra.",
  "%1’s own network: services find each other by name": "%1s eget nettverk: tjenester finner hverandre på navn",
+ "%1’s software couldn’t be asked. Is the network on?": "Programvaren til %1 kunne ikke spørres. Er nettverket på?",
  "%n folder(s)": [
   "%n mappe",
   "%n mapper"
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Bare %1. Resten av hjemmemappen din er utenfor syne.",
  "Only folders you share": "Bare mapper du deler",
  "Only images nothing uses.": "Bare bilder ingenting bruker.",
+ "Only in the description": "Bare i beskrivelsen",
  "Only inside %1": "Bare inni %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Bare sin egen hjemmemappe. En mappe av deg åpnes mens en kommando du skrev der, kjører.",
  "Only this computer": "Bare denne datamaskinen",
@@ -819,6 +822,7 @@
  "Schedule…": "Planlegg …",
  "Screen follows the window": "Skjermen følger vinduet",
  "Search Docker Hub and Quay, or type a full name": "Søk i Docker Hub og Quay, eller skriv et fullt navn",
+ "Search in these": "Søk i disse",
  "Secret": "Hemmelighet",
  "See them": "Se dem",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Sett som en stasjon inni (virtio-fs). Resten av hjemmemappen din er utilgjengelig.",

@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 未能启动：%2",
  "%1 doesn’t have %2": "%1 没有 %2",
  "%1 for %2 while its saved data was read": "读取已保存数据时 %2 暂停了 %1",
+ "%1 found for “%2”": "找到 %1 个与“%2”匹配的软件包",
  "%1 has no %2 yet. Get it there, with %3?": "%1 中还没有 %2。要用 %3 在那里安装吗？",
  "%1 in all": "共 %1",
  "%1 is as usual again: the box you chose for each command.": "%1 已恢复照常：由你为每条命令选定的盒子负责。",
@@ -142,6 +143,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "%1 的应用现在无法使用麦克风或摄像头。声音仍可播放。",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "%1 的磁盘、固件设置和虚拟芯片会回到 %2（未保存它的内存），因此它会先停止，再从那里启动。",
  "%1’s own network: services find each other by name": "%1 自己的网络：服务通过名称互相找到",
+ "%1’s software couldn’t be asked. Is the network on?": "无法询问 %1 的软件。网络是否已连接？",
  "%n folder(s)": [
   "%n 个文件夹"
  ],
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "仅 %1。你主文件夹的其余部分不可见。",
  "Only folders you share": "仅你共享的文件夹",
  "Only images nothing uses.": "只清理没有被使用的镜像。",
+ "Only in the description": "仅出现在说明中",
  "Only inside %1": "仅在 %1 内部",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "仅限它自己的主文件夹。你在某个文件夹中输入的命令运行期间，该文件夹才会开放。",
  "Only this computer": "仅此电脑",
@@ -818,6 +821,7 @@
  "Schedule…": "安排…",
  "Screen follows the window": "屏幕跟随窗口",
  "Search Docker Hub and Quay, or type a full name": "搜索 Docker Hub 和 Quay，或输入完整名称",
+ "Search in these": "在这些结果中搜索",
  "Secret": "机密",
  "See them": "查看",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "在内部显示为一个驱动器（virtio-fs）。你主文件夹的其余部分无法访问。",

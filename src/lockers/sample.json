@@ -301,6 +301,16 @@
       "Labels": {}
     }
   ],
+  "found": [
+    "freecad - Extensible Open Source CAx program",
+    "freecad-common - Extensible Open Source CAx program - common files",
+    "freecad-python3 - Extensible Open Source CAx program - Python 3 binaries",
+    "libfreecad-python3-1.0 - Extensible Open Source CAx program - Python 3 library files",
+    "fritzing - Easy-to-use electronic design software, opens FreeCAD parts",
+    "ifcopenshell - IFC files for FreeCAD and Blender",
+    "python3-freecad-fasteners - Screws and nuts for FreeCAD",
+    "openscad - Script file based graphical CAD environment"
+  ],
   "boxApps": [
     {
       "key": "org.kicad.kicad",

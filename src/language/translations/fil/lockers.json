@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "Hindi nagsimula ang %1: %2",
  "%1 doesn’t have %2": "Walang %2 ang %1",
  "%1 for %2 while its saved data was read": "%1 sa loob ng %2 habang binabasa ang naka-save nitong data",
+ "%1 found for “%2”": "%1 ang nahanap para sa “%2”",
  "%1 has no %2 yet. Get it there, with %3?": "Wala pang %2 sa %1. Kunin doon gamit ang %3?",
  "%1 in all": "%1 lahat",
  "%1 is as usual again: the box you chose for each command.": "Balik na sa dati ang %1: ang box na pinili mo para sa bawat command.",
@@ -142,6 +143,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Hindi na magagamit ng mga app ng %1 ang mikropono o mga camera. Nagpe-play pa rin ang tunog.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "Babalik ang disk, mga setting ng firmware at virtual chip ng %1 sa %2 (hindi itinabi ang memory nito), kaya hihinto muna ito at magsisimula mula roon.",
  "%1’s own network: services find each other by name": "Sariling network ng %1: nakikita ng mga serbisyo ang isa’t isa sa pangalan",
+ "%1’s software couldn’t be asked. Is the network on?": "Hindi matanong ang software ng %1. Naka-on ba ang network?",
  "%n folder(s)": [
   "%n folder",
   "%n folder"
@@ -700,6 +702,7 @@
  "Only %1. The rest of your home is out of sight.": "%1 lang. Hindi nakikita ang natitirang bahagi ng home mo.",
  "Only folders you share": "Mga folder lang na ibinabahagi mo",
  "Only images nothing uses.": "Mga image lang na walang gumagamit.",
+ "Only in the description": "Nasa paglalarawan lang",
  "Only inside %1": "Sa loob lang ng %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Sariling home lang nito. Bubukas ang folder mo habang tumatakbo ang command na na-type mo roon.",
  "Only this computer": "Ang computer na ito lang",
@@ -826,6 +829,7 @@
  "Schedule…": "Iskedyul…",
  "Screen follows the window": "Sumusunod ang screen sa window",
  "Search Docker Hub and Quay, or type a full name": "Maghanap sa Docker Hub at Quay, o mag-type ng buong pangalan",
+ "Search in these": "Maghanap sa mga ito",
  "Secret": "Lihim",
  "See them": "Tingnan sila",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Nakikita sa loob bilang drive (virtio-fs). Hindi maaabot ang natitirang bahagi ng home mo.",

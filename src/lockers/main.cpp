@@ -157,6 +157,7 @@ int main(int argc, char *argv[])
         if (win->property("page").toString() == "project") win->setProperty("selected", name);
         else QMetaObject::invokeMethod(win, "open", Q_ARG(QVariant, name));
         if (!tab.isEmpty()) win->setProperty("tab", tab);
+        win->setProperty("trail", QVariantList());   // the first page shown: Back goes to the list it's in
     };
     if (!name.isEmpty()) {
         if (lockers::Engine::instance()->items()->count() > 0 || win->property("page").toString() == "project"

@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "A(z) %1 nem indult el: %2",
  "%1 doesn’t have %2": "A(z) %1 dobozban nincs ilyen: %2",
  "%1 for %2 while its saved data was read": "%1 – %2 ideig, amíg a mentett adatait olvasták",
+ "%1 found for “%2”": "%1 találat erre: „%2”",
  "%1 has no %2 yet. Get it there, with %3?": "A(z) %1 dobozban még nincs %2. Beszerzi oda, a(z) %3 segítségével?",
  "%1 in all": "Összesen: %1",
  "%1 is as usual again: the box you chose for each command.": "A(z) %1 megint a szokásos: az egyes parancsokhoz választott doboz.",
@@ -140,6 +141,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "A(z) %1 alkalmazásai most nem használhatják a mikrofont és a kamerákat. A hang továbbra is szól.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "A(z) %1 lemeze, firmware-beállításai és virtuális chipje visszaáll erre: %2 (a memóriája nem lett megőrizve), ezért előbb leáll, és onnan indul.",
  "%1’s own network: services find each other by name": "A(z) %1 saját hálózata: a szolgáltatások név alapján találják meg egymást",
+ "%1’s software couldn’t be asked. Is the network on?": "A(z) %1 szoftvereit nem sikerült lekérdezni. Be van kapcsolva a hálózat?",
  "%n folder(s)": [
   "%n mappa"
  ],
@@ -686,6 +688,7 @@
  "Only %1. The rest of your home is out of sight.": "Csak ez: %1. A saját mappa többi része rejtve marad.",
  "Only folders you share": "Csak a megosztott mappák",
  "Only images nothing uses.": "Csak a semmi által nem használt image-ek.",
+ "Only in the description": "Csak a leírásban",
  "Only inside %1": "Csak itt: %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Csak a saját kezdőmappája. Az Ön mappája addig nyitva van, amíg az ott beírt parancs fut.",
  "Only this computer": "Csak ez a számítógép",
@@ -811,6 +814,7 @@
  "Schedule…": "Ütemezés…",
  "Screen follows the window": "A képernyő követi az ablakot",
  "Search Docker Hub and Quay, or type a full name": "Keresés a Docker Hubon és a Quayen, vagy írjon be egy teljes nevet",
+ "Search in these": "Keresés ezek között",
  "Secret": "Titok",
  "See them": "Megtekintés",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Belül meghajtóként látható (virtio-fs). A saját mappa többi része elérhetetlen marad.",

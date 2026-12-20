@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 n’a pas démarré : %2",
  "%1 doesn’t have %2": "%1 n’a pas %2",
  "%1 for %2 while its saved data was read": "%1 pendant %2 le temps de lire ses données enregistrées",
+ "%1 found for “%2”": "%1 trouvés pour « %2 »",
  "%1 has no %2 yet. Get it there, with %3?": "%1 n’a pas encore %2. L’y installer avec %3 ?",
  "%1 in all": "%1 au total",
  "%1 is as usual again: the box you chose for each command.": "%1 est de nouveau comme d’habitude : la boîte que vous avez choisie pour chaque commande.",
@@ -140,6 +141,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Les apps de %1 ne peuvent plus utiliser le microphone ni les caméras. Le son continue de jouer.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "Le disque, les réglages du micrologiciel et la puce virtuelle de %1 reviennent à %2 (sa mémoire n’a pas été conservée) ; elle s’arrête donc d’abord et redémarre à partir de là.",
  "%1’s own network: services find each other by name": "Le réseau propre à %1 : les services se trouvent par leur nom",
+ "%1’s software couldn’t be asked. Is the network on?": "Impossible d’interroger les logiciels de « %1 ». Le réseau est-il actif ?",
  "%n folder(s)": [
   "%n dossier",
   "%n dossiers"
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Seulement %1. Le reste de votre dossier personnel est hors de vue.",
  "Only folders you share": "Seulement les dossiers que vous partagez",
  "Only images nothing uses.": "Seulement les images que rien n’utilise.",
+ "Only in the description": "Seulement dans la description",
  "Only inside %1": "Seulement dans %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Seulement son propre dossier personnel. Un de vos dossiers s’ouvre pendant l’exécution d’une commande tapée là.",
  "Only this computer": "Seulement cet ordinateur",
@@ -819,6 +822,7 @@
  "Schedule…": "Planifier…",
  "Screen follows the window": "L’écran suit la fenêtre",
  "Search Docker Hub and Quay, or type a full name": "Rechercher sur Docker Hub et Quay, ou saisir un nom complet",
+ "Search in these": "Chercher dans ces résultats",
  "Secret": "Secret",
  "See them": "Les voir",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Vu à l’intérieur comme un lecteur (virtio-fs). Le reste de votre dossier personnel reste hors d’atteinte.",

@@ -64,8 +64,6 @@ Item {
     PageHeader {
         id: head
         x: 18; y: 14; width: parent.width - 36
-        backButton: true
-        onBack: win.go("vms")
         title: qsTr("New virtual machine")
         sub: qsTr("Where it starts from")
     }
@@ -401,7 +399,7 @@ Item {
             text: page.problem
             color: Look.tone("warn").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
         }
-        PushButton { id: cancelButton; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Cancel"); onClicked: win.go("vms") }
+        PushButton { id: cancelButton; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Cancel"); onClicked: win.back() }
         PushButton {
             id: goButton
             anchors.verticalCenter: parent.verticalCenter
@@ -459,7 +457,7 @@ Item {
                     anchors.right: parent.right
                     spacing: 8
                     PushButton { visible: page.making.step === "failed"; text: qsTr("Close"); onClicked: Machines.dismissMaking() }
-                    PushButton { visible: page.making.step === "done"; text: qsTr("Show it"); primary: true; onClicked: { const n = page.making.name; Machines.dismissMaking(); win.go("vm", n) } }
+                    PushButton { visible: page.making.step === "done"; text: qsTr("Show it"); primary: true; onClicked: { const n = page.making.name; Machines.dismissMaking(); win.goMade("vm", n, "newVm") } }
                 }
             }
         }

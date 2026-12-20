@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 tidak dimulai: %2",
  "%1 doesn’t have %2": "%1 tidak punya %2",
  "%1 for %2 while its saved data was read": "%1 selama %2 saat data tersimpannya dibaca",
+ "%1 found for “%2”": "%1 ditemukan untuk “%2”",
  "%1 has no %2 yet. Get it there, with %3?": "%1 belum punya %2. Dapatkan di sana, dengan %3?",
  "%1 in all": "%1 seluruhnya",
  "%1 is as usual again: the box you chose for each command.": "%1 kembali seperti biasa: kotak yang Anda pilih untuk setiap perintah.",
@@ -142,6 +143,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Aplikasi %1 sekarang tidak dapat memakai mikrofon atau kamera. Suara tetap diputar.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "Disk, pengaturan firmware, dan chip virtual %1 kembali ke %2 (memorinya tidak disimpan), jadi dihentikan dulu dan dimulai dari sana.",
  "%1’s own network: services find each other by name": "Jaringan milik %1: layanan saling menemukan lewat nama",
+ "%1’s software couldn’t be asked. Is the network on?": "Perangkat lunak %1 tidak dapat ditanyai. Apakah jaringan menyala?",
  "%n folder(s)": [
   "%n folder"
  ],
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Hanya %1. Sisa beranda Anda tidak terlihat.",
  "Only folders you share": "Hanya folder yang Anda bagikan",
  "Only images nothing uses.": "Hanya image yang tidak dipakai apa pun.",
+ "Only in the description": "Hanya di deskripsi",
  "Only inside %1": "Hanya di dalam %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Hanya berandanya sendiri. Folder Anda terbuka selama perintah yang Anda ketik di sana berjalan.",
  "Only this computer": "Hanya komputer ini",
@@ -818,6 +821,7 @@
  "Schedule…": "Jadwalkan…",
  "Screen follows the window": "Layar mengikuti jendela",
  "Search Docker Hub and Quay, or type a full name": "Cari di Docker Hub dan Quay, atau ketik nama lengkap",
+ "Search in these": "Cari di antara ini",
  "Secret": "Rahasia",
  "See them": "Lihat",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Terlihat di dalam sebagai drive (virtio-fs). Sisa beranda Anda tetap tidak terjangkau.",

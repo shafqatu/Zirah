@@ -14,8 +14,6 @@ Item {
     PageHeader {
         id: head
         x: 18; y: 14; width: parent.width - 36
-        backButton: true
-        onBack: win.go("containers")
         showTile: true; letter: page.row.letter || "?"; hue: page.row.hue || "#64748B"
         title: page.name
         sub: (page.row.image || "").replace(/^docker\.io\/(library\/)?/, "") + (page.row.project ? qsTr(" · in project %1").arg(page.row.project) : "")

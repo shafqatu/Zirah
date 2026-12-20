@@ -26,6 +26,7 @@
 // ferrix-box-idle stops the box once nothing of the person's has run in it for
 // the minutes chosen (boxidle.cpp); the boxes and their minutes are in
 // ~/.config/ferrix/lockers/box-idle.json.
+#include "boxfind.h"
 #include "rowsmodel.h"
 
 #include <QFileSystemWatcher>
@@ -56,9 +57,17 @@ class Boxes : public QObject
     Q_PROPERTY(QVariantMap changingWalls READ changingWalls NOTIFY changingWallsChanged)
     // Software being added: { box, name, running, ok, log }
     Q_PROPERTY(QVariantMap installing READ installing NOTIFY installingChanged)
-    // Packages found by findPackages: [{ name, summary }]
-    Q_PROPERTY(QVariantList found READ found NOTIFY foundChanged)
+    // Packages found by findPackages (boxfind.h): all of them, however many, so
+    // they are asked for one by one (foundAt). foundFor: what was looked for;
+    // foundFilter: words that narrow them; foundShown: how many of foundCount
+    // those leave, the first foundNamed of them by their name
+    Q_PROPERTY(int foundCount READ foundCount NOTIFY foundChanged)
+    Q_PROPERTY(int foundShown READ foundShown NOTIFY foundChanged)
+    Q_PROPERTY(int foundNamed READ foundNamed NOTIFY foundChanged)
+    Q_PROPERTY(QString foundFor READ foundFor NOTIFY foundChanged)
+    Q_PROPERTY(QString foundFilter READ foundFilter WRITE setFoundFilter NOTIFY foundChanged)
     Q_PROPERTY(bool finding READ finding NOTIFY foundChanged)
+    Q_PROPERTY(bool findFailed READ findFailed NOTIFY foundChanged)
     // USB and serial devices: { computer (hardware access on for this
     // computer), strict, switches: [box names with the switch on], running
     // (the agent is answering), devices: [{ id, name, maker, kind, usbId,
@@ -94,7 +103,15 @@ class Boxes : public QObject
     QString packageManager() const { return m_pm; }
     QVariantMap installing() const { return m_installing; }
     QVariantMap changingWalls() const { return m_changingWalls; }
-    QVariantList found() const { return m_found; }
+    int foundCount() const { return int(m_found.size()); }
+    int foundShown() const { return int(m_foundShown.size()); }
+    int foundNamed() const { return m_foundNamed; }
+    QString foundFor() const { return m_foundFor; }
+    QString foundFilter() const { return m_foundFilter; }
+    void setFoundFilter(const QString &text);
+    bool findFailed() const { return m_findFailed; }
+    /** The one at this place in the list shown: { name, summary }. */
+    Q_INVOKABLE QVariantMap foundAt(int at) const;
     bool finding() const { return m_finding; }
     QVariantMap hardware() const { return m_hardware; }
     QStringList x11Boxes() const;
@@ -179,8 +196,14 @@ class Boxes : public QObject
     bool m_scanning = false;
     QStringList m_commands;
     QVariantMap m_installing, m_changingWalls;
-    QVariantList m_found;
-    bool m_finding = false;
+    void clearFound();
+    void narrowFound();
+    QList<FoundPackage> m_found;
+    QList<int> m_foundShown;      // places in m_found
+    int m_foundNamed = 0;
+    QString m_foundFor, m_foundFilter;
+    bool m_finding = false, m_findFailed = false;
+    int m_findSerial = 0;
     int m_scanSerial = 0;
     QVariantMap m_hardware;
     QVariantMap m_addingX11, m_idle;

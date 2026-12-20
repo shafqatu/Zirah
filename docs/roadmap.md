@@ -118,6 +118,8 @@ The user took seven suggestions on 18 Dec, to design one by one in this order; A
     Applications, with the box's own package manager (src/lockers/boxremove.cpp, src/shell/uninstall.cpp).
   - joined there: Control Panel › Software lists the apps of the person's own Linux boxes, with Remove
     (src/controlpanel/software.cpp).
+  - built on branch lockers-back: Back on every page of Lockers, Find in a box lists everything its Linux has (with a
+    search in the results), and an app switched onto the dock from Lockers is there at once.
 - **Later: help between friends from any browser.** Put off (user, 19 Dec 2026: "i don't want to add it now"), so it isn't in
   0.9.4. Built, tested here and switched off: Ferrix shows no link (`kPage` in src/friend/settings.h is empty) and the website
   leaves the page out (`--help-page`). Both computers need Ferrix, and they meet at Magic Wormhole's public server as in 0.9.3.

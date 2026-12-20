@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 haikuanza: %2",
  "%1 doesn’t have %2": "%1 haina %2",
  "%1 for %2 while its saved data was read": "%1 kwa %2 data yake iliyohifadhiwa iliposomwa",
+ "%1 found for “%2”": "%1 zimepatikana kwa “%2”",
  "%1 has no %2 yet. Get it there, with %3?": "%1 haina %2 bado. Ipate huko, kwa %3?",
  "%1 in all": "%1 kwa jumla",
  "%1 is as usual again: the box you chose for each command.": "%1 imerudi kuwa kama kawaida: sanduku ulilochagua kwa kila amri.",
@@ -142,6 +143,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Programu za %1 haziwezi kutumia kipaza sauti wala kamera sasa. Sauti bado inacheza.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "Diski ya %1, mipangilio ya programu dhibiti na chipu pepe vinarudi kwenye %2 (kumbukumbu yake haikuhifadhiwa), kwa hivyo inasimama kwanza na kuanza kutoka hapo.",
  "%1’s own network: services find each other by name": "Mtandao wa %1 wenyewe: huduma hutafutana kwa jina",
+ "%1’s software couldn’t be asked. Is the network on?": "Programu za %1 hazikuweza kuulizwa. Je, mtandao umewashwa?",
  "%n folder(s)": [
   "folda %n",
   "folda %n"
@@ -700,6 +702,7 @@
  "Only %1. The rest of your home is out of sight.": "%1 tu. Sehemu iliyobaki ya nyumbani kwako haionekani.",
  "Only folders you share": "Folda unazoshiriki tu",
  "Only images nothing uses.": "Taswira zisizotumiwa na chochote tu.",
+ "Only in the description": "Katika maelezo tu",
  "Only inside %1": "Ndani ya %1 tu",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Nyumbani yake yenyewe tu. Folda yako hufunguliwa wakati amri uliyoiandika huko inaendeshwa.",
  "Only this computer": "Kompyuta hii tu",
@@ -826,6 +829,7 @@
  "Schedule…": "Panga ratiba…",
  "Screen follows the window": "Skrini hufuata dirisha",
  "Search Docker Hub and Quay, or type a full name": "Tafuta kwenye Docker Hub na Quay, au andika jina kamili",
+ "Search in these": "Tafuta katika hizi",
  "Secret": "Siri",
  "See them": "Yaone",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Inaonekana ndani kama kiendeshi (virtio-fs). Sehemu iliyobaki ya nyumbani kwako haifikiki.",

@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 het nie begin nie: %2",
  "%1 doesn’t have %2": "%1 het nie %2 nie",
  "%1 for %2 while its saved data was read": "%1 vir %2 terwyl sy gestoorde data gelees is",
+ "%1 found for “%2”": "%1 gevind vir “%2”",
  "%1 has no %2 yet. Get it there, with %3?": "%1 het nog nie %2 nie. Installeer dit daar, met %3?",
  "%1 in all": "%1 altesaam",
  "%1 is as usual again: the box you chose for each command.": "%1 is weer soos gewoonlik: die boks wat jy vir elke opdrag gekies het.",
@@ -142,6 +143,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "%1 se programme kan nou nie die mikrofoon of kameras gebruik nie. Klank speel steeds.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "%1 se skyf, firmware-instellings en virtuele skyfie gaan terug na %2 (sy geheue is nie behou nie), so dit stop eers en begin van daar af.",
  "%1’s own network: services find each other by name": "%1 se eie netwerk: dienste vind mekaar by naam",
+ "%1’s software couldn’t be asked. Is the network on?": "%1 se sagteware kon nie gevra word nie. Is die netwerk aan?",
  "%n folder(s)": [
   "%n vouer",
   "%n vouers"
@@ -700,6 +702,7 @@
  "Only %1. The rest of your home is out of sight.": "Net %1. Die res van jou tuis is buite sig.",
  "Only folders you share": "Net vouers wat jy deel",
  "Only images nothing uses.": "Net beelde wat niks gebruik nie.",
+ "Only in the description": "Net in die beskrywing",
  "Only inside %1": "Net binne %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Net sy eie tuisvouer. ’n Vouer van joune gaan oop terwyl ’n opdrag wat jy daar getik het, loop.",
  "Only this computer": "Net hierdie rekenaar",
@@ -826,6 +829,7 @@
  "Schedule…": "Skeduleer…",
  "Screen follows the window": "Skerm volg die venster",
  "Search Docker Hub and Quay, or type a full name": "Soek Docker Hub en Quay, of tik ’n volle naam",
+ "Search in these": "Soek in hierdie",
  "Secret": "Geheim",
  "See them": "Bekyk hulle",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Binne gesien as ’n skyf (virtio-fs). Die res van jou tuis bly buite bereik.",

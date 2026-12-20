@@ -59,9 +59,11 @@ qt_add_qml_module(ferrix-lockers
         WhoAnswers.qml
         WhoTile.qml
         AddonCard.qml
+        trail.js
     SOURCES
         engine.cpp engine.h
         boxes.cpp boxes.h
+        boxfind.cpp boxfind.h
         logstream.cpp logstream.h
         registry.cpp registry.h
         unixhttp.cpp unixhttp.h
@@ -97,6 +99,14 @@ find_package(Qt6 REQUIRED COMPONENTS Test)
 add_executable(ferrix-boxanswers-tests EXCLUDE_FROM_ALL tests/tst_boxanswers.cpp boxanswers.cpp boxanswers.h)
 target_include_directories(ferrix-boxanswers-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ferrix-boxanswers-tests PRIVATE Qt6::Core Qt6::Test)
+# Where Back goes (trail.js, read from here as the window reads it)
+add_executable(ferrix-lockerstrail-tests EXCLUDE_FROM_ALL tests/tst_lockerstrail.cpp)
+target_compile_definitions(ferrix-lockerstrail-tests PRIVATE TRAIL_JS="${CMAKE_CURRENT_SOURCE_DIR}/trail.js")
+target_link_libraries(ferrix-lockerstrail-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test)
+# What "Find" in a box shows
+add_executable(ferrix-boxfind-tests EXCLUDE_FROM_ALL tests/tst_boxfind.cpp boxfind.cpp boxfind.h boxpm.h)
+target_include_directories(ferrix-boxfind-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(ferrix-boxfind-tests PRIVATE Qt6::Core Qt6::Test)
 
 # The Debian apps box and the Fedora box, which software packages install
 # into (the Installer, Control Panel › Software, the shell's uninstall and a

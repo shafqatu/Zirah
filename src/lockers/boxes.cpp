@@ -751,7 +751,7 @@ void Boxes::setCurrent(const QString &name)
     m_apps->clear();
     m_commands.clear();
     m_pm.clear();
-    m_found.clear();
+    clearFound();
     m_appsTimer.stop();
     watchApps({});
     m_startedAt = Engine::instance()->item(name).value("startedAt").toDouble();
@@ -840,7 +840,7 @@ void Boxes::scan()
         "for d in /usr/share/applications /usr/local/share/applications /var/lib/flatpak/exports/share/applications; do\n"
         "  for f in \"$d\"/*.desktop; do [ -f \"$f\" ] || continue\n"
         // (only apps whose program is in the box: some images carry .desktop files without it)
-        "    exe=$(sed -n 's/^Exec=\\([^ ]*\\).*/\\1/p' \"$f\" | head -n 1)\n"
+        "    exe=$(sed -n -e 's/^Exec=\"\\([^\"]*\\)\".*/\\1/p' -e 's/^Exec=\\([^ \"][^ ]*\\).*/\\1/p' \"$f\" | head -n 1)\n"
         "    [ -z \"$exe\" ] || command -v \"$exe\" >/dev/null 2>&1 || continue\n"
         "    echo \"@@ENTRY $f\"; cat \"$f\"; echo\n"
         "  done\n"
@@ -1014,49 +1014,77 @@ void Boxes::setApp(const QString &appKey, bool dock, bool search)
 
 // ---------------------------------------------------------------- software
 
+void Boxes::clearFound()
+{
+    m_found.clear();
+    m_foundShown.clear();
+    m_foundNamed = 0;
+    m_foundFor.clear();
+    m_foundFilter.clear();
+    m_finding = m_findFailed = false;
+    ++m_findSerial;   // (an answer still on its way isn't wanted any more)
+}
+
+// The places in m_found that the filter leaves (its order stays)
+void Boxes::narrowFound()
+{
+    const QStringList words = findWords(m_foundFilter);
+    m_foundShown.clear();
+    m_foundNamed = 0;
+    // (letters no package name has: nothing matches)
+    if (words.isEmpty() && !m_foundFilter.trimmed().isEmpty()) return;
+    for (int i = 0; i < m_found.size(); ++i) {
+        if (!words.isEmpty() && !hasWords(m_found.at(i), words)) continue;
+        m_foundShown << i;
+        if (m_found.at(i).named) ++m_foundNamed;
+    }
+}
+
+void Boxes::setFoundFilter(const QString &text)
+{
+    if (m_foundFilter == text) return;
+    m_foundFilter = text;
+    narrowFound();
+    emit foundChanged();
+}
+
+QVariantMap Boxes::foundAt(int at) const
+{
+    if (at < 0 || at >= m_foundShown.size()) return {};
+    const FoundPackage &p = m_found.at(m_foundShown.at(at));
+    return {{"name", p.name}, {"summary", p.summary}};
+}
+
 void Boxes::findPackages(const QString &textIn)
 {
-    const QString text = textIn.trimmed();
-    m_found.clear();
-    if (text.isEmpty() || m_pm.isEmpty() || !QRegularExpression("^[A-Za-z0-9_.+-]+$").match(text).hasMatch()) { m_finding = false; emit foundChanged(); return; }
+    const QString text = textIn.simplified();
+    clearFound();
+    if (text.isEmpty() || m_pm.isEmpty()) { emit foundChanged(); return; }
+    m_foundFor = text;
+    const QStringList words = findWords(text);
+    if (words.isEmpty()) { emit foundChanged(); return; }
     m_finding = true;
     emit foundChanged();
     const QString pm = m_pm, box = m_current;
-    Engine::instance()->run("podman", {"exec", "--user", "root", box, "sh", "-c", pmScript(pm, "find", text)}, [this, pm, box](int, QByteArray out, QByteArray) {
-        if (box != m_current) return;
+    const int serial = m_findSerial;
+    auto answered = [this, pm, box, words, serial](int code, const QByteArray &out) {
+        if (box != m_current || serial != m_findSerial) return;
         m_finding = false;
-        QVariantList found;
-        const QStringList lines = QString::fromUtf8(out).split('\n');
-        for (int i = 0; i < lines.size(); ++i) {
-            const QString l = lines[i];
-            QString name, summary;
-            if (pm == "apt-get") { name = l.section(" - ", 0, 0).trimmed(); summary = l.section(" - ", 1).trimmed(); }
-            else if (pm == "dnf") {
-                // dnf 5: " name.arch<TAB>summary" under "Matched fields: …"; dnf 4: "name.arch : summary"
-                const QString t = l.trimmed();
-                if (t.isEmpty() || t.startsWith("Matched") || t.startsWith("Updating") || t.startsWith("Repositories")
-                    || t.startsWith("Last metadata") || t.startsWith('=') || (!t.contains('\t') && !t.contains(" : "))) continue;
-                const QString left = t.contains('\t') ? t.section('\t', 0, 0) : t.section(" : ", 0, 0);
-                summary = (t.contains('\t') ? t.section('\t', 1) : t.section(" : ", 1)).trimmed();
-                name = left.trimmed();
-                if (name.contains('.')) name = name.section('.', 0, -2);
-            } else if (pm == "pacman") {
-                if (l.startsWith(' ')) continue;
-                name = l.section(' ', 0, 0).section('/', 1); summary = lines.value(i + 1).trimmed();
-            } else if (pm == "zypper") {
-                const QStringList cols = l.split('|');
-                if (cols.size() < 3 || cols[1].trimmed() == "Name" || l.startsWith("--")) continue;
-                name = cols[1].trimmed(); summary = cols[2].trimmed();
-            } else if (pm == "apk") {
-                name = l.section(' ', 0, 0).remove(QRegularExpression("-[0-9][^-]*-r[0-9]+$")); summary = l.section(" - ", 1).trimmed();
-            }
-            if (name.isEmpty() || name.contains(' ')) continue;
-            found << QVariantMap{{"name", name}, {"summary", summary}};
-            if (found.size() >= 12) break;
-        }
-        m_found = found;
+        m_findFailed = lockers::findFailed(pm, code);
+        m_found = foundPackages(pm, QString::fromUtf8(out), words);
+        narrowFound();
         emit foundChanged();
-    });
+    };
+    // Made-up software for pictures: its "found", as apt says it
+    if (const QString sample = qEnvironmentVariable("FERRIX_LOCKERS_SAMPLE"); !sample.isEmpty()) {
+        QFile f(sample);
+        QStringList lines;
+        if (f.open(QIODevice::ReadOnly)) lines = QJsonDocument::fromJson(f.readAll()).object().value("found").toVariant().toStringList();
+        answered(0, lines.filter(words.first(), Qt::CaseInsensitive).join('\n').toUtf8());
+        return;
+    }
+    Engine::instance()->run("podman", {"exec", "--user", "root", box, "sh", "-c", pmScript(pm, "find", words.join(' '))},
+                            [answered](int code, QByteArray out, QByteArray) { answered(code, out); });
 }
 
 void Boxes::install(const QString &package)

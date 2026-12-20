@@ -55,8 +55,6 @@ Item {
     PageHeader {
         id: head
         x: 18; y: 14; width: parent.width - 36
-        backButton: true
-        onBack: win.go("boxes")
         title: qsTr("New Linux box")
         sub: qsTr("Apps made for another Linux, with their windows on Ferrix’s desktop.")
     }

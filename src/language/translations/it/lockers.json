@@ -51,6 +51,7 @@
  "%1 didn’t start: %2": "%1 non si è avviato: %2",
  "%1 doesn’t have %2": "%1 non ha %2",
  "%1 for %2 while its saved data was read": "%1 per %2 mentre venivano letti i suoi dati salvati",
+ "%1 found for “%2”": "%1 trovati per “%2”",
  "%1 has no %2 yet. Get it there, with %3?": "%1 non ha ancora %2. Vuoi installarlo lì con %3?",
  "%1 in all": "%1 in tutto",
  "%1 is as usual again: the box you chose for each command.": "%1 è di nuovo come al solito: il box scelto per ogni comando.",
@@ -140,6 +141,7 @@
  "%1’s apps can’t use the microphone or cameras now. Sound still plays.": "Le app di %1 ora non possono usare il microfono né le fotocamere. L’audio si sente ancora.",
  "%1’s disk, firmware settings and virtual chip go back to %2 (its memory wasn’t kept), so it stops first and starts from there.": "Il disco, le impostazioni del firmware e il chip virtuale di %1 tornano a %2 (la sua memoria non è stata conservata), quindi prima si ferma e riparte da lì.",
  "%1’s own network: services find each other by name": "La rete di %1: i servizi si trovano per nome",
+ "%1’s software couldn’t be asked. Is the network on?": "Non è stato possibile interrogare il software di %1. La rete è attiva?",
  "%n folder(s)": [
   "%n cartella",
   "%n cartelle"
@@ -693,6 +695,7 @@
  "Only %1. The rest of your home is out of sight.": "Solo %1. Il resto della tua Home è fuori vista.",
  "Only folders you share": "Solo le cartelle che condividi",
  "Only images nothing uses.": "Solo le immagini che nessuno usa.",
+ "Only in the description": "Solo nella descrizione",
  "Only inside %1": "Solo dentro %1",
  "Only its own home. A folder of yours opens while a command you typed there runs.": "Solo la propria home. Una tua cartella si apre mentre è in esecuzione un comando che hai scritto lì.",
  "Only this computer": "Solo questo computer",
@@ -819,6 +822,7 @@
  "Schedule…": "Pianifica…",
  "Screen follows the window": "Lo schermo segue la finestra",
  "Search Docker Hub and Quay, or type a full name": "Cerca su Docker Hub e Quay, o digita un nome completo",
+ "Search in these": "Cerca tra questi",
  "Secret": "Segreto",
  "See them": "Mostrali",
  "Seen inside as a drive (virtio-fs). The rest of your home stays out of reach.": "Visto all’interno come un’unità (virtio-fs). Il resto della tua Home resta fuori portata.",

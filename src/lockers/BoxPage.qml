@@ -4,8 +4,8 @@ import Ferrix.Lockers
 
 // One Linux box: how many commands it has for Ferrix Terminal and which it was
 // chosen for (commands.cpp), its apps (each on the dock and in search, or not,
-// with a badge naming the box), adding software
-// from its own Linux, where its files are, its USB and serial devices (the
+// with a badge naming the box), adding software from its own Linux (Find lists
+// all it has for the words, however long that is), where its files are, its USB and serial devices (the
 // switch, and what is plugged in and passed). "Terminal in it" opens a shell
 // inside it in Ferrix Terminal.
 Item {
@@ -27,7 +27,7 @@ Item {
     readonly property var clash: BoxCommands.total >= 0 ? BoxCommands.clash(name) : ({})
     Timer { interval: 3000; repeat: true; running: page.visible && !page.appsBox && page.row.running === true && Qt.application.state === Qt.ApplicationActive; onTriggered: page.looked++ }
 
-    // Under a long list of packages, what an install says and asks would be out of sight
+    // From far down a long list of packages, what an install says and asks would be out of sight
     property string clashSeen: ""
     onClashChanged: {
         const now = clash.command || ""
@@ -40,7 +40,22 @@ Item {
         leftCol.forceLayout()
         const end = card.y + card.height + 8 - leftFlick.height
         if (card.visible && end > leftFlick.contentY) leftFlick.contentY = Math.min(end, Math.max(0, leftCol.implicitHeight - leftFlick.height))
+        else if (card.visible && card.y - 8 < leftFlick.contentY) leftFlick.contentY = Math.max(0, card.y - 8)
     }
+    // What it finds gets the room: the field goes to the top, the list under it
+    property bool asked: false
+    function find() { asked = true; Boxes.findPackages(pkgField.text) }
+    readonly property bool foundSome: asked && !Boxes.finding && Boxes.foundCount > 0
+    onFoundSomeChanged: if (foundSome) Qt.callLater(() => {
+        asked = false
+        leftCol.forceLayout()
+        leftFlick.contentY = Math.max(0, Math.min(addHead.y, leftCol.implicitHeight - leftFlick.height))
+    })
+    // (come back to from another page: what was looked for is still listed)
+    function words() { pkgField.text = Boxes.foundFor; narrow.text = Boxes.foundFilter }
+    Component.onCompleted: words()
+    // (straight from one box to another: what was typed for the first isn't the second's)
+    Connections { target: Boxes; function onCurrentChanged() { page.asked = false; page.words(); leftFlick.contentY = 0 } }
 
     // Its words follow what opens and closes while the page is in front
     Timer {
@@ -71,8 +86,6 @@ Item {
     PageHeader {
         id: head
         x: 18; y: 14; width: parent.width - 36
-        backButton: true
-        onBack: win.go("boxes")
         showTile: true; box: true; letter: page.row.letter || "?"; hue: page.row.hue || "#64748B"
         title: page.name
         sub: qsTr("%1 · Linux box · %2").arg(page.row.system || page.row.image || "").arg(page.row.running ? qsTr("running for %1").arg(page.row.since) : qsTr("stopped"))
@@ -283,38 +296,11 @@ Item {
                 }
 
                 // Add software from the box's own Linux
-                Text { text: qsTr("Add software from %1").arg(page.row.system || qsTr("its Linux")); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+                Text { id: addHead; text: qsTr("Add software from %1").arg(page.row.system || qsTr("its Linux")); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                 Row {
                     spacing: 8
-                    Field { id: pkgField; width: leftCol.width - 90; placeholder: qsTr("A program or package, such as freecad"); onAccepted: Boxes.findPackages(text) }
-                    PushButton { text: qsTr("Find"); enabled: Boxes.packageManager !== "" && page.row.running; onClicked: Boxes.findPackages(pkgField.text) }
-                }
-                Text {
-                    visible: !!(Boxes.finding || (pkgField.text !== "" && (Boxes.found || []).length === 0))
-                    text: Boxes.finding ? qsTr("Asking %1’s software…").arg(page.row.system) : qsTr("Press Find (or Enter).")
-                    color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
-                }
-                Repeater {
-                    model: Boxes.found
-                    delegate: Rectangle {
-                        required property var modelData
-                        width: leftCol.width; height: 46
-                        radius: Look.ir
-                        color: Look.card
-                        border.width: 1; border.color: Look.cardBorder
-                        Column {
-                            x: 12; anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 12 - 100
-                            Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
-                            Text { width: parent.width; elide: Text.ElideRight; text: modelData.summary; color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
-                        }
-                        PushButton {
-                            anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
-                            text: qsTr("Install"); fontSize: 12; primary: true
-                            enabled: !Boxes.installing.running
-                            onClicked: Boxes.install(modelData.name)
-                        }
-                    }
+                    Field { id: pkgField; width: leftCol.width - findButton.width - 8; placeholder: qsTr("A program or package, such as freecad"); onAccepted: if (findButton.enabled) page.find() }
+                    PushButton { id: findButton; text: qsTr("Find"); enabled: Boxes.packageManager !== "" && page.row.running === true; onClicked: page.find() }
                 }
                 Rectangle {
                     id: logCard
@@ -376,6 +362,89 @@ Item {
                     width: leftCol.width; wrapMode: Text.Wrap
                     text: qsTr("Ferrix itself stays sealed: what you add here lives in the box and goes away with it.")
                     color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+                }
+                Text {
+                    visible: text !== ""
+                    width: leftCol.width; wrapMode: Text.Wrap
+                    topPadding: 4
+                    text: Boxes.finding ? qsTr("Asking %1’s software…").arg(page.row.system)
+                        : pkgField.text.trim() !== "" && pkgField.text.trim().replace(/\s+/g, " ") !== Boxes.foundFor ? qsTr("Press Find (or Enter).")
+                        : Boxes.findFailed ? qsTr("%1’s software couldn’t be asked. Is the network on?").arg(page.row.system)
+                        : Boxes.foundFor !== "" && Boxes.foundCount === 0 ? qsTr("Nothing matches “%1”.").arg(Boxes.foundFor) : ""
+                    color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+                }
+                // How many there are, and a search in them
+                Item {
+                    visible: Boxes.foundCount > 0
+                    width: leftCol.width; height: 30
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - narrow.width - 10
+                        elide: Text.ElideRight
+                        text: qsTr("%1 found for “%2”").arg(Boxes.foundShown.toLocaleString(Qt.locale(), "f", 0)).arg(Boxes.foundFor)
+                        color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
+                    }
+                    Field {
+                        id: narrow
+                        anchors.right: parent.right
+                        width: Math.round(parent.width * 0.44)
+                        placeholder: qsTr("Search in these")
+                        onEdited: Boxes.foundFilter = text
+                        Connections { target: Boxes; function onFoundChanged() { if (narrow.text !== Boxes.foundFilter) narrow.text = Boxes.foundFilter } }
+                    }
+                }
+                // All of them, however many: only the rows in sight are drawn. Row
+                // number "at" of the list is drawn by the delegate at % many, so a
+                // step of the wheel changes one or two rows, not all
+                Item {
+                    id: foundList
+                    readonly property int rowHeight: 52
+                    readonly property int named: Boxes.foundNamed
+                    // Under those by name: the ones that only mention it
+                    readonly property int headHeight: Boxes.foundShown > named ? 30 : 0
+                    readonly property int many: Math.min(Boxes.foundShown, Math.ceil(leftFlick.height / rowHeight) + 4)
+                    readonly property int first: {
+                        const from = leftFlick.contentY - y, head = named * rowHeight
+                        const row = Math.floor((from > head ? Math.max(head, from - headHeight) : from) / rowHeight) - 1
+                        return Math.max(0, Math.min(row, Boxes.foundShown - many))
+                    }
+                    visible: Boxes.foundCount > 0
+                    width: leftCol.width; height: Boxes.foundShown * rowHeight + headHeight
+                    Text {
+                        visible: foundList.headHeight > 0
+                        y: foundList.named * foundList.rowHeight; height: foundList.headHeight - 6
+                        width: parent.width; elide: Text.ElideRight
+                        verticalAlignment: Text.AlignBottom
+                        text: qsTr("Only in the description")
+                        color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
+                    }
+                    Repeater {
+                        model: foundList.many
+                        delegate: Rectangle {
+                            id: foundRow
+                            required property int index
+                            readonly property int at: foundList.first + (index - foundList.first % foundList.many + foundList.many) % foundList.many
+                            readonly property var p: at < Boxes.foundShown ? Boxes.foundAt(at) : ({})
+                            y: at * foundList.rowHeight + (at >= foundList.named ? foundList.headHeight : 0)
+                            width: foundList.width; height: foundList.rowHeight - 6
+                            radius: Look.ir
+                            color: Look.card
+                            border.width: 1; border.color: Look.cardBorder
+                            Column {
+                                x: 12; anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width - 12 - installIt.width - 20
+                                Text { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: foundRow.p.name || ""; color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                                Text { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: foundRow.p.summary || ""; color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11) }
+                            }
+                            PushButton {
+                                id: installIt
+                                anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+                                text: qsTr("Install"); fontSize: 12; primary: true
+                                enabled: !Boxes.installing.running
+                                onClicked: Boxes.install(foundRow.p.name)
+                            }
+                        }
+                    }
                 }
             }
         }
