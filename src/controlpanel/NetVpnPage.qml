@@ -3,6 +3,7 @@ import Ferrix.Ui
 import Ferrix.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
+import "VpnProviders.js" as V
 
 // Network › VPN (the canvas board "VPN", step "VPN on"): the tunnel drawn as
 // it runs (this computer, the network it's on, the encrypted tunnel, the
@@ -51,7 +52,7 @@ Column {
     readonly property bool tsHere: ts.present === true && (ts.state || "absent") !== "absent"
     readonly property bool tsOffer: !tsHere && tsAddon.available === true
 
-    function kindName(v) { return v.kind === "openvpn" ? qsTr("OpenVPN") : qsTr("WireGuard") }
+    function kindName(v) { return V.kindName(v) }
     function sendsWords(v) {
         if (v.sends === "all") return qsTr("everything goes through it")
         const ips = (v.allowedIps || []).join(", ")
@@ -59,7 +60,10 @@ Column {
     }
     function subFor(v) {
         const bits = [kindName(v)]
-        if (v.signIn) bits.push(qsTr("asks for a password"))
+        if (v.places > 1) { bits.push(v.placeName || v.server); bits.push(qsTr("%1 servers").arg(Number(v.places).toLocaleString(Qt.locale(), "f", 0))); return bits.join(" · ") }
+        if (v.web) bits.push(qsTr("signs in on its web page"))
+        else if (v.signIn && v.kept !== true) bits.push(qsTr("asks for a password"))
+        else if (v.kind !== "wireguard" && v.kind !== "openvpn" && !(v.allowedIps || []).length) bits.push(v.server || "")
         else bits.push(sendsWords(v))
         return bits.join(" · ")
     }
@@ -207,6 +211,15 @@ Column {
                         color: hero.soft
                         font.family: vp.t.font; font.pixelSize: Theme.fs(12.5)
                     }
+                    // Signing in on the VPN's page, in a browser Ferrix's helper isn't in: it can't tell when that's done
+                    Text {
+                        visible: vp.vstate === "signin" && vp.vpn.webOpen === true && vp.vpn.webSeen !== true && helperLate.late
+                        width: parent.width; wrapMode: Text.Wrap
+                        text: qsTr("Ferrix’s helper isn’t answering in your browser, so Ferrix can’t tell when you’ve signed in. Turn it on in Control Panel › Browser, or make Firefox your browser while you sign in.")
+                        color: hero.ink
+                        font.family: vp.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium
+                        Timer { id: helperLate; property bool late: false; interval: 20000; running: vp.vpn.webOpen === true; onRunningChanged: late = false; onTriggered: late = true }
+                    }
                     Text {
                         visible: (vp.vpn.error || "") !== ""
                         width: parent.width; wrapMode: Text.Wrap
@@ -219,6 +232,12 @@ Column {
                     id: heroActs
                     anchors.right: parent.right
                     spacing: 8
+                    PushButton {
+                        visible: vp.vstate === "signin"
+                        primary: true
+                        text: vp.vpn.webOpen === true ? qsTr("Open the page again") : qsTr("Sign in…")
+                        onClicked: NetExtras.askVpnAgain()
+                    }
                     PushButton {
                         visible: vp.active !== null && vp.vstate !== "off"
                         text: qsTr("Turn off")
@@ -381,7 +400,7 @@ Column {
                         id: rowMouse
                         anchors.fill: parent; anchors.rightMargin: vSwitch.width + 12
                         hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: vp.page.go("vpn-one", vRow.v.id)
+                        onClicked: vp.page.go(vRow.v.places > 1 ? "vpn-places" : "vpn-one", vRow.v.id)
                         Accessible.role: Accessible.Button
                         Accessible.name: qsTr("%1: its settings").arg(vRow.v.name)
                     }
@@ -510,7 +529,7 @@ Column {
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: vp.c.square ? 0 : 4
                             color: vp.c.mono ? vp.c.text : (vp.vpn.handshakeAgo || 0) < 180 ? vp.c.ok : vp.c.warn }
                 Text { width: parent.width - 15; wrapMode: Text.Wrap; color: vp.c.text; font.family: vp.t.font; font.pixelSize: Theme.fs(12)
-                       text: vp.active && vp.active.kind === "openvpn" ? qsTr("Connected for %1").arg(F.span(Math.max(0, Date.now() / 1000 - (vp.vpn.since || 0))))
+                       text: vp.active && vp.active.kind !== "wireguard" ? qsTr("Connected for %1").arg(F.span(Math.max(0, Date.now() / 1000 - (vp.vpn.since || 0))))
                                                                        : qsTr("Last answer from the server %1 ago").arg(F.span(vp.vpn.handshakeAgo || 0)) }
             }
             Small {

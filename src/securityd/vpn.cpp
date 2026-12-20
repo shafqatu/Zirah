@@ -738,6 +738,7 @@ QJsonObject Vpns::describe(const Profile &p) const
     if (p.kind == QLatin1String("wireguard")) o.insert(QStringLiteral("pq"), m_pq.describe(p.id, pqChoice(p), p.server));
     o.insert(QStringLiteral("sends"), p.all() ? QStringLiteral("all") : QStringLiteral("some"));
     o.insert(QStringLiteral("state"), p.id == m_active ? m_state : QStringLiteral("off"));
+    if (!p.id.isEmpty()) o.insert(QStringLiteral("certificate"), QFile::exists(kKeys + u'/' + p.id + QStringLiteral(".p12")));
     o.insert(QStringLiteral("kept"), !p.id.isEmpty() && QFile::exists(kKeys + u'/' + p.id + QStringLiteral(".login")));
     return o;
 }
@@ -893,6 +894,13 @@ QString Vpns::set(const QString &id, const QJsonObject &o)
     if (o.contains(QLatin1String("names"))) p->names = o.value(QLatin1String("names")).toBool();
     if (o.contains(QLatin1String("local"))) p->local = o.value(QLatin1String("local")).toBool();
     if (o.value(QLatin1String("forget")).toBool()) QFile::remove(kKeys + u'/' + id + QStringLiteral(".login"));
+    // A sign-in given with the file, and the password of the certificate in it
+    if (o.contains(QLatin1String("password"))) {
+        p->user = oneLine(o.value(QLatin1String("user")).toString()).left(255);
+        tools::writeFile(kKeys + u'/' + id + QStringLiteral(".login"),
+                         QJsonDocument(QJsonObject{{"user", p->user}, {"password", oneLine(o.value(QLatin1String("password")).toString())}}).toJson(QJsonDocument::Compact), 0600);
+    }
+    if (o.contains(QLatin1String("certPass"))) tools::writeFile(kKeys + u'/' + id + QStringLiteral(".p12pass"), oneLine(o.value(QLatin1String("certPass")).toString()).toUtf8(), 0600);
     if (o.contains(QLatin1String("startWith"))) p->startWith = o.value(QLatin1String("startWith")).toString();
     // Post-quantum (WireGuard only): the keys must be there to turn it on
     bool pqChanged = false;
@@ -1444,6 +1452,8 @@ void Vpns::askPerson(QJsonObject q)
     emit ask(m_askId, q);
     emit changed();
 }
+
+void Vpns::askAgain() { if (!m_askId.isEmpty() && !m_asked.isEmpty()) emit ask(m_askId, m_asked); }
 
 // The question isn't waiting any more (answered, or the VPN went on without it)
 void Vpns::askOver()

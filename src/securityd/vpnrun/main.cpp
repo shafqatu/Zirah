@@ -5,6 +5,7 @@
 //   ferrix-vpn-run --gateway   its half that talks to a company's gateway,
 //                              without rights (gateway.h); fd 3 is the other half
 //   ferrix-vpn-run --probe A   which kind of VPN answers at A (probe.h), as the person
+//   ferrix-vpn-run --ping      how far servers are, as the person
 //   ferrix-vpn-run --cleanup   after one stopped, however it did
 //   ferrix-vpn-hook            (the same file) strongSwan's and pppd's script
 #include "gateway.h"
@@ -30,6 +31,7 @@ int main(int argc, char **argv)
     if (QFileInfo(QString::fromLocal8Bit(argv[0])).fileName() == QLatin1String("ferrix-vpn-hook")) return runHook(argc, argv);
     const QByteArray what = argc > 1 ? argv[1] : "";
     if (what == "--gateway") return runGateway(3);
+    if (what == "--ping") return runPing();
     QCoreApplication app(argc, argv);
     if (what == "--probe" && argc > 2) return runProbe(QString::fromLocal8Bit(argv[2]));
     if (::geteuid() != 0) { qWarning("ferrix-vpn-run: run by Ferrix's security service"); return 1; }

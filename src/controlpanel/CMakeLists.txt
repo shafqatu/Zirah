@@ -152,6 +152,11 @@ qt_add_qml_module(ferrix-control-panel
         NetVpnPage.qml
         NetVpnOne.qml
         NetVpnNew.qml
+        NetVpnPlaces.qml
+        NetVpnProvider.qml
+        NetVpnWork.qml
+        VpnMark.qml
+        VpnProviders.js
         NetVpnSheets.qml
         NetQrCamera.qml
         NetHotspotPage.qml
@@ -251,6 +256,8 @@ qt_add_qml_module(ferrix-control-panel
         ${CMAKE_SOURCE_DIR}/common/browserlist.cpp ${CMAKE_SOURCE_DIR}/common/browserlist.h
         ${CMAKE_SOURCE_DIR}/common/netcontrol.cpp ${CMAKE_SOURCE_DIR}/common/netcontrol.h
         ${CMAKE_SOURCE_DIR}/common/netextras.cpp ${CMAKE_SOURCE_DIR}/common/netextras.h
+        # …files of every kind, the kind behind an address, places on the map
+        vpnfinder.cpp vpnfinder.h
         # The AI service (Ai) and each person's AI history (AiHistory)
         ${CMAKE_SOURCE_DIR}/common/aiclient.cpp ${CMAKE_SOURCE_DIR}/common/aiclient.h
         ${CMAKE_SOURCE_DIR}/common/aihistory.cpp ${CMAKE_SOURCE_DIR}/common/aihistory.h
@@ -313,6 +320,8 @@ find_package(Cups 2.4 REQUIRED)
 # Backup: the password in the keyring (libsecret)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LIBSECRET REQUIRED IMPORTED_TARGET libsecret-1)
+# Network › VPN: a provider's .zip with a file for each place
+pkg_check_modules(CP_ARCHIVE REQUIRED IMPORTED_TARGET libarchive)
 find_package(Qt6 REQUIRED COMPONENTS Network)   # Network: addresses of the Wi-Fi and wired links
 # Network › VPN › Scan a QR code: the camera (Qt Multimedia) and the decoding (ZXing-C++)
 find_package(Qt6 REQUIRED COMPONENTS Multimedia)
@@ -321,6 +330,7 @@ target_link_libraries(ferrix-control-panel PRIVATE
     OpenSSL::Crypto
     Cups::Cups
     PkgConfig::LIBSECRET
+    PkgConfig::CP_ARCHIVE
     Qt6::Network
     Qt6::Multimedia
     ZXing::ZXing

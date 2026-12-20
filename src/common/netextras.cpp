@@ -1,4 +1,5 @@
 #include "netextras.h"
+#include "opener.h"
 #include "passwordwait.h"
 
 #include <QCryptographicHash>
@@ -16,6 +17,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QUrl>
 
 namespace {
 const QString kService = QStringLiteral("org.ferrix.Security");
@@ -218,6 +220,28 @@ void NetExtras::call(const QString &method, const QVariantList &args, const QStr
 
 // ---- VPN ------------------------------------------------------------------------
 
+// An OpenVPN file names its certificates and keys next to it: put them inside
+QString NetExtras::withFiles(const QString &text, const std::function<QByteArray(const QString &)> &file)
+{
+    static const QRegularExpression fileLine(QStringLiteral("^[ \\t]*(ca|cert|key|tls-auth|tls-crypt|tls-crypt-v2|extra-certs|dh|crl-verify)[ \\t]+(?:\"([^\"\\n]+)\"|(\\S+))([ \\t]+(\\d))?[ \\t]*\\r?$"),
+                                             QRegularExpression::MultilineOption);
+    QString out;
+    qsizetype last = 0;
+    auto it = fileLine.globalMatch(text);
+    while (it.hasNext()) {
+        const auto m = it.next();
+        const QString name = m.captured(2).isEmpty() ? m.captured(3) : m.captured(2), tag = m.captured(1);
+        if (name == QLatin1String("[inline]")) continue;
+        const QByteArray part = file(name);
+        if (part.isEmpty()) continue;   // the service names it as missing
+        out += text.mid(last, m.capturedStart() - last);
+        out += QStringLiteral("<%1>\n%2\n</%1>").arg(tag, QString::fromUtf8(part).trimmed());
+        if (tag == QLatin1String("tls-auth") && !m.captured(5).isEmpty()) out += QStringLiteral("\nkey-direction ") + m.captured(5);
+        last = m.capturedEnd();
+    }
+    return out + text.mid(last);
+}
+
 QVariantMap NetExtras::readVpnFile(const QString &path)
 {
     QFile f(path);
@@ -225,26 +249,11 @@ QVariantMap NetExtras::readVpnFile(const QString &path)
         return QVariantMap{{"error", tr("Couldn’t read %1.").arg(QFileInfo(path).fileName())}};
     QString text = QString::fromUtf8(f.readAll());
     const QFileInfo info(path);
-    if (path.endsWith(QLatin1String(".ovpn"), Qt::CaseInsensitive) || path.endsWith(QLatin1String(".conf"), Qt::CaseInsensitive)) {
-        // An OpenVPN file names its certificates and keys next to it: put them inside
-        static const QRegularExpression fileLine(QStringLiteral("^\\s*(ca|cert|key|tls-auth|tls-crypt|tls-crypt-v2|extra-certs|dh|crl-verify)\\s+(\\S+)(\\s+(\\d))?\\s*$"),
-                                                 QRegularExpression::MultilineOption);
-        QString out;
-        int last = 0;
-        auto it = fileLine.globalMatch(text);
-        while (it.hasNext()) {
-            const auto m = it.next();
-            if (m.captured(2) == QLatin1String("[inline]")) continue;
-            QFile part(info.dir().filePath(m.captured(2)));
-            if (part.size() > 256 * 1024 || !part.open(QIODevice::ReadOnly)) continue;   // the service names it as missing
-            out += text.mid(last, m.capturedStart() - last);
-            const QString tag = m.captured(1);
-            out += QStringLiteral("<%1>\n%2\n</%1>").arg(tag, QString::fromUtf8(part.readAll()).trimmed());
-            if (tag == QLatin1String("tls-auth") && !m.captured(4).isEmpty()) out += QStringLiteral("\nkey-direction ") + m.captured(4);
-            last = m.capturedEnd();
-        }
-        text = out + text.mid(last);
-    }
+    if (path.endsWith(QLatin1String(".ovpn"), Qt::CaseInsensitive) || path.endsWith(QLatin1String(".conf"), Qt::CaseInsensitive))
+        text = withFiles(text, [&info](const QString &name) {
+            QFile part(info.dir().filePath(name));
+            return part.size() > 256 * 1024 || !part.open(QIODevice::ReadOnly) ? QByteArray() : part.readAll();
+        });
     QVariantMap r = readVpnText(text, info.fileName());
     r.insert(QStringLiteral("fileName"), info.fileName());
     return r;
@@ -288,6 +297,30 @@ void NetExtras::disconnectVpn() { call(QStringLiteral("VpnDisconnect"), {}, QStr
 void NetExtras::removeVpn(const QString &id) { call(QStringLiteral("VpnRemove"), {id}, QStringLiteral("vpn-remove")); }
 void NetExtras::setVpn(const QString &id, const QVariantMap &changes) { call(QStringLiteral("VpnSet"), {id, compact(changes)}, {}); }
 void NetExtras::answerVpn(const QString &askId, const QVariantMap &answer) { call(QStringLiteral("VpnAnswer"), {askId, compact(answer)}, {}); }
+
+void NetExtras::openVpnPage(const QString &askId, const QString &url)
+{
+    const QUrl u(url, QUrl::StrictMode);
+    if (!u.isValid() || (u.scheme() != QLatin1String("https") && u.scheme() != QLatin1String("http"))) return;
+    call(QStringLiteral("VpnAnswer"), {askId, compact({{"open", true}})}, {}, [u](const QVariant &) {
+        QString app = ferrix::defaultAppForType(QStringLiteral("x-scheme-handler/https"));
+        if (app.isEmpty()) app = QStringLiteral("firefox-esr");
+        const QStringList argv = ferrix::appCommand(app, u.toString(QUrl::FullyEncoded));
+        if (!argv.isEmpty()) ferrix::launchDetached(argv, app);
+    });
+}
+
+void NetExtras::askVpnAgain() { call(QStringLiteral("VpnAskAgain"), {}, {}); }
+
+QVariantList NetExtras::vpnPlaces(const QString &id)
+{
+    QDBusMessage m = QDBusMessage::createMethodCall(kService, kPath, kIface, QStringLiteral("VpnPlaces"));
+    m << id;
+    const QDBusMessage r = QDBusConnection::systemBus().call(m, QDBus::Block, 8000);
+    return r.type() == QDBusMessage::ErrorMessage ? QVariantList() : QJsonDocument::fromJson(r.arguments().value(0).toString().toUtf8()).array().toVariantList();
+}
+
+void NetExtras::setVpnPlace(const QString &id, int index) { call(QStringLiteral("VpnPlace"), {id, index}, QStringLiteral("vpn-connect")); }
 
 void NetExtras::onVpnAsk(const QString &id, const QString &json) { emit vpnAsk(id, parse(json)); }
 void NetExtras::onVpnAskDone(const QString &id) { emit vpnAskDone(id); }

@@ -1,6 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "probe.h"
 
+#include <atomic>
+#include <chrono>
+#include <cstring>
+#include <iostream>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+#include <netdb.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
 #include <QCoreApplication>
 #include <QHostInfo>
 #include <QJsonArray>
@@ -203,5 +217,79 @@ int runProbe(const QString &address)
     out.insert(QStringLiteral("certOk"), p.certOk);
     out.insert(QStringLiteral("certWhy"), p.certWhy);
     std::printf("%s\n", QJsonDocument(out).toJson(QJsonDocument::Compact).constData());
+    return 0;
+}
+
+// ---- How far away -------------------------------------------------------------------------
+//
+// Names on standard input, one a line; "name milliseconds" back for each that
+// answers: a ping (Linux lets everyone send those), or how long a connection to
+// port 443 takes to be accepted or refused where pings are dropped.
+
+namespace {
+double answerTime(const sockaddr_storage &to, socklen_t len)
+{
+    using Clock = std::chrono::steady_clock;
+    const auto since = [](Clock::time_point t) { return std::chrono::duration<double, std::milli>(Clock::now() - t).count(); };
+    double best = -1;
+    const bool six = to.ss_family == AF_INET6;
+    if (const int s = ::socket(to.ss_family, SOCK_DGRAM | SOCK_CLOEXEC, six ? int(IPPROTO_ICMPV6) : int(IPPROTO_ICMP)); s >= 0) {
+        for (int i = 0; i < 2; ++i) {
+            unsigned char echo[16] = {static_cast<unsigned char>(six ? 128 : 8), 0, 0, 0, 0, 0, 0, static_cast<unsigned char>(i + 1)};
+            // (the kernel fills in the number and the checksum)
+            const auto t = Clock::now();
+            if (::sendto(s, echo, sizeof echo, 0, reinterpret_cast<const sockaddr *>(&to), len) < 0) break;
+            pollfd p{s, POLLIN, 0};
+            if (::poll(&p, 1, 1200) != 1) break;
+            unsigned char in[64];
+            if (::recv(s, in, sizeof in, 0) < 8) break;
+            const double ms = since(t);
+            if (best < 0 || ms < best) best = ms;
+        }
+        ::close(s);
+    }
+    if (best >= 0) return best;
+    const int s = ::socket(to.ss_family, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+    if (s < 0) return -1;
+    const auto t = Clock::now();
+    ::connect(s, reinterpret_cast<const sockaddr *>(&to), len);
+    pollfd p{s, POLLOUT, 0};
+    if (::poll(&p, 1, 1200) == 1) {
+        int e = 0;
+        socklen_t n = sizeof e;
+        ::getsockopt(s, SOL_SOCKET, SO_ERROR, &e, &n);
+        if (e == 0 || e == ECONNREFUSED) best = since(t);
+    }
+    ::close(s);
+    return best;
+}
+}   // namespace
+
+int runPing()
+{
+    std::vector<std::string> names;
+    for (std::string l; std::getline(std::cin, l) && names.size() < 400;)
+        if (!l.empty() && l.size() < 254 && l.find(' ') == std::string::npos) names.push_back(l);
+    std::atomic<size_t> next{0};
+    std::mutex out;
+    const auto work = [&] {
+        for (size_t i; (i = next++) < names.size();) {
+            addrinfo want{}, *a = nullptr;
+            want.ai_socktype = SOCK_STREAM;
+            if (::getaddrinfo(names[i].c_str(), "443", &want, &a) != 0 || !a) continue;
+            sockaddr_storage to{};
+            std::memcpy(&to, a->ai_addr, a->ai_addrlen);
+            const socklen_t len = a->ai_addrlen;
+            ::freeaddrinfo(a);
+            const double ms = answerTime(to, len);
+            if (ms < 0) continue;
+            const std::lock_guard lock(out);
+            std::printf("%s %.1f\n", names[i].c_str(), ms);
+            std::fflush(stdout);
+        }
+    };
+    std::vector<std::thread> pool;
+    for (size_t i = 0; i < std::min<size_t>(24, names.size()); ++i) pool.emplace_back(work);
+    for (std::thread &t : pool) t.join();
     return 0;
 }

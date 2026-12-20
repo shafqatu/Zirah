@@ -4,16 +4,19 @@ import Ferrix.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
 import "PqTs.js" as P
+import "VpnProviders.js" as V
 
-// Adding a VPN (the board "VPN", steps "Add a VPN" and "QR code"): four
-// ways in (open a file, scan a QR code, type it in, and Tailscale: the board
-// "Tailscale", step "Get Tailscale", a signed add-on fetched on first use,
-// with its facts and its download), then what was read in
-// plain words before anything is kept: the server, this computer's address,
-// the names server, what goes through it, and anything left out (commands
-// like PostUp, OpenVPN's up scripts) with why. The QR code is read on this
-// computer (QrReader: the camera, part of the screen, or a picture) and its
-// text read like a file. Files can be dropped on the sheet too.
+// Adding a VPN (the boards "Any VPN", "VPN" and "Tailscale"): one question,
+// who gives you the VPN? A provider by name (its three steps:
+// NetVpnProvider), an address from work or school (Ferrix finds the kind:
+// NetVpnWork), or five other ways: a file of any kind, a QR code, typed in,
+// and Tailscale, a signed add-on fetched on first use, with its facts and its
+// download. What was read is shown in plain words before anything is kept:
+// the server, this computer's address, the names server, what goes through
+// it, and anything left out (commands like PostUp, OpenVPN's up scripts) with
+// why. The QR code is read on this computer (QrReader: the camera, part of
+// the screen, or a picture) and its text read like a file. Files can be
+// dropped on the sheet too.
 Item {
     id: sh
     property var host
@@ -27,6 +30,9 @@ Item {
     readonly property var preview: result && result.preview ? result.preview : null
     readonly property bool readOk: preview !== null && preview.ok === true
     property bool adding: false
+    property bool allProviders: false
+    readonly property bool many: result !== null && (result.places || []).length > 0
+    property string certPass: ""          // given with the file, set once it's added
     property string qrTab: "camera"       // camera | screen | file
     property var qrResult: null           // the same as result, from a code
     readonly property var qrPreview: qrResult && qrResult.preview ? qrResult.preview : null
@@ -44,9 +50,33 @@ Item {
         result = null
         adding = false
         tsPick = false
+        allProviders = false
+        askField.text = ""
+        certPassField.text = ""
         NetExtras.clearError()
         addSheet.open = true
         if (sample) showSample(false)
+        else Qt.callLater(() => askField.input.forceActiveFocus())
+    }
+    function openProvider(id) { addSheet.open = false; providerSheet.open(id) }
+    function openWork(address, kind) {
+        addSheet.open = false
+        workSheet.open(address || "", null)
+        if (kind) { workSheet.byHand = true; workSheet.picked = kind }
+    }
+    function sampleOf(what) { if (what === "work") workSheet.showSample(); else openProvider(what) }
+    // Return in the one field: the provider it means, or the address
+    function answerQuestion() {
+        const q = askField.text.trim()
+        if (q === "") return
+        if (V.isAddress(q)) { openWork(q); return }
+        const l = V.matching(q)
+        if (l.length) openProvider(l[0].id)
+    }
+    function show(r) {
+        tsPick = false
+        result = r
+        nameField.text = r.preview ? (r.places ? (V.list.find((p) => V.squeeze(r.fileName).indexOf(p.id) >= 0) || {}).name || r.preview.name || "" : r.preview.name || "") : ""
     }
     function openQr(sample) {
         qrResult = null
@@ -89,17 +119,19 @@ Item {
         NetExtras.installTailscale()
     }
     function chooseFile() {
-        const files = reader.findFiles([".conf", ".ovpn"])
+        const files = reader.findFiles([".conf", ".ovpn", ".zip", ".mobileconfig", ".sswan", ".p12", ".pfx"])
         if (!files.length) {
-            host.toast(qsTr("No .conf or .ovpn files in Downloads, Documents or on the Desktop. Save the file there, or drop it on this window."))
+            host.toast(qsTr("No VPN files in Downloads, Documents or on the Desktop. Save the file there, or drop it on this window."))
             return
         }
         host.picker.open(qsTr("Choose the VPN’s file"), files.map((f) => ({ value: f.path, label: f.name, sub: f.folder })), "", (path) => sh.readFile(path))
     }
     function readFile(path) {
         if (path.startsWith("file:")) path = decodeURIComponent(path.replace(/^file:\/\//, ""))
-        result = NetExtras.readVpnFile(path)
-        nameField.text = preview ? (preview.name || "") : ""
+        const r = VpnFinder.read(path)
+        // A certificate is for a server that isn't in it: Work or school asks for that
+        if (r.p12) { addSheet.open = false; workSheet.open("", r); return }
+        show(r)
     }
     function readCode(text) {
         qrResult = NetExtras.readVpnText(text, "qr")
@@ -107,15 +139,21 @@ Item {
     function add(r, name) {
         if (!r || !r.preview || !r.preview.ok || NetExtras.busy === "vpn-add") return
         adding = true
-        NetExtras.addVpn(r.text, r.fileName || "", name, true)
+        if (r.places) { VpnFinder.addPlaces({ name: name, place: r.places[0].i }, false); return }
+        certPass = r.preview.certificate ? certPassField.text : ""
+        NetExtras.addVpn(r.text, r.fileName || "", name, certPass === "")
     }
     Connections {
         target: NetExtras
         function onVpnAdded(id) {
             if (!sh.adding) return
             sh.adding = false
+            const places = sh.many && addSheet.open
             addSheet.open = false
             qrSheet.open = false
+            certPassField.text = ""
+            if (places) { sh.page.go("vpn-places", id); return }
+            if (sh.certPass !== "") { NetExtras.setVpn(id, { certPass: sh.certPass }); sh.certPass = ""; NetExtras.connectVpn(id) }
             sh.page.go("vpn")
         }
         function onErrorChanged() { if (NetExtras.error !== "") { sh.adding = false; sh.installing = false } }
@@ -200,8 +238,15 @@ Item {
     // The facts of a VPN as read: [label, value, hint, mono]
     function factsOf(p) {
         if (!p) return []
-        const wg = p.kind !== "openvpn"
-        const rows = [[qsTr("Kind"), wg ? qsTr("WireGuard") : qsTr("OpenVPN"), "", false]]
+        const wg = p.kind === "wireguard", run = !wg && p.kind !== "openvpn"
+        const rows = [[qsTr("Kind"), V.kindName(p), "", false]]
+        if (run) {
+            rows.push([qsTr("Server"), p.server || "", p.port && p.kind !== "ikev2" && p.kind !== "l2tp" ? qsTr("· port %1").arg(p.port) : "", false])
+            rows.push([qsTr("Sign-in"), p.auth === "cert" || p.auth === "eap-tls" ? qsTr("This computer’s certificate") : p.auth === "psk" ? qsTr("A shared key") : qsTr("User name and password"),
+                       p.user ? qsTr("as %1").arg(p.user) : p.certificate || p.auth === "psk" ? qsTr("from the file") : qsTr("asked when it connects"), false])
+            rows.push([qsTr("Sends"), qsTr("What the server says"), qsTr("everything, or only your work’s addresses"), false])
+            return rows
+        }
         rows.push([qsTr("Server"), p.server || "", p.port ? (wg ? qsTr("· port %1").arg(p.port) : qsTr("· %1 %2").arg((p.proto || "udp").toUpperCase()).arg(p.port)) : "", false])
         if ((p.addresses || []).length) rows.push([qsTr("This computer"), p.addresses.map((a) => a.split("/")[0]).join(", "), "", true])
         else if (!wg) rows.push([qsTr("This computer"), qsTr("An address from the server"), qsTr("given when it connects"), false])
@@ -232,7 +277,7 @@ Item {
     NetSheet {
         id: addSheet
         host: sh.host
-        cardWidth: 680
+        cardWidth: 760
         Accessible.name: qsTr("Add a VPN")
         acceptsFiles: true
         onFilesDropped: (urls) => sh.readFile(urls[0].toString())
@@ -240,23 +285,95 @@ Item {
             width: parent.width
             spacing: 2
             Title { text: qsTr("Add a VPN") }
-            Small { width: parent.width; text: qsTr("From your VPN provider, your work, a server of your own, or your tailnet. A file can be dropped on this window too.") }
+            Small { width: parent.width; text: qsTr("From a provider, your work or school, or a server of your own.") }
         }
-        // Four ways in
+        // ---- The one question ----
+        Field {
+            id: askField
+            visible: sh.result === null && !sh.tsPick
+            width: parent.width; height: 38
+            name: qsTr("Who gives you the VPN?")
+            placeholder: qsTr("A provider’s name, or the address your work gave you")
+            input.activeFocusOnTab: true
+            onAccepted: sh.answerQuestion()
+        }
+        // An address typed: which kind it is gets found out
+        Rectangle {
+            id: addressRow
+            visible: askField.visible && V.isAddress(askField.text)
+            width: parent.width; height: 52
+            radius: sh.c.square ? 0 : 10
+            color: sh.c.mono ? sh.c.bg : Paint.alpha(sh.hueColor, sh.t.dark ? 0.2 : 0.07)
+            border.width: 1; border.color: sh.c.mono ? sh.c.text : sh.hue.line
+            PathIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; size: 20; color: sh.c.mono ? sh.c.text : sh.hue.ink; path: F.icons.server }
+            Text { x: 46; width: parent.width - findButton.width - 70; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle; textFormat: Text.PlainText
+                   text: qsTr("Ask %1 which kind of VPN it is").arg(askField.text.trim()); color: sh.c.text; font.family: sh.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+            PushButton { id: findButton; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; primary: true; text: qsTr("Find it"); onClicked: sh.answerQuestion() }
+        }
+        Column {
+            id: provs
+            visible: askField.visible && !addressRow.visible
+            width: parent.width
+            spacing: 8
+            readonly property bool searching: V.squeeze(askField.text) !== ""
+            readonly property var shown: searching ? V.matching(askField.text) : sh.allProviders ? V.list : V.list.slice(0, 8)
+            Text { text: qsTr("Providers"); color: sh.c.muted; font.family: sh.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+            Grid {
+                id: provGrid
+                width: parent.width
+                columns: 4
+                spacing: 9
+                Repeater {
+                    model: provs.shown
+                    delegate: Rectangle {
+                        id: prov
+                        required property var modelData
+                        width: (provGrid.width - 27) / 4; height: 54
+                        radius: sh.c.square ? 0 : 11
+                        color: sh.c.mono ? sh.c.bg : provArea.containsMouse ? Paint.alpha(sh.c.text, 0.05) : sh.c.card
+                        border.width: activeFocus ? 2 : 1; border.color: activeFocus ? sh.c.accent : sh.c.mono ? sh.c.text : sh.c.cardBorder
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Button; Accessible.name: modelData.name
+                        Keys.onReturnPressed: sh.openProvider(modelData.id)
+                        Keys.onSpacePressed: sh.openProvider(modelData.id)
+                        VpnMark { x: 10; anchors.verticalCenter: parent.verticalCenter; text: prov.modelData.mark; hue: prov.modelData.hue }
+                        Text { x: 54; width: parent.width - 62; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95
+                               text: prov.modelData.name; color: sh.c.text; font.family: sh.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                        MouseArea { id: provArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sh.openProvider(prov.modelData.id) }
+                    }
+                }
+            }
+            Small { visible: provs.searching && provs.shown.length === 0; width: parent.width; text: qsTr("Not one Ferrix knows by name. Their VPN works too if they give you a file: .ovpn, .conf or .zip.") }
+            Text {
+                visible: !provs.searching
+                text: sh.allProviders ? qsTr("Any other provider with a .ovpn or .conf file works too: Open a file.") : qsTr("All %1, and any other provider with a file").arg(V.list.length)
+                color: sh.allProviders ? sh.c.muted : sh.c.mono ? sh.c.text : sh.c.accent
+                font.family: sh.t.font; font.pixelSize: Theme.fs(12.5); font.weight: sh.allProviders ? Font.Normal : Font.DemiBold
+                activeFocusOnTab: !sh.allProviders
+                font.underline: !sh.allProviders && (allArea.containsMouse || activeFocus)
+                Accessible.role: Accessible.Button; Accessible.name: text
+                Keys.onSpacePressed: sh.allProviders = true
+                MouseArea { id: allArea; enabled: !sh.allProviders; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sh.allProviders = true }
+            }
+        }
+        // Five other ways in
+        Text { visible: askField.visible; text: qsTr("Or"); color: sh.c.muted; font.family: sh.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
         Row {
             id: ways
             width: parent.width
-            spacing: 10
-            readonly property real tileW: (width - 30) / 4
-            readonly property real tallest: Math.max(w1.implicitHeight, w2.implicitHeight, w3.implicitHeight, w4.implicitHeight)
-            Way { id: w1; on: sh.result !== null && !sh.tsPick; icon: F.icons.file; hue: sh.hueColor; title: qsTr("Open a file")
-                  sub: qsTr(".conf or .ovpn, from your provider or your work"); onClicked: { sh.tsPick = false; sh.chooseFile() } }
-            Way { id: w2; icon: F.icons.qr; hue: "#0891B2"; title: qsTr("Scan a QR code")
-                  sub: qsTr("With the camera, part of the screen, or a picture"); onClicked: sh.openQr(false) }
-            Way { id: w3; icon: F.icons.type; hue: "#64748B"; title: qsTr("Type it in")
-                  sub: qsTr("For a server you run: Ferrix makes this computer’s key"); onClicked: { addSheet.open = false; sh.page.go("vpn-new") } }
+            spacing: 9
+            readonly property real tileW: (width - 36) / 5
+            readonly property real tallest: Math.max(w0.implicitHeight, w1.implicitHeight, w2.implicitHeight, w3.implicitHeight, w4.implicitHeight)
+            Way { id: w0; icon: F.icons.server; hue: sh.hueColor; title: qsTr("Work or school")
+                  sub: qsTr("Type its address: Ferrix finds out which kind it is"); onClicked: sh.openWork("") }
+            Way { id: w1; on: sh.result !== null && !sh.tsPick; icon: F.icons.file; hue: "#0E7490"; title: qsTr("Open a file")
+                  sub: ".conf, .ovpn, .zip, .mobileconfig, .sswan, .p12"; onClicked: { sh.tsPick = false; sh.chooseFile() } }
+            Way { id: w2; icon: F.icons.qr; hue: "#15803D"; title: qsTr("Scan a code")
+                  sub: qsTr("With the camera, the screen or a picture"); onClicked: sh.openQr(false) }
+            Way { id: w3; icon: F.icons.type; hue: "#B45309"; title: qsTr("Type it in")
+                  sub: qsTr("WireGuard, IKEv2, L2TP or SSTP, field by field"); onClicked: { addSheet.open = false; sh.page.go("vpn-new") } }
             Way { id: w4; on: sh.tsPick; icon: P.icons.mesh; hue: "#0F766E"; title: qsTr("Tailscale")
-                  sub: sh.ts.present === true ? qsTr("Join your tailnet. The add-on is here") : qsTr("Join your tailnet. A signed add-on"); onClicked: sh.pickTailscale() }
+                  sub: sh.ts.present === true ? qsTr("Join your tailnet. The add-on is here") : qsTr("Your own devices as one network"); onClicked: sh.pickTailscale() }
         }
 
         // ---- Tailscale: what the add-on is, before it's fetched ----
@@ -372,7 +489,9 @@ Item {
                     }
                     NetPill {
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                        text: sh.readOk ? qsTr("Read, nothing missing") : qsTr("Can’t be used")
+                        text: !sh.readOk ? qsTr("Can’t be used") : !sh.many ? qsTr("Read, nothing missing")
+                            : sh.result.countries > 1 ? qsTr("%1 servers in %2 countries").arg(Number(sh.result.count).toLocaleString(Qt.locale(), "f", 0)).arg(sh.result.countries)
+                            : qsTr("%1 servers").arg(Number(sh.result.count).toLocaleString(Qt.locale(), "f", 0))
                         tone: sh.readOk ? "ok" : "bad"
                     }
                 }
@@ -389,8 +508,15 @@ Item {
                     Text { y: 9; text: qsTr("Name"); color: sh.c.muted; font.family: sh.t.font; font.pixelSize: Theme.fs(12.5) }
                     Field { id: nameField; x: 144; y: 3; width: parent.width - 144; name: qsTr("The VPN’s name") }
                 }
+                // The certificate in it is locked with a password of its own
+                Item {
+                    visible: sh.readOk && sh.preview.certificate === true
+                    width: parent.width; height: visible ? 36 : 0
+                    Text { y: 9; width: 136; elide: Text.ElideRight; text: qsTr("Its password"); color: sh.c.muted; font.family: sh.t.font; font.pixelSize: Theme.fs(12.5) }
+                    Field { id: certPassField; x: 144; y: 3; width: parent.width - 144; name: qsTr("The certificate’s password"); placeholder: qsTr("The certificate’s, if it has one"); input.echoMode: TextInput.Password }
+                }
                 Repeater {
-                    model: sh.readOk ? sh.factsOf(sh.preview) : []
+                    model: sh.readOk ? (sh.many ? sh.factsOf(sh.preview).filter((f) => f[0] !== qsTr("Server") && f[0] !== qsTr("This computer")) : sh.factsOf(sh.preview)) : []
                     delegate: FactRow {
                         required property var modelData
                         label: modelData[0]; value: modelData[1]; hint: modelData[2]; mono: modelData[3]
@@ -430,6 +556,7 @@ Item {
                                  : sh.addon.offer === "asking" ? qsTr("Asking Ferrix’s update server…")
                                  : sh.addon.offer === "unreachable" ? qsTr("Ferrix can’t reach its update server. Once this computer is online, this carries on by itself.")
                                                                : qsTr("Add-ons come with installed Ferrix, through its updates; this one doesn’t offer Tailscale."))
+                    : sh.result === null ? qsTr("You can also drop a file on this window.")
                     : NetExtras.level === "strict" ? qsTr("Like Wi-Fi, anyone at this computer can use VPNs. Strict asks for an administrator’s password to add one.")
                                                    : qsTr("Like Wi-Fi, anyone at this computer can add and use VPNs. Strict asks for an administrator’s password.")
             }
@@ -451,12 +578,15 @@ Item {
                     primary: true
                     visible: sh.result !== null && !sh.tsPick
                     enabled: sh.readOk && !sh.adding
-                    text: sh.adding ? qsTr("Adding…") : qsTr("Add and connect")
+                    text: sh.adding ? qsTr("Adding…") : sh.many ? qsTr("Choose a place") : qsTr("Add and connect")
                     onClicked: sh.add(sh.result, nameField.text)
                 }
             }
         }
     }
+
+    NetVpnProvider { id: providerSheet; host: sh.host; page: sh.page; sheets: sh }
+    NetVpnWork { id: workSheet; host: sh.host; page: sh.page; sheets: sh }
 
     // ================= Scan a QR code =================
     NetSheet {

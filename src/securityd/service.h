@@ -163,6 +163,8 @@ public slots:
     void VpnSet(const QString &id, const QString &json);
     // The sign-in a VPN asked for (VpnAsk): {user, password, code} or {cancel: true}
     void VpnAnswer(const QString &id, const QString &json);
+    // The question that's waiting, asked again
+    void VpnAskAgain();
     // Signing in to a VPN on its own web page, in the person's browser. For
     // Ferrix's add-on there, by the sign-in's token (32 random digits, in the
     // address the shell opened): what to look for, and what it found

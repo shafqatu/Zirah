@@ -6,7 +6,7 @@ import "NetFormat.js" as F
 import "PqTs.js" as P
 
 // Signing in to Tailscale (the board "Tailscale", step "Sign in"): on
-// Tailscale's own page in Firefox, so Ferrix never sees the password; or
+// Tailscale's own page in the person's browser, so Ferrix never sees the password; or
 // with a phone, from a QR code of the same page; or with an auth key from
 // the admin console (computers without a screen). A control server of your
 // own (Headscale) works the same way. tailscaleUp() asks tailscaled for the
@@ -102,14 +102,14 @@ Item {
                 }
                 Small { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: qsTr("Or scan with your phone and sign in there") }
             }
-            // ---- Firefox, an auth key, a control server ----
+            // ---- The browser, an auth key, a control server ----
             Column {
                 width: parent.width - qrCol.width - 20
                 spacing: 8
                 PushButton {
                     width: parent.width
                     primary: true
-                    text: qsTr("Sign in with Firefox")
+                    text: qsTr("Sign in in your browser")
                     enabled: NetExtras.busy !== "ts-up" || si.url !== ""
                     onClicked: si.withFirefox()
                 }

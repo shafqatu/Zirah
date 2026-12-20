@@ -75,6 +75,10 @@ Item {
     readonly property var vpnList: NetExtras.present ? (NetExtras.vpn.list || []) : []
     readonly property string vpnState: NetExtras.vpn.state || "off"
     // Connected, or on its way (connecting, signing in, trying again)
+    function vpnKind(v) {
+        if (v.kind === "openconnect") return ({ anyconnect: "Cisco AnyConnect", gp: "GlobalProtect", fortinet: "FortiGate", pulse: "Ivanti", f5: "F5", nc: "Juniper" })[v.proto] || "VPN"
+        return ({ openvpn: "OpenVPN", ikev2: "IKEv2", l2tp: "L2TP", sstp: "SSTP" })[v.kind] || "WireGuard"
+    }
     readonly property bool vpnActive: ["on", "connecting", "signin", "trying"].indexOf(vpnState) >= 0
     // The one the tile turns on: the one in use, else the last one used, else the first
     property string lastVpn: ""
@@ -789,7 +793,7 @@ Item {
                     text: !v ? "" : parent.active ? (panel.vpnState === "on" ? qsTr("Connected") : panel.vpnState === "signin" ? qsTr("Signing in…")
                                                      : panel.vpnState === "trying" ? qsTr("Trying again…") : qsTr("Connecting…"))
                         : failed ? qsTr("Didn’t connect")
-                        : v.kind === "openvpn" ? qsTr("OpenVPN") : qsTr("WireGuard")
+                        : v.places > 1 && v.placeName ? v.placeName : panel.vpnKind(v)
                     color: failed ? panel.t.danger : panel.t.muted; font.family: panel.t.font; font.pixelSize: Theme.fs(11.5)
                 }
             }

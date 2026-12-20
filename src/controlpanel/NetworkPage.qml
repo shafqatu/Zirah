@@ -36,7 +36,7 @@ Column {
     readonly property color hueColor: "#06B6D4"
     readonly property var hue: Paint.hue(hueColor, t, c)
     // Which of the Network pages: "" (this one), details, vpn, vpn-one,
-    // vpn-pq, vpn-new, hotspot, hotspot-settings, metered, data, ts, ts-exit, ts-reach
+    // vpn-pq, vpn-new, vpn-places, hotspot, hotspot-settings, metered, data, ts, ts-exit, ts-reach
     property string view: ""
     property string vpnId: ""                 // vpn-one: which VPN
     property string anchor: ""                // a part of a page to show first (metered: "guesses")
@@ -95,6 +95,10 @@ Column {
             if (parts[1] === "new") { go("vpn-new"); if (parts[2] === "sample") Qt.callLater(() => subLoader.item && subLoader.item.fillSample()) }
             else if (parts[1] === "add" && parts[2] === "tailscale") { go("vpn"); vpnSheets.openTailscale() }
             else if (parts[1] === "add") { go("vpn"); vpnSheets.openAdd(parts[2] === "sample") }
+            else if (parts[1] === "work") { go("vpn"); if (parts[2] === "sample") vpnSheets.sampleOf("work"); else vpnSheets.openWork("") }
+            else if (parts[1] === "provider") { go("vpn"); vpnSheets.openProvider(parts[2] || "nordvpn") }
+            else if (parts[1] === "places") { go("vpn-places", ""); Qt.callLater(() => subLoader.item && subLoader.item.fillSample()) }
+            else if (parts[1] && parts[2] === "places") go("vpn-places", parts[1])
             else if (parts[1] === "qr") { go("vpn"); vpnSheets.openQr(parts[2] === "sample") }
             else if (parts[1] && parts[2] === "pq") go("vpn-pq", parts[1])
             else if (parts[1] && (parts[2] || "").startsWith("pq-")) { go("vpn-one", parts[1]); const what = parts[2].slice(3); Qt.callLater(() => page.openPq(what)) }
@@ -111,6 +115,8 @@ Column {
         else if (parts[0] === "saved") { showSaved = true; go("") }
     }
     function addVpn() { vpnSheets.openAdd(false) }
+    // A kind that isn't WireGuard, typed in ("ikev2", "l2tp", "sstp")
+    function typeVpn(kind) { vpnSheets.openWork("", kind) }
     // Tailscale: Add a VPN with its add-on picked; signing in
     function addTailscale() { vpnSheets.openTailscale() }
     function tsSignIn() { tsSignInSheet.open() }
@@ -791,7 +797,7 @@ Column {
     Loader {
         id: subLoader
         width: parent.width
-        readonly property string file: ({ "vpn": "NetVpnPage.qml", "vpn-one": "NetVpnOne.qml", "vpn-new": "NetVpnNew.qml", "vpn-pq": "NetVpnPq.qml",
+        readonly property string file: ({ "vpn": "NetVpnPage.qml", "vpn-one": "NetVpnOne.qml", "vpn-new": "NetVpnNew.qml", "vpn-places": "NetVpnPlaces.qml", "vpn-pq": "NetVpnPq.qml",
                                            "hotspot": "NetHotspotPage.qml", "hotspot-settings": "NetHotspotSettings.qml",
                                            "metered": "NetMeteredPage.qml", "data": "NetDataPage.qml",
                                            "ts": "NetTsPage.qml", "ts-exit": "NetTsExit.qml", "ts-reach": "NetTsReach.qml" })[page.view] || ""

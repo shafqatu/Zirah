@@ -51,7 +51,8 @@ install(PROGRAMS ferrix-vpn-names DESTINATION libexec/ferrix)
 # nothing here links to it.
 add_executable(ferrix-vpn-run vpnrun/main.cpp vpnrun/runner.cpp vpnrun/runner.h vpnrun/tunnel.cpp vpnrun/tunnel.h vpnrun/gateway.cpp vpnrun/gateway.h
                vpnrun/names.cpp vpnrun/names.h vpnrun/probe.cpp vpnrun/probe.h vpnrun/link.h vpnrun/openconnect.h tools.h)
-target_link_libraries(ferrix-vpn-run PRIVATE Qt6::Core Qt6::Network ${CMAKE_DL_LIBS})
+find_package(Threads REQUIRED)
+target_link_libraries(ferrix-vpn-run PRIVATE Qt6::Core Qt6::Network Threads::Threads ${CMAKE_DL_LIBS})
 target_compile_options(ferrix-vpn-run PRIVATE -Wall -Wextra)
 install(TARGETS ferrix-vpn-run RUNTIME DESTINATION libexec/ferrix)
 install(CODE "file(CREATE_LINK ferrix-vpn-run \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/libexec/ferrix/ferrix-vpn-hook\" SYMBOLIC)")

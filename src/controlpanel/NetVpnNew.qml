@@ -64,6 +64,13 @@ Column {
         sub: qsTr("For a server you or your work run. Ask whoever runs it for these, and give them this computer’s public key.")
     }
 
+    // The other kinds that can be typed in
+    Row {
+        spacing: 10
+        Small { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Not WireGuard?") }
+        Segmented { anchors.verticalCenter: parent.verticalCenter; options: [{ label: "WireGuard", value: "" }, { label: "IKEv2", value: "ikev2" }, { label: "L2TP", value: "l2tp" }, { label: "SSTP", value: "sstp" }]; current: ""; onPicked: (k) => { if (k !== "") nv.page.typeVpn(k) } }
+    }
+
     Row {
         width: parent.width
         spacing: 14

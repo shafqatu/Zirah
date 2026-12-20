@@ -37,7 +37,7 @@ Window {
     // pairing codes (BlueZ's agent), whichever app started the joining
     readonly property bool wifiOpen: !uninstallOpen && !adminOpen && WifiAgent.request.kind !== undefined
     readonly property bool btOpen: !uninstallOpen && !adminOpen && !wifiOpen && BtAgent.request.kind !== undefined
-    // Signing in to an OpenVPN server (Ferrix's security service asks:
+    // Signing in to a VPN (Ferrix's security service asks:
     // NetExtras.vpnAsk; VpnSignIn.qml). The newest question wins
     property string vpnAskId: ""
     property var vpnQuestion: ({})
@@ -376,7 +376,7 @@ Window {
             }
         }
 
-        // Signing in to an OpenVPN server
+        // Signing in to a VPN
         VpnSignIn {
             id: vpnCard
             visible: win.vpnOpen

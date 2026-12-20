@@ -2248,6 +2248,8 @@ void Service::VpnPlace(const QString &id, int index)
     authorizeWhy(QStringLiteral("org.ferrix.security.network"), [this, id, index] { return m_vpns.place(id, index); });
 }
 
+void Service::VpnAskAgain() { m_vpns.askAgain(); }
+
 QString Service::VpnWebWatch(const QString &token) { return compact(m_vpns.webWatch(token)); }
 
 void Service::VpnWebResult(const QString &token, const QString &json)

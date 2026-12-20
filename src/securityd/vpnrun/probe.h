@@ -7,3 +7,6 @@
 // nowhere, and prints one line of JSON:
 // {host, ip, port, path, found: [{kind, proto, web}], certOk, certWhy, error}
 int runProbe(const QString &address);
+
+// How far servers are: their names on standard input, "name milliseconds" back
+int runPing();

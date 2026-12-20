@@ -75,6 +75,7 @@ public:
     // The sign-in the shell was asked for: {user, password, code} or {cancel: true}
     void answer(const QString &askId, const QJsonObject &o);
     QString askId() const { return m_askId; }
+    void askAgain();   // the question that's waiting, once more (its card was closed, or the desktop started again)
     // Signing in on a web page: what Ferrix's add-on in the browser may look
     // for ({host, cookies, headers}; {} for a sign-in that isn't waiting), and
     // what it found ({url, cookies, headers, page})

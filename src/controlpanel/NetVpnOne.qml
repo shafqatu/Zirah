@@ -3,6 +3,7 @@ import Ferrix.Ui
 import Ferrix.ControlPanel
 import "Paint.js" as Paint
 import "NetFormat.js" as F
+import "VpnProviders.js" as V
 
 // One VPN's own page (the board "VPN", steps "Kill switch" and "OpenVPN"):
 // every connection in order (apps, the app firewall, the kill switch, the
@@ -28,7 +29,8 @@ Column {
     readonly property var v: ((vpnState.list || []).find((x) => x.id === (page ? page.vpnId : "")) || null)
     readonly property bool isActive: v !== null && vpnState.active === v.id && (vpnState.state || "off") !== "off"
     readonly property bool all: v !== null && v.sends === "all"
-    readonly property bool wg: v !== null && v.kind !== "openvpn"
+    readonly property bool wg: v !== null && v.kind === "wireguard"
+    readonly property bool ovpn: v !== null && v.kind === "openvpn"
     readonly property string mode: v ? (v.killSwitch || "never") : "never"
     readonly property string uplink: page ? page.uplinkName : qsTr("this network")
     // What it got when it connected (OpenVPN servers push theirs), else what its file says
@@ -169,7 +171,7 @@ Column {
         page: one.page
         crumbs: [{ label: qsTr("Network"), view: "" }, { label: qsTr("VPN"), view: "vpn" }]
         title: one.v ? one.v.name : qsTr("VPN")
-        sub: !one.v ? "" : [one.wg ? qsTr("WireGuard") : qsTr("OpenVPN"),
+        sub: !one.v ? "" : [V.kindName(one.v),
                            one.isActive ? ({ on: qsTr("connected"), connecting: qsTr("connecting"), signin: qsTr("waiting for the sign-in"), trying: qsTr("trying again"),
                                              failed: qsTr("didn’t connect"), blocked: qsTr("down, internet blocked") })[one.vpnState.state] || "" : qsTr("off"),
                            one.v.added ? qsTr("added %1").arg(F.dateOf(one.v.added)) : ""].filter((s) => s !== "").join(" · ")
@@ -373,22 +375,24 @@ Column {
         visible: one.v !== null
         width: parent.width
         spacing: 14
-        height: one.wg ? factsCard.implicitHeight : Math.max(factsCard.implicitHeight, compare.implicitHeight)
+        height: !one.ovpn ? factsCard.implicitHeight : Math.max(factsCard.implicitHeight, compare.implicitHeight)
     Card {
         id: factsCard
-        width: one.wg ? parent.width : Math.round((parent.width - 14) * 0.52)
+        width: !one.ovpn ? parent.width : Math.round((parent.width - 14) * 0.52)
         height: parent.height
         padding: 6
-        Fact { line: false; label: qsTr("Kind"); value: one.wg ? qsTr("WireGuard") : qsTr("OpenVPN")
-               hint: one.wg ? qsTr("in the Linux kernel, set up by systemd-networkd") : qsTr("OpenVPN 2.6, run by Ferrix’s security service") }
+        Fact { line: false; label: qsTr("Kind"); value: V.kindName(one.v)
+               hint: one.wg ? qsTr("in the Linux kernel, set up by systemd-networkd") : one.ovpn ? qsTr("OpenVPN 2.6, run by Ferrix’s security service") : qsTr("run by Ferrix’s security service, without rights of its own towards the server") }
         Fact { label: qsTr("Server"); mono: true; value: one.v ? one.v.server || "" : ""
-               hint: one.v ? ((one.v.proto || "udp").toUpperCase() + " " + (one.v.port || "") + (one.v.proto === "tcp" && one.v.port === 443 ? qsTr(", the same door as web pages") : "")) : "" }
+               hint: !one.v ? "" : !one.wg && !one.ovpn ? (one.v.kind === "ikev2" || one.v.kind === "l2tp" ? "" : qsTr("port %1").arg(one.v.port)) : one.v ? ((one.v.proto || "udp").toUpperCase() + " " + (one.v.port || "") + (one.v.proto === "tcp" && one.v.port === 443 ? qsTr(", the same door as web pages") : "")) : "" }
         Fact { visible: one.v !== null && (one.v.addresses || []).length > 0; label: qsTr("This computer"); mono: true
                value: one.v ? (one.v.addresses || []).join(", ") : "" }
-        Fact { visible: one.v !== null && one.v.signIn === true; label: qsTr("Sign-in"); value: qsTr("User name and password")
-               hint: one.v && one.v.challenge ? qsTr("and a %1; asked by Ferrix when it connects, kept in Passwords if you like").arg(one.v.challenge.toLowerCase())
-                                              : qsTr("asked by Ferrix when it connects, kept in Passwords if you like") }
-        Fact { label: qsTr("Sends"); value: one.all ? qsTr("Everything") : qsTr("Only these addresses")
+        Fact { visible: one.v !== null && one.v.signIn === true; label: qsTr("Sign-in"); value: one.v && one.v.web ? qsTr("On its web page, in your browser") : one.v && one.v.user ? qsTr("User name and password, as %1").arg(one.v.user) : qsTr("User name and password")
+               hint: one.v && one.v.kept ? qsTr("remembered on this computer, where only the system can read it") : one.v && one.v.challenge ? qsTr("and a %1; asked by Ferrix when it connects").arg(one.v.challenge.toLowerCase())
+                                              : qsTr("asked by Ferrix when it connects") }
+        Fact { visible: one.v !== null && (one.v.auth === "cert" || one.v.auth === "eap-tls" || one.v.certificate === true); label: qsTr("Certificate"); value: qsTr("Kept by the system"); hint: qsTr("only the system can read it; never shown again") }
+        Fact { visible: one.v !== null && (one.v.pin || "") !== ""; label: qsTr("Trusted by you"); mono: true; value: one.v ? one.v.pin || "" : ""; hint: qsTr("the server’s certificate, by its fingerprint") }
+        Fact { label: qsTr("Sends"); visible: one.v !== null && (one.wg || one.ovpn || (one.v.allowedIps || []).length > 0); value: one.all ? qsTr("Everything") : qsTr("Only these addresses")
                hint: one.all ? qsTr("all of IPv4 and IPv6") : (one.v ? (one.v.allowedIps || []).join(", ") + (one.domains.length ? qsTr(" · names for %1").arg(one.domains.join(", ")) : "") : "") }
         Fact { visible: one.wg; label: qsTr("Private key"); value: qsTr("Kept by the system"); hint: qsTr("only the system can read it; never shown again") }
         Fact { visible: one.v !== null && one.v.keepalive > 0; label: qsTr("Kept alive"); value: one.v ? qsTr("every %1 seconds").arg(one.v.keepalive) : "" }
@@ -398,7 +402,7 @@ Column {
     }
     Card {
         id: compare
-        visible: !one.wg
+        visible: one.ovpn
         width: parent.width - factsCard.width - 14
         height: parent.height
         padding: 14
@@ -500,8 +504,14 @@ Column {
         }
     }
 
+    Row {
+        visible: one.v !== null && (one.v.kept === true || one.v.places > 1)
+        spacing: 8
+        PushButton { visible: one.v !== null && one.v.places > 1; text: qsTr("Its places…"); onClicked: one.page.go("vpn-places", one.v.id) }
+        PushButton { visible: one.v !== null && one.v.kept === true; text: qsTr("Forget the sign-in"); onClicked: NetExtras.setVpn(one.v.id, { forget: true }) }
+    }
     Rectangle {
-        visible: one.v !== null && !one.wg
+        visible: one.v !== null && one.ovpn
         width: parent.width
         height: tipText.implicitHeight + 24
         radius: one.c.radius
@@ -512,7 +522,7 @@ Column {
             id: tipText
             x: 40; y: 12
             width: parent.width - 54; wrapMode: Text.Wrap
-            text: qsTr("OpenVPN comes with Ferrix. Ferrix reads plain .ovpn files: certificates inside or next to them, a user name and password, a one-time code. Files that run scripts get the same treatment as WireGuard’s PostUp: the scripts are left out. Cisco- or Fortinet-style VPNs use other programs and aren’t part of this.")
+            text: qsTr("OpenVPN comes with Ferrix. Ferrix reads plain .ovpn files: certificates inside or next to them, a user name and password, a one-time code. Files that run scripts get the same treatment as WireGuard’s PostUp: the scripts are left out.")
             color: one.c.text; font.family: one.t.font; font.pixelSize: Theme.fs(12.5)
         }
     }

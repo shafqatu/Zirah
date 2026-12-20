@@ -91,6 +91,7 @@ public:
     // file's certificates and keys from the same folder put inside. Returns
     // {text, fileName, preview: {…vpn…, ok, error}}; the text goes to addVpn.
     Q_INVOKABLE QVariantMap readVpnFile(const QString &path);
+    static QString withFiles(const QString &text, const std::function<QByteArray(const QString &)> &file);
     // A QR code's text, or text pasted: the same preview
     Q_INVOKABLE QVariantMap readVpnText(const QString &text, const QString &source = QStringLiteral("qr"));
     Q_INVOKABLE void addVpn(const QString &text, const QString &fileName, const QString &name, bool connectNow = true);
@@ -105,6 +106,14 @@ public:
     Q_INVOKABLE void setVpn(const QString &id, const QVariantMap &changes);
     // The shell's answer to a sign-in (vpnAsk): {user, password, code} or {cancel: true}
     Q_INVOKABLE void answerVpn(const QString &askId, const QVariantMap &answer);
+    // Signing in on the VPN's web page: opens it in the person's browser (the
+    // kill switch steps aside first). And the question once more, for a page
+    // closed too soon.
+    Q_INVOKABLE void openVpnPage(const QString &askId, const QString &url);
+    Q_INVOKABLE void askVpnAgain();
+    // A VPN with many places: [{i, n, cc, city, host}]; going to one
+    Q_INVOKABLE QVariantList vpnPlaces(const QString &id);
+    Q_INVOKABLE void setVpnPlace(const QString &id, int index);
 
     // ---- Post-quantum keys (Rosenpass) for a WireGuard VPN
     // This computer's Rosenpass keys for the VPN (again: new ones)
