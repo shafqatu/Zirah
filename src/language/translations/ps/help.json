@@ -121,6 +121,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "“رپورټ کاپي کړئ” د ايپ جوړونکو ته هغه څۀ ورکوي چې ورته پکار وي. هيڅ څۀ پخپله نۀ لېږلے کېږي.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "لږ لاندې “رپورټ کاپي کړئ” دا ټول په داسې ټکو کښې ليکي چې هغه کس ته ئې ولېږلے شئ چې ستاسو مدد کوي.",
  "Crop or turn a picture": "تصوير پرې کړئ يا ئې واړوئ",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl او C کاپي کوي، Ctrl او X کټ کوي، Ctrl او V پېسټ کوي. که فائل په يو فولډر راکاږئ، هغه فولډر ته به لاړ شي، او که فولډر په سرور يا بل ډسک وي نو کاپي به شي.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl او C کاپي کوي، Ctrl او X کټ کوي، Ctrl او V پېسټ کوي. که فائل په يو فولډر راکاږئ، هغه فولډر ته به لاړ شي.",
  "Delete a file": "فائل ډيليټ کړئ",
  "Do a sum in the search box": "د لټون په خانه کښې حساب وکړئ",
@@ -278,6 +279,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "هيڅ پخپله نۀ لېږلے کېږي. ايا پټۍ او ډاک يوه شېبه ورک وو؟ ډيسک ټاپ بيا شروع شو؛ ستاسو ايپونه خلاص پاتې شول.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "په دوشنبو زۀ تېره هفته په څلورو کرښو کښې په پورته ښي لورې ږدم. زاړه هفتې زما په ⋯ مېنو کښې دي.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "په دوشنبو پروفېسر څلور کرښې په پورته ښي لورې ږدي. “ئې ولولئ” کېکاږئ.",
+ "On the right, choose a server, a stick or another folder.": "په کيڼ اړخ يو سرور، يو اېس بي سټک يا بل فولډر خوښ کړئ.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "کله چې دوي تاسو دننه کړئ، په هغوي په سکرين اشاره وکړئ، کړۍ وکاږئ يا نوټ وليکئ.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "يوازې Windows ايپونه، د Linux باکس ايپونه او د Ferrix سټور ايپونه ئې لري. په دې کمپيوټر کښې پاتې کېږي، ستاسو دپاره.",
  "Open AI Assistant": "AI مددګار کولاؤ کړئ",
@@ -694,6 +696,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "دا په دې کمپيوټر کښې پاتې کېږي. “امپورټ کړئ” ستاسو پاس ورډونه د Chrome، Firefox، Safari يا Bitwarden نه راوړي.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "هغوي وړيا LocalSend ايپ استعمالوي. چې فائل راشي، “قبول کړئ” کېکاږئ. فائل د “ډاونلوډونه” په Nearby فولډر کښې ځي.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "دا د هغه لنک شوي Android فون دپاره کار کوي چې په هم هغه وائي فائي وي. د iPhone دپاره د Apple “Find My” استعمال کړئ.",
+ "Tick what you want to copy, then press the arrow in the middle.": "څۀ چې کاپي کول غواړئ، په هغې نښه ولګوئ، بيا په مينځ کښې غشے کېکاږئ.",
  "To add a font, drop its file on this page.": "د نوي فونټ د شاملولو دپاره د هغې فائل په دې پاڼه راکاږئ.",
  "To clear what you asked, press History, then Delete all history.": "د خپلو تپوسونو د صفا کولو دپاره “هسټري” کېکاږئ، بيا “ټوله هسټري ډيليټ کړئ”.",
  "To keep it open, press / while it shows. Then type what you’re after.": "د کولاؤ ساتلو دپاره، چې ښکاري، / کېکاږئ. بيا هغه ټائپ کړئ چې لټوئ ئې.",
@@ -963,6 +966,7 @@
  "space storage@@help search words": "ځاے سټوريج",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "سپيکر هېډ فون ائير فون هېډ سېټ آؤټ پټ مانيټر ټي وي بدلول ډيوائس بلوټوتھ بل",
  "specs hardware ram processor@@help search words": "سپېکس هارډوېر رېم پروسېسر",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "دوه دواړه مقابله وړل کاپي ترمنځ کشول فائلونه سرور اپلوډ ډاونلوډ لېږل sftp ftp ويبسائټ نوے",
  "split view both panes compare move copy between drag files dual@@help search words": "دوه دواړه مقابله وړل کاپي ترمنځ کشول فائلونه",
  "spying@@help search words": "جاسوسي",
  "ssd smart@@help search words": "صحت روغتيا",
@@ -1019,5 +1023,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "تار والا اېترنېټ لېن لګول نېټ ورک انټرنېټ راؤټر ساکټ کنېکټ",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "بې تاره انټرنېټ نېټ ورک آن لائن راؤټر هوټل کېفې سګنل براډ بېنډ وېب نېټ",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "ورډ اېکسل پاور پوائنټ آفس دستاويز سپرېډ شيټ پرېزنټېشن سلائډونه سي وي رپورټ بجټ ټائپ ليک ټيکسټ درخواست",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "ورډ اېکسل پاور پوائنټ سپرېډ شيټ"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "ورډ اېکسل پاور پوائنټ سپرېډ شيټ",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "“نوي خوښ کړئ” په هر هغه څيز نښه لګوي چې په بل اړخ نشته، يا هلته زوړ دے."
 }

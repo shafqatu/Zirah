@@ -124,6 +124,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Kopier rapport giver dens udviklere det, de skal bruge. Intet sendes af sig selv.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Kopier rapport, længere nede, sætter det hele i ord, du kan sende til en, der hjælper dig.",
  "Crop or turn a picture": "Beskær eller drej et billede",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl og C kopierer, Ctrl og X klipper, Ctrl og V indsætter. At trække en fil hen på en mappe flytter den, eller kopierer den, når mappen er på en server eller en anden disk.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl og C kopierer, Ctrl og X klipper, Ctrl og V indsætter. At trække en fil hen på en mappe flytter den.",
  "Delete a file": "Slet en fil",
  "Do a sum in the search box": "Regn et regnestykke i søgefeltet",
@@ -281,6 +282,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Intet sendes af sig selv. Var linjen og Dock væk et øjeblik? Skrivebordet genstartede; dine apps forblev åbne.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Om mandagen lægger jeg sidste uge i fire linjer øverst til højre. De ældre uger ligger i min ⋯-menu.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Om mandagen lægger professoren fire linjer øverst til højre. Tryk på Læs den.",
+ "On the right, choose a server, a stick or another folder.": "Vælg en server, et USB-stik eller en anden mappe til højre.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Når de har lukket dig ind, kan du pege, tegne en ring eller skrive en note på deres skærm.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Kun Windows-apps, en Linux-bokses apps og Ferrix Butiks har en. Den bliver på denne computer, til dig.",
  "Only if you’re sure the list is wrong. After 30 days a locked-away file is deleted.": "Kun hvis du er sikker på, at listen tager fejl. Efter 30 dage slettes en fil, der er låst væk.",
@@ -706,6 +708,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "De bliver på denne computer. Importer henter dine over fra Chrome, Firefox, Safari eller Bitwarden.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "De bruger den gratis LocalSend-app. Tryk på Acceptér, når den kommer. Den havner i Overførsler, i mappen Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Det virker for en forbundet Android-telefon på samme Wi-Fi. Til en iPhone brug Apples Find My.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Sæt flueben ved det, du vil kopiere, og tryk så på pilen i midten.",
  "To add a font, drop its file on this page.": "For at tilføje en skrifttype skal du slippe dens fil på denne side.",
  "To clear what you asked, press History, then Delete all history.": "For at rydde det, du har spurgt om, tryk på Historik, derefter på Slet al historik.",
  "To keep it open, press / while it shows. Then type what you’re after.": "For at holde det åbent skal du trykke på /, mens det vises. Skriv derefter det, du leder efter.",
@@ -978,6 +981,7 @@
  "space storage@@help search words": "plads lager",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "højttaler hovedtelefoner ørepropper headset udgang hdmi skærm tv skift enhed bluetooth anden gennem",
  "specs hardware ram processor@@help search words": "specs hardware ram processor",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "delt visning begge ruder sammenlign flyt kopier mellem træk filer to server upload download sende sftp ftp hjemmeside ny nyere",
  "split view both panes compare move copy between drag files dual@@help search words": "delt visning begge ruder sammenlign flyt kopier mellem træk filer to",
  "spying@@help search words": "spionering",
  "ssd smart@@help search words": "ssd smart",
@@ -1037,5 +1041,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "kablet ethernet lan stik netværk internet router stikkontakt forbind ledning",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "trådløs internet netværk online router hotel café deltag signal wlan bredbånd web log på",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office dokument regneark ark præsentation slides cv rapport budget libreoffice skriv tekst docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint regneark libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint regneark libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "»Vælg det nye« sætter flueben ved alt, som den anden side ikke har eller har en ældre udgave af."
 }

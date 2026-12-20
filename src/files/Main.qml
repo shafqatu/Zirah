@@ -16,7 +16,7 @@ Window {
     visible: true
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
-    title: cloudPage === "all" ? qsTr("Cloud drives") : cloudPage.startsWith("bin:") ? qsTr("Recently deleted")
+    title: sideBySide ? qsTr("Files") : cloudPage === "all" ? qsTr("Cloud drives") : cloudPage.startsWith("bin:") ? qsTr("Recently deleted")
          : folder.filter ? qsTr("“%1” in %2").arg(folder.filter).arg(folder.title) : folder.title
 
     // The desktop's look, live
@@ -132,11 +132,25 @@ Window {
         focusView()
     }
 
-    // ---- side by side: a second folder beside this one ----
+    // ---- side by side: two places instead of one (SideBySide.qml), each
+    // remembered while the window is open; back in one folder, it's the one
+    // that was in use ----
     property bool sideBySide: false
     function toggleSideBySide() {
-        sideBySide = !sideBySide
-        if (sideBySide) sidePane.show(sidePane.folder.path || folder.path)
+        if (!sideBySide) {
+            if (versionsPath !== "") return
+            cloudPage = ""
+            toolbar.clearSearch()
+            sidesLoader.active = true
+            sideBySide = true
+            sidesLoader.item.begin(folder.path)
+        } else {
+            const at = sidesLoader.item.lastPath
+            sideBySide = false
+            if (at) folder.path = at
+            folder.refresh()
+            focusView()
+        }
     }
     property bool settled: false
     Timer { interval: 400; running: true; onTriggered: win.settled = true }
@@ -284,7 +298,7 @@ Window {
 
     // ---- the view -----------------------------------------------------------
     readonly property Item view: listMode ? listView.view : gridView.view
-    function focusView() { if (view) view.forceActiveFocus() }
+    function focusView() { if (sideBySide) sidesLoader.item.takeFocus(); else if (view) view.forceActiveFocus() }
     function revealCurrent() {
         if (currentRow < 0 && selection.length) currentRow = folder.indexOfPath(selection[0])
         if (currentRow >= 0 && view) view.positionViewAtIndex(currentRow, ListView.Contain)
@@ -392,10 +406,14 @@ Window {
         FileOps.copyPaths(list)
         toast(list.length === 1 ? qsTr("Copied %1").arg(list[0]) : qsTr("%1 paths copied.").arg(list.length))
     }
-    function typeToSelect(e) {
+    function typing(e) {     // a letter of a name, added to the ones just before it?
         if ((e.modifiers & (Qt.ControlModifier | Qt.AltModifier)) || !e.text || e.text.trim() === "" || e.text.charCodeAt(0) < 32) return false
         typed += e.text
         typedTimer.restart()
+        return true
+    }
+    function typeToSelect(e) {
+        if (!typing(e)) return false
         const row = folder.find(typed, typed.length === 1 ? currentRow + 1 : Math.max(0, currentRow))
         if (row >= 0) { keyboardMoved = true; selectRow(row, 0) }
         e.accepted = true
@@ -450,11 +468,18 @@ Window {
         if (folder.isApps) { uninstallSelection(); return }
         if (inCloud) { cloudDelete(selection); return }
         if (folder.isTrash) { deleteSelection(); return }
+        if (FileOps.hasNoTrash(folder.path)) { deleteOnServer(selection); return }
         const msg = FileOps.moveToTrash(selection)
         const n = selection.length
         setSelection([])
         folder.refresh()
         toast(msg || (n === 1 ? qsTr("Moved to the Trash.") : qsTr("%1 items moved to the Trash.").arg(n)), !msg)
+    }
+    // A server has no Trash: for good, so it's asked first
+    function deleteOnServer(list) {
+        confirm.ask(list.length === 1 ? qsTr("Delete this item for good?") : qsTr("Delete %1 items for good?").arg(list.length),
+                    list.slice(0, 3).map(p => p.slice(p.lastIndexOf("/") + 1)).join(", ") + (list.length > 3 ? "…" : "") + "\n" + qsTr("It can't be put back afterwards."), qsTr("Delete"),
+                    () => { const why = FileOps.deleteOnServer(list); if (why) toast(why); else setSelection([]) })
     }
     function deleteSelection() {
         const list = selection
@@ -541,20 +566,21 @@ Window {
             const row = folder.indexOfPath(path)
             if (row >= 0) { pendingSelect = ""; selectRow(row, 0); revealCurrent() }
         }
-        function onDone(message) { folder.refresh(); if (message) win.toast(message, FileOps.undoSerial !== win.seenUndo) }
+        function onDone(message) { folder.refreshSoon(); if (message) win.toast(message, FileOps.undoSerial !== win.seenUndo) }
         function onEjected(path, message) {
+            if (sidesLoader.item) sidesLoader.item.closed(path)
             if (folder.path === path || folder.path.startsWith(path + "/")) folder.path = FileOps.homePath
             win.toast(message)
         }
         function onDriveOpened(key, path, message) {
-            if (path) { toolbar.clearSearch(); folder.path = path }
+            if (path) win.opened(path)
             if (message && !unlockDialog.visible) win.toast(message)
         }
         function onFormatted(key, path, message) {
             // A failure stays in the dialog to read; the rest is said here
             const inDialog = formatDialog.visible && formatDialog.working && path === ""
             formatDialog.finished(message, path !== "")
-            if (path) { toolbar.clearSearch(); folder.path = path }
+            if (path) win.opened(path)
             if (!inDialog) win.toast(message)
         }
     }
@@ -566,6 +592,12 @@ Window {
     }
     function unlockDrive(d) { unlockDialog.ask(d) }
     function connectToServer(address) { connectDialog.ask(address) }
+    // A drive or a server is open: shown here, or on the side that asked for it
+    function opened(path) {
+        if (sideBySide) { sidesLoader.item.opened(path); return }
+        toolbar.clearSearch()
+        folder.path = path
+    }
 
     // ---- cloud drives (src/clouds: the sidebar's section, the banner, the
     // details pane's card, Share a link, Recently deleted, All drives) ----
@@ -742,10 +774,6 @@ Window {
         if (isDir) list.splice(1, 0, { id: "newtab", label: qsTr("Open in New Tab") })
         if (isDir) list.push({ id: "pin", label: qsTr("Pin to Sidebar") }, { id: "terminal", label: qsTr("Open in Terminal") })
         if (isDir && FileOps.hasMarkdown(selection[0])) list.push({ id: "readnotes", label: qsTr("Read in Notes") })
-        if (sideBySide && sidePane.folder.path.startsWith("/") && !folder.isTrash) {
-            const there = sidePane.folder.title
-            list.push({ separator: true }, { id: "copyother", label: qsTr("Copy to “%1”").arg(there) }, { id: "moveother", label: qsTr("Move to “%1”").arg(there) })
-        }
         const archive = one && FileOps.isArchive(selection[0])
         if (archive) list.splice(1, 0, { id: "unpack", label: qsTr("Unpack") })
         if (!archive) list.push({ id: "compress", label: selection.length === 1 ? qsTr("Compress to Zip") : qsTr("Compress %1 Items to Zip").arg(selection.length), enabled: !FileOps.busy })
@@ -777,6 +805,7 @@ Window {
             for (const c of cloudItems) list.push(c)
         }
         const trashItem = inCloud ? { id: "trash", label: cloudDrive.bin === "none" ? qsTr("Delete…") : qsTr("Delete (to %1’s Bin)…").arg(cloudDrive.label), shortcut: "Delete" }
+                                  : FileOps.hasNoTrash(folder.path) ? { id: "trash", label: qsTr("Delete for Good…"), danger: true, shortcut: "Delete" }
                                   : { id: "trash", label: qsTr("Move to Trash"), shortcut: "Delete" }
         const cameFrom = one && item && !item.isDir && FileOps.cameFrom(selection[0]).known ? [{ id: "origin", label: qsTr("Where it came from"), icon: globeMark }] : []
         menu.openAt(x, y, list.concat([{ separator: true }], cameFrom, [
@@ -900,6 +929,12 @@ Window {
     }
     function run(id) {
         if (id.startsWith("size:")) { const s = id.slice(5).split("x"); win.width = s[0]; win.height = s[1]; return }   // (tests)
+        if (id.startsWith("side:")) { if (sideBySide) sidesLoader.item.run(id.slice(5)); return }
+        if (id.startsWith("sides:")) {   // (tests: "sides:RIGHT", this folder and that one side by side)
+            if (!sideBySide) toggleSideBySide()
+            sidesLoader.item.rightPane.show(id.slice(6))
+            return
+        }
         if (id.startsWith("sort:")) { prefs.sortKey = id.slice(5); return }
         if (id.startsWith("crumb:")) { toolbar.clearSearch(); folder.path = id.slice(6); return }
         if (id.startsWith("drive:")) { driveAction(id, menuDrive); return }
@@ -940,8 +975,6 @@ Window {
         case "nearby": { const why = FileOps.sendNearby(selection); if (why) toast(why); break }
         case "wf-new": { const why = FileWorkflows.create(workflowFiles); if (why) toast(why); break }
         case "newtab": newTab(selection[0]); break
-        case "copyother": { const why = FileOps.copyTo(selection, sidePane.folder.path); if (why) toast(why); break }
-        case "moveother": { const why = FileOps.moveTo(selection, sidePane.folder.path); if (why) toast(why); break }
         case "pin": { const why = FileOps.pin(selection[0]); toast(why || qsTr("Pinned to the sidebar.")); break }
         case "terminal": { const why = FileOps.openInTerminal(selection[0]); if (why) toast(why); break }
         case "readnotes": { const why = FileOps.readInNotes(selection[0]); if (why) toast(why); break }
@@ -990,7 +1023,7 @@ Window {
         Panel {
             id: sidePanel
             kind: "side"
-            visible: win.versionsPath === ""
+            visible: win.versionsPath === "" && !win.sideBySide
             x: frame.gap; y: titleBar.height + (win.t.titleClear ? 0 : frame.gap)
             width: Math.round(Math.min(228, Math.max(192, frame.width * 0.175)))
             height: frame.height - y - frame.gap
@@ -1005,10 +1038,10 @@ Window {
 
         Panel {
             id: contentPanel
-            visible: win.versionsPath === ""
+            visible: win.versionsPath === "" && !win.sideBySide
             anchors.left: sidePanel.right; anchors.leftMargin: frame.gap
-            anchors.right: win.sideBySide ? splitPanel.left : guidePanel.visible ? guidePanel.left : detailsPanel.left
-            anchors.rightMargin: win.sideBySide ? frame.gap : Math.min(frame.gap, Math.max(detailsPanel.width, guidePanel.width))
+            anchors.right: guidePanel.visible ? guidePanel.left : detailsPanel.left
+            anchors.rightMargin: Math.min(frame.gap, Math.max(detailsPanel.width, guidePanel.width))
             y: sidePanel.y; height: sidePanel.height
 
             Toolbar {
@@ -1259,68 +1292,27 @@ Window {
             }
 
             // Messages (with Undo for what just happened)
-            Glass {
-                kind: "menu"
+            Toast {
+                host: win
                 z: 20
-                visible: win.message !== ""
+                most: contentPanel.width - 40
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: statusBar.top; anchors.bottomMargin: jobPanel.visible ? jobPanel.height + 26 : 14
-                readonly property real undoWidth: win.messageUndo ? undoButton.implicitWidth + 10 : 0
-                width: Math.min(messageText.implicitWidth + 32 + undoWidth, contentPanel.width - 40)
-                height: messageText.implicitHeight + 18
-                Text {
-                    id: messageText
-                    x: 16; anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, contentPanel.width - 72 - parent.undoWidth)
-                    wrapMode: Text.Wrap
-                    text: win.message
-                    color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(13)
-                }
-                Rectangle {
-                    id: undoButton
-                    visible: win.messageUndo
-                    z: 2
-                    anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
-                    implicitWidth: undoLabel.implicitWidth + 16
-                    width: implicitWidth; height: undoLabel.implicitHeight + 10
-                    radius: win.square ? 0 : 6
-                    color: undoMouse.containsMouse ? win.t.hover : "transparent"
-                    Text {
-                        id: undoLabel
-                        anchors.centerIn: parent
-                        text: qsTr("Undo")
-                        color: win.mono ? win.t.text : win.t.accent
-                        font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
-                        font.underline: win.mono
-                    }
-                    MouseArea {
-                        id: undoMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: win.undo()
-                    }
-                    Accessible.role: Accessible.Button
-                    Accessible.name: qsTr("Undo")
-                }
-                Accessible.role: Accessible.AlertMessage
-                Accessible.name: win.message
             }
         }
 
-        // Side by side: the second folder, a panel of its own
-        Panel {
-            id: splitPanel
-            kind: "content"
-            visible: win.sideBySide && win.versionsPath === ""
-            anchors.right: parent.right; anchors.rightMargin: frame.gap
-            y: sidePanel.y; height: sidePanel.height
-            width: visible ? Math.round((frame.width - sidePanel.width - frame.gap * 4) * 0.42) : 0
-            SidePane {
-                id: sidePane
-                anchors.fill: parent
+        // Side by side: this computer and a server, or any two places
+        Loader {
+            id: sidesLoader
+            y: sidePanel.y
+            width: parent.width; height: parent.height - y
+            active: false
+            visible: win.sideBySide
+            enabled: visible
+            sourceComponent: SideBySide {
                 host: win
-                onCloseRequested: win.sideBySide = false
+                sortKey: prefs.sortKey
+                sortDescending: prefs.sortDescending
             }
         }
 
@@ -1428,7 +1420,7 @@ Window {
         QuickLook { id: quickLook; host: win; onClosed: win.focusView() }
         OpenWithDialog { id: openWith; onClosed: win.focusView(); onMessage: (text) => win.toast(text) }
         UnlockDialog { id: unlockDialog; onClosed: win.focusView() }
-        ConnectDialog { id: connectDialog; onClosed: win.focusView(); onOpened: (path) => { toolbar.clearSearch(); folder.path = path } }
+        ConnectDialog { id: connectDialog; onClosed: win.focusView(); onOpened: (path) => win.opened(path) }
         RenameDialog { id: renameMany; onClosed: win.focusView(); onDone: (text) => { folder.refresh(); win.toast(text, true) } }
         // Something is there already: replace it, keep both or skip it
         ReplaceDialog { id: replaceDialog; onClosed: win.focusView() }

@@ -35,7 +35,12 @@ qt_add_qml_module(ferrix-files
         ReplaceDialog.qml
         UnlockDialog.qml
         TabBar.qml
-        SidePane.qml
+        # Two sides: this computer and a server (or any two folders), compared
+        SideBySide.qml
+        SideFolder.qml
+        SidePlaces.qml
+        JobStrip.qml
+        Toast.qml
         NetworkView.qml
         ConnectDialog.qml
         # Cloud drives (src/clouds)
@@ -69,7 +74,8 @@ qt_add_qml_module(ferrix-files
         recent.cpp recent.h
         places.cpp
         tags.cpp
-        network.cpp network.h
+        network.cpp network.h netmounts.h
+        foldercompare.cpp foldercompare.h
         details.cpp details.h
         thumbnails.cpp thumbnails.h
         pdfpreview.cpp pdfpreview.h
@@ -137,9 +143,9 @@ target_link_libraries(ferrix-files-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6
 # The window's side of it: the one question, the line of waiting copies, Undo
 # (built as the file picker builds Files' code, without the cloud drives)
 add_executable(ferrix-files-window-tests EXCLUDE_FROM_ALL
-    tests/tst_fileops.cpp
+    tests/tst_fileops.cpp tests/tst_sides.h
     fileops.cpp fileops.h fileops-drives.cpp places.cpp tags.cpp
-    folder.cpp folder.h jobs.cpp jobs.h archives.cpp archives.h recent.cpp recent.h
+    folder.cpp folder.h foldercompare.cpp foldercompare.h netmounts.h jobs.cpp jobs.h archives.cpp archives.h recent.cpp recent.h
     thumbnails.cpp thumbnails.h pdfpreview.cpp pdfpreview.h quicklook.cpp quicklook.h
     ${CMAKE_SOURCE_DIR}/common/officepeek.cpp ${CMAKE_SOURCE_DIR}/common/officepeek.h
     ${CMAKE_SOURCE_DIR}/common/themeicon.cpp ${CMAKE_SOURCE_DIR}/common/themeicon.h

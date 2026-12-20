@@ -66,6 +66,7 @@ struct JobResult {
     // For Undo: what moved (to, from) and what was made
     QList<QPair<QString, QString>> moved;
     QStringList made;
+    QHash<QString, QString> madeFrom;   // what each of them is a copy of
     // What was replaced: (in the Trash, where it was); how many files in all,
     // and how many of them are gone for good, where there's no Trash
     QList<QPair<QString, QString>> replaced;
@@ -96,6 +97,11 @@ JobResult transfer(const QStringList &sources, const QString &dir, TransferMode 
                    const QHash<QString, Answer> &answers = {});
 /** Move each (from, to) back: Undo of a move across disks */
 JobResult moveBack(const QList<QPair<QString, QString>> &pairs, JobState *state);
+/** Take the copies (made, what it's a copy of) away again, where there's no
+    Trash to put them in: only what is still just like the one here */
+JobResult removeCopies(const QList<QPair<QString, QString>> &copies, JobState *state);
+/** Delete files and folders for good, where there's no Trash */
+JobResult removeForGood(const QStringList &paths, JobState *state);
 /** Copy one file or folder tree, a piece at a time, pausable; false if it failed or was stopped (nothing half-made is left) */
 bool copyTree(const QString &from, const QString &to, JobState *state);
 /** Size of a file or folder tree in bytes, and its largest file */

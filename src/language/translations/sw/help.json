@@ -117,6 +117,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Nakili ripoti huwapa watengenezaji wake wanachohitaji. Hakuna kinachotumwa chenyewe.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Nakili ripoti, chini zaidi, huweka yote kwa maneno unayoweza kumtumia anayekusaidia.",
  "Crop or turn a picture": "Kata au zungusha picha",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl na C hunakili, Ctrl na X hukata, Ctrl na V hubandika. Kuburuta faili kwenye folda huihamisha, au huinakili folda ikiwa kwenye seva au diski nyingine.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl na C hunakili, Ctrl na X hukata, Ctrl na V hubandika. Kuburuta faili kwenye folda huihamisha.",
  "Delete a file": "Futa faili",
  "Do a sum in the search box": "Fanya hesabu kwenye kisanduku cha kutafuta",
@@ -271,6 +272,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Hakuna kinachotumwa chenyewe. Je, upau na Gati vilipotea kwa muda? Eneo-kazi lilianza upya; programu zako zilibaki wazi.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Siku za Jumatatu mimi huweka wiki iliyopita kwa mistari minne juu kulia. Wiki za zamani zaidi ziko kwenye menyu yangu ya ⋯.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Siku za Jumatatu profesa huweka mistari minne juu kulia. Bonyeza Isome.",
+ "On the right, choose a server, a stick or another folder.": "Upande wa kulia, chagua seva, kijiti cha USB au folda nyingine.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Wakikuruhusu kuingia, elekeza, chora duara au andika dokezo kwenye skrini yao.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Ni programu za Windows, za sanduku la Linux na za Ferrix Store tu zilizo nayo. Inabaki kwenye kompyuta hii, kwa ajili yako.",
  "Open AI Assistant": "Fungua Msaidizi wa AI",
@@ -669,6 +671,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Yanabaki kwenye kompyuta hii. Leta huleta yako kutoka Chrome, Firefox, Safari au Bitwarden.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Wanatumia programu ya bure ya LocalSend. Bonyeza Kubali inapofika. Inakaa kwenye Vipakuliwa, katika folda ya Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Hii inafanya kazi kwa simu ya Android iliyounganishwa kwenye Wi-Fi ile ile. Kwa iPhone, tumia Find My ya Apple.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Weka alama kwenye unachotaka kunakili, kisha bonyeza mshale ulio katikati.",
  "To add a font, drop its file on this page.": "Ili kuongeza fonti, dondosha faili yake kwenye ukurasa huu.",
  "To clear what you asked, press History, then Delete all history.": "Ili kufuta ulichouliza, bonyeza Historia, kisha Futa historia yote.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Ili kuiweka wazi, bonyeza / inapoonyeshwa. Kisha uandike unachotafuta.",
@@ -935,6 +938,7 @@
  "space storage@@help search words": "nafasi space hifadhi storage",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "spika speaker vipokea sauti headphones earphones vifaa vya masikioni headset pato output hdmi kifuatiliaji monitor tv badilisha switch kifaa device bluetooth nyingine other kupitia through",
  "specs hardware ram processor@@help search words": "vipimo specs vifaa hardware ram kichakataji processor",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "mwonekano uliogawanywa split view vidirisha vyote both panes linganisha compare hamisha move nakili copy kati between buruta drag faili files mbili dual seva pakia pakua tuma sftp ftp tovuti mpya",
  "split view both panes compare move copy between drag files dual@@help search words": "mwonekano uliogawanywa split view vidirisha vyote both panes linganisha compare hamisha move nakili copy kati between buruta drag faili files mbili dual",
  "spying@@help search words": "kupeleleza spying",
  "ssd smart@@help search words": "ssd smart",
@@ -991,5 +995,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "kwa waya wired ethernet lan chomeka plug mtandao network intaneti internet kipanga njia router soketi socket unganisha connect waya wire",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "bila waya wireless intaneti internet mtandao network mtandaoni online kipanga njia router hoteli hotel mkahawa cafe jiunge join mawimbi signal wlan broadband wavuti web ingia log on",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office hati document jedwali spreadsheet laha sheet wasilisho presentation slaidi slides wasifu cv ripoti report bajeti budget libreoffice andika type maandishi text docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint jedwali spreadsheet libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint jedwali spreadsheet libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "“Chagua mpya” huweka alama kwenye kila kitu ambacho upande mwingine hauna, au una cha zamani zaidi."
 }

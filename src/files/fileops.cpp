@@ -1,4 +1,5 @@
 #include "fileops.h"
+#include "netmounts.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -113,6 +114,7 @@ FileOps::FileOps(QObject *parent) : QObject(parent)
         m_jobTimer.stop();
         m_busy = false;
         m_jobInfo = {};
+        m_jobFlying.clear();
         m_jobState.reset();
         const auto after = m_jobAfter;
         m_jobAfter = {};
@@ -212,12 +214,13 @@ void FileOps::updateJob()
     QString amount = total > 0 ? tr("%1 of %2").arg(FolderModel::sizeText(done), FolderModel::sizeText(total))
                                : tr("%1 of %2 items").arg(itemsDone).arg(itemsTotal);
     const QString verb = m_jobKind == "move" ? tr("Moving") : m_jobKind == "extract" ? tr("Unpacking")
-                       : m_jobKind == "compress" ? tr("Zipping") : m_jobKind == "undo" ? tr("Moving back") : tr("Copying");
+                       : m_jobKind == "compress" ? tr("Zipping") : m_jobKind == "undo" ? tr("Moving back") : m_jobKind == "delete" ? tr("Deleting") : tr("Copying");
     m_jobInfo = {{"active", true}, {"kind", m_jobKind}, {"title", m_jobTitle}, {"verb", verb},
                  {"fraction", std::min(1.0, fraction)}, {"amount", amount},
                  {"speed", speed > 0 && !s->paused && !s->finishing ? tr("%1/s").arg(FolderModel::sizeText(qint64(speed))) : QString()},
                  {"left", left}, {"current", s->currentName()}, {"paused", bool(s->paused)},
-                 {"counting", bool(s->counting)}, {"finishing", bool(s->finishing)}, {"seconds", double(ms) / 1000.0}};
+                 {"counting", bool(s->counting)}, {"finishing", bool(s->finishing)}, {"seconds", double(ms) / 1000.0},
+                 {"items", itemsTotal > 1 ? tr("%1 of %2").arg(std::min(itemsDone + 1, itemsTotal)).arg(itemsTotal) : QString()}, {"flying", m_jobFlying}};
     emit jobChanged();
 }
 
@@ -258,7 +261,7 @@ QString FileOps::unpack(const QString &path)
            [path](JobState *s) { return archives::extract(path, s); },
            [this](const JobResult &r) {
                if (r.made.isEmpty()) return;
-               pushUndo({"copy", tr("Undo Unpack"), {}, r.made});
+               if (!hasNoTrash(r.made.first())) pushUndo({"copy", tr("Undo Unpack"), {}, r.made});
                emit reveal(r.made.first());
            });
     return {};
@@ -281,7 +284,7 @@ QString FileOps::compress(const QStringList &paths)
            [paths, zip](JobState *s) { return archives::compress(paths, zip, s); },
            [this](const JobResult &r) {
                if (r.made.isEmpty()) return;
-               pushUndo({"copy", tr("Undo Zip"), {}, r.made});
+               if (!hasNoTrash(r.made.first())) pushUndo({"copy", tr("Undo Zip"), {}, r.made});
                emit reveal(r.made.first());
            });
     return {};
@@ -356,6 +359,20 @@ QString FileOps::undoStep(const UndoStep &step)
         // An empty new folder just goes; anything else goes to the Trash, never gone for good
         if (step.kind == "newfolder" && there.size() == 1 && QDir(there.first()).isEmpty() && QDir().rmdir(there.first()))
             return tr("Removed “%1”.").arg(display(there.first()));
+        // On a server there's no Trash: copies that are still like the ones here go
+        if (step.kind == "copy" && hasNoTrash(there.first()) && !step.from.isEmpty()) {
+            QList<QPair<QString, QString>> copies;
+            for (const QString &p : std::as_const(there)) copies << qMakePair(p, step.from.value(p));
+            m_jobFlying.clear();
+            const QString rest = putBackReplaced(step);   // (what was replaced there is gone for good: it says so)
+            runJob("delete", step.label, QString(), [copies, rest](JobState *s) {
+                JobResult r = jobs::removeCopies(copies, s);
+                r.message += rest;
+                return r;
+            }, {});
+            return {};
+        }
+        if (hasNoTrash(there.first())) return tr("Changed since, so kept: %1.").arg(display(there.first()));
         const QString why = moveToTrashQuiet(there);
         return why.isEmpty() ? (step.kind == "copy" ? tr("The copies are in the Trash.") + putBackReplaced(step) : tr("“%1” is in the Trash.").arg(display(there.first()))) : why;
     }
@@ -573,7 +590,8 @@ QString FileOps::moveToTrash(const QStringList &paths)
     QList<QPair<QString, QString>> trashed;
     for (const QString &p : paths) {
         QString inTrash;
-        if (QFile::moveToTrash(p, &inTrash)) trashed << qMakePair(inTrash, p);
+        // (on a server it would only leave an empty .Trash folder there)
+        if (!hasNoTrash(p) && QFile::moveToTrash(p, &inTrash)) trashed << qMakePair(inTrash, p);
         else failed << display(p);
     }
     if (!trashed.isEmpty()) pushUndo({"trash", tr("Undo Move to Trash"), trashed, {}});
@@ -586,7 +604,7 @@ QString FileOps::moveToTrashQuiet(const QStringList &paths)
 {
     QStringList failed;
     for (const QString &p : paths)
-        if (!QFile::moveToTrash(p)) failed << display(p);
+        if (hasNoTrash(p) || !QFile::moveToTrash(p)) failed << display(p);
     emit trashChanged();
     return failed.isEmpty() ? QString() : tr("Couldn't move %1 to the Trash.").arg(failed.join(", "));
 }
@@ -626,6 +644,26 @@ QString FileOps::deleteForever(const QStringList &trashedPaths)
     }
     emit trashChanged();
     return failed.isEmpty() ? QString() : tr("Couldn't delete %1.").arg(failed.join(", "));
+}
+
+bool FileOps::hasNoTrash(const QString &path) const
+{
+    return netmounts::at(path).has_value();
+}
+
+QString FileOps::deleteOnServer(const QStringList &paths)
+{
+    if (m_busy) return tr("Wait for the copy to finish, then try again.");
+    QStringList list;
+    for (const QString &p : paths) {
+        const auto server = netmounts::at(p);
+        if (server && QDir::cleanPath(p) != server->point) list << p;   // (only there, and never all of it)
+    }
+    if (list.isEmpty()) return {};
+    m_jobFlying.clear();
+    runJob("delete", list.size() == 1 ? tr("Deleting “%1”").arg(display(list.first())) : tr("Deleting %1 items").arg(list.size()), QString(),
+           [list](JobState *s) { return jobs::removeForGood(list, s); }, {});
+    return {};
 }
 
 QString FileOps::emptyTrash()
@@ -734,16 +772,25 @@ void FileOps::paste(const QString &dir)
     startJob(sources, dir, cut ? TransferMode::Move : TransferMode::Copy, cut);
 }
 
+bool FileOps::takesThings(const QString &dir) const
+{
+    // A server that's busy with a copy answers late, and the window would
+    // wait for it: the copy itself says if nothing can be put there
+    if (m_busy && netmounts::at(dir)) return true;
+    const QFileInfo info(dir);
+    return info.isDir() && info.isWritable();
+}
+
 QString FileOps::copyTo(const QStringList &paths, const QString &dir)
 {
-    if (!QFileInfo(dir).isDir() || !QFileInfo(dir).isWritable()) return tr("Nothing can be put in “%1”.").arg(display(dir));
+    if (!takesThings(dir)) return tr("Nothing can be put in “%1”.").arg(display(dir));
     startJob(paths, dir, TransferMode::Copy);
     return {};
 }
 
 QString FileOps::moveTo(const QStringList &paths, const QString &dir)
 {
-    if (!QFileInfo(dir).isDir() || !QFileInfo(dir).isWritable()) return tr("Nothing can be put in “%1”.").arg(display(dir));
+    if (!takesThings(dir)) return tr("Nothing can be put in “%1”.").arg(display(dir));
     const QString target = QDir::cleanPath(QFileInfo(dir).absoluteFilePath());
     for (const QString &p : paths) {
         const QString from = QDir::cleanPath(QFileInfo(p).absoluteFilePath());
@@ -756,7 +803,7 @@ QString FileOps::moveTo(const QStringList &paths, const QString &dir)
 bool FileOps::canTransfer(const QStringList &paths, const QString &dir) const
 {
     const QString target = QDir::cleanPath(QFileInfo(dir).absoluteFilePath());
-    if (paths.isEmpty() || !QFileInfo(target).isDir() || !QFileInfo(target).isWritable()) return false;
+    if (paths.isEmpty() || !takesThings(target)) return false;
     const bool copying = QGuiApplication::queryKeyboardModifiers() & Qt::ControlModifier;
     for (const QString &p : paths) {
         const QString from = QDir::cleanPath(QFileInfo(p).absoluteFilePath());
@@ -789,14 +836,10 @@ QString FileOps::transfer(const QStringList &paths, const QString &dir)
     a drive's or a server's), what it's on, and how to draw it */
 QVariantMap FileOps::placeLook(const QString &dir)
 {
-    const QString mine = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + "/ferrix-net/";
-    const QString smb = QStringLiteral("/run/ferrix-net/%1/").arg(getuid());
-    for (const QString &servers : {mine, smb})
-        if (dir.startsWith(servers)) {
-            const QString server = dir.mid(servers.size()).section(u'/', 0, 0);
-            const bool top = dir == servers + server;
-            return {{"name", top ? server : display(dir)}, {"on", top ? tr("Server") : server}, {"kind", "server"}};
-        }
+    if (const auto server = netmounts::at(dir)) {
+        const QString name = dir == server->point ? netmounts::folderName(*server) : display(dir);
+        return {{"name", name}, {"on", name == server->host ? tr("Server") : server->host}, {"kind", "server"}};
+    }
     if (dir == QDir::homePath()) return {{"name", tr("Home")}, {"on", tr("This computer")}, {"kind", "home"}};
     const QStorageInfo volume(dir);
     if (dir.startsWith(QLatin1String("/media/")) || dir.startsWith(QLatin1String("/run/media/"))) {
@@ -804,6 +847,48 @@ QVariantMap FileOps::placeLook(const QString &dir)
         return {{"name", volume.rootPath() == dir ? drive : display(dir)}, {"on", volume.rootPath() == dir ? tr("Drive") : drive}, {"kind", "drive"}};
     }
     return {{"name", display(dir).isEmpty() ? dir : display(dir)}, {"on", tr("This computer")}, {"kind", "folder"}};
+}
+
+QVariantMap FileOps::sideOf(const QString &path) const
+{
+    QVariantMap out;
+    QVariantList crumbs;
+    const auto crumb = [&crumbs](const QString &label, const QString &to) { crumbs << QVariantMap{{"label", label}, {"path", to}}; };
+    const auto isIn = [&path](const QString &root) { return path == root || path.startsWith(root == QLatin1String("/") ? root : root + "/"); };
+    QString root;
+    if (const auto server = netmounts::at(path)) {
+        root = server->point;
+        out = {{"kind", "server"}, {"place", server->host}, {"net", server->kind}};
+        QStringList above = server->remote.split('/', Qt::SkipEmptyParts);
+        const QString top = !above.isEmpty() ? above.takeLast() : server->remote.isEmpty() ? tr("Home") : QStringLiteral("/");
+        for (const QString &a : std::as_const(above)) crumb(a, QString());
+        crumb(top, root);
+    }
+    if (root.isEmpty())
+        for (const QVariant &v : m_drives) {
+            const QVariantMap d = v.toMap();
+            const QString at = d.value("path").toString();
+            if (at.isEmpty() || !isIn(at)) continue;
+            root = at;
+            out = {{"kind", "drive"}, {"place", d.value("name")}};
+            crumb(d.value("name").toString(), root);
+            break;
+        }
+    if (root.isEmpty()) {
+        const bool home = isIn(QDir::homePath());
+        root = home ? QDir::homePath() : QStringLiteral("/");
+        out = {{"kind", home ? "home" : "computer"}, {"place", tr("This computer")}};
+        crumb(home ? tr("Home") : tr("Computer"), root);
+    }
+    QString at = root == QLatin1String("/") ? QString() : root;
+    for (const QString &name : path.mid(root.size()).split('/', Qt::SkipEmptyParts)) {
+        at += "/" + name;
+        crumb(name, at);
+    }
+    out.insert("root", root);
+    out.insert("name", crumbs.last().toMap().value("label"));
+    out.insert("crumbs", crumbs);
+    return out;
 }
 
 void FileOps::startJob(const QStringList &sources, const QString &dir, TransferMode mode, bool cut)
@@ -844,6 +929,7 @@ void FileOps::dropNext(int index)
     // Cut, and not pasted after all: it can still be pasted somewhere else
     const QMimeData *now = QGuiApplication::clipboard()->mimeData();
     if (t.cut && (!now || now->formats().isEmpty())) putOnClipboard(t.sources, true);
+    emit notSent(t.sources);
 }
 
 void FileOps::runTransfer(const Transfer &t, const QHash<QString, Answer> &answers, bool ask)
@@ -866,6 +952,11 @@ void FileOps::runTransfer(const Transfer &t, const QHash<QString, Answer> &answe
     const QString what = going.size() == 1 ? "“" + display(going.first()) + "”" : tr("%1 items").arg(going.size());
     const QString title = (copying ? tr("Copying %1 to “%2”") : tr("Moving %1 to “%2”")).arg(what, where);
     const QString doneText = (copying ? tr("Copied %1 to “%2”.") : tr("Moved %1 to “%2”.")).arg(what, where);
+    m_jobFlying.clear();
+    for (const QString &s : going.first(std::min<qsizetype>(3, going.size()))) {
+        const QFileInfo info(s);
+        m_jobFlying << looksOf(s, info.isDir() && !info.isSymLink(), info.size(), info.lastModified().toMSecsSinceEpoch());
+    }
     runJob(copying ? "copy" : "move", title, doneText,
            [t, trash, answers, ask](JobState *s) {
                JobResult r;
@@ -880,6 +971,7 @@ void FileOps::runTransfer(const Transfer &t, const QHash<QString, Answer> &answe
                    emit asked(questionOf(*m_waiting));
                    return;
                }
+               if (r.made.isEmpty() && r.moved.isEmpty() && r.replacedCount == 0) emit notSent(t.sources);
                if (r.replacedCount > 0) m_jobDone += " " + tr("Replaced: %1.").arg(QLocale().toString(r.replacedCount));
                // What was replaced goes back with the step that replaced it
                QSet<QString> movedTo;
@@ -888,8 +980,18 @@ void FileOps::runTransfer(const Transfer &t, const QHash<QString, Answer> &answe
                for (const auto &p : r.replaced) (movedTo.contains(p.second) ? move : copy).replaced << p;
                (r.moved.isEmpty() ? copy : move).lost = r.lostCount > 0;
                if (!r.moved.isEmpty()) pushUndo(move);
+               copy.from = r.madeFrom;
                if (!r.made.isEmpty()) pushUndo(copy);
            });
+}
+
+/** How to draw one of them, and what it says under it */
+QVariantMap FileOps::looksOf(const QString &path, bool folder, qint64 size, qint64 time)
+{
+    const QVariantMap look = FolderModel::lookOf(path, folder, size);
+    return {{"path", path}, {"kind", look.value("kind")}, {"thumb", look.value("thumb")}, {"modified", double(time)},
+            {"sizeText", folder ? QString() : FolderModel::sizeText(size)},
+            {"whenText", FolderModel::whenText(QDateTime::fromMSecsSinceEpoch(time))}};
 }
 
 QVariantMap FileOps::questionOf(const Transfer &t) const
@@ -897,12 +999,6 @@ QVariantMap FileOps::questionOf(const Transfer &t) const
     const bool trash = jobs::placeOf(t.target, trashPath()).trash;
     const bool moving = t.mode == TransferMode::Move
                      || (t.mode == TransferMode::DropMove && std::any_of(t.sources.cbegin(), t.sources.cend(), [&t](const QString &s) { return jobs::sameDisk(s, t.target); }));
-    const auto side = [](const QString &path, bool folder, qint64 size, qint64 time) {
-        const QVariantMap look = FolderModel::lookOf(path, folder, size);
-        return QVariantMap{{"path", path}, {"kind", look.value("kind")}, {"thumb", look.value("thumb")}, {"modified", double(time)},
-                           {"sizeText", folder ? QString() : FolderModel::sizeText(size)},
-                           {"whenText", FolderModel::whenText(QDateTime::fromMSecsSinceEpoch(time))}};
-    };
     QVariantList items;
     for (const Clash &c : t.clashes) {
         const qint64 later = c.fromTime - c.toTime;
@@ -911,14 +1007,14 @@ QVariantMap FileOps::questionOf(const Transfer &t) const
                              {"newer", c.fromDir || c.toDir ? QString() : !close ? (later > 0 ? "new" : "old") : c.fromSize == c.toSize ? "same" : ""},
                              {"files", c.files}, {"there", c.there}, {"newerThere", c.newerThere}, {"atLeast", c.atLeast}, {"link", c.toLink},
                              {"hereLines", c.toLines}, {"comingLines", c.fromLines}, {"firstLine", c.firstLine},
-                             {"here", side(c.to, c.toDir, c.toSize, c.toTime)}, {"coming", side(c.from, c.fromDir, c.fromSize, c.fromTime)}};
+                             {"here", looksOf(c.to, c.toDir, c.toSize, c.toTime)}, {"coming", looksOf(c.from, c.fromDir, c.fromSize, c.fromTime)}};
     }
     // What's on its way, for the picture: the first few of everything that's copied
     QVariantList flying;
     for (const QString &s : t.sources) {
         if (flying.size() >= 5) break;
         const QFileInfo info(s);
-        flying << side(s, info.isDir() && !info.isSymLink(), info.size(), info.lastModified().toMSecsSinceEpoch());
+        flying << looksOf(s, info.isDir() && !info.isSymLink(), info.size(), info.lastModified().toMSecsSinceEpoch());
     }
     return {{"to", placeLook(t.target)}, {"from", placeLook(QFileInfo(t.sources.first()).absolutePath())}, {"moving", moving},
             {"count", int(t.sources.size())}, {"others", int(t.sources.size() - t.clashes.size())}, {"trash", trash},

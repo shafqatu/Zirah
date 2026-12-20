@@ -67,6 +67,7 @@ files | Files | Tabs, side by side, quick look with Space, archives, tags, renam
 accounts | Cloud drives in Files | Nextcloud and other WebDAV servers as folders, with files kept for when you're offline.
 files | Network folders | Windows and SFTP shares, found on the network or by address.
 files | Asks before it replaces | Copy many files at once, to a server too. Files shows old and new side by side: replace, keep both or skip. | 0.9.5
+files | Two folders side by side | This computer on one side, a server on the other. What's new is marked; one button copies it across. | 0.9.5
 notes | Notes | Plain text like a classic notepad, and Markdown with its page beside it.
 mail | Mail | Any IMAP account, with signed and encrypted mail explained in plain words.
 calendar | Calendar | Day, week, month and agenda, invitations and holidays, with CalDAV or just here.

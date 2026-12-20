@@ -3,6 +3,7 @@
 // was answered for each; puts more copies in a line; and Undo brings back what
 // was replaced.
 #include "fileops.h"
+#include "tst_sides.h"
 
 #include <QClipboard>
 #include <QDir>
@@ -247,5 +248,13 @@ class TestFileOps : public QObject
     }
 };
 
-QTEST_MAIN(TestFileOps)
+int main(int argc, char **argv)
+{
+    QGuiApplication app(argc, argv);
+    QTEST_SET_MAIN_SOURCE_PATH
+    TestFileOps ops;
+    TestSides sides;
+    const int failed = QTest::qExec(&ops, argc, argv);
+    return failed + QTest::qExec(&sides, argc, argv);
+}
 #include "tst_fileops.moc"

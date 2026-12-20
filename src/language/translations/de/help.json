@@ -121,6 +121,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "„Bericht kopieren“ gibt den Entwicklern, was sie brauchen. Nichts wird von selbst gesendet.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "„Bericht kopieren“ weiter unten bringt alles in Worte, die du an jemanden schicken kannst, der dir hilft.",
  "Crop or turn a picture": "Ein Bild zuschneiden oder drehen",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Strg und C kopiert, Strg und X schneidet aus, Strg und V fügt ein. Eine Datei auf einen Ordner zu ziehen verschiebt sie, oder kopiert sie, wenn der Ordner auf einem Server oder einem anderen Laufwerk liegt.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Strg und C kopiert, Strg und X schneidet aus, Strg und V fügt ein. Eine Datei auf einen Ordner zu ziehen verschiebt sie.",
  "Delete a file": "Eine Datei löschen",
  "Do a sum in the search box": "Im Suchfeld rechnen",
@@ -278,6 +279,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Nichts wird von selbst gesendet. Waren die Leiste und das Dock kurz weg? Der Desktop wurde neu gestartet; deine Apps blieben offen.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Montags lege ich die letzte Woche in vier Zeilen oben rechts hin. Die älteren Wochen sind in meinem ⋯-Menü.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Montags legt der Professor vier Zeilen oben rechts hin. Drücke „Lesen“.",
+ "On the right, choose a server, a stick or another folder.": "Wähle rechts einen Server, einen USB-Stick oder einen anderen Ordner.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Sobald sie dich hereinlassen, zeige etwas, male einen Kreis oder schreibe eine Notiz auf ihren Bildschirm.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Nur Windows-Apps, Apps einer Linux-Box und die aus dem Ferrix Store haben eins. Es bleibt auf diesem Computer, für dich.",
  "Open AI Assistant": "KI-Assistent öffnen",
@@ -694,6 +696,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Sie bleiben auf diesem Computer. „Importieren“ holt deine aus Chrome, Firefox, Safari oder Bitwarden herüber.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Sie nutzen die kostenlose App LocalSend. Klicke auf „Annehmen“, wenn sie ankommt. Sie landet in Downloads, im Ordner „Nearby“.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Das funktioniert bei einem verknüpften Android-Telefon im selben WLAN. Bei einem iPhone nimm Apples „Wo ist?“.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Hake an, was du kopieren möchtest, und drücke dann den Pfeil in der Mitte.",
  "To add a font, drop its file on this page.": "Um eine Schrift hinzuzufügen, zieh ihre Datei auf diese Seite.",
  "To clear what you asked, press History, then Delete all history.": "Um zu löschen, was du gefragt hast, klicke auf „Verlauf“, dann auf „Gesamten Verlauf löschen“.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Um sie offen zu halten, drücke /, während sie angezeigt wird. Tippe dann, was du suchst.",
@@ -963,6 +966,7 @@
  "space storage@@help search words": "platz speicher",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "lautsprecher kopfhörer ohrhörer headset ausgabe hdmi monitor tv wechseln gerät bluetooth anderes über",
  "specs hardware ram processor@@help search words": "daten hardware ram prozessor",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "geteilte ansicht beide fenster vergleichen verschieben kopieren zwischen ziehen dateien doppelt nebeneinander server hochladen herunterladen senden sftp ftp webseite neu neuer",
  "split view both panes compare move copy between drag files dual@@help search words": "geteilte ansicht beide fenster vergleichen verschieben kopieren zwischen ziehen dateien doppelt nebeneinander",
  "spying@@help search words": "spionage spionieren",
  "ssd smart@@help search words": "ssd smart",
@@ -1019,5 +1023,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "kabelgebunden ethernet lan stecker netzwerk internet router steckdose verbinden leitung",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "drahtlos kabellos internet netzwerk online router hotel café beitreten signal wlan breitband web anmelden",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office dokument tabelle tabellenkalkulation präsentation folien lebenslauf bericht budget libreoffice text schreiben docx xlsx brief",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint tabelle tabellenkalkulation libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint tabelle tabellenkalkulation libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "„Neues auswählen“ hakt alles an, was die andere Seite nicht hat oder nur älter hat."
 }

@@ -51,6 +51,12 @@ class FolderModel : public QAbstractListModel
     Q_PROPERTY(int webCount READ webCount NOTIFY contentsChanged)   // how many came from the internet
     Q_PROPERTY(QString statusText READ statusText NOTIFY contentsChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+    // A server can take its time, and takes more of it while something is
+    // copied there: with this on, its folders are read in the background,
+    // and what's there comes when it comes (contentsChanged)
+    Q_PROPERTY(bool unhurried MEMBER m_unhurried NOTIFY unhurriedChanged)
+    Q_PROPERTY(bool reading READ reading NOTIFY readingChanged)     // opened, and not known yet what's there
+    Q_PROPERTY(QString freeText READ freeText NOTIFY freeChanged)   // room left, as read with a server's folder
 
   public:
     enum Roles {
@@ -95,6 +101,7 @@ class FolderModel : public QAbstractListModel
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
+    const QList<Item> &items() const { return m_items; }
     QString path() const { return m_path; }
     void setPath(const QString &path);
     QString title() const;
@@ -114,6 +121,8 @@ class FolderModel : public QAbstractListModel
     bool sortDescending() const { return m_sortDescending; }
     void setSortDescending(bool descending);
     bool searching() const { return m_searching; }
+    bool reading() const { return m_fresh; }
+    QString freeText() const { return m_freeText; }
     int count() const { return m_items.size(); }
     int folderCount() const;
     int webCount() const;
@@ -124,6 +133,8 @@ class FolderModel : public QAbstractListModel
     Q_INVOKABLE void forward();
     Q_INVOKABLE void up();
     Q_INVOKABLE void refresh();
+    /** The same, in the background if it's on a server */
+    Q_INVOKABLE void refreshSoon();
     /** A tab's place and its history, to come back to: { path, back, forward } */
     Q_INVOKABLE QVariantMap saveState() const;
     Q_INVOKABLE void restoreState(const QVariantMap &state);
@@ -158,8 +169,20 @@ class FolderModel : public QAbstractListModel
     void searchingChanged();
     void contentsChanged();
     void errorChanged();
+    void unhurriedChanged();
+    void readingChanged();
+    void freeChanged();
 
   private:
+    /** How a folder is read; without a model, in the background: packages are looked into after */
+    struct View { bool showHidden, inCloud, trash; FolderModel *model; };
+    struct Listing { QList<Item> items; QString freeText; };
+    static Item describe(const QFileInfo &info, int &dirsCounted, const View &view);
+    static QList<Item> list(const QString &path, const QString &filter, const View &view);
+    void update();                              // as the window asked for it
+    void show(QList<Item> items);               // what's in the folder, as it was read
+    void readAway();
+    void setFresh(bool fresh);
     bool go(const QString &path, bool record);
     void setError(const QString &error);
     Item describe(const QFileInfo &info, int &dirsCounted);
@@ -190,6 +213,12 @@ class FolderModel : public QAbstractListModel
     QFileSystemWatcher m_watcher;
     QTimer m_refresh;
     QSet<QString> m_reading;   // packages being read in the background
+    bool m_onServer = false, m_unhurried = false;
+    bool m_fresh = false;      // just opened: nothing known about it yet
+    int m_away = 0;            // folders on a server being read in the background
+    bool m_awayAgain = false;  // ...and it changed meanwhile
+    int m_awaySerial = 0;
+    QString m_freeText;
 
     // Searching subfolders
     bool m_searching = false;

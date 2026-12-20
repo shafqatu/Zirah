@@ -1,4 +1,5 @@
 #include "folder.h"
+#include "netmounts.h"
 // Cloud drives (src/clouds): Files builds this with FERRIX_FILES_CLOUDS and
 // links their client; other programs that build this model (the file picker
 // portal, Pictures) don't, and treat everything under ~/Clouds as not on
@@ -113,6 +114,18 @@ QThreadPool *readers()
     return pool;
 }
 
+// Folders on servers: not among the others' work, as a server that went away
+// may hold a thread for a while (and nobody waits for them at the end)
+QThreadPool *listers()
+{
+    static QThreadPool *pool = [] {
+        auto *p = new QThreadPool;
+        p->setMaxThreadCount(6);
+        return p;
+    }();
+    return pool;
+}
+
 // Keys of one [Desktop Entry]
 QHash<QString, QString> desktopEntry(const QString &file)
 {
@@ -199,7 +212,7 @@ FolderModel::FolderModel(QObject *parent) : QAbstractListModel(parent)
 {
     m_refresh.setSingleShot(true);
     m_refresh.setInterval(200);
-    connect(&m_refresh, &QTimer::timeout, this, &FolderModel::refresh);
+    connect(&m_refresh, &QTimer::timeout, this, &FolderModel::refreshSoon);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, &m_refresh, qOverload<>(&QTimer::start));
     // Cloud drives: the service says what changed (uploads, kept folders) and
     // refreshes listings from the service; changes made elsewhere aren't
@@ -323,7 +336,10 @@ bool FolderModel::go(const QString &path, bool record)
         }
         if (!m_watcher.directories().isEmpty()) m_watcher.removePaths(m_watcher.directories());
         m_path = path;
-        m_inCloud = false;
+        m_inCloud = m_onServer = false;
+        ++m_awaySerial;
+        m_away = 0;
+        setFresh(false);
         m_cloudTimer.stop();
         if (isApps()) watchApps();
         setError({});
@@ -346,7 +362,7 @@ bool FolderModel::go(const QString &path, bool record)
         return false;
     }
     if (clean == m_path) {
-        refresh();
+        update();
         return true;
     }
     if (record && !m_path.isEmpty()) {
@@ -356,6 +372,17 @@ bool FolderModel::go(const QString &path, bool record)
     if (!m_watcher.directories().isEmpty()) m_watcher.removePaths(m_watcher.directories());
     m_path = clean;
     m_watcher.addPath(m_path);
+    m_onServer = netmounts::at(m_path).has_value();
+    ++m_awaySerial;            // (what was being read was another folder)
+    m_away = 0;
+    const bool later = m_onServer && m_unhurried;
+    setFresh(later);
+    if (later) {               // ...so nothing of it stays to be clicked
+        stopDeepSearch();
+        m_local.clear();
+        m_deep.clear();
+        setItems({});
+    }
     m_inCloud = m_path.startsWith(QDir::homePath() + QStringLiteral("/Clouds/"));
     if (m_inCloud) {
         m_cloudTimer.start();
@@ -370,7 +397,7 @@ bool FolderModel::go(const QString &path, bool record)
         m_filter.clear();
         emit filterChanged();
     }
-    refresh();
+    update();
     return true;
 }
 
@@ -447,7 +474,7 @@ void FolderModel::setShowHidden(bool show)
     if (show == m_showHidden) return;
     m_showHidden = show;
     emit showHiddenChanged();
-    refresh();
+    update();
 }
 
 void FolderModel::setFilter(const QString &filter)
@@ -455,7 +482,7 @@ void FolderModel::setFilter(const QString &filter)
     if (filter == m_filter) return;
     m_filter = filter;
     emit filterChanged();
-    refresh();
+    update();
 }
 
 void FolderModel::setSortKey(const QString &key)
@@ -513,6 +540,11 @@ void FolderModel::sortItems(QList<Item> &items) const
 
 FolderModel::Item FolderModel::describe(const QFileInfo &info, int &dirsCounted)
 {
+    return describe(info, dirsCounted, {m_showHidden, m_inCloud, isTrash(), this});
+}
+
+FolderModel::Item FolderModel::describe(const QFileInfo &info, int &dirsCounted, const View &view)
+{
     static QMimeDatabase mimes;
     Item it;
     it.name = info.fileName();
@@ -545,11 +577,17 @@ FolderModel::Item FolderModel::describe(const QFileInfo &info, int &dirsCounted)
     // A package is known by its first bytes: one with its extension but not
     // the contents (a broken download) stays a file, and a single-file app
     // without an extension is still a package
-    if (!it.isDir && info.size() > 64 && !(m_inCloud && it.kind == "pkg")
+    if (!it.isDir && info.size() > 64 && !(view.inCloud && it.kind == "pkg")
         && (it.kind == "pkg" || (info.suffix().isEmpty() && info.isExecutable()))) {
         const QString pkg = ferrix::packageKind(it.path);
-        if (!pkg.isEmpty()) describePackage(it, it.path);
-        else if (it.kind == "pkg") it.kind = "doc";
+        if (pkg.isEmpty()) {
+            if (it.kind == "pkg") it.kind = "doc";
+        } else if (view.model) {
+            view.model->describePackage(it, it.path);
+        } else {
+            it.kind = "pkg";   // (readAway() has the rest; it's read here, for then)
+            if (pkg != "deb" && !ferrix::cachedPackageInfo(it.path).complete) ferrix::readPackageInfo(it.path);
+        }
     } else if (it.kind == "pkg") {
         it.kind = "doc";
     }
@@ -557,7 +595,7 @@ FolderModel::Item FolderModel::describe(const QFileInfo &info, int &dirsCounted)
     // In a cloud drive: where it is; a file that isn't on this computer gets
     // no preview (that would fetch it), and folders aren't counted (each
     // would be a question to the service)
-    if (m_inCloud) {
+    if (view.inCloud) {
 #ifdef FERRIX_FILES_CLOUDS
         if (CloudsClient *c = CloudsClient::instance()) it.cloud = c->stateOf(it.path, it.size, it.isDir);
         else it.cloud = QStringLiteral("online");
@@ -576,11 +614,11 @@ FolderModel::Item FolderModel::describe(const QFileInfo &info, int &dirsCounted)
 
     const QLocale locale;
     if (it.isDir && dirsCounted++ < kMaxCountedDirs) {
-        const QDir::Filters f = QDir::AllEntries | QDir::NoDotAndDotDot | (m_showHidden ? QDir::Hidden : QDir::Filters());
+        const QDir::Filters f = QDir::AllEntries | QDir::NoDotAndDotDot | (view.showHidden ? QDir::Hidden : QDir::Filters());
         it.size = QDir(it.path).entryList(f).size();
     }
 
-    if (isTrash()) {
+    if (view.trash) {
         // Where it came from, from the matching .trashinfo
         const QString infoPath = QFileInfo(trashFilesPath()).path() + "/info/" + it.name + ".trashinfo";
         QSettings trashInfo(infoPath, QSettings::IniFormat);
@@ -704,29 +742,40 @@ void FolderModel::refresh()
         emit contentsChanged();
         return;
     }
-    QDir dir(m_path);
+    show(list(m_path, m_filter, {m_showHidden, m_inCloud, isTrash(), this}));
+}
+
+QList<FolderModel::Item> FolderModel::list(const QString &path, const QString &filter, const View &view)
+{
+    QDir dir(path);
     QDir::Filters filters = QDir::AllEntries | QDir::NoDotAndDotDot | QDir::System;
-    if (m_showHidden) filters |= QDir::Hidden;
+    if (view.showHidden) filters |= QDir::Hidden;
     const QFileInfoList entries = dir.entryInfoList(filters, QDir::NoSort);
 
     static QMimeDatabase mimes;
     QList<Item> items;
     int dirsCounted = 0;
     for (const QFileInfo &info : entries) {
-        if (!m_filter.isEmpty() && !nameMatches(info.fileName(), m_filter)) {
+        if (!filter.isEmpty() && !nameMatches(info.fileName(), filter)) {
             // A software package matches by the app's name too (it shows that, not the file's)
             if (info.isDir()) continue;
             const bool maybePackage = kindFor(mimes.mimeTypeForFile(info, QMimeDatabase::MatchExtension), false) == "pkg"
                                    || (info.suffix().isEmpty() && info.isExecutable());
             if (!maybePackage) continue;
         }
-        Item it = describe(info, dirsCounted);
-        if (!m_filter.isEmpty() && !nameMatches(it.name, m_filter)
-            && !nameMatches(info.fileName(), m_filter))
+        Item it = describe(info, dirsCounted, view);
+        if (!filter.isEmpty() && !nameMatches(it.name, filter)
+            && !nameMatches(info.fileName(), filter))
             continue;
         items.append(it);
     }
+    return items;
+}
+
+void FolderModel::show(QList<Item> items)
+{
     sortItems(items);
+    setFresh(false);
 
     m_local = items;
     if (m_filter.isEmpty() || isTrash()) {
@@ -746,6 +795,63 @@ void FolderModel::refresh()
         startDeepSearch();
     }
     emit contentsChanged();
+}
+
+// ---- a folder on a server, read in the background ----
+
+void FolderModel::setFresh(bool fresh)
+{
+    if (fresh == m_fresh) return;
+    m_fresh = fresh;
+    emit readingChanged();
+}
+
+void FolderModel::update()
+{
+    if (m_unhurried) refreshSoon();
+    else refresh();
+}
+
+void FolderModel::refreshSoon()
+{
+    if (m_onServer) readAway();
+    else refresh();
+}
+
+void FolderModel::readAway()
+{
+    // One at a time: a folder something is copied into changes all the while
+    if (m_away > 0) { m_awayAgain = true; return; }
+    ++m_away;
+    m_awayAgain = false;
+    const int serial = m_awaySerial;
+    const QString path = m_path, filter = m_filter;
+    const View view{m_showHidden, false, false, nullptr};
+    auto *watcher = new QFutureWatcher<Listing>(this);
+    connect(watcher, &QFutureWatcher<Listing>::finished, this, [this, watcher, serial, path, filter, view] {
+        watcher->deleteLater();
+        if (serial != m_awaySerial) return;   // (another folder since)
+        --m_away;
+        const bool again = m_awayAgain || filter != m_filter || view.showHidden != m_showHidden;
+        if (filter == m_filter && view.showHidden == m_showHidden) {
+            Listing l = watcher->result();
+            for (Item &it : l.items)
+                if (it.kind == QLatin1String("pkg")) describePackage(it, it.path);
+            if (l.freeText != m_freeText) { m_freeText = l.freeText; emit freeChanged(); }
+            show(l.items);
+        }
+        if (again) m_refresh.start();
+    });
+    watcher->setFuture(QtConcurrent::run(listers(), [path, filter, view] {
+        Listing l;
+        l.items = list(path, filter, view);
+        const QStorageInfo room(path);
+        if (room.isValid() && room.bytesTotal() > 0) {
+            const qint64 left = room.bytesAvailable();   // (rounded, so it doesn't change all the time; not when there's little)
+            l.freeText = sizeText(left < 200'000'000 ? left : qRound64(double(left) / 1e7) * 10'000'000);
+        }
+        return l;
+    }));
 }
 
 void FolderModel::setSearching(bool on)

@@ -121,6 +121,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Kopioi raportti antaa sen tekijöille tarvittavat tiedot. Mitään ei lähetetä itsestään.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Kopioi raportti alempana kokoaa kaiken sanoiksi, jotka voit lähettää sinua auttavalle.",
  "Crop or turn a picture": "Rajaa tai käännä kuvaa",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Ctrl+C kopioi, Ctrl+X leikkaa ja Ctrl+V liittää. Tiedoston vetäminen kansion päälle siirtää sen, tai kopioi sen, jos kansio on palvelimella tai toisella levyllä.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Ctrl+C kopioi, Ctrl+X leikkaa ja Ctrl+V liittää. Tiedoston vetäminen kansion päälle siirtää sen.",
  "Delete a file": "Poista tiedosto",
  "Do a sum in the search box": "Laske hakuruudussa",
@@ -278,6 +279,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Mitään ei lähetetä itsestään. Katosivatko palkki ja telakka hetkeksi? Työpöytä käynnistyi uudelleen; sovelluksesi pysyivät auki.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Maanantaisin laitan viime viikon neljälle riville oikeaan yläkulmaan. Vanhemmat viikot ovat ⋯-valikossani.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Maanantaisin professori laittaa neljä riviä oikeaan yläkulmaan. Paina Lue se.",
+ "On the right, choose a server, a stick or another folder.": "Valitse oikealla palvelin, muistitikku tai toinen kansio.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Kun he päästävät sinut sisään, voit osoittaa, piirtää ympyrän tai kirjoittaa viestin heidän näytölleen.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Vain Windows-sovelluksilla, Linux-laatikon sovelluksilla ja Ferrix-kaupan sovelluksilla on se. Se pysyy tällä tietokoneella, sinua varten.",
  "Open AI Assistant": "Avaa Tekoälyavustaja",
@@ -694,6 +696,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Ne pysyvät tällä tietokoneella. Tuo siirtää omasi Chromesta, Firefoxista, Safarista tai Bitwardenista.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "He käyttävät ilmaista LocalSend-sovellusta. Paina Hyväksy, kun se saapuu. Se tallentuu Latauksiin, Nearby-kansioon.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Tämä toimii yhdistetylle Android-puhelimelle samassa Wi-Fi-verkossa. iPhonea varten käytä Applen Find My -palvelua.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Merkitse, mitä haluat kopioida, ja paina sitten keskellä olevaa nuolta.",
  "To add a font, drop its file on this page.": "Lisää fontti pudottamalla sen tiedosto tälle sivulle.",
  "To clear what you asked, press History, then Delete all history.": "Tyhjennä kysymäsi painamalla Historia ja sitten Poista koko historia.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Pidä se auki painamalla / sen näkyessä. Kirjoita sitten, mitä etsit.",
@@ -963,6 +966,7 @@
  "space storage@@help search words": "tila tallennustila",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "kaiutin kuulokkeet nappikuulokkeet headset ulostulo hdmi näyttö tv vaihda laite bluetooth muu kautta",
  "specs hardware ram processor@@help search words": "tekniset tiedot laitteisto ram suoritin",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "jaettu näkymä molemmat ruudut vertaa siirrä kopioi välillä vedä tiedostot kaksi palvelin lähetä lataa sftp ftp verkkosivu uusi uudempi",
  "split view both panes compare move copy between drag files dual@@help search words": "jaettu näkymä molemmat ruudut vertaa siirrä kopioi välillä vedä tiedostot kaksi",
  "spying@@help search words": "urkinta",
  "ssd smart@@help search words": "ssd smart",
@@ -1019,5 +1023,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "langallinen ethernet lan kytke verkko internet reititin pistorasia yhdistä johto",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "langaton internet verkko verkossa reititin hotelli kahvila liity signaali wlan laajakaista netti kirjaudu",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office asiakirja laskentataulukko taulukko esitys diat cv raportti budjetti libreoffice kirjoita teksti docx xlsx",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint laskentataulukko libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint laskentataulukko libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "”Valitse uudet” merkitsee kaiken, mitä toisella puolella ei ole tai mistä siellä on vanhempi."
 }

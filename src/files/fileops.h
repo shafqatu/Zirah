@@ -45,7 +45,8 @@ class FileOps : public QObject
     Q_PROPERTY(QString busyText READ busyText NOTIFY jobChanged)
     // The long job running now (copying, moving, unpacking, zipping), for its
     // panel: { active, kind, title, fraction, amount, speed, left, current,
-    // paused, counting, finishing, seconds } (JobPanel.qml)
+    // paused, counting, finishing, seconds, items: "3 of 4", flying: [how the
+    // first few look] } (JobPanel.qml, JobStrip.qml)
     Q_PROPERTY(QVariantMap job READ job NOTIFY jobChanged)
     // What Ctrl+Z would undo ("Undo Rename"), or ""
     Q_PROPERTY(QString undoText READ undoText NOTIFY undoChanged)
@@ -188,6 +189,14 @@ class FileOps : public QObject
     Q_INVOKABLE void dropNext(int index);
     /** The question was closed without one: nothing is copied or moved. */
     Q_INVOKABLE void cancelAnswer();
+    /** Where a folder is, for the head of one side (SideBySide.qml): { kind: home|computer|drive|server,
+     *  place: whose or which, net: sftp|smb, root, name, crumbs: [{ label, path }] }. A crumb without
+     *  a path is above what this computer may open on that server. */
+    /** On a server: nothing there goes to a Trash */
+    Q_INVOKABLE bool hasNoTrash(const QString &path) const;
+    /** Delete for good what's on a server; "" if it has begun, else why not */
+    Q_INVOKABLE QString deleteOnServer(const QStringList &paths);
+    Q_INVOKABLE QVariantMap sideOf(const QString &path) const;
     /** Can these be dropped into @dir (not into itself, not where they are)? */
     Q_INVOKABLE bool canTransfer(const QStringList &paths, const QString &dir) const;
     Q_INVOKABLE bool isDir(const QString &path) const;
@@ -225,6 +234,9 @@ class FileOps : public QObject
     void drivesChanged();
     void done(const QString &message);
     void nextJobsChanged();
+    /** These weren't copied or moved after all, none of them (the question was closed, they were
+     *  taken out of the line, there isn't room): they can be chosen again */
+    void notSent(const QStringList &paths);
     /** Some of it is there already, and nothing has been copied yet (ReplaceDialog.qml): { where, moving,
      *  count, others, trash, items: [{ from, name, both, folder, canReplace, newer: new|old|same|"",
      *  files, there, newerThere, atLeast, here: { … }, coming: { path, kind, thumb, modified, sizeText, whenText } }] } */
@@ -282,6 +294,7 @@ class FileOps : public QObject
         QList<QPair<QString, QString>> pairs;   // (where it is now, where it was)
         QStringList made;
         QList<QPair<QString, QString>> replaced = {};   // (in the Trash, where it was): put back after the rest
+        QHash<QString, QString> from = {};      // what each of those made is a copy of
         bool lost = false;                      // some of what was replaced is gone for good
     };
     QString undoStep(const UndoStep &step);
@@ -305,6 +318,8 @@ class FileOps : public QObject
     std::shared_ptr<JobState> m_jobState;
     QString m_jobKind, m_jobTitle;
     QVariantMap m_jobInfo;
+    bool takesThings(const QString &dir) const;
+    QVariantList m_jobFlying;   // the first few that are copied or moved, as they look
     QTimer m_jobTimer;
     QElapsedTimer m_jobClock;
     QList<QPair<qint64, qint64>> m_jobSamples;   // (ms, bytes done), for the speed
@@ -322,6 +337,7 @@ class FileOps : public QObject
     void runTransfer(const Transfer &t, const QHash<QString, Answer> &answers, bool ask);
     QVariantMap questionOf(const Transfer &t) const;
     static QVariantMap placeLook(const QString &dir);   // { name, on, kind: home|folder|drive|server }
+    static QVariantMap looksOf(const QString &path, bool folder, qint64 size, qint64 time);
     void startNext();
     std::optional<Transfer> m_waiting;          // until answer() or cancelAnswer()
     QList<Transfer> m_next;                     // asked for meanwhile: each begins when the last one ends

@@ -117,6 +117,7 @@
  "Copy report gives its makers what they need. Nothing is sent by itself.": "Ibinibigay ng Kopyahin ang report sa mga gumawa nito ang kailangan nila. Walang ipinapadala nang kusa.",
  "Copy report, further down, puts it all in words you can send to someone who helps you.": "Inilalagay ng Kopyahin ang report, sa ibaba, ang lahat sa mga salitang maipapadala mo sa taong tumutulong sa iyo.",
  "Crop or turn a picture": "I-crop o i-rotate ang larawan",
+ "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it, or copies it when the folder is on a server or another disk.": "Kinokopya ng Ctrl at C, kinakaltas ng Ctrl at X, at pini-paste ng Ctrl at V. Inililipat ng pag-drag ng file sa folder ito, o kinokopya kapag nasa server o ibang disk ang folder.",
  "Ctrl and C copies, Ctrl and X cuts, Ctrl and V pastes. Dragging a file onto a folder moves it.": "Kinokopya ng Ctrl at C, kinakaltas ng Ctrl at X, at pini-paste ng Ctrl at V. Inililipat ng pag-drag ng file sa folder ito.",
  "Delete a file": "Mag-delete ng file",
  "Do a sum in the search box": "Magkuwenta sa search box",
@@ -271,6 +272,7 @@
  "Nothing is sent by itself. Were the bar and dock gone for a moment? The desktop restarted; your apps stayed open.": "Walang kusang ipinapadala. Nawala ba sandali ang bar at dock? Nag-restart ang desktop; nanatiling bukas ang mga app mo.",
  "On Mondays I put last week in four lines at the top right. The older weeks are in my ⋯ menu.": "Tuwing Lunes, inilalagay ko ang nakaraang linggo sa apat na linya sa kanang itaas. Nasa menu kong ⋯ ang mga mas lumang linggo.",
  "On Mondays the professor puts four lines at the top right. Press Read it.": "Tuwing Lunes, naglalagay si Propesor ng apat na linya sa kanang itaas. Pindutin ang Basahin.",
+ "On the right, choose a server, a stick or another folder.": "Sa kanan, pumili ng server, USB stick o ibang folder.",
  "Once they let you in, point, draw a ring or write a note on their screen.": "Kapag pinapasok ka na nila, magturo, gumuhit ng bilog o magsulat ng tala sa screen nila.",
  "Only Windows apps, a Linux box’s apps and Ferrix Store’s have one. It stays on this computer, for you.": "Mga Windows app, mga app ng Linux box at mga app ng Ferrix Store lang ang may ganito. Nananatili ito sa computer na ito, para sa iyo.",
  "Open AI Assistant": "Buksan ang AI assistant",
@@ -669,6 +671,7 @@
  "They stay on this computer. Import brings yours over from Chrome, Firefox, Safari or Bitwarden.": "Nananatili ang mga ito sa computer na ito. Dinadala ng I-import ang sa iyo mula sa Chrome, Firefox, Safari o Bitwarden.",
  "They use the free LocalSend app. Press Accept when it comes. It lands in Downloads, in the folder Nearby.": "Gagamitin nila ang libreng LocalSend app. Pindutin ang Tanggapin kapag dumating ito. Mapupunta ito sa Mga Download, sa folder na Nearby.",
  "This works for a linked Android phone on the same Wi-Fi. For an iPhone, use Apple’s Find My.": "Gumagana ito para sa nakakonektang Android phone sa parehong Wi-Fi. Para sa iPhone, gamitin ang Find My ng Apple.",
+ "Tick what you want to copy, then press the arrow in the middle.": "Tsekan ang gusto mong kopyahin, saka pindutin ang arrow sa gitna.",
  "To add a font, drop its file on this page.": "Para magdagdag ng font, i-drop ang file nito sa page na ito.",
  "To clear what you asked, press History, then Delete all history.": "Para i-clear ang mga itinanong mo, pindutin ang History, saka I-delete ang lahat ng history.",
  "To keep it open, press / while it shows. Then type what you’re after.": "Para panatilihin itong bukas, pindutin ang / habang nakikita ito. Saka i-type ang hinahanap mo.",
@@ -935,6 +938,7 @@
  "space storage@@help search words": "espasyo space storage",
  "speaker headphones earphones headset output hdmi monitor tv switch device bluetooth other through@@help search words": "speaker headphone earphones headset output hdmi monitor tv palitan device bluetooth iba sa pamamagitan",
  "specs hardware ram processor@@help search words": "specs hardware ram processor",
+ "split view both panes compare move copy between drag files dual server upload download send sftp ftp website new newer@@help search words": "split view magkatabi dalawang pane ihambing compare ilipat kopyahin sa pagitan i-drag mga file dual server upload download ipadala sftp ftp website bago",
  "split view both panes compare move copy between drag files dual@@help search words": "split view magkatabi dalawang pane ihambing compare ilipat kopyahin sa pagitan i-drag mga file dual",
  "spying@@help search words": "tiktik spying",
  "ssd smart@@help search words": "ssd smart",
@@ -991,5 +995,6 @@
  "wired ethernet lan plug network internet router socket connect wire@@help search words": "naka-wire ethernet lan isaksak network internet router socket kumonekta wire",
  "wireless internet network online router hotel cafe join signal wlan broadband web log on@@help search words": "wireless internet network online router hotel cafe sumali signal wlan broadband web mag-log on kumonekta password",
  "word excel powerpoint office document spreadsheet sheet presentation slides cv report budget libreoffice type text docx xlsx@@help search words": "word excel powerpoint office dokumento spreadsheet sheet presentation slides cv ulat report budget libreoffice i-type text docx xlsx liham sulat",
- "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint spreadsheet libreoffice"
+ "word excel powerpoint spreadsheet libreoffice@@help search words": "word excel powerpoint spreadsheet libreoffice",
+ "“Select what’s new” ticks everything the other side doesn’t have, or has an older one of.": "Tsinetsekan ng “Piliin ang bago” ang lahat ng wala sa kabilang panig, o mas luma roon."
 }

@@ -89,7 +89,7 @@ Glass {
                     text: panel.job.counting ? qsTr("Counting what to copy…")
                         : panel.job.finishing ? qsTr("Finishing… don’t take out the drive yet")
                         : panel.job.paused ? qsTr("Paused · %1").arg(panel.job.amount)
-                        : [panel.job.amount, panel.job.speed].filter(x => !!x).join(" · ")
+                        : [panel.job.amount, panel.job.speed ? "\u2066" + panel.job.speed + "\u2069" : ""].filter(x => !!x).join(" · ")
                     color: panel.t.muted
                     font.family: panel.t.font; font.pixelSize: Theme.fs(12)
                 }

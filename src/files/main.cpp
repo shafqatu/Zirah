@@ -59,7 +59,12 @@ int main(int argc, char *argv[])
                 else ops->moveTo(words.mid(2), words.at(1));
                 return;
             }
-            QMetaObject::invokeMethod(root, "run", Q_ARG(QVariant, command));
+            // Several, a moment apart: "sides:/media/me/STICK;;side:fresh;;side:copy"
+            int wait = 0;
+            for (const QString &one : command.split(QStringLiteral(";;"))) {
+                QTimer::singleShot(wait, root, [root, one] { QMetaObject::invokeMethod(root, "run", Q_ARG(QVariant, one)); });
+                wait += 900;
+            }
         });
     }
     ferrix::snapshotIfAsked();

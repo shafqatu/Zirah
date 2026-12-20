@@ -1,4 +1,5 @@
 #include "jobs.h"
+#include "netmounts.h"
 #include "folder.h"
 #include "origin.h"
 
@@ -274,6 +275,7 @@ struct Transfer {
         if (moving && jobs::removeAny(from)) {
             r->moved << qMakePair(to, from);
         } else if (place.trash) {
+            r->madeFrom.insert(to, from);
             r->made << to;     // (where the old one is gone for good, Undo leaves the new one)
         }
         return true;
@@ -288,7 +290,7 @@ struct Transfer {
         }
         if (!copyTreeImpl(from, to, s, sinceSync, certain(false))) { jobs::removeAny(to); return false; }
         if (moving && jobs::removeAny(from)) r->moved << qMakePair(to, from);
-        else r->made << to;
+        else { r->madeFrom.insert(to, from); r->made << to; }
         return true;
     }
 
@@ -481,7 +483,10 @@ JobResult transfer(const QStringList &sources, const QString &dir, TransferMode 
     s->counting = false;
     const QStorageInfo volume(target);
     if (!toCopy.isEmpty() && volume.isValid()) {
-        const QString where = volume.displayName().isEmpty() ? QFileInfo(target).fileName() : volume.displayName();
+        // (a server's or a drive's own name; a disk without one by the folder)
+        const auto server = netmounts::at(target);
+        const QString where = server ? server->host : !volume.name().isEmpty() ? volume.name()
+                            : QFileInfo(volume.rootPath() == QLatin1String("/") ? target : volume.rootPath()).fileName();
         if (volume.bytesAvailable() >= 0 && total > volume.bytesAvailable()) {
             result.message = tr("There isn’t room on “%1”: this needs %2, and it has %3 free.")
                                  .arg(where, FolderModel::sizeText(total), FolderModel::sizeText(volume.bytesAvailable()));
@@ -539,6 +544,77 @@ JobResult transfer(const QStringList &sources, const QString &dir, TransferMode 
     } else if (copiedInstead > 0 && result.replacedCount == 0 && skipped == 0) {
         result.message = copiedInstead == 1 ? tr("Copied, as it’s on another disk.") : tr("%1 items copied, as they’re on another disk.").arg(copiedInstead);
     }
+    return result;
+}
+
+/** @made and all in it, as far as it's still what @from is; false when something stays */
+static bool takeBack(const QString &made, const QString &from, JobState *s)
+{
+    if (!s->keepGoing()) return false;
+    struct stat a{}, b{};
+    if (!statOf(made, &a, false)) return true;    // (gone already)
+    if (!statOf(from, &b, false) || (a.st_mode & S_IFMT) != (b.st_mode & S_IFMT)) return false;
+    if (S_ISDIR(a.st_mode)) {
+        bool all = true;
+        const QStringList names = QDir(made).entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDir::NoSort);
+        for (const QString &n : names) all = takeBack(made + "/" + n, from + "/" + n, s) && all;
+        return all && QDir().rmdir(made);
+    }
+    if (S_ISLNK(a.st_mode)) return QFileInfo(made).readSymLink() == QFileInfo(from).readSymLink() && QFile::remove(made);
+    if (a.st_size != b.st_size || std::abs(qint64(a.st_mtime) - qint64(b.st_mtime)) > 2) return false;
+    return QFile::remove(made);
+}
+
+JobResult removeCopies(const QList<QPair<QString, QString>> &copies, JobState *s)
+{
+    JobResult result;
+    QStringList stay;
+    s->itemsTotal = int(copies.size());
+    s->counting = false;
+    for (const auto &c : copies) {
+        if (s->cancel) break;
+        s->setCurrent(QFileInfo(c.first).fileName());
+        if (takeBack(c.first, c.second, s)) ++s->itemsDone;
+        else if (!s->cancel) stay << QFileInfo(c.first).fileName();
+    }
+    const int gone = s->itemsDone;
+    result.stopped = s->cancel;
+    if (s->cancel) result.message = tr("Stopped. %1 of %2 items were deleted.").arg(gone).arg(int(s->itemsTotal));
+    else {
+        if (gone == 1 && copies.size() == 1) result.message = tr("Removed “%1”.").arg(QFileInfo(copies.first().first).fileName());
+        else if (gone > 0) result.message = tr("Removed %1 items.").arg(gone);
+        if (!stay.isEmpty()) result.message += (gone > 0 ? " " : "") + tr("Changed since, so kept: %1.").arg(stay.join(", "));
+    }
+    return result;
+}
+
+static bool removeTree(const QString &path, JobState *s)
+{
+    if (!s->keepGoing()) return false;
+    const QFileInfo info(path);
+    if (!info.isDir() || info.isSymLink()) return QFile::remove(path);
+    bool all = true;
+    const QStringList names = QDir(path).entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDir::NoSort);
+    for (const QString &n : names) all = removeTree(path + "/" + n, s) && all;
+    return all && QDir().rmdir(path);
+}
+
+JobResult removeForGood(const QStringList &paths, JobState *s)
+{
+    JobResult result;
+    QStringList failed;
+    s->itemsTotal = int(paths.size());
+    s->counting = false;
+    for (const QString &p : paths) {
+        if (s->cancel) break;
+        s->setCurrent(QFileInfo(p).fileName());
+        if (removeTree(p, s)) ++s->itemsDone;
+        else if (!s->cancel) failed << QFileInfo(p).fileName();
+    }
+    result.stopped = s->cancel;
+    if (s->cancel) result.message = tr("Stopped. %1 of %2 items were deleted.").arg(int(s->itemsDone)).arg(int(s->itemsTotal));
+    else if (!failed.isEmpty()) result.message = tr("Couldn't delete %1.").arg(failed.join(", "));
+    else result.message = paths.size() == 1 ? tr("Deleted.") : tr("Deleted %1 items.").arg(paths.size());
     return result;
 }
 
