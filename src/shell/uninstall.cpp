@@ -116,6 +116,14 @@ QHash<QString, QString> desktopEntry(const QString &file)
     return kv;
 }
 
+// A folder in a box's home that really is there. What runs in the box can make its .config a
+// link to the person's own, and then "its settings" would be theirs
+bool insideHome(const QString &folder, const QString &home)
+{
+    const QString at = QFileInfo(folder).canonicalFilePath(), top = QFileInfo(home).canonicalFilePath();
+    return !at.isEmpty() && !top.isEmpty() && (at == top || at.startsWith(top + '/'));
+}
+
 // The app's own folders in the home folder (or a box's home): settings, data, caches
 QStringList dataFolders(const QVariantMap &app, const QString &package, const QString &kind, const QString &homeIn = {},
                         const QStringList &alsoNamed = {})
@@ -143,6 +151,7 @@ QStringList dataFolders(const QVariantMap &app, const QString &package, const QS
     for (const QString &n : alsoNamed) addName(n);
     const QStringList parents{home + "/.config", home + "/.local/share", home + "/.cache", home + "/.local/state", home};
     for (const QString &parent : parents) {
+        if (!homeIn.isEmpty() && !insideHome(parent, homeIn)) continue;
         const bool hiddenOnly = parent == home;   // in the home folder itself, only ~/.name
         for (const QFileInfo &fi : QDir(parent).entryInfoList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot | QDir::NoSymLinks)) {
             QString n = fi.fileName();
@@ -416,7 +425,7 @@ void Uninstaller::setState(const QString &s, const QString &error)
 
 void Uninstaller::ask(const QString &appId, const QString &from)
 {
-    if (m_state == "busy") return;   // one at a time
+    if (m_state == "busy") { emit stillBusy(); return; }   // one at a time
     ShellController *shell = ShellController::instance();
     const QVariantMap app = shell ? shell->app(appId) : QVariantMap();
     if (app.isEmpty()) return;
@@ -469,6 +478,8 @@ QString Uninstaller::boxSaid(const QString &code, const QString &why) const
     const QString box = m_info.value("box").toString();
     if (code == QLatin1String("changed"))
         return tr("Something changed in the box, and more would go now than this card says. So nothing was uninstalled. Close this and try again.");
+    if (code == QLatin1String("busy"))
+        return tr("The software manager in your box %1 can’t uninstall it right now.").arg(box) + ' ' + tr("Something else is being done with this box.");
     const QString what = code == QLatin1String("down") ? tr("Your box %1 didn’t start, so nothing can be uninstalled in it right now.").arg(box)
                                                        : tr("The software manager in your box %1 can’t uninstall it right now.").arg(box);
     return why.isEmpty() ? what : what + ' ' + tr("It says: %1").arg(why);
@@ -567,7 +578,10 @@ void Uninstaller::removed(bool ok, const QString &message)
         notes << tr("It was the last app in the %1, so the box went with it; its home stays in Linux files.").arg(m_info.value("boxTitle").toString());
     if (!data.isEmpty()) {
         if (m_deleteData) {
-            for (const QString &d : data) QFile::moveToTrash(d);
+            const QString kind = m_info.value("kind").toString();
+            const QString boxHome = kind == "box" || kind == "ownbox" ? QDir::homePath() + "/Linux files/" + m_info.value("box").toString() : QString();
+            for (const QString &d : data)
+                if (boxHome.isEmpty() || insideHome(QFileInfo(d).path(), boxHome)) QFile::moveToTrash(d);   // (it may have changed since)
             notes << tr("Its settings and data are in the Trash.");
         } else if (ownBox) {
             notes << tr("Its settings are still in the box’s home.");

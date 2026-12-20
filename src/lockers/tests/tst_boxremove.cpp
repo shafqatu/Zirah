@@ -7,6 +7,7 @@
 #include "boxremove.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QProcess>
 #include <QTemporaryDir>
@@ -187,6 +188,24 @@ case "$*" in *nedit*) rm -f $T/apps/nedit.desktop ;; *calc*) rm -f $T/apps/calc.
         aptBox();
         QCOMPARE(ask({"remove", "shell", ""}).state, "vital");
         QVERIFY(done().isEmpty());
+    }
+    // apt in the box's terminal, waiting for an answer: no waiting behind the card
+    void somethingElseGoesOn()
+    {
+        aptBox();
+        QProcess other;
+        other.start("sh", {"-c", "exec 9>" + m_dir.filePath("lock") + "; flock 9; echo mine; read x"});
+        QVERIFY(other.waitForReadyRead(5000));
+        QElapsedTimer t;
+        t.start();
+        QCOMPARE(ask({"look", "nedit"}).state, "package");
+        QCOMPARE(ask({"remove", "nedit", ""}).state, "busy");
+        QVERIFY(t.elapsed() < 12000);
+        QVERIFY(done().isEmpty());
+        other.write("\n");
+        QVERIFY(other.waitForFinished(5000));
+        QCOMPARE(ask({"remove", "nedit", ""}).state, "package");
+        QVERIFY(!done().isEmpty());
     }
     void itsOwnWords()
     {

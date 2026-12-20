@@ -56,6 +56,8 @@ class Uninstaller : public QObject
 
   signals:
     void changed();
+    /** ask() came while the app before is still being uninstalled: one at a time */
+    void stillBusy();
 
   private:
     void setState(const QString &s, const QString &error = {});

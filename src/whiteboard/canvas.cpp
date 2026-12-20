@@ -706,6 +706,7 @@ int Canvas::handleAt(QPointF itemPos) const
 void Canvas::mousePressEvent(QMouseEvent *e)
 {
     forceActiveFocus(Qt::MouseFocusReason);
+    endLost();
     // The button of the gesture in progress pressed again, or no longer held: its release got lost
     if (heldByMouse() && (e->button() == m_button || !(e->buttons() & m_button))) letGo();
     // A tablet pen the window gives us as a mouse: its pressure isn't known
@@ -715,6 +716,7 @@ void Canvas::mousePressEvent(QMouseEvent *e)
 
 void Canvas::mouseMoveEvent(QMouseEvent *e)
 {
+    endLost();
     if (heldByMouse() && !(e->buttons() & m_button)) letGo();
     move(e->position(), e->modifiers(), -1, false);
     e->accept();
@@ -740,6 +742,16 @@ void Canvas::mouseDoubleClickEvent(QMouseEvent *e)
 bool Canvas::heldByMouse() const
 {
     return m_drag != Drag::None && m_drag != Drag::Pinch && m_finger < 0 && !m_tabletDown;
+}
+
+// The same for a pen or a finger: still noted as down, but nothing came from it lately and the
+// mouse is in use. What it did stays, and the mouse works again
+void Canvas::endLost()
+{
+    if ((!m_tabletDown && m_finger < 0) || QDateTime::currentMSecsSinceEpoch() - m_heardAt < 500) return;
+    m_tabletDown = false;
+    m_finger = -1;
+    if (m_drag != Drag::None) letGo();
 }
 
 void Canvas::letGo()
@@ -829,6 +841,7 @@ void Canvas::openAt(QPointF pos)
 
 void Canvas::hoverMoveEvent(QHoverEvent *e)
 {
+    if (e->position() != e->oldPosF()) endLost();   // (Qt also says where the mouse still is when a picture is drawn)
     m_pointer = e->position();
     m_pointerInside = true;
     updateHover(e->position());
@@ -927,6 +940,7 @@ void Canvas::wheelEvent(QWheelEvent *e)
 void Canvas::touchEvent(QTouchEvent *e)
 {
     e->accept();
+    if (!m_tabletDown) m_heardAt = QDateTime::currentMSecsSinceEpoch();
     if (e->type() == QEvent::TouchCancel) {
         dropGesture();
         m_finger = -1;
@@ -1031,11 +1045,13 @@ bool Canvas::eventFilter(QObject *watched, QEvent *e)
         if (!isVisible() || !contains(pos) || !drawing || m_editingId || t->button() != Qt::LeftButton) return false;
         forceActiveFocus(Qt::MouseFocusReason);
         m_tabletDown = true;
+        m_heardAt = QDateTime::currentMSecsSinceEpoch();
         press(pos, Qt::LeftButton, t->modifiers(), t->pressure(), true, eraserEnd);
         t->accept();
         return true;
     }
     if (!m_tabletDown) return false;
+    m_heardAt = QDateTime::currentMSecsSinceEpoch();
     if (type == QEvent::TabletMove) move(pos, t->modifiers(), t->pressure(), true);
     else {
         m_tabletDown = false;

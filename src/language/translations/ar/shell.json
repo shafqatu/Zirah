@@ -95,6 +95,7 @@
  "Snap layouts": "تخطيطات النوافذ",
  "Something changed in the box, and more would go now than this card says. So nothing was uninstalled. Close this and try again.": "تغير شيء في الصندوق، وسيذهب الآن أكثر مما تقوله هذه البطاقة. لذلك لم يُلغ تثبيت أي شيء. أغلق هذه البطاقة وأعد المحاولة.",
  "Something else ended it; most often that’s the computer running out of memory.": "أنهاه شيء آخر؛ وغالبا ما يكون نفاد ذاكرة الكمبيوتر.",
+ "Something else is being done with this box.": "يجري شيء آخر مع هذا الصندوق.",
  "Stays": "يبقى",
  "Stop ends it at once. Passwords, administrator questions, the lock screen and notifications stay covered.": "«إيقاف» ينهيها فورا. وتبقى كلمات المرور وأسئلة المسؤول وشاشة القفل والإشعارات مغطاة.",
  "Stop looking for what’s like %1": "التوقف عن البحث عما يشبه %1",

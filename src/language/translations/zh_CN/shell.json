@@ -835,6 +835,7 @@
  "Something changed in the box, and more would go now than this card says. So nothing was uninstalled. Close this and try again.": "盒子里有了变化，现在会移除的内容比这张卡片上写的多。所以没有卸载任何内容。请关闭它，然后重试。",
  "Something else": "其他",
  "Something else ended it; most often that’s the computer running out of memory.": "是别的原因让它结束的；最常见的是电脑内存不够用了。",
+ "Something else is being done with this box.": "这个盒子正在进行其他操作。",
  "Sound only": "仅声音",
  "Sound settings…": "声音设置…",
  "Space snoozes, Escape stops. If nobody answers, it stops at %1 and leaves a note: “Missed alarm”.": "按空格键稍后提醒，按 Esc 键停止。如果没有人应答，它会在 %1 停止，并留下一条备注：“错过的闹钟”。",

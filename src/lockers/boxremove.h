@@ -37,6 +37,7 @@ struct BoxAppLook
     // "vital":   the box itself needs it, or the package manager refuses
     // "stuck":   the package manager couldn't say; `why` has its words
     // "changed": (remove) something else would go now than was shown
+    // "busy":    (remove) something else is being installed or taken out in the box
     QString state, package, version, why;
     QStringList needs;      // packages that need it, so they go too
     QStringList parts;      // packages only it needed

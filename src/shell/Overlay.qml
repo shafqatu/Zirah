@@ -22,7 +22,11 @@ Window {
 
     readonly property string uState: Uninstall.state
     readonly property var info: Uninstall.info
-    readonly property bool uninstallOpen: uState === "loading" || uState === "ask" || uState === "busy"
+    // Uninstalling in a box can take minutes, so its card can be put away meanwhile (uBehind);
+    // the note says when it's done, and the card comes back if it didn't work
+    property bool uBehind: false
+    readonly property bool uninstallOpen: uState === "loading" || uState === "ask" || (uState === "busy" && !uBehind)
+    Connections { target: Uninstall; function onStillBusy() { win.uBehind = false } }
     readonly property bool adminOpen: !uninstallOpen && Admin.request.message !== undefined
     readonly property bool noteOpen: uState === "done" || uState === "builtin"
     // The power menu's question: log out, restart or shut down (with a countdown)
@@ -74,6 +78,7 @@ Window {
     onMenuOpenChanged: updateInput()
     onNoteOpenChanged: { updateInput(); if (noteOpen) { noteTimer.restart(); repaint.kick() } }
     onUStateChanged: {
+        uBehind = false
         if (uState === "ask") Qt.callLater(() => password.input.forceActiveFocus())
         if (uState === "ask" && Uninstall.error !== "") password.text = ""
     }
@@ -513,7 +518,9 @@ Window {
             anchors.centerIn: parent
             width: 460
             height: uCol.implicitHeight + 44
-            Keys.onEscapePressed: Uninstall.cancel()
+            readonly property bool canGoBehind: win.uState === "busy" && (ownBox || win.info.kind === "box")
+            function away() { if (canGoBehind) win.uBehind = true; else Uninstall.cancel() }
+            Keys.onEscapePressed: away()
             Accessible.role: Accessible.Dialog
             Accessible.name: uTitle.text
             Column {
@@ -531,12 +538,12 @@ Window {
                         spacing: 3
                         Text {
                             id: uTitle
-                            width: parent.width; wrapMode: Text.Wrap
+                            width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText   // (names and words from an app or a box)
                             text: win.uState === "loading" ? qsTr("Looking at %1…").arg(win.info.name || "") : (win.info.kind === "windows" ? qsTr("Remove %1 and its files?") : win.info.kind === "site" || win.info.kind === "box" || uCard.entryOnly ? qsTr("Remove %1?") : qsTr("Uninstall %1?")).arg(win.info.name || "")
                             color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(16); font.weight: Font.DemiBold
                         }
                         Text {
-                            width: parent.width; wrapMode: Text.Wrap
+                            width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText
                             visible: text !== ""
                             text: [((win.info.name || "") + (win.info.version ? " " + win.info.version : "")), win.info.kindText || "", (win.info.sizeText || "").replace(" ", "\u00a0")].filter(s => s !== "")
                                 // (each piece with its own direction, or "49 MB" falls apart between words read from the right)
@@ -560,8 +567,8 @@ Window {
                         border.width: 1; border.color: Theme.t.fieldBorder
                     }
                     component Head: Text { font.family: Theme.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
-                    component What: Text { width: parent.width; wrapMode: Text.Wrap; color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
-                    component More: Text { width: parent.width; wrapMode: Text.Wrap; color: Theme.t.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
+                    component What: Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap; color: Theme.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+                    component More: Text { textFormat: Text.PlainText; width: parent.width; wrapMode: Text.Wrap; color: Theme.t.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
                     Side {
                         width: goesStays.cell; height: goesStays.tall
                         AppTile { x: 11; y: 11; appId: win.info.appId || ""; icon: win.info.icon || ""; size: 30 }
@@ -598,7 +605,7 @@ Window {
                 }
                 Text {
                     visible: win.uState !== "loading"
-                    width: parent.width; wrapMode: Text.Wrap
+                    width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText
                     text: {
                         const name = win.info.name || ""
                         if (uCard.ownBox) {
@@ -673,7 +680,7 @@ Window {
                         id: dataCol
                         x: 28; width: parent.width - 28
                         spacing: 2
-                        Text { width: parent.width; wrapMode: Text.Wrap; text: win.info.kind === "site" ? qsTr("Also sign out") : win.info.kind === "box" || uCard.ownBox ? qsTr("Also remove its settings, in the box’s home") : qsTr("Also delete my %1 settings and data").arg(win.info.name || ""); color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
+                        Text { width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: win.info.kind === "site" ? qsTr("Also sign out") : win.info.kind === "box" || uCard.ownBox ? qsTr("Also remove its settings, in the box’s home") : qsTr("Also delete my %1 settings and data").arg(win.info.name || ""); color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
                         Text {
                             width: parent.width; wrapMode: Text.Wrap
                             text: win.info.kind === "site" ? qsTr("Forgets its sign-in and settings. Leave this off to come back signed in.")
@@ -719,7 +726,7 @@ Window {
                         input.echoMode: TextInput.Password
                         input.enabled: win.uState === "ask"
                         onAccepted: uninstallButton.clicked()
-                        Keys.onEscapePressed: Uninstall.cancel()
+                        Keys.onEscapePressed: uCard.away()
                     }
                     Text {
                         width: parent.width; wrapMode: Text.Wrap
@@ -731,7 +738,7 @@ Window {
                 }
                 Text {
                     visible: Uninstall.error !== ""
-                    width: parent.width; wrapMode: Text.Wrap
+                    width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText
                     text: Uninstall.error
                     color: win.t.danger; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                 }
@@ -746,7 +753,7 @@ Window {
                     Row {
                         anchors.right: parent.right
                         spacing: 8
-                        FButton { text: win.info.blocked ? qsTr("Close") : qsTr("Cancel"); enabled: win.uState !== "busy"; onClicked: Uninstall.cancel() }
+                        FButton { text: win.info.blocked || uCard.canGoBehind ? qsTr("Close") : qsTr("Cancel"); enabled: win.uState !== "busy" || uCard.canGoBehind; onClicked: uCard.away() }
                         FButton {
                             visible: !!win.info.blocked
                             text: qsTr("Open Lockers")
@@ -1017,12 +1024,12 @@ Window {
                 width: parent.width - 52 - 26
                 spacing: 3
                 Text {
-                    width: parent.width; wrapMode: Text.Wrap
+                    width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText
                     text: win.uState === "done" ? (win.info.kind === "windows" || uCard.entryOnly ? qsTr("%1 was removed") : qsTr("%1 was uninstalled")).arg(win.info.name || "") : qsTr("%1 is part of Ferrix").arg(win.info.name || "")
                     color: win.t.text; font.family: win.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
                 }
                 Text {
-                    width: parent.width; wrapMode: Text.Wrap
+                    width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText
                     visible: text !== ""
                     text: win.uState === "done" ? Uninstall.doneText
                           : (win.info.reason || (Shell.pinned.indexOf(win.info.appId) >= 0 ? qsTr("It can’t be uninstalled. You can take it off the dock instead.")

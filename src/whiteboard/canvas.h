@@ -272,6 +272,7 @@ class Canvas : public QQuickPaintedItem
     bool onItem(QPointF pos) const;               // a press here takes hold of something (not the empty board)
     bool heldByMouse() const;                     // the gesture in progress is a mouse button's
     void letGo();                                 // its release won't come: it ends where it got to
+    void endLost();                               // a pen or finger whose end never came
     void dropGesture();                           // taken away (Esc, a pinch, the desktop): as if it never was
     void openAt(QPointF pos);                     // a double-click: words, a diagram's text, cropping
     void finishStroke(Qt::KeyboardModifiers mods);
@@ -382,6 +383,7 @@ class Canvas : public QQuickPaintedItem
     QPointF m_pointer;           // last pointer position (item)
     bool m_pointerInside = false;
     bool m_tabletDown = false;
+    qint64 m_heardAt = 0;        // when the pen or finger that's down last said something
     bool m_tabletSeen = false;
     bool m_eraserEnd = false;
     QPointer<QQuickWindow> m_filtered;

@@ -114,7 +114,8 @@ struct Driver {
         }
         wait(20);
     }
-    void tablet(const QList<QPointF> &pts, const QList<qreal> &pressure)
+    // (lost: the pen's release never comes)
+    void tablet(const QList<QPointF> &pts, const QList<qreal> &pressure, bool lost = false)
     {
         const QPointingDevice *pen = nullptr;
         for (const QInputDevice *d : QInputDevice::devices())
@@ -127,7 +128,7 @@ struct Driver {
         }
         for (int i = 0; i < pts.size(); ++i) {
             const QPointF w = at(pts[i]);
-            const Qt::MouseButtons buttons = i == pts.size() - 1 ? Qt::NoButton : Qt::LeftButton;
+            const Qt::MouseButtons buttons = i == pts.size() - 1 && !lost ? Qt::NoButton : Qt::LeftButton;
             QWindowSystemInterface::handleTabletEvent(win, pen, w, win->mapToGlobal(w), buttons, pressure[i], 0, 0, 0, 0, 0);
             QWindowSystemInterface::flushWindowSystemEvents();
         }
@@ -1965,6 +1966,47 @@ void movingUi(Driver &d, WhiteboardApp *app, Board *b)
     d.key("Escape");
     wait(30);
     check(b->find(a) && b->find(a)->text == "Kept", "…and a pinch the desktop took over leaves the words being typed");
+    wait(500);
+
+    // A pen, then a finger, whose end never came (the desktop took them away): the mouse still works
+    fresh();
+    d.canvas->setTool("pen");
+    auto strokes = [&] { return int(b->elements().size()); };   // (a straight one is tidied into a line)
+    d.tablet({QPointF(300, 200), QPointF(320, 210), QPointF(350, 220), QPointF(380, 230)}, {0.4, 0.5, 0.5, 0.5}, true);
+    wait(600);
+    glide(QPointF(700, 500), QPointF(760, 520), Qt::NoButton);
+    check(strokes() == 1 && bounds(b->elements().first()).right() < 400,
+          QStringLiteral("a pen whose release never came: its stroke ends where it was, and the pointer draws nothing (%1 strokes)").arg(strokes()));
+    d.drag(QPointF(500, 300), QPointF(600, 340));
+    d.drag(QPointF(500, 400), QPointF(600, 440));
+    check(strokes() == 3, QStringLiteral("…and the mouse draws again, each stroke by itself (%1 strokes)").arg(strokes()));
+    d.tablet({QPointF(295, 495)}, {0});   // (it comes near before it touches)
+    d.tablet({QPointF(300, 500), QPointF(340, 520), QPointF(380, 540)}, {0.4, 0.5, 0.5});
+    check(strokes() == 4, "…and so does the pen");
+    wait(500);
+    fresh();
+    a = box(QRectF(300, 200, 160, 100));
+    touch({{QPointF(380, 250), Down}});
+    touch({{QPointF(400, 250), Moved}});
+    touch({{QPointF(420, 250), Moved}});
+    wait(600);
+    dragWith(Qt::LeftButton, QPointF(420, 250), QPointF(480, 300));
+    check(near(placeOf(a), QPointF(400, 250)), QStringLiteral("a finger whose end never came: the mouse moves items again (item at %1)").arg(said(placeOf(a))));
+    touch({{QPointF(480, 300), Up}});
+    wait(500);
+    // …but one that only rests for a while (the mouse lies still, the window draws) keeps hold
+    fresh();
+    a = box(QRectF(300, 200, 160, 100));
+    d.move(QPointF(700, 500));
+    touch({{QPointF(380, 250), Down}});
+    touch({{QPointF(400, 250), Moved}});
+    touch({{QPointF(420, 250), Moved}});
+    for (int i = 0; i < 16; ++i) { d.canvas->update(); wait(50); }
+    touch({{QPointF(440, 250), Moved}});
+    touch({{QPointF(460, 250), Moved}});
+    touch({{QPointF(460, 250), Up}});
+    wait(30);
+    check(near(placeOf(a), QPointF(380, 200)), QStringLiteral("a finger that rests in the middle of a drag keeps hold of the item (item at %1)").arg(said(placeOf(a))));
     wait(500);
 
     // ---- a screenshot on a board that has things on it ----

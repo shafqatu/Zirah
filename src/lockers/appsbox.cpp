@@ -1247,7 +1247,8 @@ void forget(const QString &desktopId)
 }
 
 // The shell says it in the person's language (uninstall.cpp): code is "down" (the box
-// didn't start), "changed" (something else would go than was shown) or "stuck"
+// didn't start), "changed" (something else would go than was shown), "busy" (software is
+// being installed or taken out in it) or "stuck"
 int ownFail(const char *code, const QString &why)
 {
     say({{"error", QStringLiteral("nothing was uninstalled (%1) %2").arg(QLatin1String(code), why).trimmed()}, {"code", code}, {"why", why}});
@@ -1266,12 +1267,21 @@ int removeOwn(const OwnApp &a, const QString &as, const QString &with)
         if (!startBox(a.box, &why)) return ownFail("down", why);
         // Only what the person saw: an app the box's package manager doesn't
         // have, or can't take out, just leaves Applications
-        if (as == QLatin1String("hand") || as == QLatin1String("vital")) l.state = as;
-        else l = askBox(a, {"remove", a.app, with});
+        if (as == QLatin1String("hand") || as == QLatin1String("vital")) {
+            l.state = as;
+        } else if (as == QLatin1String("gone") || as == QLatin1String("nobox")) {
+            // The card said there's nothing left to uninstall (the box was away while a
+            // copy was put back, say): if it's there after all, nothing is done
+            l = askBox(a, {"look", a.app});
+            if (l.state != QLatin1String("gone")) return ownFail("changed", {});
+        } else {
+            l = askBox(a, {"remove", a.app, with});
+        }
     }
     if (l.state == QLatin1String("changed") || ((l.state == QLatin1String("hand") || l.state == QLatin1String("vital")) && l.state != as))
         return ownFail("changed", l.why);
     if (l.state == QLatin1String("stuck")) return ownFail("stuck", l.why);
+    if (l.state == QLatin1String("busy")) return ownFail("busy", {});
     stage("remove", 0.8, tr("Taking it out of Apps…"));
     forget(a.id);
     const bool uninstalled = l.state == QLatin1String("package");
