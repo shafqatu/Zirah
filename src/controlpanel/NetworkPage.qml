@@ -98,7 +98,7 @@ Column {
             else if (parts[1] === "add") { go("vpn"); vpnSheets.openAdd(parts[2] === "sample") }
             else if (parts[1] === "work") { go("vpn"); if (parts[2] === "sample") vpnSheets.sampleOf("work"); else vpnSheets.openWork("") }
             else if (parts[1] === "provider") { go("vpn"); vpnSheets.openProvider(parts[2] || "nordvpn") }
-            else if (parts[1] === "places") { go("vpn-places", ""); Qt.callLater(() => subLoader.item && subLoader.item.fillSample()) }
+            else if (parts[1] === "places" && parts[2] === "sample") { go("vpn-places", ""); Qt.callLater(() => subLoader.item && subLoader.item.fillSample()) }
             else if (parts[1] && parts[2] === "places") go("vpn-places", parts[1])
             else if (parts[1] === "qr") { go("vpn"); vpnSheets.openQr(parts[2] === "sample") }
             else if (parts[1] && parts[2] === "pq") go("vpn-pq", parts[1])

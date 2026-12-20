@@ -51,10 +51,6 @@ class VpnFinder : public QObject
     // Tells of VPN files that arrive in Downloads from now on
     Q_INVOKABLE void watchDownloads(bool on);
 
-    // "us-nyc-wg-301" → us, New York (static: the test reads it)
-    static void whereIs(const QString &name, QString *cc, QString *city);
-    // What differs from file to file taken out: templates and each file's own lines
-    static void takeApart(const QString &text, QString *common, QStringList *own);
 
   signals:
     void probingChanged();

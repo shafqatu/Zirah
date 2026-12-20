@@ -257,7 +257,7 @@ qt_add_qml_module(ferrix-control-panel
         ${CMAKE_SOURCE_DIR}/common/netcontrol.cpp ${CMAKE_SOURCE_DIR}/common/netcontrol.h
         ${CMAKE_SOURCE_DIR}/common/netextras.cpp ${CMAKE_SOURCE_DIR}/common/netextras.h
         # …files of every kind, the kind behind an address, places on the map
-        vpnfinder.cpp vpnfinder.h
+        vpnfinder.cpp vpnfinder.h vpnplaces.cpp vpnplaces.h
         # The AI service (Ai) and each person's AI history (AiHistory)
         ${CMAKE_SOURCE_DIR}/common/aiclient.cpp ${CMAKE_SOURCE_DIR}/common/aiclient.h
         ${CMAKE_SOURCE_DIR}/common/aihistory.cpp ${CMAKE_SOURCE_DIR}/common/aihistory.h
@@ -345,3 +345,8 @@ target_link_libraries(ferrix-control-panel PRIVATE ferrix-versions-client)
 target_link_libraries(ferrix-control-panel PRIVATE ferrixfriend)
 install(TARGETS ferrix-control-panel RUNTIME DESTINATION bin)
 install(FILES org.ferrix.ControlPanel.desktop DESTINATION share/applications)
+
+# Where a VPN's places are, from their files' names: make tests APP=vpnplaces
+find_package(Qt6 REQUIRED COMPONENTS Test)
+add_executable(ferrix-vpnplaces-tests EXCLUDE_FROM_ALL tests/tst_vpnplaces.cpp vpnplaces.cpp vpnplaces.h)
+target_link_libraries(ferrix-vpnplaces-tests PRIVATE Qt6::Core Qt6::Test)
