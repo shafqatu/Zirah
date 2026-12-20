@@ -250,6 +250,10 @@ private:
     void retryAddons();
     void queueAddon(const QString &name, const QString &version, bool install);
     void runAddonJobs();
+    bool stepAside();
+    void nextAddon();
+    void afterAddons();
+    void wantAddonInfo();
     void runAddonSysupdate(const AddonJob &job);
     void addonJobDone(const AddonJob &job, int code, const QString &err, bool unavailable);
     void mergeLive(const QString &name);
@@ -296,4 +300,10 @@ private:
     QNetworkReply *m_addonListReply = nullptr;
     QNetworkReply *m_addonWholeReply = nullptr;   // a carried-over add-on's .xz, downloaded here
     bool m_addonInfoWait = false;                 // its .json first
+    QString m_aside;                              // the version whose download waits while an add-on asked for comes
+    // The add-ons' details for the running version, while they aren't here
+    QTimer m_infoRetry;
+    int m_infoTries = 0;
+    qint64 m_infoAsked = 0;                       // ms since the epoch, the last try
+    QString m_infoWhy;                            // asking, unreachable, none (not in the channel)
 };

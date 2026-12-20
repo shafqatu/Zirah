@@ -221,6 +221,8 @@ QJsonObject Updates::addonState(const QJsonObject &entry) const
     const QJsonObject info = m_state.value(QLatin1String("addonInfo")).toObject().value(name).toObject();
     const QJsonObject mine = info.value(m_current).toObject();
     o[QStringLiteral("published")] = !mine.isEmpty();
+    // Why not (yet): asking, unreachable, or none (not in the channel)
+    if (mine.isEmpty() && !m_infoWhy.isEmpty()) o[QStringLiteral("offer")] = m_infoWhy;
     if (!mine.isEmpty()) {
         o[QStringLiteral("downloadSize")] = mine.value(QLatin1String("size")).toDouble();
         o[QStringLiteral("installedSize")] = mine.value(QLatin1String("installedSize")).toDouble();
@@ -356,7 +358,8 @@ QJsonObject Updates::addonState(const QJsonObject &entry) const
     if (m_addonErrors.contains(name)) o[QStringLiteral("error")] = m_addonErrors.value(name);
     if (addonBusy() && m_addonJob.name == name) o[QStringLiteral("job")] = QJsonObject{{"version", m_addonJob.version}, {"progress", int(m_addonProgress)}};
     for (const AddonJob &j : m_addonJobs)
-        if (j.name == name && !o.contains(QLatin1String("job"))) o[QStringLiteral("job")] = QJsonObject{{"version", j.version}, {"progress", 0}};
+        if (j.name == name && !o.contains(QLatin1String("job")))
+            o[QStringLiteral("job")] = QJsonObject{{"version", j.version}, {"progress", 0}, {"behind", m_phase == QLatin1String("downloading")}};
     return o;
 }
 
@@ -364,32 +367,21 @@ QString Updates::Addons()
 {
     // An add-on fetched on first use (Live=yes: Lockers' "vm") shows its
     // size before it's installed: the channel's details for the running
-    // version, read now (once per run) rather than at the next check
-    static bool askedLive = false;
-    if (!askedLive) {
-        const QJsonObject info = m_state.value(QLatin1String("addonInfo")).toObject();
-        for (const QJsonValue &v : addonCatalog()) {
-            const QJsonObject e = v.toObject();
-            if (e.value(QLatin1String("live")).toBool() && !info.value(e.value(QLatin1String("name")).toString()).toObject().contains(m_current)) {
-                askedLive = true;
-                QTimer::singleShot(0, this, [this] { fetchAddonInfo(m_current); });
-                break;
-            }
-        }
+    // version, read now rather than at the next check. The same for a card an
+    // add-on is for, and no list of cards yet.
+    bool want = false;
+    const QJsonObject info = m_state.value(QLatin1String("addonInfo")).toObject();
+    for (const QJsonValue &v : addonCatalog()) {
+        const QJsonObject e = v.toObject();
+        want = want || (e.value(QLatin1String("live")).toBool() && !info.value(e.value(QLatin1String("name")).toString()).toObject().contains(m_current));
     }
-    // A card an add-on is for, and no list of cards yet: read the channel's
-    // add-on details now (once per run) rather than at the next check
-    static bool asked = false;
-    if (!asked && gpuList().isEmpty()) {
+    if (!want && gpuList().isEmpty()) {
         for (const QJsonValue &v : addonCatalog()) {
             const QString spec = v.toObject().value(QLatin1String("devices")).toString();
-            if (!spec.isEmpty() && !devicesFor(spec).isEmpty()) {
-                asked = true;
-                QTimer::singleShot(0, this, [this] { fetchAddonInfo(m_current); });
-                break;
-            }
+            want = want || (!spec.isEmpty() && !devicesFor(spec).isEmpty());
         }
     }
+    if (want) wantAddonInfo();
     QJsonArray out;
     QSet<QString> seen;
     for (const QJsonValue &v : addonCatalog()) {
@@ -413,6 +405,48 @@ QString Updates::Addons()
         f.commit();
     }
     return QString::fromUtf8(json);
+}
+
+// Asks the channel what it has in add-ons for the running version, and again
+// when that didn't work: the desktop asks at sign-in, and a laptop's Wi-Fi is
+// often not connected yet then. (Asked once per run before 0.9.5: "Get
+// Tailscale" stayed grey until the next check, up to a day.)
+void Updates::wantAddonInfo()
+{
+    if (m_infoWhy == QLatin1String("asking") || m_infoWhy == QLatin1String("none")) return;
+    const qint64 ms = QDateTime::currentMSecsSinceEpoch();
+    if (m_infoAsked != 0 && ms - m_infoAsked >= 0 && ms - m_infoAsked < 5000) return;   // (a window that looks every few seconds)
+    m_infoAsked = ms;
+    m_infoWhy = QStringLiteral("asking");
+    QTimer::singleShot(0, this, [this] {
+        QStringList names;
+        for (const QJsonValue &v : addonCatalog())
+            names << QStringLiteral("addon-%1_%2.json").arg(v.toObject().value(QLatin1String("name")).toString(), m_current);
+        const QString version = m_current;
+        auto left = std::make_shared<int>(int(names.size()));   // (each name is told once, when the list itself came)
+        auto cut = std::make_shared<bool>(false);
+        auto ended = [this, left, cut] {
+            if (--*left > 0) return;
+            if (!*cut) {
+                m_infoTries = 0;
+                m_infoRetry.stop();
+                m_infoWhy = QStringLiteral("none");   // (for the ones the list doesn't have)
+            } else {
+                static const int kWait[] = {10, 20, 60, 5 * 60, 15 * 60};
+                m_infoWhy = QStringLiteral("unreachable");
+                m_infoRetry.start(kWait[std::min(m_infoTries++, 4)] * 1000);
+            }
+            emit Changed();
+        };
+        fetchListed(names, [this, version, ended](const QString &file, const QByteArray &body) {
+            storeAddonInfo(version, file, body);
+            ended();
+        }, [left, cut, ended](const QString &why) {
+            if (why != QLatin1String("unlisted")) *cut = true;
+            if (why != QLatin1String("unlisted") && why != QLatin1String("mismatch")) *left = 1;   // (no list: told once for all)
+            ended();
+        });
+    });
 }
 
 QJsonObject Updates::gpuList() const
@@ -531,25 +565,42 @@ void Updates::queueAddon(const QString &name, const QString &version, bool insta
 
 void Updates::runAddonJobs()
 {
-    // One at a time, and not while Ferrix itself downloads
-    if (addonBusy() || m_addonJobs.isEmpty() || m_phase == QLatin1String("downloading")) return;
+    // One at a time, and not while Ferrix itself downloads: that waits while
+    // one the person asked for comes
+    if (addonBusy() || m_addonJobs.isEmpty()) return;
+    if (m_phase == QLatin1String("downloading") && !stepAside()) return;
     m_addonJob = m_addonJobs.takeFirst();
     m_addonProgress = 0;
     const AddonJob job = m_addonJob;
     QDir().mkpath(addonDir(job.name));
     // Published with no files of its own for that version (carried over from
     // an earlier one, smaller.cpp): its addon-NAME_<version>.json says whose
-    // files are its own, so that first, if it isn't here yet
+    // files are its own, so that first, if it isn't here yet. And the
+    // channel's list itself: it's only kept while this service runs, so after
+    // a start it isn't here until the next check, up to a day later (0.9.4
+    // said "no add-on for Ferrix 0.9.4 yet" to everything asked for then).
     const QString json = QStringLiteral("addon-%1_%2.json").arg(job.name, job.version);
-    if (!job.infoTried && addonImage(job.name, job.version) == job.version && m_sums.contains(json)
-        && !m_sums.contains(QStringLiteral("addon-%1_%2.raw.xz").arg(job.name, job.version))
-        && !m_sums.contains(QStringLiteral("addon-%1_%2.raw").arg(job.name, job.version))) {
+    if (!job.infoTried
+        && (job.install || m_sums.isEmpty()
+            || (addonImage(job.name, job.version) == job.version && m_sums.contains(json)
+                && !m_sums.contains(QStringLiteral("addon-%1_%2.raw.xz").arg(job.name, job.version))
+                && !m_sums.contains(QStringLiteral("addon-%1_%2.raw").arg(job.name, job.version))))) {
         m_addonInfoWait = true;
         auto once = std::make_shared<bool>(false);
-        auto after = [this, once, job] {
+        auto after = [this, once, job](const QString &why) {
             if (*once) return;
             *once = true;
             m_addonInfoWait = false;
+            if (!QFileInfo(addonDir(job.name)).isDir()) {   // removed meanwhile
+                addonJobDone(job, 1, QString(), false);
+                return;
+            }
+            if (m_sums.isEmpty()) {
+                // No list, so nothing to check a download with
+                addonJobDone(job, 1, why == QLatin1String("gpg") || why == QLatin1String("mldsa") ? QStringLiteral("DOWNLOAD INVALID")
+                                                                                                  : QStringLiteral("Connection refused"), false);
+                return;
+            }
             AddonJob again = job;
             again.infoTried = true;
             m_addonJobs.prepend(again);
@@ -558,8 +609,8 @@ void Updates::runAddonJobs()
         const QString version = job.version;
         fetchListed({json}, [this, version, after](const QString &file, const QByteArray &body) {
             storeAddonInfo(version, file, body);
-            after();
-        }, [after](const QString &) { after(); });
+            after({});
+        }, after);
         emit Changed();
         return;
     }
@@ -629,11 +680,16 @@ void Updates::addonJobDone(const AddonJob &job, int code, const QString &err, bo
         pruneAddonImages(job.name);
     } else if (!removed) {
         QString why;
-        if (unavailable)
+        // (a version that's been overtaken: its add-ons leave the channel with it)
+        const QString newer = !ready().isEmpty() ? ready() : available();
+        if (unavailable && job.version == m_current && !newer.isEmpty())
+            why = tr("It isn’t offered for Ferrix %1 any more. Update to Ferrix %2, then get it.").arg(job.version, newer);
+        else if (unavailable)
             why = tr("There’s no add-on for Ferrix %1 yet. Ferrix checks every day.").arg(job.version);
         // (sysupdate's log always names SHA256SUMS and gpg: downloadTrouble())
         else if (const QString trouble = downloadTrouble(err); trouble == QLatin1String("unreachable"))
-            why = tr("Ferrix couldn’t reach its update server. It tries again later.");
+            why = job.install && job.version == m_current ? tr("Ferrix couldn’t reach its update server. Try again once this computer is online.")
+                                                          : tr("Ferrix couldn’t reach its update server. It tries again later.");
         else if (trouble == QLatin1String("brokeOff"))
             // One the person asked for is undone below (Install again); the
             // others come with the next check
@@ -657,7 +713,35 @@ void Updates::addonJobDone(const AddonJob &job, int code, const QString &err, bo
     }
     reconsiderHolds();
     emit Changed();
-    if (!m_addonJobs.isEmpty()) runAddonJobs();
+    afterAddons();
+}
+
+// Ferrix's own download waits while the add-ons the person asked for come
+// (pieces that came are kept: it carries on from there). Not once the new
+// version is being written, which takes a minute or two: they wait for that.
+bool Updates::stepAside()
+{
+    if (!m_pieced || m_proc || m_pc.step == QLatin1String("writing")) return false;
+    const auto asked = [](const AddonJob &j) { return j.install; };
+    if (std::none_of(m_addonJobs.cbegin(), m_addonJobs.cend(), asked)) return false;
+    std::stable_partition(m_addonJobs.begin(), m_addonJobs.end(), asked);
+    const QString version = m_downloading;
+    qInfo("ferrix-updated: Ferrix %s waits while %s comes", qPrintable(version), qPrintable(m_addonJobs.first().name));
+    pauseDownload();
+    m_aside = version;
+    return true;
+}
+
+// The next add-on, or what waited for them
+void Updates::afterAddons()
+{
+    if (!m_addonJobs.isEmpty()) {
+        runAddonJobs();
+        return;
+    }
+    const QString version = m_aside;
+    m_aside.clear();
+    if (!version.isEmpty() && available() == version && m_phase == QLatin1String("idle") && ready().isEmpty()) startDownload(version);
     else maybeAutoDownload();
 }
 

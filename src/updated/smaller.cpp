@@ -879,7 +879,7 @@ void Updates::stopAddonPieces()
         j->deleteLater();
     }
     // (the next add-on, if any)
-    QTimer::singleShot(0, this, [this] { runAddonJobs(); });
+    QTimer::singleShot(0, this, [this] { if (!addonBusy()) afterAddons(); });
 }
 
 // Folders of versions that are gone (overtaken, withdrawn, already running)

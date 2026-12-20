@@ -195,6 +195,8 @@ bool Updates::start()
     m_daily.start();
     m_retry.setSingleShot(true);
     connect(&m_retry, &QTimer::timeout, this, [this] { retryDownload(m_retryVersion); });
+    m_infoRetry.setSingleShot(true);
+    connect(&m_infoRetry, &QTimer::timeout, this, [this] { Addons(); });   // (asks again if it's still missing)
     // Pieces arrive often: the page hears about them at most every 0.4 s
     m_progressTimer.setSingleShot(true);
     connect(&m_progressTimer, &QTimer::timeout, this, [this] { emit Changed(); });
@@ -612,7 +614,9 @@ void Updates::runCheck(bool manual)
         fetchSizes();
         cleanStaging();
         // What the channel has in add-ons, for this version and the next
-        fetchAddonInfo(m_current);
+        m_infoWhy.clear();
+        m_infoAsked = 0;
+        wantAddonInfo();
         if (!av.isEmpty()) fetchAddonInfo(av);
         emit Changed();
         maybeAutoDownload();
@@ -659,6 +663,7 @@ void Updates::fetchListed(const QStringList &names, const std::function<void(con
     auto get = [this](const QString &url) {
         QNetworkRequest req{QUrl(url)};
         req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+        req.setTransferTimeout(30 * 1000);   // (small files; a network that swallows everything must not hold the add-ons up)
         return m_net.get(req);
     };
     auto fail = [failed](const QString &why) { if (failed) failed(why); };
@@ -883,6 +888,7 @@ void Updates::startDownload(const QString &version)
             addHistory(version, QStringLiteral("refused"), QStringLiteral("Not downloaded: its description lacks the start file's checksum."));
             setError(QStringLiteral("Ferrix %1 wasn't downloaded: its description lacks what Ferrix checks it with.").arg(version));
             emit Changed();
+            nextAddon();
             return;
         }
         m_verifiedUki[version] = uki;
@@ -897,6 +903,7 @@ void Updates::startDownload(const QString &version)
             setError(QStringLiteral("Ferrix %1 isn't complete on the update server yet. Ferrix tries again later.").arg(version));
             emit Changed();
         }
+        nextAddon();   // (one asked for meanwhile goes first)
     }, [this, version, refused](const QString &why) {
         if (*refused || m_phase != QLatin1String("downloading") || m_downloading != version || m_proc || m_pieced) return;
         *refused = true;
@@ -917,6 +924,7 @@ void Updates::startDownload(const QString &version)
             setError(QStringLiteral("The list of updates wasn't signed with both of Ferrix's keys, so nothing was downloaded."));
         }
         emit Changed();
+        nextAddon();
     });
 }
 
@@ -1026,6 +1034,7 @@ void Updates::finishDownload(int code, const QString &err)
                                      QStringLiteral("whole"));
     if (!pieced) m_fallback.clear();
     emit Changed();
+    nextAddon();
 }
 
 // The start file systemd-sysupdate just wrote must be the one the channel's
@@ -1060,6 +1069,7 @@ void Updates::Pause()
 {
     authorize(QStringLiteral("org.ferrix.updates.download"), [this] {
         if (m_phase == QLatin1String("downloading")) pauseDownload();
+        m_aside.clear();
         return QString();
     });
 }
@@ -1077,7 +1087,14 @@ void Updates::pauseDownload()
         m_downloading.clear();
         m_progress = 0;
         emit Changed();
+        nextAddon();
     }
+}
+
+// An add-on that waited for Ferrix's own download
+void Updates::nextAddon()
+{
+    if (!m_addonJobs.isEmpty()) QTimer::singleShot(0, this, [this] { runAddonJobs(); });
 }
 
 // ---- Restarting, going back -------------------------------------------------------

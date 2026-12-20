@@ -129,6 +129,13 @@ Item {
             } else if (sh.installing && NetExtras.busy !== "ts-install" && sh.addon.state === "failed") sh.installing = false
         }
     }
+    // Not known yet whether there's a Tailscale to get (no internet when the
+    // desktop started, say): looked again while the sheet waits
+    Timer {
+        running: addSheet.open && sh.tsPick && sh.addon.available !== true && (sh.addon.offer === "asking" || sh.addon.offer === "unreachable")
+        interval: 6000; repeat: true
+        onTriggered: NetExtras.refresh()
+    }
     QrReader {
         id: reader
         onFound: (text, source) => sh.readCode(text)
@@ -317,7 +324,9 @@ Item {
             spacing: 5
             Item {
                 width: parent.width; height: dlText.implicitHeight
-                Text { id: dlText; text: sh.addon.state === "failed" ? qsTr("Tailscale didn’t arrive") : (sh.addon.progress || 0) > 0 ? qsTr("Getting Tailscale…") : qsTr("Asking for an administrator’s password…")
+                Text { id: dlText; text: sh.addon.state === "failed" ? qsTr("Tailscale didn’t arrive")
+                                : NetExtras.busy === "ts-install" ? qsTr("Asking for an administrator’s password…")
+                                : sh.addon.behind === true ? qsTr("Ferrix’s own update is being put in place; Tailscale comes right after.") : qsTr("Getting Tailscale…")
                        color: sh.addon.state === "failed" ? sh.c.bad : sh.c.text; font.family: sh.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
                 Text { anchors.right: parent.right; visible: sh.downloading && (sh.addon.progress || 0) > 0
                        text: qsTr("%1 of %2").arg(P.mib((sh.addon.size || 0) * (sh.addon.progress || 0) / 100)).arg(P.mib(sh.addon.size || 0))
@@ -418,6 +427,8 @@ Item {
                 width: parent.width - addButtons.width - 20
                 anchors.verticalCenter: parent.verticalCenter
                 text: sh.tsPick ? (sh.addon.available === true ? qsTr("Needs an administrator’s password, like other add-ons. Ready in a minute, no restart.")
+                                 : sh.addon.offer === "asking" ? qsTr("Asking Ferrix’s update server…")
+                                 : sh.addon.offer === "unreachable" ? qsTr("Ferrix can’t reach its update server. Once this computer is online, this carries on by itself.")
                                                                : qsTr("Add-ons come with installed Ferrix, through its updates; this one doesn’t offer Tailscale."))
                     : NetExtras.level === "strict" ? qsTr("Like Wi-Fi, anyone at this computer can use VPNs. Strict asks for an administrator’s password to add one.")
                                                    : qsTr("Like Wi-Fi, anyone at this computer can add and use VPNs. Strict asks for an administrator’s password.")

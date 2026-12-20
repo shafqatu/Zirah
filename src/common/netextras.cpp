@@ -148,10 +148,20 @@ void NetExtras::readAddon()
                 // Offered only once the channel has it for this version (or it's here already)
                 const bool offered = a.value(QLatin1String("published")).toBool() || a.value(QLatin1String("installed")).toBool()
                                      || a.value(QLatin1String("merged")).toBool();
-                out = QVariantMap{{"available", offered}, {"state", a.value(QLatin1String("state")).toString()},
+                // In the page's words: downloading, failed (and why), else the
+                // service's own (it says "installing", and "none" again with
+                // an error for one that didn't come)
+                const QString error = a.value(QLatin1String("error")).toString(), was = a.value(QLatin1String("state")).toString();
+                const QString state = was == QLatin1String("installing") ? QStringLiteral("downloading")
+                                    : was != QLatin1String("on") && !error.isEmpty() ? QStringLiteral("failed") : was;
+                out = QVariantMap{{"available", offered}, {"state", state},
+                                  // Not offered (yet) because: asking, unreachable, none
+                                  {"offer", a.value(QLatin1String("offer")).toString()},
+                                  // Ferrix's own update is being written: it comes after that
+                                  {"behind", a.value(QLatin1String("job")).toObject().value(QLatin1String("behind")).toBool()},
                                   {"progress", a.value(QLatin1String("job")).toObject().value(QLatin1String("progress")).toInt()},
                                   {"size", a.value(QLatin1String("downloadSize")).toVariant()}, {"installedSize", a.value(QLatin1String("installedSize")).toVariant()},
-                                  {"error", a.value(QLatin1String("error")).toString()},
+                                  {"error", error},
                                   // Tailscale's own version (the add-on's "driver"), once the channel told it
                                   {"version", a.value(QLatin1String("driver")).toString()}};
             }
@@ -368,6 +378,12 @@ void NetExtras::installTailscale()
     m.setInteractiveAuthorizationAllowed(true);
     setBusy(QStringLiteral("ts-install"));
     setError({});
+    // (what the last try ended with isn't this one's)
+    if (m_tsAddon.value(QStringLiteral("state")).toString() == QLatin1String("failed")) {
+        m_tsAddon[QStringLiteral("state")] = QStringLiteral("none");
+        m_tsAddon[QStringLiteral("error")] = QString();
+        emit changed();
+    }
     auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, FerrixPassword::kCallerWaitMs), this);
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();

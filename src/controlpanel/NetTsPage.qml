@@ -159,6 +159,8 @@ Column {
                     width: parent.width
                     text: tp.st === "absent"
                           ? (tp.addon.available === true ? qsTr("Ferrix fetches Tailscale’s own Debian package, checks it with Tailscale’s key and merges it in as a signed add-on: %1 to download, no restart.").arg(P.mib(tp.addon.size || 0))
+                             : tp.addon.offer === "asking" ? qsTr("Asking Ferrix’s update server…")
+                             : tp.addon.offer === "unreachable" ? qsTr("Ferrix can’t reach its update server. Once this computer is online, this carries on by itself.")
                                                          : qsTr("Add-ons come with installed Ferrix, through its updates; this one doesn’t offer it."))
                           : qsTr("On Tailscale’s own page in Firefox, or with your phone; or with an auth key from the admin console. Ferrix never sees your password.")
                 }
@@ -167,7 +169,7 @@ Column {
                 id: getBtn
                 anchors.verticalCenter: parent.verticalCenter
                 primary: true
-                enabled: tp.st !== "absent" || tp.addon.available === true
+                enabled: tp.st !== "absent" || tp.addon.available === true || tp.addon.offer === "asking" || tp.addon.offer === "unreachable"
                 text: tp.st === "absent" ? qsTr("Get Tailscale…") : qsTr("Sign in…")
                 onClicked: tp.st === "absent" ? tp.page.addTailscale() : tp.page.tsSignIn()
             }
