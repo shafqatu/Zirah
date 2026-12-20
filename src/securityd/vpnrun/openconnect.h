@@ -1,4 +1,3 @@
-Fetched 33.3 kB in 1s (38.5 kB/s)
 /*
  * OpenConnect (SSL + DTLS) VPN client
  *

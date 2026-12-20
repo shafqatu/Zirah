@@ -142,7 +142,9 @@ QString apply(const Settings &s, bool names)
         } else {
             if (!split.isEmpty() || !domains.isEmpty())
                 tools::run(kResolvectl, QStringList{QStringLiteral("domain"), kIface} + domains + split, {}, 5000);
-            tools::run(kResolvectl, {QStringLiteral("default-route"), kIface, QStringLiteral("false")}, {}, 5000);
+            // A server that doesn't say which names are its own (IKEv2's usually don't):
+            // its names servers are asked beside the network's, and the first to know answers
+            tools::run(kResolvectl, {QStringLiteral("default-route"), kIface, split.isEmpty() && domains.isEmpty() ? QStringLiteral("true") : QStringLiteral("false")}, {}, 5000);
         }
     }
     return {};

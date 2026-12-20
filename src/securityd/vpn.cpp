@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "vpn.h"
+#include "p12.h"
 #include "tools.h"
+
+#include <QCoreApplication>
 
 #include <optional>
 #include <QDBusArgument>
@@ -515,6 +518,14 @@ QVariant plistValue(QXmlStreamReader &x, int depth = 0)
 }
 
 // A certificate as PEM, whichever way it came
+// Why a certificate's file can't be used with this password; nothing when it can
+QString p12Why(const QByteArray &data, const QByteArray &password)
+{
+    const p12::Opened o = p12::open(data, password);
+    return o.ok ? QString() : o.wrongPassword ? QCoreApplication::translate("Vpns", "That isn’t the certificate’s password.")
+                                              : QCoreApplication::translate("Vpns", "That isn’t a .p12 file Ferrix can open.");
+}
+
 QByteArray pem(const QByteArray &c)
 {
     if (c.isEmpty() || c.contains("-----BEGIN CERTIFICATE-----")) return c;
@@ -839,7 +850,8 @@ QString Vpns::create(const QJsonObject &o, QString *id)
         r.p12 = data("p12");
         r.p12pass = o.value(QLatin1String("p12pass")).toString().toUtf8();
         r.ca = data("ca");
-        const QString why = check(r);
+        QString why = check(r);
+        if (why.isEmpty() && !r.p12.isEmpty()) why = p12Why(r.p12, r.p12pass);
         return why.isEmpty() ? keep(r, id) : why;
     }
     const QString token = o.value(QLatin1String("token")).toString();
@@ -885,6 +897,10 @@ QString Vpns::set(const QString &id, const QJsonObject &o)
 {
     Profile *p = find(id);
     if (!p) return tr("There’s no such VPN.");
+    if (o.contains(QLatin1String("certPass"))) {   // said before anything is changed
+        const QString why = p12Why(tools::readFile(kKeys + u'/' + id + QStringLiteral(".p12")), oneLine(o.value(QLatin1String("certPass")).toString()).toUtf8());
+        if (!why.isEmpty()) return why;
+    }
     if (o.contains(QLatin1String("name")) && !oneLine(o.value(QLatin1String("name")).toString()).isEmpty())
         p->name = oneLine(o.value(QLatin1String("name")).toString()).left(64);
     if (o.contains(QLatin1String("killSwitch"))) {
@@ -991,6 +1007,8 @@ QString Vpns::connectTo(const QString &id)
     m_error.clear();
     m_wrong = false;
     m_typed = {};
+    m_keep = {};
+    m_keptGiven = false;
     askOver();
     setState(QStringLiteral("connecting"));
     // The kill switch first: nothing slips out while it connects
@@ -1339,18 +1357,16 @@ void Vpns::managementLine(const QByteArray &line)
             m_signedOut = true;
         } else if (what == "KEEP") {
             const QJsonObject o = object();
-            if (o.contains(QLatin1String("user"))) pp->user = oneLine(o.value(QLatin1String("user")).toString()).left(256);
-            if (o.contains(QLatin1String("group"))) pp->group = oneLine(o.value(QLatin1String("group")).toString()).left(256);
-            if (o.contains(QLatin1String("web"))) pp->web = o.value(QLatin1String("web")).toBool();
-            save();
+            // (kept once they've worked: a mistyped name isn't offered again)
+            for (auto it = o.begin(); it != o.end(); ++it) m_keep.insert(it.key(), it.value());
         } else if (what == "SENDS") {
             // What goes through it, known now: the kill switch can do its work
             const bool all = rest.startsWith("all");
             const QStringList nets = all ? QStringList{QStringLiteral("0.0.0.0/0"), QStringLiteral("::/0")}
                                          : QString::fromLatin1(rest.mid(rest.indexOf(',') + 1)).split(u' ', Qt::SkipEmptyParts);
-            const bool first = pp->allowedIps.isEmpty();
+            const bool first = pp->allowedIps.isEmpty(), wasAll = pp->all();
             pp->allowedIps = nets.isEmpty() ? QStringList{QStringLiteral("pushed")} : nets;
-            if (first) pp->killSwitch = all ? QStringLiteral("drop") : QStringLiteral("never");
+            if (first || (all && !wasAll)) pp->killSwitch = all ? QStringLiteral("drop") : QStringLiteral("never");
             else if (!all) pp->killSwitch = QStringLiteral("never");
             save();
             applyKillSwitch();
@@ -1360,7 +1376,7 @@ void Vpns::managementLine(const QByteArray &line)
                 // Only a user name and a password, both kept: answered by itself
                 QString user, password;
                 const bool again = !q.value(QLatin1String("error")).toString().isEmpty();
-                const bool kept = login(p->id, &user, &password) && !again;
+                const bool kept = login(p->id, &user, &password) && !again && !m_keptGiven;
                 QJsonArray fields = q.value(QLatin1String("fields")).toArray();
                 QJsonObject values;
                 bool all = kept;
@@ -1377,6 +1393,8 @@ void Vpns::managementLine(const QByteArray &line)
                 }
                 values.remove(QStringLiteral(" password"));
                 if (all) {
+                    // Once each time: a second password asked for after it is another one (a code)
+                    if (!q.value(QLatin1String("fields")).toArray().isEmpty() && std::any_of(fields.begin(), fields.end(), [](const QJsonValue &v) { return v.toObject().value(QLatin1String("type")).toString() == QLatin1String("password"); })) m_keptGiven = true;
                     sendManagement("answer " + QJsonDocument(QJsonObject{{"fields", values}}).toJson(QJsonDocument::Compact).toBase64());
                     return;
                 }
@@ -1398,6 +1416,14 @@ void Vpns::managementLine(const QByteArray &line)
             m_error.clear();
             m_wrong = false;
             askOver();
+            m_keptGiven = false;
+            if (Profile *pp = find(m_active); pp && !m_keep.isEmpty()) {
+                if (m_keep.contains(QLatin1String("user"))) pp->user = oneLine(m_keep.value(QLatin1String("user")).toString()).left(256);
+                if (m_keep.contains(QLatin1String("group"))) pp->group = oneLine(m_keep.value(QLatin1String("group")).toString()).left(256);
+                if (m_keep.contains(QLatin1String("web"))) pp->web = m_keep.value(QLatin1String("web")).toBool();
+                m_keep = {};
+                save();
+            }
             // The sign-in worked: kept now, if that was asked
             if (!m_typed.first.isEmpty()) {
                 tools::writeFile(kKeys + u'/' + m_active + QStringLiteral(".login"),
@@ -1516,7 +1542,10 @@ void Vpns::answer(const QString &askId, const QJsonObject &o)
             if (type == QLatin1String("user")) typedUser = values.value(name).toString();
             if (type == QLatin1String("password") && typedPassword.isEmpty()) typedPassword = values.value(name).toString();
         }
-        m_typed = o.value(QLatin1String("keep")).toBool() ? qMakePair(typedUser, typedPassword) : QPair<QString, QString>();
+        // (a gateway may ask for the name first and the password after it)
+        if (typedUser.isEmpty()) typedUser = m_keep.value(QLatin1String("user")).toString();
+        if (typedUser.isEmpty()) if (const Profile *pp = find(m_active)) typedUser = pp->user;
+        if (o.value(QLatin1String("keep")).toBool() && !typedPassword.isEmpty()) m_typed = qMakePair(typedUser, typedPassword);
         a.insert(QStringLiteral("fields"), values);
         a.remove(QStringLiteral("keep"));
         sendManagement("answer " + QJsonDocument(a).toJson(QJsonDocument::Compact).toBase64());

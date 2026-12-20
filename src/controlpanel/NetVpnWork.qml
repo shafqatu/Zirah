@@ -22,7 +22,7 @@ Item {
     property bool byHand: false
     property string asked: ""           // the address the answer is for
     property var certificate: null      // {fileName, p12}
-    property bool onPage: false         // sign in on their web page
+    property bool viaPage: false         // sign in on their web page
     property bool adding: false
     readonly property var kind: V.kinds.find((k) => k.id === picked) || null
     readonly property var found: ((answer || {}).found || []).map((f) => Object.assign({}, f, { id: (V.kinds.find((k) => k.kind === f.kind && (f.kind !== "openconnect" || k.proto === f.proto)) || {}).id || "" })).filter((f) => f.id !== "")
@@ -45,7 +45,7 @@ Item {
         byHand = false
         asked = ""
         certificate = cert || null
-        onPage = false
+        viaPage = false
         adding = false
         for (const f of [userField, passField, secretField, certPassField]) f.text = ""
         addressField.text = address || ""
@@ -87,7 +87,7 @@ Item {
         const o = { kind: kind.kind, proto: kind.proto, server: asked !== "" && asked === addressField.text.trim() && answer && answer.host ? answer.host : addressField.text.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, ""),
                     port: answer && answer.port && (kind.kind === "openconnect" || kind.kind === "sstp") ? answer.port : 0,
                     path: answer ? answer.path || "" : addressField.text.trim().replace(/^https?:\/\//i, "").replace(/^[^\/]*\/?/, ""),
-                    user: userField.text.trim(), password: onPage ? "" : passField.text, web: webChoice && onPage }
+                    user: userField.text.trim(), password: viaPage ? "" : passField.text, web: webChoice && viaPage }
         if (kind.kind === "ikev2") o.auth = certificate ? "cert" : secretField.text.trim() !== "" ? "psk" : "eap"
         if (secretField.visible && secretField.text.trim() !== "") o.secret = secretField.text.trim()
         if (certificate) { o.p12 = certificate.p12; o.p12pass = certPassField.text }
@@ -112,7 +112,7 @@ Item {
             wk.answer = r
             // The gateways of companies first; a plain IPsec answer last
             if (!wk.byHand && wk.found.length) wk.picked = wk.found[0].id
-            wk.onPage = wk.webChoice && wk.webAsked
+            wk.viaPage = wk.webChoice && wk.webAsked
         }
     }
     QrReader { id: finder }
@@ -233,7 +233,7 @@ Item {
                             Accessible.checked: on
                             Keys.onSpacePressed: wk.picked = modelData.id
                             Text { id: chipText; anchors.centerIn: parent; text: chip.modelData.name; color: chip.on ? (wk.c.mono ? wk.c.bg : "#FFFFFF") : wk.c.text; font.family: wk.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium }
-                            MouseArea { id: chipArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { wk.picked = chip.modelData.id; wk.onPage = wk.webChoice && wk.webAsked } }
+                            MouseArea { id: chipArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { wk.picked = chip.modelData.id; wk.viaPage = wk.webChoice && wk.webAsked } }
                         }
                     }
                 }
@@ -261,9 +261,9 @@ Item {
             Box {
                 visible: ways.two
                 width: (parent.width - 12) / 2; height: ways.tall
-                on: wk.webChoice ? wk.onPage : wk.webAsked
+                on: wk.webChoice ? wk.viaPage : wk.webAsked
                 pick: wk.webChoice
-                onClicked: wk.onPage = true
+                onClicked: wk.viaPage = true
                 Column {
                     id: pageCol
                     x: 15; y: 15; width: parent.width - 30
@@ -279,9 +279,9 @@ Item {
             }
             Box {
                 width: ways.two ? (parent.width - 12) / 2 : parent.width; height: ways.tall
-                on: ways.two && (wk.webChoice ? !wk.onPage : !wk.webAsked)
+                on: ways.two && (wk.webChoice ? !wk.viaPage : !wk.webAsked)
                 pick: wk.webChoice
-                onClicked: wk.onPage = false
+                onClicked: wk.viaPage = false
                 Column {
                     id: hereCol
                     x: 15; y: 15; width: parent.width - 30
@@ -291,8 +291,8 @@ Item {
                     Row {
                         width: parent.width
                         spacing: 8
-                        Field { id: userField; width: (parent.width - 8) / 2; name: placeholder; placeholder: qsTr("User name"); input.activeFocusOnTab: true; onAccepted: passField.input.forceActiveFocus(); input.onActiveFocusChanged: if (input.activeFocus) wk.onPage = false }
-                        Field { id: passField; width: (parent.width - 8) / 2; name: placeholder; placeholder: qsTr("Password"); input.echoMode: TextInput.Password; input.activeFocusOnTab: true; onAccepted: wk.add(); input.onActiveFocusChanged: if (input.activeFocus) wk.onPage = false }
+                        Field { id: userField; width: (parent.width - 8) / 2; name: placeholder; placeholder: qsTr("User name"); input.activeFocusOnTab: true; onAccepted: passField.input.forceActiveFocus(); input.onActiveFocusChanged: if (input.activeFocus) wk.viaPage = false }
+                        Field { id: passField; width: (parent.width - 8) / 2; name: placeholder; placeholder: qsTr("Password"); input.echoMode: TextInput.Password; input.activeFocusOnTab: true; onAccepted: wk.add(); input.onActiveFocusChanged: if (input.activeFocus) wk.viaPage = false }
                     }
                     Field {
                         id: secretField

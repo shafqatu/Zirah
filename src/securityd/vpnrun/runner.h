@@ -38,6 +38,7 @@ private:
     void tell(const char *what, const QJsonObject &o);
     void state(const char *what, const QString &why = {});
     void fail(const QString &why);
+    static QString said(const QString &words);   // the gateway half's and libopenconnect's words, in the person's language
     void quit();
     void ask(const QJsonObject &question);
     void answered(const QJsonObject &answer);
@@ -58,6 +59,8 @@ private:
     void again(const QString &why, int ms);   // dropped: from the start, after a while
     void clear();                         // its programs and the tunnel
     bool markTunnel(const QByteArray &rules);
+    void watchUplink();                   // the network under it: another one, and the gateway connects again
+    static QByteArray uplink();
     QString c(const char *key) const { return m_cfg.value(QLatin1String(key)).toString(); }
 
     QString m_id, m_dir;
@@ -69,6 +72,10 @@ private:
     QProcess m_gateway, m_charon, m_swanctl, m_ppp;
     int m_sock = -1;
     QSocketNotifier *m_notify = nullptr;
+    int m_links = -1;
+    QSocketNotifier *m_linksNotify = nullptr;
+    QTimer m_settled;
+    QByteArray m_uplink;
     int m_hook = -1;
     QSocketNotifier *m_hookNotify = nullptr;
     QString m_user, m_password;

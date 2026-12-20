@@ -59,8 +59,17 @@ void onStop(int)
     if (s_cancel >= 0) { [[maybe_unused]] const ssize_t n = ::write(s_cancel, &x, 1); }
 }
 
+// The network under it changed (another Wi-Fi): connect again right away,
+// instead of finding out from silence
+void onNetwork(int)
+{
+    const char p = OC_CMD_PAUSE;
+    if (s_cancel >= 0) { [[maybe_unused]] const ssize_t n = ::write(s_cancel, &p, 1); }
+}
+
 struct Gateway {
     int sock = -1;
+    bool running = false, lost = false;      // the tunnel is up; its server went silent
     QJsonObject cfg;
     openconnect_info *vpn = nullptr;
     QString proto, server, serverIp;
@@ -379,6 +388,11 @@ void progress(void *, int level, const char *fmt, ...)
     const QString line = QString::fromUtf8(text).trimmed();
     if (line.isEmpty()) return;
     if (level == PRG_ERR) s_gateway->lastError = line.left(300);
+    // It tries again by itself, without telling anyone but the log
+    if (s_gateway->running && !s_gateway->lost && line.startsWith(QLatin1String("Failed to reconnect"))) {
+        s_gateway->lost = true;
+        s_gateway->say({{"t", "state"}, {"state", "trying"}});
+    }
     std::fprintf(stderr, "%s\n", line.toUtf8().constData());
 }
 
@@ -433,7 +447,10 @@ int Gateway::run()
         return 0;
     });
     oc.set_setup_tun_handler(vpn, [](void *p) { static_cast<Gateway *>(p)->tunnelUp(); });
-    oc.set_reconnected_handler(vpn, [](void *p) { static_cast<Gateway *>(p)->say({{"t", "state"}, {"state", "on"}}); });
+    oc.set_reconnected_handler(vpn, [](void *p) {
+        static_cast<Gateway *>(p)->lost = false;
+        static_cast<Gateway *>(p)->say({{"t", "state"}, {"state", "on"}});
+    });
 
     QString end;
     int refused = 0;
@@ -463,11 +480,14 @@ int Gateway::run()
         }
         oc.setup_dtls(vpn, 60);
         int r = 0;
+        running = true;
         while (!s_stop && !cancelled) {
-            // A day of trying when the network goes: the VPN stays "trying", and what it covers stays held
-            r = oc.mainloop(vpn, 86400, RECONNECT_INTERVAL_MIN);
+            // A day of trying when the network goes (after 4 seconds, 8, 12…): the VPN
+            // stays "trying", and what it covers stays held
+            r = oc.mainloop(vpn, 86400, 4);
             if (r) break;
         }
+        running = lost = false;
         if (!problems.isEmpty()) { end = problems.first(); break; }
         if (s_stop || cancelled) break;
         // Signed out by the gateway (the time ran out): sign in again
@@ -489,6 +509,8 @@ int runGateway(int sock)
     sa.sa_handler = onStop;
     ::sigaction(SIGTERM, &sa, nullptr);
     ::sigaction(SIGINT, &sa, nullptr);
+    sa.sa_handler = onNetwork;
+    ::sigaction(SIGUSR1, &sa, nullptr);
     ::signal(SIGPIPE, SIG_IGN);
     Gateway g;
     g.sock = sock;

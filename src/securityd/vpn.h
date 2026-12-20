@@ -215,6 +215,8 @@ private:
     bool m_signedOut = false;            // the person closed the sign-in card
     QJsonObject m_asked;                 // the question itself (a certificate's hash)
     QPair<QString, QString> m_typed;     // the sign-in to keep, once it's accepted
+    QJsonObject m_keep;                  // the name, group and way in it was signed in with, kept once that worked
+    bool m_keptGiven = false;            // the kept password was given this time
     int m_ticks = 0;
     bool m_openFirst = false, m_openWifi = false;   // travelling, "VPN first"; on Wi-Fi without a password now
     Rosenpass m_pq;

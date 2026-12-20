@@ -3,6 +3,7 @@
 
 #include "link.h"
 
+#include "../p12.h"
 #include "../tools.h"
 
 #include <QCoreApplication>
@@ -10,8 +11,12 @@
 #include <QHostAddress>
 #include <QRegularExpression>
 
+#include <fcntl.h>
 #include <grp.h>
+#include <linux/netlink.h>
+#include <linux/rtnetlink.h>
 #include <pwd.h>
+#include <signal.h>
 #include <sys/prctl.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -25,9 +30,6 @@ const QString kHook = QStringLiteral("/usr/libexec/ferrix/ferrix-vpn-hook");
 const QString kSelf = QStringLiteral("/usr/libexec/ferrix/ferrix-vpn-run");
 const QString kUser = QStringLiteral("ferrix-vpn");
 constexpr int kIfId = tunnel::kMark;
-
-// The words the person sees come from the security service's translations
-QString tr(const char *s) { return QCoreApplication::translate("Vpns", s); }
 
 // For strongSwan's, pppd's and xl2tpd's settings: in double quotes, with
 // nothing in it that ends them
@@ -164,7 +166,7 @@ void Runner::fail(const QString &why)
 
 void Runner::quit()
 {
-    if (m_client) m_client->waitForBytesWritten(500);
+    if (m_client && m_client->state() == QLocalSocket::ConnectedState && m_client->bytesToWrite() > 0) m_client->waitForBytesWritten(500);
     clear();
     QCoreApplication::exit(0);
 }
@@ -228,7 +230,75 @@ void Runner::up(const tunnel::Settings &s)
     state("CONNECTED");
 }
 
+// ---- The network under it ----------------------------------------------------------------
+
+QByteArray Runner::uplink()
+{
+    QByteArray out;
+    for (const char *v : {"-4", "-6"}) {
+        const tools::Ran r = tools::run(QStringLiteral("/usr/sbin/ip"), {QStringLiteral("-j"), QLatin1String(v), QStringLiteral("route"), QStringLiteral("show"), QStringLiteral("default"), QStringLiteral("table"), QStringLiteral("main")}, {}, 2000);
+        for (const QJsonValue &j : QJsonDocument::fromJson(r.out).array()) {
+            const QJsonObject o = j.toObject();
+            if (!o.value(QLatin1String("type")).toString().isEmpty()) continue;   // ("unreachable")
+            out += o.value(QLatin1String("dev")).toString().toUtf8() + ' ' + o.value(QLatin1String("gateway")).toString().toUtf8() + ' ' + o.value(QLatin1String("prefsrc")).toString().toUtf8() + '\n';
+        }
+    }
+    return out;
+}
+
+void Runner::watchUplink()
+{
+    if (m_links >= 0) return;
+    m_links = ::socket(AF_NETLINK, SOCK_RAW | SOCK_CLOEXEC | SOCK_NONBLOCK, NETLINK_ROUTE);
+    sockaddr_nl a{};
+    a.nl_family = AF_NETLINK;
+    a.nl_groups = RTMGRP_LINK | RTMGRP_IPV4_IFADDR | RTMGRP_IPV4_ROUTE | RTMGRP_IPV6_ROUTE;
+    if (m_links < 0 || ::bind(m_links, reinterpret_cast<sockaddr *>(&a), sizeof a) < 0) return;
+    m_uplink = uplink();
+    m_settled.setSingleShot(true);
+    m_settled.setInterval(1500);
+    connect(&m_settled, &QTimer::timeout, this, [this] {
+        const QByteArray now = uplink();
+        if (now.isEmpty() || now == m_uplink) return;
+        m_uplink = now;
+        if (m_up && m_gateway.state() == QProcess::Running) ::kill(pid_t(m_gateway.processId()), SIGUSR1);
+    });
+    m_linksNotify = new QSocketNotifier(m_links, QSocketNotifier::Read, this);
+    connect(m_linksNotify, &QSocketNotifier::activated, this, [this] {
+        char buf[16384];
+        while (::recv(m_links, buf, sizeof buf, 0) > 0) { }
+        m_settled.start();
+    });
+}
+
 // ---- A company's gateway: the other half, as ferrix-vpn ---------------------------------
+
+QString Runner::said(const QString &words)
+{
+    static const struct { const char *from; const char *to; } list[] = {
+        {"That isn’t a gateway’s address", QT_TR_NOOP("That isn’t a VPN server’s address.")},
+        {"The sign-in didn’t finish", QT_TR_NOOP("The sign-in didn’t finish.")},
+        {"The gateway didn’t accept the sign-in", QT_TR_NOOP("The VPN’s server didn’t accept the sign-in.")},
+        {"The gateway didn’t start the tunnel", QT_TR_NOOP("The VPN’s server didn’t start the tunnel.")},
+        {"The gateway ended the VPN", QT_TR_NOOP("The VPN’s server ended it.")},
+        // libopenconnect's, on a server's certificate
+        {"signer not found", QT_TR_NOOP("Its certificate isn’t signed by anyone this computer knows.")},
+        {"signer not a CA certificate", QT_TR_NOOP("Its certificate isn’t signed by anyone this computer knows.")},
+        {"insecure algorithm", QT_TR_NOOP("Its certificate uses an old, weak signature.")},
+        {"certificate not yet activated", QT_TR_NOOP("Its certificate isn’t valid yet. Check this computer’s clock.")},
+        {"certificate expired", QT_TR_NOOP("Its certificate has run out.")},
+        {"certificate revoked", QT_TR_NOOP("Its certificate has been taken back.")},
+        {"signature verification failed", QT_TR_NOOP("Its certificate’s signature is wrong.")},
+        {"certificate does not match hostname", QT_TR_NOOP("Its certificate is for another name.")},
+        // and on reaching it
+        {"getaddrinfo failed", QT_TR_NOOP("There’s no server by that name.")},
+        {"Failed to connect to", QT_TR_NOOP("The VPN’s server isn’t answering.")},
+        {"Failed to open HTTPS connection", QT_TR_NOOP("The VPN’s server isn’t answering.")},
+        {"Failed to reconnect", QT_TR_NOOP("The VPN’s server isn’t answering.")},
+    };
+    for (const auto &w : list) if (words.startsWith(QString::fromUtf8(w.from))) return tr(w.to);
+    return words;   // (anything else in libopenconnect's English: better than nothing)
+}
 
 void Runner::startGateway()
 {
@@ -238,6 +308,7 @@ void Runner::startGateway()
     for (const int s : pair) { ::setsockopt(s, SOL_SOCKET, SO_SNDBUF, &big, sizeof big); ::setsockopt(s, SOL_SOCKET, SO_RCVBUF, &big, sizeof big); }
     m_sock = pair[0];
     const passwd *pw = ::getpwnam(kUser.toLatin1().constData());
+    watchUplink();
     const uid_t uid = pw->pw_uid;
     const gid_t gid = pw->pw_gid;
     // Its certificates, where it may read them
@@ -284,9 +355,10 @@ void Runner::gatewaySays()
         } else if (t == QLatin1String("form")) {
             o.remove(QStringLiteral("t"));
             o.insert(QStringLiteral("kind"), QStringLiteral("vpn-form"));
+            if (const QString e = o.value(QLatin1String("error")).toString(); !e.isEmpty()) o.insert(QStringLiteral("error"), said(e));
             ask(o);
         } else if (t == QLatin1String("cert")) {
-            ask(QJsonObject{{"kind", "vpn-cert"}, {"reason", o.value(QLatin1String("reason"))}, {"hash", o.value(QLatin1String("hash"))}, {"host", o.value(QLatin1String("host"))}});
+            ask(QJsonObject{{"kind", "vpn-cert"}, {"reason", said(o.value(QLatin1String("reason")).toString())}, {"hash", o.value(QLatin1String("hash"))}, {"host", o.value(QLatin1String("host"))}});
         } else if (t == QLatin1String("web")) {
             o.remove(QStringLiteral("t"));
             o.insert(QStringLiteral("kind"), QStringLiteral("vpn-web"));
@@ -299,6 +371,7 @@ void Runner::gatewaySays()
         } else if (t == QLatin1String("state")) {
             const QString s = o.value(QLatin1String("state")).toString();
             if (s == QLatin1String("on")) state("CONNECTED");
+            else if (s == QLatin1String("trying")) state("RECONNECTING", tr("The VPN’s server isn’t answering."));
             else if (s == QLatin1String("again")) { tunnel::undo(); m_up = false; state("RECONNECTING"); }
             else state("CONNECTING");
         } else if (t == QLatin1String("config")) {
@@ -321,7 +394,7 @@ void Runner::gatewaySays()
         } else if (t == QLatin1String("end")) {
             if (o.value(QLatin1String("cancelled")).toBool()) tell(">FERRIX:CANCELLED");
             const QString why = o.value(QLatin1String("why")).toString();
-            fail(why.isEmpty() ? tr("The VPN stopped.") : why);
+            fail(why.isEmpty() ? tr("The VPN stopped.") : said(why));
         }
         if (fd >= 0) ::close(fd);
     }
@@ -367,19 +440,21 @@ void Runner::startIpsec()
 {
     listenForHook();
     const QString base = m_dir + QStringLiteral("/swanctl");
-    for (const char *d : {"x509", "x509ca", "x509ocsp", "x509aa", "x509ac", "x509crl", "pubkey", "private", "rsa", "ecdsa", "pkcs8", "pkcs12", "conf.d"})
+    for (const char *d : {"x509", "x509ca", "x509ocsp", "x509aa", "x509ac", "x509crl", "pubkey", "private", "rsa", "ecdsa", "pkcs8", "conf.d"})
         QDir().mkpath(base + u'/' + QLatin1String(d));
     QFile::setPermissions(m_dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     const QByteArray plugins =
         // Only what a client of these two kinds needs, by name
-        "  load_modular = no\n  load = nonce openssl aes gcm ccm ctr cmac hmac kdf sha1 sha2 md5 mgf1 curve25519 chapoly gcrypt drbg random pem pkcs1 pkcs7 pkcs8 pkcs12 rc2 "
+        "  load_modular = no\n  load = nonce openssl aes gcm ccm ctr cmac hmac kdf sha1 sha2 md5 mgf1 curve25519 chapoly gcrypt drbg random pem pkcs1 pkcs7 pkcs8 "
         "x509 pubkey constraints revocation kernel-netlink socket-default updown vici eap-identity eap-mschapv2 eap-md5 eap-gtc eap-tls eap-ttls xauth-generic\n"
         "  plugins {\n    vici {\n      socket = unix://" + m_dir.toUtf8() + "/vici\n    }\n"
-        "    socket-default {\n      fwmark = " + QByteArray::number(tunnel::kMark) + "\n    }\n  }\n";
+        "    socket-default {\n      fwmark = " + QByteArray::number(tunnel::kMark) + "\n    }\n"
+        // (the server's names servers are said to ferrix-vpn-hook, like the rest)
+        "    updown {\n      dns_handler = yes\n    }\n  }\n";
     const QByteArray conf =
-        "charon-systemd {\n  install_routes = no\n  install_virtual_ip = no\n  port = 0\n  port_nat_t = 0\n  ignore_routing_tables = " + QByteArray::number(tunnel::kTable)
+        "charon-systemd {\n  install_routes = no\n  install_virtual_ip = no\n  routing_table = 0\n  interfaces_ignore = " + tunnel::kIface.toLatin1() + "\n  port = 0\n  port_nat_t = 0\n  ignore_routing_tables = " + QByteArray::number(tunnel::kTable)
         + "\n  retransmit_tries = 4\n  retransmit_timeout = 2.0\n  delete_rekeyed_delay = 5\n  accept_private_algs = no\n" + plugins
-        + "  journal {\n    default = 1\n    enc = 0\n    asn = 0\n  }\n}\nswanctl {\n  load = pem pkcs1 pkcs8 pkcs12 x509 pkcs7 revocation constraints pubkey openssl random\n}\n";
+        + "  journal {\n    default = 1\n    enc = 0\n    asn = 0\n  }\n}\nswanctl {\n  load = pem pkcs1 pkcs8 x509 pkcs7 revocation constraints pubkey openssl random\n}\n";
     if (!tools::writeFile(m_dir + QStringLiteral("/strongswan.conf"), conf, 0600)) { fail(tr("Couldn’t write the VPN’s settings.")); return; }
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("STRONGSWAN_CONF"), m_dir + QStringLiteral("/strongswan.conf"));
@@ -431,7 +506,17 @@ void Runner::initiate()
             QFile::link(f.absoluteFilePath(), base + QStringLiteral("/x509ca/") + f.fileName());
     const QByteArray p12 = tools::readFile(kKeys + u'/' + m_id + QStringLiteral(".p12"));
     const QString p12pass = QString::fromUtf8(tools::readFile(kKeys + u'/' + m_id + QStringLiteral(".p12pass"), 4096));
-    if (!p12.isEmpty()) tools::writeFile(base + QStringLiteral("/pkcs12/own.p12"), p12, 0600);
+    bool ownCert = false;
+    if (!p12.isEmpty()) {
+        // Opened here, not by strongSwan: it can't read every kind of .p12, and has to be told
+        // which certificate to show. The key is in memory, root's alone, until strongSwan has it.
+        const p12::Opened o = p12::open(p12, p12pass.toUtf8(), true);
+        if (!o.ok) { fail(o.wrongPassword ? tr("The certificate’s password isn’t right.") : tr("This VPN’s certificate can’t be opened.")); return; }
+        tools::writeFile(base + QStringLiteral("/private/own.pem"), o.key, 0600);
+        ownCert = tools::writeFile(base + QStringLiteral("/x509/own.pem"), o.cert, 0600);
+        if (o.others.contains("BEGIN CERTIFICATE")) tools::writeFile(base + QStringLiteral("/x509ca/with-own.pem"), o.others, 0600);
+    }
+    const QByteArray shown = ownCert ? "      certs = own.pem\n" : "";
 
     // Today's protection first; what old servers know (Windows Server as it
     // comes, home routers) only when the server turns the first down
@@ -439,12 +524,12 @@ void Runner::initiate()
                                          : "aes256gcm16-prfsha384-ecp384,aes256gcm16-prfsha256-ecp256,aes256-sha384-ecp384,aes256-sha256-ecp256,aes256-sha256-x25519,aes256-sha256-modp4096,aes256-sha256-modp3072,aes256-sha256-modp2048,aes128-sha256-ecp256,aes128-sha256-modp2048,default";
     const QByteArray esp = m_old || l2tp ? "aes256-sha256,aes256-sha1,aes128-sha256,aes128-sha1,3des-sha1" : "aes256gcm16,aes128gcm16,aes256-sha256,aes256-sha384,aes128-sha256,aes256-sha1,default";
     QByteArray conf = "connections {\n  vpn {\n    version = " + QByteArray(l2tp ? "1" : "2") + "\n    remote_addrs = " + c("ip").toLatin1()
-                      + "\n    proposals = " + ike + "\n    dpd_delay = 30s\n    dpd_timeout = 150s\n    encap = " + (l2tp ? "no" : "yes") + "\n    mobike = " + (l2tp ? "no" : "yes") + "\n    send_certreq = yes\n";
+                      + "\n    proposals = " + ike + "\n    dpd_delay = 30s\n    dpd_timeout = 150s\n    encap = yes\n    mobike = " + (l2tp ? "no" : "yes") + "\n    send_certreq = yes\n";
     if (!l2tp) conf += "    vips = 0.0.0.0, ::\n    if_id_in = " + QByteArray::number(kIfId) + "\n    if_id_out = " + QByteArray::number(kIfId) + "\n";
     conf += "    local {\n";
     if (auth == QLatin1String("eap")) conf += "      auth = eap\n      eap_id = " + quoted(m_user) + "\n" + (localId.isEmpty() ? "      id = " + quoted(m_user) + "\n" : "      id = " + quoted(localId) + "\n");
-    else if (auth == QLatin1String("eap-tls")) conf += "      auth = eap-tls\n" + (localId.isEmpty() ? QByteArray() : "      id = " + quoted(localId) + "\n");
-    else if (auth == QLatin1String("cert")) conf += "      auth = pubkey\n" + (localId.isEmpty() ? QByteArray() : "      id = " + quoted(localId) + "\n");
+    else if (auth == QLatin1String("eap-tls")) conf += "      auth = eap-tls\n" + shown + (localId.isEmpty() ? QByteArray() : "      id = " + quoted(localId) + "\n");
+    else if (auth == QLatin1String("cert")) conf += "      auth = pubkey\n" + shown + (localId.isEmpty() ? QByteArray() : "      id = " + quoted(localId) + "\n");
     else conf += "      auth = psk\n" + (localId.isEmpty() ? QByteArray() : "      id = " + quoted(localId) + "\n");
     conf += "    }\n    remote {\n      auth = " + QByteArray(auth == QLatin1String("psk") ? "psk" : "pubkey") + "\n      id = " + (l2tp ? QByteArray("%any") : quoted(remoteId)) + "\n    }\n";
     conf += "    children {\n      vpn {\n        esp_proposals = " + esp + "\n        set_mark_out = " + QByteArray::number(tunnel::kMark) + "\n";
@@ -453,9 +538,9 @@ void Runner::initiate()
     conf += "      }\n    }\n  }\n}\nsecrets {\n";
     if (auth == QLatin1String("eap")) conf += "  eap-own {\n    id = " + quoted(m_user) + "\n    secret = " + secret(m_password) + "\n  }\n";
     if (auth == QLatin1String("psk")) conf += "  ike-own {\n    secret = " + secret(psk) + "\n  }\n";
-    if (!p12.isEmpty()) conf += "  pkcs12-own {\n    file = own.p12\n    secret = " + (p12pass.isEmpty() ? QByteArray("\"\"") : secret(p12pass)) + "\n  }\n";
     conf += "}\n";
-    const QString file = m_dir + QStringLiteral("/swanctl.conf"), uri = QStringLiteral("unix://%1/vici").arg(m_dir);
+    // (strongSwan's swanctl looks for the certificates beside the file it's given)
+    const QString file = base + QStringLiteral("/swanctl.conf"), uri = QStringLiteral("unix://%1/vici").arg(m_dir);
     if (!tools::writeFile(file, conf, 0600)) { fail(tr("Couldn’t write the VPN’s settings.")); return; }
     if (!l2tp) {
         tools::run(QStringLiteral("/usr/sbin/ip"), {QStringLiteral("link"), QStringLiteral("delete"), tunnel::kIface}, {}, 3000);
@@ -467,12 +552,18 @@ void Runner::initiate()
     m_swanctl.disconnect(this);
     m_swanctl.setProcessChannelMode(QProcess::MergedChannels);
     connect(&m_swanctl, &QProcess::finished, this, [this, l2tp, file, auth](int code) {
-        QFile::remove(file);   // strongSwan has read it; the password isn't left on a disk of any kind
+        QFile::remove(QFileInfo(file).path() + QStringLiteral("/private/own.pem"));
+        QFile::remove(file);   // strongSwan has read them; the password isn't left on a disk of any kind
         if (m_stopping) return;
         const QByteArray out = m_swanctl.readAll();
         for (const QByteArray &l : out.split('\n')) if (!l.trimmed().isEmpty()) std::fprintf(stderr, "%s\n", l.constData());
         if (code == 0 && out.contains("initiate completed successfully")) { if (l2tp) { if (m_password.isEmpty()) askPassword({}); else startL2tp(); } return; }
         if (out.contains("NO_PROPOSAL_CHOSEN") && !m_old && !l2tp) { m_old = true; initiate(); return; }
+        // The server's own certificate first: nothing of the person's was wrong, or even sent
+        if (out.contains("no trusted") || out.contains("constraint check failed") || out.contains("no issuer certificate")) {
+            fail(tr("The server’s certificate isn’t one this computer trusts, or isn’t for %1.").arg(c("server")));
+            return;
+        }
         if (auth == QLatin1String("eap") && (out.contains("EAP_FAILURE") || out.contains("AUTHENTICATION_FAILED") || out.contains("AUTH_FAILED"))) {
             m_password.clear();
             askPassword(tr("That wasn’t accepted. Try again."));
@@ -480,8 +571,6 @@ void Runner::initiate()
         }
         if (out.contains("AUTHENTICATION_FAILED") || out.contains("AUTH_FAILED") || out.contains("INVALID_HASH") || out.contains("INVALID_ID"))
             fail(auth == QLatin1String("psk") ? tr("The server didn’t accept the shared key.") : tr("The server didn’t accept this computer’s certificate."));
-        else if (out.contains("no trusted") || out.contains("constraint check failed") || out.contains("no issuer certificate"))
-            fail(tr("The server’s certificate isn’t one this computer trusts, or isn’t for %1.").arg(c("server")));
         else if (out.contains("NO_PROPOSAL_CHOSEN")) fail(tr("The server and Ferrix have no kind of protection in common."));
         else if (out.contains("giving up") || out.contains("not responding") || out.contains("timeout")) again(tr("The VPN’s server isn’t answering."), 10000);
         else fail(tr("strongSwan couldn’t connect. The system log has its words."));

@@ -76,7 +76,7 @@ struct Probe : QObject {
             reply->ignoreSslErrors();   // only to see which kind it is; nothing of the person's is sent
         });
         connect(reply, &QNetworkReply::finished, this, [this, reply, look] {
-            look(reply, reply->read(64 * 1024));
+            look(reply, reply->isOpen() ? reply->read(64 * 1024) : QByteArray());
             reply->deleteLater();
             done();
         });
