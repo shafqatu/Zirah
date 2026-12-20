@@ -6,9 +6,13 @@
 //                              without rights (gateway.h); fd 3 is the other half
 //   ferrix-vpn-run --probe A   which kind of VPN answers at A (probe.h), as the person
 //   ferrix-vpn-run --ping      how far servers are, as the person
+//   ferrix-vpn-run --lookup H  a server's address now, past the kill switch
+//                              (ferrix-vpn-lookup@.service; the answer is in vpn-ip.json)
 //   ferrix-vpn-run --cleanup   after one stopped, however it did
 //   ferrix-vpn-hook            (the same file) strongSwan's and pppd's script
+#include "../tools.h"
 #include "gateway.h"
+#include "names.h"
 #include "probe.h"
 #include "runner.h"
 
@@ -36,6 +40,11 @@ int main(int argc, char **argv)
     if (what == "--probe" && argc > 2) return runProbe(QString::fromLocal8Bit(argv[2]));
     if (::geteuid() != 0) { qWarning("ferrix-vpn-run: run by Ferrix's security service"); return 1; }
     if (what == "--cleanup") { tunnel::undo(); return 0; }
+    if (what == "--lookup" && argc > 2) {
+        const QString host = QString::fromLocal8Bit(argv[2]);
+        const QString ip = vpnnames::lookUp(host, Runner::mark);
+        return tools::writeFile(QStringLiteral("/run/ferrix-security/vpn-ip.json"), QJsonDocument(QJsonObject{{"host", host}, {"ip", ip}}).toJson(QJsonDocument::Compact), 0600) ? 0 : 1;
+    }
     static const QRegularExpression id(QStringLiteral("^[0-9a-f]{10}$"));
     if (!id.match(QString::fromLatin1(what)).hasMatch()) return 1;
 

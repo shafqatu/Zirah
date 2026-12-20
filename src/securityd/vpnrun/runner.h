@@ -30,6 +30,7 @@ class Runner : public QObject
 public:
     explicit Runner(const QString &id, QObject *parent = nullptr);
     bool start();
+    static void mark(int fd);   // this socket's packets are the tunnel's own
     void stop();      // SIGTERM: signs out, undoes the tunnel, ends
 
 private:
@@ -46,6 +47,7 @@ private:
 
     void startGateway();
     void gatewaySays();
+    void freshAddress();
     void startIpsec();                    // IKEv2, and L2TP's IPsec
     void ipsecReady();
     void initiate();
@@ -74,7 +76,7 @@ private:
     QSocketNotifier *m_notify = nullptr;
     int m_links = -1;
     QSocketNotifier *m_linksNotify = nullptr;
-    QTimer m_settled;
+    QTimer m_again, m_settled;
     QByteArray m_uplink;
     int m_hook = -1;
     QSocketNotifier *m_hookNotify = nullptr;
@@ -83,7 +85,7 @@ private:
     int m_tries = 0;
     tunnel::Settings m_ipsec;             // gathered over strongSwan's several words
     QTimer m_gather;
-    QByteArray m_pppWords;
+    QByteArray m_pppWords, m_ikeWords;
 };
 
 // ferrix-vpn-hook: strongSwan's updown script and pppd's ip-up and ip-down

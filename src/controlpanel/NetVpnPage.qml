@@ -348,6 +348,7 @@ Column {
                     icon: F.icons.check
                     text: a.some((x) => x.indexOf(":") >= 0) && a.some((x) => x.indexOf(".") >= 0) ? qsTr("IPv4 and IPv6") : a.some((x) => x.indexOf(":") >= 0) ? qsTr("IPv6") : qsTr("IPv4")
                 }
+                NetPill { deep: hero.deep ? vp.deepInk : null; visible: parent.v.atStart === "always"; icon: F.icons.power; text: qsTr("Starts with this computer") }
                 NetPill { deep: hero.deep ? vp.deepInk : null; visible: (parent.v.startWith || "") !== "" && vp.netName(parent.v.startWith) !== ""; icon: F.icons.wifi
                           text: qsTr("Starts with %1").arg(vp.netName(parent.v.startWith || "")) }
             }

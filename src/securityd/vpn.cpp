@@ -178,7 +178,7 @@ QJsonObject Vpns::Profile::toJson() const
                        {"port", port}, {"serverKey", serverKey}, {"publicKey", ownKey}, {"psk", psk}, {"addresses", QJsonArray::fromStringList(addresses)},
                        {"dns", QJsonArray::fromStringList(dns)}, {"domains", QJsonArray::fromStringList(domains)},
                        {"allowedIps", QJsonArray::fromStringList(allowedIps)}, {"keepalive", keepalive}, {"mtu", mtu},
-                       {"killSwitch", killSwitch}, {"startWith", startWith}, {"names", names}, {"local", local}, {"signIn", signIn},
+                       {"killSwitch", killSwitch}, {"startWith", startWith}, {"atStart", atStart}, {"names", names}, {"local", local}, {"signIn", signIn},
                        {"challenge", challenge}, {"lastOn", lastOn}, {"warnings", QJsonArray::fromStringList(warnings)}, {"added", added},
                        {"pqOn", pq}, {"pqMode", pqMode}, {"pqServer", pqServer}, {"pqIp", pqIp}, {"pqPort", pqPort},
                        {"path", path}, {"identity", identity}, {"localId", localId}, {"auth", auth}, {"group", group}, {"user", user}, {"pin", pin},
@@ -207,6 +207,7 @@ Vpns::Profile Vpns::Profile::fromJson(const QJsonObject &o)
     p.mtu = o.value(QLatin1String("mtu")).toInt();
     p.killSwitch = o.value(QLatin1String("killSwitch")).toString(QStringLiteral("drop"));
     p.startWith = o.value(QLatin1String("startWith")).toString();
+    p.atStart = o.value(QLatin1String("atStart")).toString();
     p.names = o.value(QLatin1String("names")).toBool(true);
     p.local = o.value(QLatin1String("local")).toBool(true);
     p.signIn = o.value(QLatin1String("signIn")).toBool();
@@ -251,6 +252,10 @@ Vpns::Vpns(QObject *parent) : QObject(parent)
     });
 }
 
+namespace {
+QString bootId() { static const QString id = tools::readLine(QStringLiteral("/proc/sys/kernel/random/boot_id")); return id; }
+}
+
 void Vpns::load()
 {
     const QJsonObject s = tools::readJson(kState);
@@ -273,7 +278,7 @@ void Vpns::save()
 {
     QJsonArray list;
     for (const Profile &p : m_list) list << p.toJson();
-    tools::writeFile(kState, QJsonDocument(QJsonObject{{"list", list}, {"offOn", m_offOn}, {"lastUsed", m_lastUsed}}).toJson(QJsonDocument::Compact));
+    tools::writeFile(kState, QJsonDocument(QJsonObject{{"list", list}, {"offOn", m_offOn}, {"lastUsed", m_lastUsed}, {"boot", bootId()}}).toJson(QJsonDocument::Compact));
 }
 
 void Vpns::start()
@@ -282,7 +287,19 @@ void Vpns::start()
     QDir().mkpath(kKeys);
     ::chown(QFile::encodeName(kKeys).constData(), 0, networkGroup());
     QFile::setPermissions(kKeys, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner | QFileDevice::ReadGroup | QFileDevice::ExeGroup);
-    // A VPN that was on when the computer stopped comes back on; the kill
+    // The computer started (not only this service, after an update or a fault):
+    // the VPN that always starts with it, and none that stays off then
+    const bool started = tools::readJson(kState).value(QLatin1String("boot")).toString() != bootId();
+    if (started) {
+        QString first;
+        for (Profile &p : m_list) {
+            if (p.atStart == QLatin1String("always")) first = p.id;
+            if (p.atStart == QLatin1String("never")) p.lastOn = false;
+        }
+        if (!first.isEmpty()) for (Profile &p : m_list) p.lastOn = p.id == first;
+        save();
+    }
+    // Else a VPN that was on when the computer stopped comes back on; the kill
     // switch is set before it, so nothing slips out while it connects
     for (Profile &p : m_list)
         if (p.lastOn) { connectTo(p.id); return; }
@@ -918,6 +935,13 @@ QString Vpns::set(const QString &id, const QJsonObject &o)
     }
     if (o.contains(QLatin1String("certPass"))) tools::writeFile(kKeys + u'/' + id + QStringLiteral(".p12pass"), oneLine(o.value(QLatin1String("certPass")).toString()).toUtf8(), 0600);
     if (o.contains(QLatin1String("startWith"))) p->startWith = o.value(QLatin1String("startWith")).toString();
+    if (o.contains(QLatin1String("atStart"))) {
+        const QString a = o.value(QLatin1String("atStart")).toString();
+        p->atStart = a == QLatin1String("always") || a == QLatin1String("never") ? a : QString();
+        // One VPN at a time: the one that always starts takes over from another
+        if (p->atStart == QLatin1String("always"))
+            for (Profile &other : m_list) if (&other != p && other.atStart == QLatin1String("always")) other.atStart.clear();
+    }
     // Post-quantum (WireGuard only): the keys must be there to turn it on
     bool pqChanged = false;
     if (p->kind == QLatin1String("wireguard")) {
@@ -1010,11 +1034,13 @@ QString Vpns::connectTo(const QString &id)
     m_keep = {};
     m_keptGiven = false;
     askOver();
+    m_lookedAt = m_ticks;
+    m_lookSince = 0;
     setState(QStringLiteral("connecting"));
-    // The kill switch first: nothing slips out while it connects
-    applyKillSwitch();
-    // A fresh look at the server's address, if it can still be looked up
+    // A fresh look at the server's address while names can still be looked up.
+    // Then the kill switch, before the tunnel: nothing slips out while it connects.
     const QString ip = lookUp(p->server);
+    applyKillSwitch();
     if (!ip.isEmpty()) p->endpointIp = ip;
     if (p->endpointIp.isEmpty()) {
         setState(QStringLiteral("failed"), tr("Couldn’t find %1. Is this computer online?").arg(p->server));
@@ -1596,6 +1622,35 @@ void Vpns::setOpenFirst(bool on, bool openWifi)
         if (const Profile *p = wholeOne()) connectTo(p->id);
 }
 
+// The server may have moved to another address (providers do that), and with
+// the kill switch on nothing but the tunnel's own can ask for it. So a program
+// that marks its questions as the tunnel's own asks (ferrix-vpn-lookup@).
+void Vpns::lookAgain(Profile *p)
+{
+    static const QRegularExpression name(QStringLiteral("^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$"));
+    const QString file = kRun + QStringLiteral("/vpn-ip.json");
+    if (m_lookSince > 0) {
+        const QJsonObject o = tools::readJson(file);
+        if (o.value(QLatin1String("host")).toString() == p->server) {
+            QFile::remove(file);
+            m_lookSince = 0;
+            const QString ip = o.value(QLatin1String("ip")).toString();
+            if (isAddress(ip) && ip != p->endpointIp) {
+                p->endpointIp = ip;
+                save();
+                const QString why = bringUp(*p);
+                if (!why.isEmpty()) setState(QStringLiteral("failed"), why);
+            }
+            return;
+        }
+    }
+    const int every = m_lookSince > 0 ? 20 : 4;   // ticks of 2 s
+    if (m_ticks - m_lookedAt < every || !name.match(p->server).hasMatch()) return;
+    m_lookedAt = m_ticks;
+    m_lookSince = tools::now();
+    systemdUnit(QStringLiteral("StartUnit"), QStringLiteral("ferrix-vpn-lookup@%1.service").arg(p->server));
+}
+
 void Vpns::tick(const QString &network)
 {
     ++m_ticks;
@@ -1610,8 +1665,10 @@ void Vpns::tick(const QString &network)
         }
     }
     if (m_active.isEmpty()) return;
-    const Profile *p = find(m_active);
+    Profile *p = find(m_active);
     if (!p) return;
+    // (ferrix-vpn-run looks for its server itself)
+    if (!p->run() && !isAddress(p->server) && (m_state == QLatin1String("connecting") || m_state == QLatin1String("trying"))) lookAgain(p);
     if (p->kind == QLatin1String("wireguard") && m_ticks % 2 == 0) readWireGuard();
     if (p->kind == QLatin1String("wireguard") && p->pq) m_pq.tick();
     // Ten minutes of what went through, in 30-second steps

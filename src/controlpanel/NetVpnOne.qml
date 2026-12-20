@@ -462,6 +462,35 @@ Column {
             Column {
                 id: optCol
                 width: parent.width
+                // After a shutdown or a restart
+                Item {
+                    width: parent.width
+                    height: bootCol.implicitHeight + 22
+                    Column {
+                        id: bootCol
+                        y: 11
+                        width: parent.width - bootPick.width - 16
+                        spacing: 2
+                        Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("When this computer starts"); color: one.c.text; font.family: one.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium }
+                        Text {
+                            width: parent.width; wrapMode: Text.Wrap; color: one.c.muted; font.family: one.t.font; font.pixelSize: Theme.fs(12)
+                            readonly property string at: one.v ? (one.v.atStart || "") : ""
+                            text: at === "never" ? qsTr("Stays off after a shutdown or restart until you turn it on")
+                                : at === "" ? qsTr("Connects again after a shutdown or restart if it was on")
+                                : one.v.signIn === true && one.v.kept !== true ? qsTr("Connects by itself after every shutdown or restart, and asks for its sign-in once you’re in Ferrix")
+                                : qsTr("Connects by itself after every shutdown or restart, before anyone signs in to Ferrix")
+                        }
+                    }
+                    Dropdown {
+                        id: bootPick
+                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        width: 230
+                        menu: one.page && one.page.host ? one.page.host.menu : null
+                        options: [{ value: "", label: qsTr("Connect if it was on") }, { value: "always", label: qsTr("Always connect") }, { value: "never", label: qsTr("Stay off") }]
+                        current: one.v ? (one.v.atStart || "") : ""
+                        onPicked: (val) => NetExtras.setVpn(one.v.id, { atStart: val })
+                    }
+                }
                 // Starts with: a network, any network, or only when you choose
                 Item {
                     width: parent.width

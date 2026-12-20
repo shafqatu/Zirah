@@ -71,6 +71,7 @@ const icons = {
     camera: "M4 7h3l2-3h6l2 3h3v12H4z M12 10a3 3 0 1 0 0 6a3 3 0 1 0 0-6z",
     area: "M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4",
     picture: "M4 5h16v14H4z M4 16l5-5 4 4 2-2 5 5 M15 9h.01",
+    power: "M12 3v8 M6.4 6.6a8 8 0 1 0 11.2 0",
     wifi: "M2 9a15 15 0 0 1 20 0 M5 12.5a10 10 0 0 1 14 0 M8.5 16a5 5 0 0 1 7 0 M12 19.5h.01",
     phone: "M8 3h8v18H8z M11.5 18h1",
     tablet: "M5 3h14v18H5z M11.5 18h1",

@@ -159,7 +159,7 @@ public slots:
     void VpnConnect(const QString &id);
     void VpnDisconnect();
     void VpnRemove(const QString &id);
-    // {name, killSwitch: never|drop|always, names, local, startWith}
+    // {name, killSwitch: never|drop|always, names, local, startWith, atStart: ""|always|never}
     void VpnSet(const QString &id, const QString &json);
     // The sign-in a VPN asked for (VpnAsk): {user, password, code} or {cancel: true}
     void VpnAnswer(const QString &id, const QString &json);

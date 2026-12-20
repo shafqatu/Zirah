@@ -2,6 +2,7 @@
 #include "runner.h"
 
 #include "link.h"
+#include "names.h"
 
 #include "../p12.h"
 #include "../tools.h"
@@ -12,6 +13,8 @@
 #include <QRegularExpression>
 
 #include <fcntl.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <grp.h>
 #include <linux/netlink.h>
 #include <linux/rtnetlink.h>
@@ -212,11 +215,15 @@ void Runner::again(const QString &why, int ms)
     clear();
     QDir().mkpath(m_dir);
     if (const passwd *pw = ::getpwnam(kUser.toLatin1().constData())) owned(m_dir, 0, pw->pw_gid, 0750);
-    QTimer::singleShot(ms, this, [this] {
+    m_again.disconnect(this);
+    m_again.setSingleShot(true);
+    connect(&m_again, &QTimer::timeout, this, [this] {
         if (m_stopping) return;
-        if (c("kind") == QLatin1String("sstp")) startSstp();
+        if (c("kind") == QLatin1String("openconnect")) startGateway();
+        else if (c("kind") == QLatin1String("sstp")) startSstp();
         else startIpsec();
     });
+    m_again.start(ms);
 }
 
 void Runner::up(const tunnel::Settings &s)
@@ -259,8 +266,13 @@ void Runner::watchUplink()
     m_settled.setInterval(1500);
     connect(&m_settled, &QTimer::timeout, this, [this] {
         const QByteArray now = uplink();
-        if (now.isEmpty() || now == m_uplink) return;
+        if (now == m_uplink) return;
         m_uplink = now;
+        if (now.isEmpty() || m_stopping || m_needsPassword) return;
+        // A network at last (Wi-Fi after the computer started), or another one:
+        // a try that can't work any more, or the wait for the next, is over
+        const bool gateway = c("kind") == QLatin1String("openconnect");
+        if (!m_up && (m_again.isActive() || !gateway)) { again({}, 200); return; }
         if (m_up && m_gateway.state() == QProcess::Running) ::kill(pid_t(m_gateway.processId()), SIGUSR1);
     });
     m_linksNotify = new QSocketNotifier(m_links, QSocketNotifier::Read, this);
@@ -300,8 +312,23 @@ QString Runner::said(const QString &words)
     return words;   // (anything else in libopenconnect's English: better than nothing)
 }
 
+void Runner::mark(int fd)
+{
+    const int m = tunnel::kMark;
+    ::setsockopt(fd, SOL_SOCKET, SO_MARK, &m, sizeof m);
+}
+
+// The server's address now, asked past the kill switch; the one from before
+// when nothing answers (the computer has only just started)
+void Runner::freshAddress()
+{
+    const QString ip = vpnnames::lookUp(c("server"), mark);
+    if (!ip.isEmpty()) m_cfg.insert(QStringLiteral("ip"), ip);
+}
+
 void Runner::startGateway()
 {
+    freshAddress();
     int pair[2];
     if (::socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, pair) != 0) { fail(tr("Couldn’t start the VPN.")); return; }
     const int big = 1 << 20;
@@ -331,6 +358,7 @@ void Runner::startGateway()
         ::prctl(PR_SET_PDEATHSIG, SIGTERM);
     });
     m_gateway.setProcessChannelMode(QProcess::ForwardedChannels);
+    m_gateway.disconnect(this);
     connect(&m_gateway, &QProcess::finished, this, [this] { if (!m_stopping) { gatewaySays(); fail(tr("The VPN stopped by itself.")); } });
     m_gateway.start(kSelf, {QStringLiteral("--gateway")});
     ::close(other);
@@ -351,6 +379,9 @@ void Runner::gatewaySays()
         if (t == QLatin1String("mark")) {
             const unsigned mark = tunnel::kMark;
             if (fd >= 0) ::setsockopt(fd, SOL_SOCKET, SO_MARK, &mark, sizeof mark);
+            // (a server that doesn't answer: 15 seconds, not the kernel's two minutes)
+            const int tries = 3;
+            if (fd >= 0) ::setsockopt(fd, IPPROTO_TCP, TCP_SYNCNT, &tries, sizeof tries);
             vpnlink::send(m_sock, {{"t", "marked"}});
         } else if (t == QLatin1String("form")) {
             o.remove(QStringLiteral("t"));
@@ -394,7 +425,11 @@ void Runner::gatewaySays()
         } else if (t == QLatin1String("end")) {
             if (o.value(QLatin1String("cancelled")).toBool()) tell(">FERRIX:CANCELLED");
             const QString why = o.value(QLatin1String("why")).toString();
-            fail(why.isEmpty() ? tr("The VPN stopped.") : said(why));
+            // Not reached (the computer has just started, the server is off): again and again
+            bool away = false;
+            for (const char *w : {"getaddrinfo failed", "Failed to connect to", "Failed to open HTTPS connection", "Failed to reconnect"}) away = away || why.startsWith(QLatin1String(w));
+            if (away) again(said(why), 10000);
+            else fail(why.isEmpty() ? tr("The VPN stopped.") : said(why));
         }
         if (fd >= 0) ::close(fd);
     }
@@ -438,6 +473,8 @@ bool Runner::markTunnel(const QByteArray &rules)
 
 void Runner::startIpsec()
 {
+    watchUplink();
+    freshAddress();
     listenForHook();
     const QString base = m_dir + QStringLiteral("/swanctl");
     for (const char *d : {"x509", "x509ca", "x509ocsp", "x509aa", "x509ac", "x509crl", "pubkey", "private", "rsa", "ecdsa", "pkcs8", "conf.d"})
@@ -551,11 +588,21 @@ void Runner::initiate()
     m_ipsec = {};
     m_swanctl.disconnect(this);
     m_swanctl.setProcessChannelMode(QProcess::MergedChannels);
+    m_ikeWords.clear();
+    connect(&m_swanctl, &QProcess::readyRead, this, [this, l2tp] {
+        m_ikeWords = (m_ikeWords + m_swanctl.readAll()).right(65536);
+        // IKEv1 has no words for a wrong shared key: the server can't read what
+        // Ferrix says from the third message on, and says so in a way that fails too
+        if (l2tp && !m_stopping && m_ikeWords.contains("message parsing failed") && m_ikeWords.contains("retransmit") && !m_ikeWords.contains("established between")) {
+            m_swanctl.disconnect(this);
+            fail(tr("The server didn’t accept the shared key."));
+        }
+    });
     connect(&m_swanctl, &QProcess::finished, this, [this, l2tp, file, auth](int code) {
         QFile::remove(QFileInfo(file).path() + QStringLiteral("/private/own.pem"));
         QFile::remove(file);   // strongSwan has read them; the password isn't left on a disk of any kind
         if (m_stopping) return;
-        const QByteArray out = m_swanctl.readAll();
+        const QByteArray out = m_ikeWords + m_swanctl.readAll();
         for (const QByteArray &l : out.split('\n')) if (!l.trimmed().isEmpty()) std::fprintf(stderr, "%s\n", l.constData());
         if (code == 0 && out.contains("initiate completed successfully")) { if (l2tp) { if (m_password.isEmpty()) askPassword({}); else startL2tp(); } return; }
         if (out.contains("NO_PROPOSAL_CHOSEN") && !m_old && !l2tp) { m_old = true; initiate(); return; }
@@ -572,6 +619,7 @@ void Runner::initiate()
         if (out.contains("AUTHENTICATION_FAILED") || out.contains("AUTH_FAILED") || out.contains("INVALID_HASH") || out.contains("INVALID_ID"))
             fail(auth == QLatin1String("psk") ? tr("The server didn’t accept the shared key.") : tr("The server didn’t accept this computer’s certificate."));
         else if (out.contains("NO_PROPOSAL_CHOSEN")) fail(tr("The server and Ferrix have no kind of protection in common."));
+        else if (l2tp && out.contains("of request message ID 0, seq 3")) fail(tr("The server didn’t accept the shared key."));   // (or says nothing at all)
         else if (out.contains("giving up") || out.contains("not responding") || out.contains("timeout")) again(tr("The VPN’s server isn’t answering."), 10000);
         else fail(tr("strongSwan couldn’t connect. The system log has its words."));
     });
@@ -643,15 +691,17 @@ bool Runner::startPpp(QProcess *p, const QString &program, const QStringList &ar
         const QByteArray b = p->readAll();
         std::fwrite(b.constData(), 1, b.size(), stderr);
         m_pppWords = (m_pppWords + b).right(8192);
-        // xl2tpd runs pppd itself and goes on when the server says no
-        if (m_pppWords.contains("uthentication failed") && !m_needsPassword && !m_stopping) {
+        // xl2tpd runs pppd itself, keeps its words and goes on when the server
+        // says no; it only says how pppd ended (19: the sign-in was refused)
+        const bool ended = m_pppWords.contains("pppd exited for call");
+        if ((m_pppWords.contains("uthentication failed") || (ended && m_pppWords.contains("with code 19"))) && !m_needsPassword && !m_stopping) {
             m_pppWords.clear();
             m_password.clear();
             p->disconnect(this);
             p->terminate();
             p->waitForFinished(2000);
             askPassword(tr("That wasn’t accepted. Try again."));
-        } else if (c("kind") == QLatin1String("l2tp") && (m_pppWords.contains("Connection terminated") || m_pppWords.contains("Maximum retries exceeded"))) {
+        } else if (c("kind") == QLatin1String("l2tp") && (ended || m_pppWords.contains("Connection terminated") || m_pppWords.contains("Maximum retries exceeded"))) {
             m_pppWords.clear();
             again(m_up ? QString() : tr("The VPN’s server isn’t answering."), m_up ? 2000 : 10000);
         }
@@ -687,6 +737,8 @@ void Runner::startL2tp()
 
 void Runner::startSstp()
 {
+    watchUplink();
+    freshAddress();
     listenForHook();
     if (m_hook < 0) return;
     if (m_password.isEmpty()) { askPassword({}); return; }

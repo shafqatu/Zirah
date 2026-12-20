@@ -70,7 +70,8 @@ public:
     QString connectTo(const QString &id);
     void disconnect(bool byHand = true);
     QString remove(const QString &id);
-    // name, killSwitch (never|drop|always), names, local, startWith ("" | "any" | a network id)
+    // name, killSwitch (never|drop|always), names, local, startWith ("" | "any" | a network id),
+    // atStart: when this computer starts ("" as it was | "always" | "never")
     QString set(const QString &id, const QJsonObject &o);
     // The sign-in the shell was asked for: {user, password, code} or {cancel: true}
     void answer(const QString &askId, const QJsonObject &o);
@@ -128,7 +129,7 @@ private:
         bool psk = false;
         QStringList addresses, dns, domains, allowedIps;
         int keepalive = 0, mtu = 0;
-        QString killSwitch = QStringLiteral("drop"), startWith;
+        QString killSwitch = QStringLiteral("drop"), startWith, atStart;
         bool names = true, local = true, signIn = false, lastOn = false;
         QString challenge;                 // OpenVPN's static challenge, if it asks for a code
         // Post-quantum (Rosenpass, WireGuard only): on, plain | wait, where
@@ -218,6 +219,9 @@ private:
     QJsonObject m_keep;                  // the name, group and way in it was signed in with, kept once that worked
     bool m_keptGiven = false;            // the kept password was given this time
     int m_ticks = 0;
+    void lookAgain(Profile *p);
+    int m_lookedAt = 0;                  // the tick a fresh look at the server's address was asked for
+    qint64 m_lookSince = 0;
     bool m_openFirst = false, m_openWifi = false;   // travelling, "VPN first"; on Wi-Fi without a password now
     Rosenpass m_pq;
     bool m_exitOn = false, m_exitLocal = true, m_exitKill = true;   // Tailscale's exit node
