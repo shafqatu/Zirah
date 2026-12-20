@@ -2250,11 +2250,12 @@ void Service::VpnPlace(const QString &id, int index)
 
 void Service::VpnAskAgain() { m_vpns.askAgain(); }
 
-QString Service::VpnWebWatch(const QString &token) { return compact(m_vpns.webWatch(token)); }
+// (the browser's helper, of the person at this computer: another account's browser has no part in it)
+QString Service::VpnWebWatch(const QString &token) { return compact(callerAtSeat() ? m_vpns.webWatch(token) : QJsonObject()); }
 
 void Service::VpnWebResult(const QString &token, const QString &json)
 {
-    if (json.size() < 128 * 1024) m_vpns.webResult(token, tools::object(json));
+    if (json.size() < 128 * 1024 && callerAtSeat()) m_vpns.webResult(token, tools::object(json));
 }
 
 void Service::VpnConnect(const QString &id)

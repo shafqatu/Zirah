@@ -477,7 +477,7 @@ void Runner::startIpsec()
     freshAddress();
     listenForHook();
     const QString base = m_dir + QStringLiteral("/swanctl");
-    for (const char *d : {"x509", "x509ca", "x509ocsp", "x509aa", "x509ac", "x509crl", "pubkey", "private", "rsa", "ecdsa", "pkcs8", "conf.d"})
+    for (const char *d : {"x509", "x509ca", "x509ocsp", "x509aa", "x509ac", "x509crl", "pubkey", "private", "rsa", "ecdsa", "pkcs8", "pkcs12", "conf.d"})
         QDir().mkpath(base + u'/' + QLatin1String(d));
     QFile::setPermissions(m_dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
     const QByteArray plugins =
@@ -491,7 +491,9 @@ void Runner::startIpsec()
     const QByteArray conf =
         "charon-systemd {\n  install_routes = no\n  install_virtual_ip = no\n  routing_table = 0\n  interfaces_ignore = " + tunnel::kIface.toLatin1() + "\n  port = 0\n  port_nat_t = 0\n  ignore_routing_tables = " + QByteArray::number(tunnel::kTable)
         + "\n  retransmit_tries = 4\n  retransmit_timeout = 2.0\n  delete_rekeyed_delay = 5\n  accept_private_algs = no\n" + plugins
-        + "  journal {\n    default = 1\n    enc = 0\n    asn = 0\n  }\n}\nswanctl {\n  load = pem pkcs1 pkcs8 x509 pkcs7 revocation constraints pubkey openssl random\n}\n";
+        + "  journal {\n    default = -1\n  }\n"
+        // (its words come here as they're said, and go on to the journal from here)
+        "  filelog {\n    here {\n      path = stderr\n      flush_line = yes\n      default = 1\n      enc = 0\n      asn = 0\n    }\n  }\n}\nswanctl {\n  load = pem pkcs1 pkcs8 x509 pkcs7 revocation constraints pubkey openssl random\n}\n";
     if (!tools::writeFile(m_dir + QStringLiteral("/strongswan.conf"), conf, 0600)) { fail(tr("Couldn’t write the VPN’s settings.")); return; }
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("STRONGSWAN_CONF"), m_dir + QStringLiteral("/strongswan.conf"));
@@ -499,8 +501,20 @@ void Runner::startIpsec()
     env.remove(QStringLiteral("NOTIFY_SOCKET"));
     m_charon.setProcessEnvironment(env);
     m_swanctl.setProcessEnvironment(env);
-    m_charon.setProcessChannelMode(QProcess::ForwardedChannels);
+    m_charon.setProcessChannelMode(QProcess::MergedChannels);
     m_charon.disconnect(this);
+    connect(&m_charon, &QProcess::readyRead, this, [this] {
+        const QByteArray said = m_charon.readAll();
+        std::fwrite(said.constData(), 1, said.size(), stderr);
+        m_ikeWords = (m_ikeWords + said).right(65536);
+        // IKEv1 has no words for a wrong shared key: the server can't read what
+        // Ferrix says from the third message on, and stays silent or can't be read either
+        if (!m_stopping && m_swanctl.state() != QProcess::NotRunning && c("kind") == QLatin1String("l2tp")
+            && m_ikeWords.contains("sending retransmit 2 of request message ID 0, seq 3") && !m_ikeWords.contains("established between")) {
+            m_swanctl.disconnect(this);
+            fail(tr("The server didn’t accept the shared key."));
+        }
+    });
     connect(&m_charon, &QProcess::finished, this, [this] { if (!m_stopping) again(tr("strongSwan stopped"), 5000); });
     m_charon.start(QStringLiteral("/usr/sbin/charon-systemd"), QStringList());
     if (!m_charon.waitForStarted(5000)) { fail(tr("strongSwan isn’t on this computer.")); return; }
@@ -589,21 +603,12 @@ void Runner::initiate()
     m_swanctl.disconnect(this);
     m_swanctl.setProcessChannelMode(QProcess::MergedChannels);
     m_ikeWords.clear();
-    connect(&m_swanctl, &QProcess::readyRead, this, [this, l2tp] {
-        m_ikeWords = (m_ikeWords + m_swanctl.readAll()).right(65536);
-        // IKEv1 has no words for a wrong shared key: the server can't read what
-        // Ferrix says from the third message on, and says so in a way that fails too
-        if (l2tp && !m_stopping && m_ikeWords.contains("message parsing failed") && m_ikeWords.contains("retransmit") && !m_ikeWords.contains("established between")) {
-            m_swanctl.disconnect(this);
-            fail(tr("The server didn’t accept the shared key."));
-        }
-    });
     connect(&m_swanctl, &QProcess::finished, this, [this, l2tp, file, auth](int code) {
         QFile::remove(QFileInfo(file).path() + QStringLiteral("/private/own.pem"));
         QFile::remove(file);   // strongSwan has read them; the password isn't left on a disk of any kind
         if (m_stopping) return;
-        const QByteArray out = m_ikeWords + m_swanctl.readAll();
-        for (const QByteArray &l : out.split('\n')) if (!l.trimmed().isEmpty()) std::fprintf(stderr, "%s\n", l.constData());
+        const QByteArray own = m_swanctl.readAll(), out = m_ikeWords + own;
+        for (const QByteArray &l : own.split('\n')) if (l.contains("failed") || l.contains("rror")) std::fprintf(stderr, "%s\n", l.trimmed().constData());
         if (code == 0 && out.contains("initiate completed successfully")) { if (l2tp) { if (m_password.isEmpty()) askPassword({}); else startL2tp(); } return; }
         if (out.contains("NO_PROPOSAL_CHOSEN") && !m_old && !l2tp) { m_old = true; initiate(); return; }
         // The server's own certificate first: nothing of the person's was wrong, or even sent
