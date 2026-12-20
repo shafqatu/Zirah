@@ -1724,6 +1724,7 @@ bool Board::open(const QString &path, QString *error)
     if (png) scheduleSave();
     emit nameChanged();
     emit pathChanged();
+    emit switched();
     return true;
 }
 
@@ -1750,6 +1751,7 @@ void Board::startNew(const QString &name)
     setSaveState(QStringLiteral("new"));
     emit nameChanged();
     emit pathChanged();
+    emit switched();
     emit undoChanged();
     emitChanged();
     emit loaded();

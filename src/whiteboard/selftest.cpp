@@ -1153,6 +1153,32 @@ void testDetection()
     check(true, "canvas made");
 }
 
+// A new board gets its file with its first save, a moment after the first
+// stroke, and a new name whenever one likes: the view stays where it is
+void testViewKept()
+{
+    Board b;
+    Canvas c;
+    c.setBoard(&b);
+    b.startNew("Trip");
+    c.setWidth(900);    // (a window's layout gives the width first)
+    c.setHeight(600);
+    const QPointF start = c.toBoard(0, 0);
+    check(c.zoom() == 1 && start != QPointF(0, 0), "a new board starts at 100%, its middle in the middle");
+    const int a = b.add(shape(Type::Rect, {0, 0, 150, 80}, false));
+    check(b.save() && QFileInfo::exists(b.path()) && c.zoom() == 1 && c.toBoard(0, 0) == start, "…and its first save moves nothing");
+    c.zoomTo(150);
+    const QPointF view = c.toBoard(0, 0);
+    check(b.rename("Trip to the sea") && c.zoom() == 1.5 && c.toBoard(0, 0) == view, "…nor does a new name");
+    b.save();
+    const QString path = b.path();
+    b.startNew("Other");
+    check(c.zoom() == 1 && c.toBoard(0, 0) == start, "another new board starts at 100% again");
+    QString error;
+    check(b.open(path, &error) && b.find(a) && c.zoom() == 1.5 && c.toBoard(0, 0) == view, "…and the first one opens as it was left");
+    QFile::remove(path);
+}
+
 // Pressing on things and dragging them, and pictures put on the board. The
 // events are the ones Wayland gives, with a release or a key's end missing
 // here and there (uitest.cpp sends them through a real window, fingers too)
@@ -2466,6 +2492,7 @@ int runSelfTest(const QString &folder)
     testMermaidComplete();
     testAi(folder);
     testDetection();
+    testViewKept();
     testMoving();
     testMermaid(folder);
     std::printf("\nengine: %d passed, %d failed\n\n", g_passed, g_failed);

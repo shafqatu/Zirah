@@ -233,7 +233,8 @@ class Board : public QObject
   signals:
     void changed();
     void nameChanged();
-    void pathChanged();
+    void pathChanged();             // opened, started, saved for the first time, or renamed
+    void switched();                // another board is here now: opened, or a new one
     void saveStateChanged();
     void undoChanged();
     void loaded();                  // a different board (or undo) replaced the elements

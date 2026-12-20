@@ -188,6 +188,8 @@ Window {
     }
     function pickTool(id) {
         textEditor.finish()   // words being typed are kept, not dropped
+        // A tool is for the board: what covers it closes, as with a click on the dimmed board
+        for (const s of [newSheet, openSheet, exportSheet, shareSheet, joinSheet, aiSheet, mermaidSheet, mermaidFiles]) s.close()
         if (id === "picture") { picker.open(); return }
         if (id === "shapes" || id === "library") { openSide("shapes", true); return }
         if (id === "mermaid") { mermaidMenu.visible ? mermaidMenu.close() : openMermaidMenu(); return }
@@ -1204,7 +1206,7 @@ Window {
                 onClosed: canvas.forceActiveFocus()
             }
 
-            NewBoardSheet { id: newSheet; anchors.fill: parent; onClosed: canvas.forceActiveFocus(); onOpenBoardsRequested: openSheet.open() }
+            NewBoardSheet { id: newSheet; objectName: "newSheet"; anchors.fill: parent; onClosed: canvas.forceActiveFocus(); onOpenBoardsRequested: openSheet.open() }
             OpenSheet { id: openSheet; anchors.fill: parent; onClosed: canvas.forceActiveFocus() }
             ExportSheet { id: exportSheet; anchors.fill: parent; canvas: canvas; onClosed: canvas.forceActiveFocus() }
             ShareSheet { id: shareSheet; objectName: "shareSheet"; anchors.fill: parent; onClosed: canvas.forceActiveFocus(); onVisibleChanged: if (visible) win.knocking = [] }

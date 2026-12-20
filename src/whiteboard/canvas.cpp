@@ -142,8 +142,10 @@ void Canvas::setBoard(Board *board)
             }
             pruneSelection();
         });
-        connect(m_board, &Board::pathChanged, this, [this] {
-            // A different board: its own view, or everything on it (unless following someone)
+        connect(m_board, &Board::switched, this, [this] {
+            // A different board: its own view, or everything on it (unless following someone).
+            // Not on pathChanged: a new board gets its file with its first save,
+            // a moment after the first stroke, and the view stays where it is
             m_pageViews.clear();
             m_shownPage = m_board->page();
             if (!m_follow.isEmpty()) {
@@ -152,12 +154,13 @@ void Canvas::setBoard(Board *board)
             }
             m_viewSet = false;
             const QVariantMap v = m_board->view();
-            if (v.contains("zoom") && width() > 0) {
+            if (width() <= 0 || height() <= 0) return;   // (geometryChange sets it)
+            if (v.contains("zoom")) {
                 setView(QPointF(v.value("x").toDouble(), v.value("y").toDouble()), std::clamp(v.value("zoom").toDouble(), kMinZoom, kMaxZoom));
-                m_viewSet = true;
-            } else if (width() > 0) {
+            } else {
                 showEverything();
             }
+            m_viewSet = true;
         });
     }
     emit boardChanged();
@@ -338,7 +341,8 @@ void Canvas::showEverything()
 void Canvas::geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry)
 {
     QQuickPaintedItem::geometryChange(newGeometry, oldGeometry);
-    if (!m_viewSet && newGeometry.width() > 0 && m_board) {
+    // (The width can come before the height)
+    if (!m_viewSet && newGeometry.width() > 0 && newGeometry.height() > 0 && m_board) {
         m_viewSet = true;
         const QVariantMap v = m_board->view();
         if (v.contains("zoom")) setView(QPointF(v.value("x").toDouble(), v.value("y").toDouble()), v.value("zoom").toDouble());

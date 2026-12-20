@@ -618,6 +618,15 @@ void detectUi(Driver &d, QObject *root, Board *b)
         for (const Element &e : b->elements()) n += e.page == b->page() && e.type == t;
         return n;
     };
+    // A tool picked while a window covers the board: the window goes, and the keyboard is the board's
+    run("new");
+    QQuickItem *sheet = root->findChild<QQuickItem *>(QStringLiteral("newSheet"));
+    const bool shown = sheet && sheet->isVisible();
+    QMetaObject::invokeMethod(root, "pickTool", Q_ARG(QVariant, QVariant(QStringLiteral("rect"))));
+    wait(50);
+    check(shown && !sheet->isVisible() && d.canvas->tool() == "rect" && d.canvas->hasActiveFocus(),
+          "a tool picked while New board is open closes it and is ready to draw");
+    d.canvas->setTool(QStringLiteral("select"));
     run("newPage");
     wait(200);
     d.origin = d.canvas->mapToScene(QPointF(0, 0));
