@@ -173,7 +173,7 @@ endforeach()
 set(FERRIX_WINDOWLESS ferrix-apps-box ferrix-backup ferrix-box-commands ferrix-clocks-agent ferrix-clouds ferrix-crontab ferrix-diary
                       ferrix-health-notices ferrix-job-run ferrix-jobs-agent ferrix-jobs-helper ferrix-keyring
                       ferrix-lockers-copy ferrix-nearby-bridge ferrix-office-ai ferrix-once ferrix-open ferrix-passwords-bridge
-                      ferrix-phone-engine ferrix-pim ferrix-search ferrix-securityd ferrix-travel-engine ferrix-updated ferrix-virusd ferrix-weather-fetch
+                      ferrix-phone-engine ferrix-pim ferrix-search ferrix-securityd ferrix-travel-engine ferrix-updated ferrix-virusd ferrix-vpn-run ferrix-weather-fetch
                       ferrix-windows ferrix-workflow-run ferrix-workflows-agent)
 foreach(program IN LISTS FERRIX_WINDOWLESS)
     if(TARGET ${program})

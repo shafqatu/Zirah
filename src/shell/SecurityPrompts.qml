@@ -171,7 +171,8 @@ Window {
             ]
         }
         if (q.kind === "in") {
-            const net = q.network ? q.network.name : qsTr("this network")
+            const net = !q.network || q.network.name === "this Wi-Fi network" ? qsTr("this network")
+                      : q.network.name === "this wired network" ? qsTr("the wired network") : q.network.name
             const ins = [
                 { k: qsTr("From"), v: qsTr("Devices on %1, the network you’re on now").arg(net) },
                 { k: qsTr("Opens"), v: qsTr("One way in for %1 only (port %2). Everything else stays blocked.").arg(appName(q)).arg(q.port) }

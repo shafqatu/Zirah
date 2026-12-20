@@ -90,6 +90,7 @@ Column {
         clip: true
         color: pl.c.mono ? pl.c.bg : "#1E1B4B"
         border.width: pl.c.mono ? 1 : 0; border.color: pl.c.text
+        property bool upright: true      // (west is on the left, in every language)
         Accessible.role: Accessible.Graphic
         Accessible.name: qsTr("A map of the world with %1 places").arg(pl.places.length)
         // The part of the world people live in, as wide as the card

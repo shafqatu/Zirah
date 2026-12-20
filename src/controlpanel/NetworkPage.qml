@@ -69,10 +69,14 @@ Column {
         }
     }
     // The network this computer goes out over, by name (for the VPN and hotspot drawings)
-    readonly property string uplinkName: (NetExtras.network || {}).name || hereName
+    // (a var of its own: Qt 6.8's compiled lookups crash on a map read in place, in a typed block)
+    readonly property var net: NetExtras.network || ({})
+    // (the security service's words for one without a name are English)
+    readonly property string uplinkGiven: net.name === "this wired network" || net.name === "this Wi-Fi network" ? "" : net.name || ""
+    readonly property string uplinkName: uplinkGiven || hereName
                                          || (wired.connected ? qsTr("the wired network") : qsTr("this network"))
-    // A sentence that may begin with "this wired network"; a network's own name stays as it's written
-    function sentence(s) { return (NetExtras.network || {}).name ? s : s.charAt(0).toUpperCase() + s.slice(1) }
+    // A sentence that may begin with "the wired network"; a network's own name stays as it's written
+    function sentence(s) { return uplinkGiven || hereName ? s : s.charAt(0).toUpperCase() + s.slice(1) }
 
     // ---- the pages ----
     function go(v, id) {

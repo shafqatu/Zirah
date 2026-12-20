@@ -130,7 +130,7 @@ Item {
         // This computer, through the tunnel, to the provider's places
         Rectangle {
             id: pic
-            width: parent.width; height: 84
+            width: parent.width; height: Math.max(84, 2 * over.implicitHeight + 40)
             radius: pv.c.square ? 0 : 12
             readonly property var d: Paint.deep("#4F46E5", pv.t, pv.c)
             color: pv.c.mono ? pv.c.bg : "#4338CA"
@@ -139,14 +139,14 @@ Item {
             Accessible.role: Accessible.Graphic
             Accessible.name: qsTr("This computer, through an encrypted tunnel, to %1").arg(pv.provider.name)
             PathIcon { x: 26; anchors.verticalCenter: parent.verticalCenter; size: 40; lineWidth: 1.6; color: pic.ink; path: F.icons.laptop }
-            Rectangle { x: 92; width: end.x - x - 14; height: 16; radius: pv.c.square ? 0 : 8; anchors.verticalCenter: parent.verticalCenter; color: pv.c.mono ? "transparent" : "#818CF8"; border.width: pv.c.mono ? 1 : 0; border.color: pic.ink
+            Rectangle { id: pipe; x: 92; width: end.x - x - 14; height: 16; radius: pv.c.square ? 0 : 8; anchors.verticalCenter: parent.verticalCenter; color: pv.c.mono ? "transparent" : "#818CF8"; border.width: pv.c.mono ? 1 : 0; border.color: pic.ink
                 Row {
                     anchors.centerIn: parent
                     spacing: 12
                     Repeater { model: Math.max(0, Math.floor((parent.parent.width - 20) / 15)); delegate: Rectangle { width: 3; height: 3; radius: 1.5; color: pic.ink } }
                 }
             }
-            Text { x: 92; width: end.x - x - 14; y: 11; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: qsTr("everything goes through here"); color: pic.ink; font.family: pv.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium }
+            Text { id: over; x: 92; width: end.x - x - 14; anchors.bottom: pipe.top; anchors.bottomMargin: 5; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: qsTr("everything goes through here"); color: pic.ink; font.family: pv.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium }
             Rectangle {
                 id: end
                 x: parent.width - 118; anchors.verticalCenter: parent.verticalCenter
@@ -156,7 +156,7 @@ Item {
             }
             Repeater {
                 model: [[12, 20, 20], [34, 48, 15], [8, 60, 11]]
-                delegate: Rectangle { required property var modelData; x: end.x + 54 + modelData[0]; y: modelData[1]; width: modelData[2]; height: width; radius: pv.c.square ? 0 : width / 2; color: pic.ink; opacity: 0.65 }
+                delegate: Rectangle { required property var modelData; x: end.x + 54 + modelData[0]; y: modelData[1] + (pic.height - 84) / 2; width: modelData[2]; height: width; radius: pv.c.square ? 0 : width / 2; color: pic.ink; opacity: 0.65 }
             }
         }
 

@@ -103,6 +103,7 @@ Column {
         property string sub
         property bool dim: false
         width: tunnel.nodeW; height: tunnel.height
+        readonly property real need: words.y + words.height
         opacity: dim ? 0.55 : 1
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -112,16 +113,22 @@ Column {
             border.color: hero.deep ? vp.deepInk.chipBorder : vp.c.mono ? vp.c.text : vp.hue.line
             PathIcon { anchors.centerIn: parent; size: 20; lineWidth: 2; color: hero.deep ? tunnel.ink : vp.c.mono ? vp.c.text : vp.hue.ink; path: node.icon }
         }
-        Text { x: -12; y: 48; width: parent.width + 24; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: node.label; color: tunnel.ink
-               font.family: vp.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
-        Text { x: -12; y: 65; width: parent.width + 24; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: node.sub; color: tunnel.soft
-               font.family: node.sub.indexOf(".") > 0 && node.sub.indexOf(" ") < 0 ? vp.t.monoFont : vp.t.font; font.pixelSize: Theme.fs(10.5) }
+        Column {
+            id: words
+            x: -12; y: 47; width: parent.width + 24
+            spacing: 1
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: node.label; color: tunnel.ink
+                   font.family: vp.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
+            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: node.sub; color: tunnel.soft
+                   font.family: node.sub.indexOf(".") > 0 && node.sub.indexOf(" ") < 0 ? vp.t.monoFont : vp.t.font; font.pixelSize: Theme.fs(10.5) }
+        }
     }
     component Link: Item {
         id: link
         property string label
         property bool broken: false
         width: tunnel.linkW; height: tunnel.height
+        readonly property real over: name.implicitHeight - 17      // (how far its name stands above the drawing)
         // A solid line when the tunnel runs; dots when it doesn't
         Rectangle { visible: !link.broken; x: 2; y: 20; width: parent.width - 4; height: 2; color: tunnel.track }
         Row {
@@ -130,7 +137,7 @@ Column {
             Repeater { model: Math.max(0, Math.floor((link.width - 8) / 8)); delegate: Rectangle { width: 4; height: 2; color: tunnel.track } }
         }
         // Over the line, on two lines when it's long
-        Text { x: 3; y: 17 - implicitHeight; width: parent.width - 6; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: link.label; color: tunnel.soft
+        Text { id: name; x: 3; y: 17 - implicitHeight; width: parent.width - 6; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: link.label; color: tunnel.soft
                font.family: vp.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.Medium }
     }
 
@@ -266,7 +273,8 @@ Column {
                 id: tunnel
                 visible: vp.list.length > 0
                 width: parent.width
-                height: 98
+                // (letters taller than Latin ones, Urdu's, make it higher)
+                height: Math.max(98, stops.y + here.need)
                 readonly property var v: vp.active || vp.chosen
                 readonly property bool lit: vp.connected
                 readonly property color ink: hero.ink
@@ -285,9 +293,10 @@ Column {
                 readonly property string carrier: !v || !v.port ? "" : v.kind === "openconnect" || v.kind === "sstp" ? "TLS " + v.port : v.kind === "ikev2" || v.kind === "l2tp" ? "IPsec"
                                                 : (v.proto || "udp").toUpperCase() + " " + v.port
                 Row {
-                    y: 10
-                    Node { icon: F.icons.laptop; label: qsTr("This computer"); sub: tunnel.lit ? vp.addressOf(tunnel.v) : qsTr("no tunnel") }
-                    Link { label: vp.uplink }
+                    id: stops
+                    y: Math.max(10, uplinkLink.over)
+                    Node { id: here; icon: F.icons.laptop; label: qsTr("This computer"); sub: tunnel.lit ? vp.addressOf(tunnel.v) : qsTr("no tunnel") }
+                    Link { id: uplinkLink; label: vp.uplink }
                     // The tunnel
                     Item {
                         width: tunnel.tubeW; height: tunnel.height
