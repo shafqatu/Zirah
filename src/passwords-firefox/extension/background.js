@@ -550,6 +550,7 @@ function ofGateway(s, address) {
   return !!u && !!s.watch && u.protocol === "https:" && u.hostname.toLowerCase() === s.watch.host;
 }
 
+// (heard once the browser has kept the page's cookies: the answer to a redirect, or the page's first bytes)
 function signInHeaders(d) {
   const s = signIns.get(d.tabId);
   if (!s || d.type !== "main_frame") return;
@@ -564,8 +565,10 @@ function signInsChanged() {
   const want = signIns.size > 0;
   if (want === signInsHeard) return;
   signInsHeard = want;
-  if (want) api.webRequest.onHeadersReceived.addListener(signInHeaders, { urls: ["https://*/*"], types: ["main_frame"] }, ["responseHeaders"]);
-  else api.webRequest.onHeadersReceived.removeListener(signInHeaders);
+  for (const heard of [api.webRequest.onBeforeRedirect, api.webRequest.onResponseStarted]) {
+    if (want) heard.addListener(signInHeaders, { urls: ["https://*/*"], types: ["main_frame"] }, ["responseHeaders"]);
+    else heard.removeListener(signInHeaders);
+  }
 }
 
 /** The browser's cookie jar this tab uses (a private window, or one of Firefox's containers, has its own). */
@@ -584,16 +587,24 @@ function signInWords(names) {
   return names.map((n) => (page.match(new RegExp("<" + n + ">[^<]{1,8192}</" + n + ">")) || [""])[0]).join("");
 }
 
+/** The VPN's cookies this tab's browser holds now: {name: value}. */
+async function cookiesOf(tabId, address, names) {
+  const storeId = await jarOf(tabId), got = {};
+  const list = await call(() => api.cookies.getAll(storeId ? { url: address, storeId } : { url: address })).catch(() => []);
+  for (const c of list) if (wanted(c.name, names)) got[c.name] = c.value;
+  return got;
+}
+
 async function lookAtSignIn(tabId, address, loaded) {
   const s = signIns.get(tabId);
   if (!s || !ofGateway(s, address)) return;
-  const found = { url: address, cookies: {}, headers: {}, page: "" };
+  // (old: the cookies that were there before this sign-in and haven't changed; the VPN knows whether they still count)
+  const found = { url: address, cookies: {}, headers: {}, page: "", loaded, old: [] };
   for (const h of s.headers) if (ofGateway(s, h.url)) for (const [n, v] of h.list) if (wanted(n, s.watch.headers)) found.headers[n] = v;
   s.headers = s.headers.filter((h) => h.url === address);
   if ((s.watch.cookies || []).length) {
-    const storeId = await jarOf(tabId);
-    const list = await call(() => api.cookies.getAll(storeId ? { url: address, storeId } : { url: address })).catch(() => []);
-    for (const c of list) if (wanted(c.name, s.watch.cookies)) found.cookies[c.name] = c.value;
+    found.cookies = await cookiesOf(tabId, address, s.watch.cookies);
+    found.old = Object.keys(found.cookies).filter((n) => s.before[n] === found.cookies[n]);
   }
   const names = (s.watch.headers || []).filter((n) => /^[a-z-]{1,64}$/.test(n));
   if (loaded && names.length) {
@@ -612,12 +623,17 @@ async function lookAtSignIn(tabId, address, loaded) {
 api.webNavigation.onBeforeNavigate.addListener((d) => {
   const m = d.frameId === 0 && VPN_ADDRESS.exec(d.url);
   if (!m) return;
-  const s = { token: m[1], watch: null, headers: [], at: Date.now(), said: "" };
+  // (the page on this computer loads itself again until Ferrix knows it's watched: one look is enough)
+  const now = signIns.get(d.tabId);
+  if (now && now.token === m[1]) return;
+  const s = { token: m[1], watch: null, headers: [], at: Date.now(), said: "", before: {} };
   signIns.set(d.tabId, s);
   signInsChanged();
-  bridge("vpnWatch", { token: s.token }).then((r) => {
+  bridge("vpnWatch", { token: s.token }).then(async (r) => {
     if (typeof r.host !== "string" || !r.host) throw new BridgeError("notFound");
-    s.watch = { host: r.host.toLowerCase(), cookies: r.cookies, headers: r.headers };
+    const watch = { host: r.host.toLowerCase(), cookies: r.cookies, headers: r.headers };
+    if ((watch.cookies || []).length) s.before = await cookiesOf(d.tabId, `https://${watch.host}/`, watch.cookies);
+    s.watch = watch;
     return api.tabs.get(d.tabId).then((tab) => { if (tab && tab.url) return lookAtSignIn(d.tabId, tab.url, true); });
   }).catch(() => {
     if (signIns.get(d.tabId) === s && !s.watch) signIns.delete(d.tabId);

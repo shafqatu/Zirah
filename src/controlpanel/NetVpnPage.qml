@@ -129,7 +129,8 @@ Column {
             x: 4; y: 20; spacing: 4
             Repeater { model: Math.max(0, Math.floor((link.width - 8) / 8)); delegate: Rectangle { width: 4; height: 2; color: tunnel.track } }
         }
-        Text { x: -6; y: 3; width: parent.width + 12; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: link.label; color: tunnel.soft
+        // Over the line, on two lines when it's long
+        Text { x: 3; y: 17 - implicitHeight; width: parent.width - 6; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: link.label; color: tunnel.soft
                font.family: vp.t.font; font.pixelSize: Theme.fs(10.5); font.weight: Font.Medium }
     }
 
@@ -265,7 +266,7 @@ Column {
                 id: tunnel
                 visible: vp.list.length > 0
                 width: parent.width
-                height: 88
+                height: 98
                 readonly property var v: vp.active || vp.chosen
                 readonly property bool lit: vp.connected
                 readonly property color ink: hero.ink
@@ -280,7 +281,11 @@ Column {
                 Accessible.name: lit ? qsTr("This computer, through %1, in an encrypted tunnel to %2, then the internet").arg(vp.uplink).arg(vp.serverLabel(v)[0])
                                      : qsTr("This computer goes out over %1 without a tunnel").arg(vp.uplink)
 
+                // What carries it, in short: "UDP 51820", "TLS 443", "IPsec"
+                readonly property string carrier: !v || !v.port ? "" : v.kind === "openconnect" || v.kind === "sstp" ? "TLS " + v.port : v.kind === "ikev2" || v.kind === "l2tp" ? "IPsec"
+                                                : (v.proto || "udp").toUpperCase() + " " + v.port
                 Row {
+                    y: 10
                     Node { icon: F.icons.laptop; label: qsTr("This computer"); sub: tunnel.lit ? vp.addressOf(tunnel.v) : qsTr("no tunnel") }
                     Link { label: vp.uplink }
                     // The tunnel
@@ -318,7 +323,7 @@ Column {
                     }
                     Link {
                         broken: !tunnel.lit
-                        label: tunnel.v && tunnel.v.port ? (tunnel.v.proto || "udp").toUpperCase() + " " + tunnel.v.port : ""
+                        label: tunnel.carrier
                     }
                     Node { icon: F.icons.server; label: vp.serverLabel(tunnel.v)[0]; sub: vp.serverLabel(tunnel.v)[1]; dim: !tunnel.lit }
                     Link { broken: !tunnel.lit }

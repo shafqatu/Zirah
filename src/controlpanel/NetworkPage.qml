@@ -91,6 +91,7 @@ Column {
         const down = s.match(/@(\d+)$/)
         if (down) { s = s.slice(0, down.index); scrollLater.y = parseInt(down[1]); scrollLater.restart() }
         const parts = s.split("/")
+        vpnSheets.closeAll()
         if (parts[0] === "vpn") {
             if (parts[1] === "new") { go("vpn-new"); if (parts[2] === "sample") Qt.callLater(() => subLoader.item && subLoader.item.fillSample()) }
             else if (parts[1] === "add" && parts[2] === "tailscale") { go("vpn"); vpnSheets.openTailscale() }

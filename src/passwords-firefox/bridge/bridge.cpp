@@ -148,7 +148,7 @@ bool validField(const Field &f, const QJsonValue &v)
         return v.isString() && token.match(v.toString()).hasMatch();
     }
     case Kind::WebSignIn: {
-        // {url, cookies: {name: value}, headers: {name: value}, page}
+        // {url, cookies: {name: value}, headers: {name: value}, page, loaded, old: [name]}
         if (!v.isObject()) return false;
         const QJsonObject o = v.toObject();
         for (auto it = o.begin(); it != o.end(); ++it) {
@@ -159,6 +159,12 @@ bool validField(const Field &f, const QJsonValue &v)
                 const QJsonObject values = it->toObject();
                 for (auto x = values.begin(); x != values.end(); ++x)
                     if (x.key().size() > 256 || !x->isString() || x->toString().size() > 16384 || hasControl(x->toString(), false)) return false;
+            } else if (it.key() == "loaded") {
+                if (!it->isBool()) return false;
+            } else if (it.key() == "old") {
+                if (!it->isArray() || it->toArray().size() > 32) return false;
+                const QJsonArray names = it->toArray();
+                for (const QJsonValue &n : names) if (!n.isString() || n.toString().size() > 256) return false;
             } else return false;
         }
         return true;

@@ -438,6 +438,9 @@ for origin in ["file:///etc/passwd", "javascript:alert(1)", "moz-extension://abc
                "HTTPS://fieldnote.example", "https://fieldnote example", "https://" + "a" * 2050 + ".example",
                "https://fieldnote.example\u0000.evil.example"]:
     bad({"v": 1, "id": 8, "type": "logins", "origin": origin}, "badRequest", f"origin {origin[:40]!r}", 8)
+WEB = {"url": "https://vpn.example.com/done", "cookies": {"T": "x"}, "headers": {}, "page": "", "loaded": True, "old": ["T"]}
+for key, wrong in (("loaded", "yes"), ("old", "T"), ("old", [1]), ("cookies", {"T": 1}), ("more", 1)):
+    bad({"v": 1, "id": 8, "type": "vpnResult", "token": "a" * 32, "result": {**WEB, key: wrong}}, "badRequest", f"a VPN sign-in with a wrong {key}", 8)
 bad({"v": 1, "id": 9, "type": "fill", "origin": SITE, "login": "../../etc"}, "badRequest", "a login id with slashes", 9)
 bad({"v": 1, "id": 9, "type": "fill", "origin": SITE, "login": ""}, "badRequest", "an empty login id", 9)
 bad({"v": 1, "id": 9, "type": "fill", "origin": SITE, "login": 12}, "badRequest", "a login id as a number", 9)

@@ -72,7 +72,7 @@ const browser = {
   tabs: { sendMessage: async (tabId, m, o) => { tabMessages.push({ tabId, m, frameId: o && o.frameId }); }, onRemoved: { addListener: (f) => listeners.removed.push(f) },
           get: async (id) => ({ id, url: tabUrl, cookieStoreId: "firefox-default" }), executeScript: async (id, o) => [vm.runInNewContext(o.code, { document: { documentElement: { outerHTML: pageHtml } }, RegExp })] },
   cookies: { getAll: async (q) => (jar.asked = q, jar.slice()), getAllCookieStores: async () => [] },
-  webRequest: { onHeadersReceived: { addListener: (f) => listeners.headers.push(f), removeListener: (f) => { listeners.headers = listeners.headers.filter((x) => x !== f); } } },
+  webRequest: Object.fromEntries(["onBeforeRedirect", "onResponseStarted"].map((e) => [e, { addListener: (f) => { if (!listeners.headers.includes(f)) listeners.headers.push(f); }, removeListener: (f) => { listeners.headers = listeners.headers.filter((x) => x !== f); } }])),
   webNavigation: { onBeforeNavigate: { addListener: (f) => listeners.before.push(f) }, onCompleted: { addListener: (f) => listeners.completed.push(f) },
                    onCommitted: { addListener: (f) => listeners.committed.push(f) }, onHistoryStateUpdated: { addListener: (f) => listeners.history.push(f) } },
   browserAction: {
@@ -343,8 +343,12 @@ check(r.ok && bridgeLog.some((m) => m.type === "passkeyCancel" && m.token === "a
   await tick();
   check(bridgeLog.length === 0, "vpn: only the tab's own address on this computer counts", bridgeLog);
   tabUrl = "http://127.0.0.1:4000/";
+  jar = [{ name: "acSamlv2Token", value: "LEFT" }];
   start(30, "http://127.0.0.1:4000/ferrix-vpn/" + "a".repeat(32));
-  await tick(); await tick();
+  await tick(); await tick(); await tick();
+  start(30, "http://127.0.0.1:4000/ferrix-vpn/" + "a".repeat(32));
+  await tick();
+  check(bridgeLog.filter((m) => m.type === "vpnWatch").length === 1, "vpn: its page loading itself again asks nothing twice", bridgeLog);
   check(listeners.headers.length === 1, "vpn: a waiting sign-in is watched");
   jar = [{ name: "SID", value: "google" }, { name: "acSamlv2Token", value: "wrong site" }];
   listeners.headers.forEach((f) => f({ tabId: 30, type: "main_frame", url: "https://accounts.google.com/x", responseHeaders: [{ name: "prelogin-cookie", value: "no" }] }));
@@ -352,11 +356,17 @@ check(r.ok && bridgeLog.some((m) => m.type === "passkeyCancel" && m.token === "a
   done(31, "https://vpn.example.com/done");
   await tick();
   check(results().length === 0, "vpn: the company's identity pages and other tabs aren't looked at", results());
+  jar = [{ name: "acSamlv2Token", value: "LEFT" }];
+  done(30, "https://vpn.example.com/first");
+  await tick(); await tick();
+  check(results().length === 1 && results()[0].result.old.join() === "acSamlv2Token" && results()[0].result.loaded === true, "vpn: an earlier sign-in's cookie is said to be old", results());
+  bridgeLog.length = 0;
   jar = [{ name: "webvpnlogin", value: "1" }, { name: "acSamlv2Token", value: "TOKEN" }];
   done(30, "https://vpn.example.com/+CSCOE+/saml_ac_login.html");
   await tick();
   check(results().length === 1 && results()[0].token === "a".repeat(32) && results()[0].result.cookies.acSamlv2Token === "TOKEN" && !("webvpnlogin" in results()[0].result.cookies),
         "vpn: only the cookie that finishes it goes back", results());
+  check(results()[0].result.old.length === 0, "vpn: and it's new");
   check(jar.asked.storeId === "firefox-default" && jar.asked.url.startsWith("https://vpn.example.com/"), "vpn: from this tab's own cookies", jar.asked);
   done(30, "https://vpn.example.com/+CSCOE+/saml_ac_login.html");
   await tick();

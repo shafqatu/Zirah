@@ -5,6 +5,7 @@
 #include "names.h"
 #include "openconnect.h"
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QJsonArray>
 #include <QRegularExpression>
@@ -15,8 +16,11 @@
 #include <csignal>
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <dlfcn.h>
 #include <list>
+#include <utility>
 #include <vector>
 #include <netdb.h>
 #include <poll.h>
@@ -54,6 +58,8 @@ volatile sig_atomic_t s_stop = 0;
 
 void onStop(int)
 {
+    // (once: a second one would cut short the connection it signs out over)
+    if (s_stop) return;
     s_stop = 1;
     const char x = OC_CMD_CANCEL;
     if (s_cancel >= 0) { [[maybe_unused]] const ssize_t n = ::write(s_cancel, &x, 1); }
@@ -77,6 +83,8 @@ struct Gateway {
     QHash<QString, QString> typed;           // fields filled in before (the group, the user name)
     bool web = false;                        // sign in on the gateway's own page
     bool switchToWeb = false;                // the person chose that instead of the form
+    int pages = 0;                           // sign-in pages opened since the last time it worked
+    oc_form_opt *pageAnswer = nullptr;       // where the page's answer goes in the gateway's form
     bool cancelled = false;
     bool asked = false;                      // a form was answered in this try
     QString lastError, before;               // libopenconnect's own last words; why the try before failed
@@ -114,7 +122,9 @@ struct Gateway {
     // ferrix-vpn/TOKEN, which sends it on to the gateway's page. The token tells
     // Ferrix's add-on in the browser which sign-in this is; what to watch for, and
     // on which site (the gateway's only), it's told by Ferrix's security service,
-    // never by this address. `done` looks at what came back.
+    // never by this address. A browser that was just started may open this address
+    // before its add-ons are there: the page waits, and loads itself again, until the
+    // add-on has asked (`seen`), or for ten seconds. `done` looks at what came back.
     template<typename Done>
     bool browse(const QString &url, const QStringList &cookies, const QStringList &headers, const QString &host, Done done)
     {
@@ -132,29 +142,50 @@ struct Gateway {
         const QByteArray token = QByteArray(reinterpret_cast<char *>(raw), sizeof raw).toHex();
         const QByteArray path = "/ferrix-vpn/" + token;
         say({{"t", "web"}, {"url", QStringLiteral("http://127.0.0.1:%1%2").arg(ntohs(a.sin_port)).arg(QString::fromLatin1(path))},
+             // (GlobalProtect's portal and its gateway may each have their own sign-in: a second page isn't a refusal there)
+             {"again", pages++ >= (proto == QLatin1String("gp") ? 2 : 1)},
              {"token", QString::fromLatin1(token)}, {"host", host}, {"cookies", QJsonArray::fromStringList(cookies)}, {"headers", QJsonArray::fromStringList(headers)}});
-        bool ok = false;
+        waiting.remove_if([](const QJsonObject &o) { return o.value(QLatin1String("t")).toString() == QLatin1String("web"); });   // (an earlier sign-in's)
+        bool ok = false, seen = false;
+        int held = -1;             // a browser that asked, and waits for its answer
+        QElapsedTimer asked, first;
+        const auto go = [&](bool on) { reply(std::exchange(held, -1), on ? onward(url) : waitPage(host)); };
         while (!s_stop && !cancelled) {
             pollfd p[2] = {{l, POLLIN, 0}, {sock, POLLIN, 0}};
-            if (::poll(p, 2, -1) < 0 && errno != EINTR) break;
-            if (p[0].revents & POLLIN) serve(l, path, url);
+            if (::poll(p, 2, held >= 0 ? 100 : -1) < 0 && errno != EINTR) break;
+            if (p[0].revents & POLLIN) {
+                const int s = ::accept4(l, nullptr, nullptr, SOCK_CLOEXEC);
+                if (s >= 0 && !wants(s, path)) {
+                    reply(s, "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n" + QByteArray(kPlain) + "\r\n");
+                } else if (s >= 0) {
+                    if (held >= 0) go(false);
+                    held = s;
+                    asked.start();
+                    if (!first.isValid()) first.start();
+                }
+            }
+            if (held >= 0 && (seen || first.elapsed() > 10000)) go(true);
+            else if (held >= 0 && asked.elapsed() > 700) go(false);
             if (p[1].revents) {
                 const QJsonObject o = next({QStringLiteral("web")});
                 if (o.isEmpty()) continue;
+                if (o.value(QLatin1String("seen")).toBool()) { seen = true; continue; }
                 const int r = done(o);
                 if (r == 0) { ok = true; break; }
                 if (r < 0) break;
             }
         }
+        if (held >= 0) go(true);
         ::close(l);
         say({{"t", "webdone"}, {"ok", ok}});
         return ok;
     }
 
-    static void serve(int listener, const QByteArray &path, const QString &url)
+    static constexpr char kPlain[] = "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n";
+
+    // Is it the browser, asking for the sign-in's page?
+    static bool wants(int s, const QByteArray &path)
     {
-        const int s = ::accept4(listener, nullptr, nullptr, SOCK_CLOEXEC);
-        if (s < 0) return;
         const timeval limit{2, 0};
         ::setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof limit);
         ::setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof limit);
@@ -165,20 +196,11 @@ struct Gateway {
             if (n <= 0) break;
             in.append(buf, n);
         }
-        QByteArray out;
-        const QByteArray common = "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n";
-        if (in.startsWith("GET " + path + ' ')) {
-            static const QRegularExpression data(QStringLiteral("^data:text/html;base64,"), QRegularExpression::CaseInsensitiveOption);
-            if (data.match(url).hasMatch()) {
-                // A page that posts itself on to the sign-in (SAML's POST form)
-                const QByteArray body = QByteArray::fromBase64(url.mid(url.indexOf(u',') + 1).toLatin1());
-                out = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n" + common + "\r\n" + body;
-            } else {
-                out = "HTTP/1.1 302 Found\r\nLocation: " + QUrl(url).toEncoded() + "\r\nContent-Length: 0\r\n" + common + "\r\n";
-            }
-        } else {
-            out = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n" + common + "\r\n";
-        }
+        return in.startsWith("GET " + path + ' ');
+    }
+
+    static void reply(int s, const QByteArray &out)
+    {
         for (qsizetype at = 0; at < out.size();) {
             const ssize_t n = ::send(s, out.constData() + at, out.size() - at, MSG_NOSIGNAL);
             if (n <= 0) break;
@@ -186,6 +208,29 @@ struct Gateway {
         }
         ::shutdown(s, SHUT_WR);
         ::close(s);
+    }
+
+    static QByteArray page(const QByteArray &body, const QByteArray &more = {})
+    {
+        return "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n" + kPlain + more + "\r\n" + body;
+    }
+
+    // On to the gateway's page
+    static QByteArray onward(const QString &url)
+    {
+        static const QRegularExpression data(QStringLiteral("^data:text/html;base64,"), QRegularExpression::CaseInsensitiveOption);
+        // (a page that posts itself on to the sign-in: SAML's POST form)
+        if (data.match(url).hasMatch()) return page(QByteArray::fromBase64(url.mid(url.indexOf(u',') + 1).toLatin1()));
+        return "HTTP/1.1 302 Found\r\nLocation: " + QUrl(url).toEncoded() + "\r\nContent-Length: 0\r\n" + kPlain + "\r\n";
+    }
+
+    // A moment's wait, no words but the address it's going to
+    static QByteArray waitPage(const QString &host)
+    {
+        return page("<!doctype html><meta name=viewport content='width=device-width'><title>" + host.toHtmlEscaped().toUtf8() + "</title>"
+                    "<style>:root{color-scheme:light dark}body{margin:0;height:100vh;display:grid;place-content:center;gap:18px;font:500 17px Inter,sans-serif;text-align:center}"
+                    "i{height:3px;width:220px;border-radius:2px;background:#8884;overflow:hidden}i:after{content:'';display:block;height:100%;width:40%;border-radius:2px;background:#2563eb;animation:a 1.2s ease-in-out infinite alternate}"
+                    "@keyframes a{to{transform:translateX(150%)}}</style><span>" + host.toHtmlEscaped().toUtf8() + "</span><i></i>", "Refresh: 1\r\n");
     }
 
     // libopenconnect wants a page's address, cookies and headers (GlobalProtect's
@@ -211,7 +256,10 @@ struct Gateway {
                 for (auto it = from.begin(); it != from.end(); ++it) keep << it.key().toUtf8() << it.value().toString().toUtf8();
                 return std::pair{first, keep.size()};
             };
-            const auto c = list(o.value(QLatin1String("cookies")).toObject()), h = list(headers);
+            // (cookies an earlier sign-in left in the browser don't count: an old "it failed" would end this one)
+            QJsonObject fresh = o.value(QLatin1String("cookies")).toObject();
+            for (const QJsonValue &old : o.value(QLatin1String("old")).toArray()) fresh.remove(old.toString());
+            const auto c = list(fresh), h = list(headers);
             std::vector<const char *> cookies, heads;
             for (qsizetype i = c.first; i < c.second; ++i) cookies.push_back(keep[i].constData());
             for (qsizetype i = h.first; i < h.second; ++i) heads.push_back(keep[i].constData());
@@ -219,6 +267,17 @@ struct Gateway {
             heads.push_back(nullptr);
             oc_webview_result r{url.constData(), cookies.data(), heads.data()};
             const int ret = oc.webview_load_changed(vpn, &r);
+            // GlobalProtect's answer goes back under its own name, which
+            // libopenconnect 9.12 doesn't do ("passwd", which gateways refuse)
+            if (ret == 0 && pageAnswer && !qstrcmp(pageAnswer->name, "passwd")) {
+                for (const char *name : {"prelogin-cookie", "portal-userauthcookie"}) {
+                    if (!headers.contains(QLatin1String(name))) continue;
+                    char *own = ::strdup(name);
+                    if (own) std::swap(pageAnswer->name, own);
+                    ::free(own);
+                    break;
+                }
+            }
             return ret == 0 ? 0 : ret == -EAGAIN ? 1 : -1;
         }) ? 0 : -EINVAL;
     }
@@ -248,7 +307,12 @@ struct Gateway {
             const QString v = got.value(name).toString();
             if (v.isEmpty()) return 1;
             // F5 gives its cookie before the sign-in too: it counts on the pages after it
-            if (proto == QLatin1String("f5") && !QUrl(o.value(QLatin1String("url")).toString()).path().startsWith(QLatin1String("/vdesk/"))) return 1;
+            const QString at = QUrl(o.value(QLatin1String("url")).toString()).path();
+            if (proto == QLatin1String("f5") && !at.startsWith(QLatin1String("/vdesk/"))) return 1;
+            // One left in the browser from an earlier sign-in doesn't count, unless
+            // the gateway itself has just shown the page behind the sign-in for it
+            if (o.value(QLatin1String("old")).toArray().contains(name)
+                && !(o.value(QLatin1String("loaded")).toBool() && at.startsWith(proto == QLatin1String("fortinet") ? QLatin1String("/sslvpn/portal") : QLatin1String("/dana/"))) && proto != QLatin1String("f5")) return 1;
             cookie = name + u'=' + v;
             const QString st = got.value(QStringLiteral("F5_ST")).toString();
             if (!st.isEmpty()) cookie += QStringLiteral("; F5_ST=") + st;
@@ -270,7 +334,9 @@ struct Gateway {
     {
         QJsonArray fields;
         QList<oc_form_opt *> shown;
+        pageAnswer = nullptr;
         for (oc_form_opt *o = f->opts; o; o = o->next) {
+            if (o->type == OC_FORM_OPT_SSO_TOKEN && proto == QLatin1String("gp")) pageAnswer = o;
             if (o->flags & OC_FORM_OPT_IGNORE) continue;
             const QString name = QString::fromUtf8(o->name ? o->name : ""), label = QString::fromUtf8(o->label ? o->label : "").trimmed();
             if (o->type == OC_FORM_OPT_SELECT) {
@@ -405,7 +471,8 @@ int Gateway::run()
     proto = cfg.value(QLatin1String("proto")).toString();
     server = cfg.value(QLatin1String("server")).toString();
     serverIp = cfg.value(QLatin1String("ip")).toString();
-    web = cfg.value(QLatin1String("web")).toBool();
+    // (AnyConnect and GlobalProtect say themselves which page to open, when there's one)
+    web = cfg.value(QLatin1String("web")).toBool() && proto != QLatin1String("anyconnect") && proto != QLatin1String("gp");
     for (const char *k : {"user", "group"})
         if (!cfg.value(QLatin1String(k)).toString().isEmpty()) typed.insert(QLatin1String(k), cfg.value(QLatin1String(k)).toString());
 
@@ -449,6 +516,7 @@ int Gateway::run()
     oc.set_setup_tun_handler(vpn, [](void *p) { static_cast<Gateway *>(p)->tunnelUp(); });
     oc.set_reconnected_handler(vpn, [](void *p) {
         static_cast<Gateway *>(p)->lost = false;
+        static_cast<Gateway *>(p)->pages = 0;
         static_cast<Gateway *>(p)->say({{"t", "state"}, {"state", "on"}});
     });
 

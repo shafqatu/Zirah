@@ -58,6 +58,8 @@ Item {
         if (sample) showSample(false)
         else Qt.callLater(() => askField.input.forceActiveFocus())
     }
+    // Another page was asked for (a search, Quick settings): no sheet stays over it
+    function closeAll() { for (const s of [addSheet, qrSheet, providerSheet, workSheet]) s.close() }
     function openProvider(id) { addSheet.open = false; providerSheet.open(id) }
     function openWork(address, kind) {
         addSheet.open = false

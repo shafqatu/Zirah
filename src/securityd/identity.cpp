@@ -1233,6 +1233,14 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
         id.name = QStringLiteral("Dictionary");
         id.icon = QStringLiteral("org.ferrix.Dictionary");
     }
+    // "Any VPN" (vpnrun/): asks an address which kind of VPN answers there, and how far
+    // a provider's servers are. The VPN itself runs as the system, not as the person.
+    if (real == QLatin1String("/usr/libexec/ferrix/ferrix-vpn-run")) {
+        id.key = QStringLiteral("ferrix:vpn");
+        id.name = QStringLiteral("Add a VPN");
+        id.icon = QStringLiteral("org.ferrix.ControlPanel");
+        id.origin = QStringLiteral("Came with Ferrix: asks a VPN’s server which kind it is, and how far it is");
+    }
     // Help from a friend (src/friend): the line to the other computer, and nothing but that
     if (real == QLatin1String("/usr/libexec/ferrix/ferrix-friend-line")) {
         id.key = QStringLiteral("ferrix:friend");

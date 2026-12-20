@@ -186,6 +186,12 @@ Glass {
             visible: card.ask === "vpn-web"
             width: parent.width
             spacing: 12
+            Text {
+                visible: card.trouble !== ""
+                width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText
+                text: card.trouble
+                color: card.t.danger; font.family: card.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
+            }
             Words {
                 text: qsTr("It signs people in on a web page. The page opens in your browser, where you may be signed in to Google, Microsoft or your company already; the VPN connects by itself once you’re done there.")
             }

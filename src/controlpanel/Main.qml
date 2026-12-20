@@ -120,7 +120,15 @@ Window {
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
     Shortcut { sequence: "Alt+Home"; onActivated: win.goHome() }
     Shortcut { sequences: ["Alt+Left", "Back"]; enabled: win.page !== "" || win.trail.length > 0; onActivated: win.back() }
-    Shortcut { sequence: "Esc"; enabled: win.page !== "" && !menuPopup.visible && !confirmDialog.visible && !pickerPopup.visible; onActivated: win.back() }
+    // A sheet over the page (NetSheet, FirmwareSheet, DiskDialog…) is closed by Esc,
+    // unless it's in the middle of something (its close() knows); without one, back
+    function topSheet() {
+        let top = null
+        for (const s of frame.children) if (s.visible && s.z === 80 && typeof s.close === "function") top = s
+        return top
+    }
+    Shortcut { sequence: "Esc"; enabled: win.page !== "" && !menuPopup.visible && !confirmDialog.visible && !pickerPopup.visible
+               onActivated: { const s = win.topSheet(); if (s) s.close(); else win.back() } }
 
     // ---- window ----------------------------------------------------------------
     Item {

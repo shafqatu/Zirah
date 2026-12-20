@@ -1520,7 +1520,12 @@ void Vpns::askOver()
 QJsonObject Vpns::webWatch(const QString &token)
 {
     if (m_web.isEmpty() || token.size() != 32 || m_web.value(QLatin1String("token")).toString() != token) return {};
-    if (!m_webSeen) { m_webSeen = true; emit changed(); }
+    if (!m_webSeen) {
+        m_webSeen = true;
+        // The page on this computer waits for this before it goes on to the gateway's
+        sendManagement("web " + QJsonDocument(QJsonObject{{"seen", true}}).toJson(QJsonDocument::Compact).toBase64());
+        emit changed();
+    }
     return QJsonObject{{"host", m_web.value(QLatin1String("host"))}, {"cookies", m_web.value(QLatin1String("cookies"))}, {"headers", m_web.value(QLatin1String("headers"))}};
 }
 

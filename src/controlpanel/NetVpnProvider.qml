@@ -27,6 +27,7 @@ Item {
     width: 0; height: 0
     visible: false
 
+    function close() { if (sheet.open) sheet.close() }
     function open(id) {
         provider = V.byId(id) || V.list[0]
         opened = false
