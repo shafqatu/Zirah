@@ -98,7 +98,11 @@ friend | Help between friends | They see your screen, point, and with your OK us
 nearby | Nearby Share | Files to and from phones and computers close by, with no cloud.
 phone | Phone | An iPhone's or Android phone's notifications and texts here, its battery, and a way to make it ring.
 cast | Cast | A film, your music or the screen on a TV.
-network | VPN | WireGuard, with post-quantum keys through Rosenpass, and Tailscale as an add-on.
+network | Any VPN | Type your work's address and Ferrix finds out which kind it is: AnyConnect, GlobalProtect, FortiGate, F5, Ivanti, IKEv2, L2TP, SSTP. | 0.9.5
+network | VPN sign-in in your browser | With Google or Microsoft, where you're signed in already. Ferrix never sees the password. | 0.9.5
+network | A VPN that starts with the computer | Connect after every start, only if it was on, or stay off until you turn it on. | 0.9.5
+network | VPN providers, step by step | Twenty of them, from NordVPN to Mullvad: save their file, then pick a place on the map. | 0.9.5
+network | Your own VPN | WireGuard, with post-quantum keys through Rosenpass, OpenVPN, and Tailscale as an add-on.
 network | Hotspot and limited plans | Share your connection with a code to scan, and let big downloads wait on a metered one.
 bluetooth | Bluetooth | Pair with a code, see batteries, and be visible only while you look at the page.
 sound | Sound | Outputs, inputs and a volume for each app.
