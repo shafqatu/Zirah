@@ -252,7 +252,39 @@ tbody th { font-weight: 600; color: var(--head); width: 24%; padding-left: 0 }
 .also { margin-top: 40px; display: grid; gap: 20px }
 @media (max-width: 760px) { .ticks { grid-template-columns: 1fr } }
 
-/* 0.9.4 */
+/* The newest release */
+.mock.order { display: flex; justify-content: center; align-items: center; gap: clamp(6px, 1.4vw, 16px); min-height: 170px; padding-top: 44px }
+.mock.order i { display: grid; border-radius: 16px }
+.mock.order img { display: block; width: clamp(34px, 5vw, 58px); height: auto }
+.mock.order .spot { position: relative }
+.mock.order .spot img:first-child { opacity: .25 }
+.mock.order .held { position: absolute; left: 4px; top: -34px; filter: drop-shadow(0 14px 12px var(--shadow)); transform: rotate(-5deg) scale(1.1) }
+.mock.goes em { justify-self: start; padding: 7px 14px; border-radius: 12px }
+.mock.goes .go { background: #ffe1e6; color: #a51d2d }
+.mock.goes .stay { background: #dcf5e6; color: #11603a }
+.mock.boxes small { margin-left: auto; color: var(--muted); font-size: 13.5px }
+.mock.tunnel { background: linear-gradient(140deg, #f3f1ff, #fff 70%) }
+.mock.tunnel .typed { padding: 8px 14px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); font-weight: 500 }
+.mock.tunnel span { flex-wrap: wrap }
+.mock.tunnel .kind { padding: 6px 13px; border-radius: 99px; background: #e4defe; color: #43309c }
+.mock.tunnel .soft { color: var(--muted); font-weight: 500 }
+.mock.tunnel .pipe { flex-wrap: nowrap; gap: 8px }
+.mock.tunnel .pipe i { flex: none; width: 22px; height: 22px; border-radius: 7px; background: #6d4be8 }
+.mock.tunnel .pipe .far { border-radius: 50% }
+.mock.tunnel .pipe u { flex: 1; height: 14px; border-radius: 7px; background: radial-gradient(circle, #fff 1.6px, transparent 2px) 0 0 / 15px 14px, #8f7bf0 }
+.mock.places small { margin-left: auto; color: #11603a; font-size: 14px; font-weight: 600 }
+.mock.sides { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px }
+.mock.sides div { display: grid; gap: 8px }
+.mock.sides span { justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14.5px }
+.mock.sides em { padding: 2px 10px; border-radius: 99px; background: #dfe9ff; color: #1d4ed8 }
+.mock.sides small { color: var(--muted); font-size: 13.5px }
+.mock.sides .mid i { font-style: normal; font-weight: 600; font-size: 14.5px; text-align: center; padding: 12px 16px; border-radius: 14px; background: #2563eb; color: #fff }
+.mock.sides .mid .off { background: #edf1f9; color: var(--muted) }
+@media (max-width: 620px) { .mock.sides { grid-template-columns: minmax(0, 1fr) } .mock.sides .mid { grid-template-columns: 1fr 1fr } }
+.mock.ram .meter { height: 18px; border-radius: 9px; background: #e6ebf5; overflow: hidden }
+.mock.ram .meter i { display: block; width: 38%; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #2563eb, #22a7d8) }
+.mock.ram em { color: var(--muted) }
+.rest { margin-top: 32px; font-weight: 600 }
 .next { padding: clamp(24px, 4.2vw, 60px); border-radius: 36px; background: radial-gradient(60% 50% at 100% 0%, #ffe3c9, transparent 70%), radial-gradient(60% 60% at 0% 100%, #d9ecff, transparent 70%), #fff7ea; display: grid; gap: 32px }
 .next .head { margin: 0; justify-items: start }
 .head.before { margin-top: clamp(56px, 7vw, 100px) }

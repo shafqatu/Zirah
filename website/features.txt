@@ -6,6 +6,7 @@
 ## desktop | blue | The desktop | Drawn for Ferrix, from the first screen to the last.
 appearance | Six looks | Frosted, Glass, Gel, Unix Classic, Gray Classic and Mono, each with a night version. All of Ferrix's apps change with it, and so does Firefox.
 desktop | A dock that behaves | At the bottom, left or right, with magnifying and hiding if you like. Drag an app onto its Trash to remove it.
+desktop | A dock in your order | Drag an app along the dock and the others make room. Drag one in from All apps, or drop an open app among the kept ones. | 0.9.5
 desktop | A top bar you can shape | Three styles or your own mix, live meters, and a light while the camera or microphone is in use.
 desktop | A calmer top bar | It turns orange only when something is urgent, and the date steps back. | 0.9.4
 network | Quick settings | Network, Bluetooth, VPN, Do Not Disturb, Night light, sharing and casting. The sign is the switch, the name opens what's behind it. | 0.9.4
@@ -20,6 +21,7 @@ displays | Windows that stay reachable | When a screen gets smaller, windows mov
 desktop | Bigger window buttons | With room around them to click, and no text under 12 pixels anywhere. | 0.9.4
 notifications | Notifications | Banners, a list under the calendar, Do Not Disturb by the clock, and a choice for each app.
 desktop | It comes back by itself | If the bar and dock ever stop, they're back within seconds and your open apps stay open. | 0.9.3
+taskmanager | Memory given back | A panel you close returns its memory within a minute, and every place in Ferrix counts memory the same way. | 0.9.5
 screenshot | Clipboard history | Super+V shows what you copied lately. It never keeps passwords.
 language | Emoji and symbols | Super+. opens them, searchable, for any app.
 
@@ -86,6 +88,7 @@ downloadmanager | Downloads | Big files in parallel pieces that carry on after a
 pictures | Pictures | Every common kind, iPhone and camera raw included. Light, colour, crop, healing and twelve looks.
 paint | Paint | Layers, eight brushes, pen pressure, and shapes that tidy themselves when you hold still.
 whiteboard | Whiteboard | Draw by hand, or type a Mermaid diagram and watch it appear.
+whiteboard | Dragging that does what you mean | It moves the item under the pointer, with a touchpad, a mouse or one finger. Screenshots land in clear space. | 0.9.5
 videoplayer | Video | Nearly every file, with subtitles, clips, and picture-in-picture.
 audioplayer | Audio | Albums and playlists without gaps, lyrics in time, an equalizer and a sleep timer.
 recorder | Recorder | Voice at about 7 MB an hour, music without loss, trimming and noise reduction.
@@ -98,7 +101,11 @@ friend | Help between friends | They see your screen, point, and with your OK us
 nearby | Nearby Share | Files to and from phones and computers close by, with no cloud.
 phone | Phone | An iPhone's or Android phone's notifications and texts here, its battery, and a way to make it ring.
 cast | Cast | A film, your music or the screen on a TV.
-network | VPN | WireGuard, with post-quantum keys through Rosenpass, and Tailscale as an add-on.
+network | Any VPN | Type your work's address and Ferrix finds out which kind it is: AnyConnect, GlobalProtect, FortiGate, F5, Ivanti, IKEv2, L2TP, SSTP. | 0.9.5
+network | VPN sign-in in your browser | With Google or Microsoft, where you're signed in already. Ferrix never sees the password. | 0.9.5
+network | A VPN that starts with the computer | Connect after every start, only if it was on, or stay off until you turn it on. | 0.9.5
+network | VPN providers, step by step | Twenty of them, from NordVPN to Mullvad: save their file, then pick a place on the map. | 0.9.5
+network | Your own VPN | WireGuard, with post-quantum keys through Rosenpass, OpenVPN, and Tailscale as an add-on.
 network | Hotspot and limited plans | Share your connection with a code to scan, and let big downloads wait on a metered one.
 bluetooth | Bluetooth | Pair with a code, see batteries, and be visible only while you look at the page.
 sound | Sound | Outputs, inputs and a volume for each app.
