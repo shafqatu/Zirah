@@ -232,9 +232,9 @@
   "org.zirah.Scan": {
     "in": "In Zirah Scan",
     "keys": [
-      ["Ctrl+Return", "Scan a page", "Scan", "scanner paper"],
+      ["Ctrl+Enter", "Scan a page", "Scan", "scanner paper"],
       ["Ctrl+S", "Save, or put the pages into the PDF open in Reader", "Save", "put in"],
-      ["Delete", "Delete the chosen page", "", "remove"],
+      ["Delete", "Delete the chosen page", "Delete", "remove"],
       ["Ctrl+W", "Close the window", "Close"]
     ]
   },
