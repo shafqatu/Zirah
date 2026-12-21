@@ -6,6 +6,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusServiceWatcher>
+#include <QDBusUnixFileDescriptor>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -54,7 +55,8 @@ const Page kPages[] = {
     {"network", "Network", "network", "network wifi internet ethernet vpn hotspot proxy connection connect wireless"},
     {"bluetooth", "Bluetooth", "bluetooth", "bluetooth pair pairing earbuds airpods headset wireless"},
     {"input", "Keyboard & Mouse", "input", "keyboard mouse trackpad touchpad shortcut shortcuts typing layout pointer scroll"},
-    {"printers", "Printers & Scanners", "printers", "printer printing print scanner scan"},
+    // "scan a page" is Zirah Scan's (its launcher's Keywords); this page is for setting one up
+    {"printers", "Printers & Scanners", "printers", "printer printing print scanner setup driver"},
     {"power", "Power & Battery", "power", "power battery sleep suspend charge charging lid energy"},
     {"hardware", "Hardware", "hardware", "hardware processor cpu memory ram device devices"},
     {"drivers", "Drivers", "drivers", "driver drivers nvidia graphics gpu firmware"},
@@ -186,12 +188,14 @@ AiClient::AiClient(QObject *parent)
     QDBusConnection bus = QDBusConnection::systemBus();
     bus.connect(kService, kPath, kIface, QStringLiteral("Changed"), &m_refreshSoon, SLOT(start()));
     bus.connect(kService, kPath, kIface, QStringLiteral("Token"), this, SLOT(onToken(QString,QString)));
+    bus.connect(kService, kPath, kIface, QStringLiteral("Thinking"), this, SLOT(onThinking(QString,QString)));
     bus.connect(kService, kPath, kIface, QStringLiteral("Done"), this, SLOT(onDone(QString,QString)));
     bus.connect(kService, kPath, kIface, QStringLiteral("Failed"), this, SLOT(onFailed(QString,QString)));
     bus.connect(kService, kPath, kIface, QStringLiteral("Chose"), this, SLOT(onChose(QString,QString)));
     bus.connect(kService, kPath, kIface, QStringLiteral("PaintProgress"), this, SLOT(onPaintProgress(QString,QString,int,int)));
     bus.connect(kService, kPath, kIface, QStringLiteral("Painted"), this, SLOT(onPainted(QString,QByteArray,QString)));
     bus.connect(kService, kPath, kIface, QStringLiteral("PaintFailed"), this, SLOT(onPaintFailed(QString,QString)));
+    bus.connect(kService, kPath, kIface, QStringLiteral("LookedUp"), this, SLOT(onLookedUp(QString,QString)));
     // The service restarted or went away: answers it was giving won't come
     auto *watcher = new QDBusServiceWatcher(kService, bus, QDBusServiceWatcher::WatchForOwnerChange, this);
     connect(watcher, &QDBusServiceWatcher::serviceOwnerChanged, this, [this](const QString &, const QString &oldOwner, const QString &) {
@@ -315,6 +319,7 @@ QString AiClient::ask(const QVariantMap &request)
         for (const QString &line : m_early.take(r.value())) {
             const QString kind = line.section(QLatin1Char('\t'), 0, 0), rest = line.section(QLatin1Char('\t'), 1);
             if (kind == QLatin1String("T")) emit token(local, rest);
+            else if (kind == QLatin1String("K")) emit thinking(local, rest);
             else if (kind == QLatin1String("D")) { QVariantMap d = parse(rest); d.insert(QStringLiteral("ref"), r.value()); emit done(local, d); m_ids.remove(r.value()); }
             else if (kind == QLatin1String("F")) { emit failed(local, rest); m_ids.remove(r.value()); }
             else if (kind == QLatin1String("C")) emit chose(local, parse(rest));
@@ -327,6 +332,12 @@ void AiClient::onToken(const QString &id, const QString &text)
 {
     if (!m_ids.contains(id)) { m_early[id].append(QStringLiteral("T\t") + text); return; }
     emit token(m_ids.value(id), text);
+}
+
+void AiClient::onThinking(const QString &id, const QString &text)
+{
+    if (!m_ids.contains(id)) { m_early[id].append(QStringLiteral("K\t") + text); return; }
+    emit thinking(m_ids.value(id), text);
 }
 
 void AiClient::onDone(const QString &id, const QString &result)
@@ -647,6 +658,17 @@ QString AiClient::bytes(double n) const
 void AiClient::sampleAnswer(const QString &id, const QVariantMap &request)
 {
     const bool explain = request.value(QStringLiteral("purpose")).toString() == QLatin1String("explain");
+    // A conversation's name (the chat window's sidebar)
+    if (request.value(QStringLiteral("purpose")).toString() == QLatin1String("title")) {
+        emit done(id, {{"text", tr("Camping by the sea")}, {"ms", 600}, {"model", "qwen3-4b"}, {"modelName", "Qwen3 4B"}, {"ref", id}});
+        return;
+    }
+    // Think it through: a few words of thinking first
+    if (request.value(QStringLiteral("think")).toBool() && !explain) {
+        const QStringList thought = tr("Two nights by the sea, so the list needs shelter, warmth and cooking. They have the tent and stove; "
+                                       "pegs, matches and warm layers are missing.").split(QLatin1Char(' '));
+        for (int k = 0; k < thought.size(); ++k) emit thinking(id, (k ? QStringLiteral(" ") : QString()) + thought.at(k));
+    }
     // Something handed (selected text, a file): the boards' packing list
     const bool handed = !request.value(QStringLiteral("handed")).toList().isEmpty();
     const QString text = explain
@@ -682,4 +704,60 @@ void AiClient::sampleAnswer(const QString &id, const QVariantMap &request)
                        {"suggestions", sugg}, {"ref", id}});
     });
     t->start();
+}
+
+// ---- the person's own models ----
+
+void AiClient::lookUp(const QString &link)
+{
+    if (!m_sample.isEmpty()) {
+        // Pictures of the app: a page with a few files
+        QTimer::singleShot(700, this, [this, link] {
+            const double gb = 1024.0 * 1024 * 1024;
+            emit lookedUp({{"ok", true}, {"repo", link.section(QLatin1Char('/'), -2)}, {"revision", QStringLiteral("0123456789abcdef0123456789abcdef01234567")},
+                           {"page", QStringLiteral("https://huggingface.co/") + link.section(QLatin1Char('/'), -2)}, {"pick", QString()},
+                           {"files", QVariantList{
+                                QVariantMap{{"path", QStringLiteral("Qwen3-14B-Q3_K_M.gguf")}, {"bytes", 6.8 * gb}, {"quant", QStringLiteral("Q3_K_M")}, {"needGB", 8.5}, {"memText", QStringLiteral("16 GB")}, {"fits", true}},
+                                QVariantMap{{"path", QStringLiteral("Qwen3-14B-Q4_K_M.gguf")}, {"bytes", 8.4 * gb}, {"quant", QStringLiteral("Q4_K_M")}, {"needGB", 10.5}, {"memText", QStringLiteral("24 GB")}, {"fits", false}},
+                                QVariantMap{{"path", QStringLiteral("Qwen3-14B-Q8_0.gguf")}, {"bytes", 14.6 * gb}, {"quant", QStringLiteral("Q8_0")}, {"needGB", 17.5}, {"memText", QStringLiteral("48 GB")}, {"fits", false}},
+                                QVariantMap{{"path", QStringLiteral("Qwen3-14B-BF16-00001-of-00002.gguf")}, {"bytes", 27.5 * gb}, {"quant", QStringLiteral("BF16")}, {"needGB", 31.5}, {"memText", QStringLiteral("64 GB")}, {"fits", false}, {"parts", 2}, {"why", tr("Comes in 2 files: Zirah takes models in one file")}}}}});
+        });
+        return;
+    }
+    m_lookToken.clear();
+    QDBusMessage m = QDBusMessage::createMethodCall(kService, kPath, kIface, QStringLiteral("LookUp"));
+    m.setArguments({link});
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(m, 60 * 1000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        QDBusPendingReply<QString> r = *w;
+        if (r.isError()) {
+            emit lookedUp({{"ok", false}, {"why", r.error().name() == QLatin1String("org.freedesktop.DBus.Error.AccessDenied") ? tr("Not allowed.") : r.error().message()}});
+            return;
+        }
+        m_lookToken = r.value();
+    });
+}
+
+void AiClient::onLookedUp(const QString &token, const QString &json)
+{
+    if (token.isEmpty() || token != m_lookToken) return;
+    emit lookedUp(QJsonDocument::fromJson(json.toUtf8()).object().toVariantMap());
+}
+
+void AiClient::addLink(const QString &repo, const QString &revision, const QString &path)
+{
+    call(QStringLiteral("AddLink"), {repo, revision, path}, tr("Adding the model"));
+}
+
+void AiClient::addFile(const QString &pathOrUrl)
+{
+    if (!m_sample.isEmpty()) return;
+    const QString path = pathOrUrl.startsWith(QLatin1String("file:")) ? QUrl(pathOrUrl).toLocalFile() : pathOrUrl;
+    // Opened here, as the person: the service gets the open file, never a name it would open as root
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) { setError(tr("That file couldn’t be opened.")); return; }
+    const QDBusUnixFileDescriptor fd(f.handle());
+    f.close();
+    call(QStringLiteral("AddFile"), {QVariant::fromValue(fd), QFileInfo(path).fileName()}, tr("Adding the model"));
 }

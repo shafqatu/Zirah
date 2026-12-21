@@ -190,8 +190,9 @@ void Engine::feedEvents(const QByteArray &bytes)
         const QJsonObject delta = choice.value(QLatin1String("delta")).toObject();
         const QString t = delta.value(QLatin1String("content")).toString();
         if (!t.isEmpty()) emit token(t);
-        // A model that reasons first (gpt-oss): its thinking isn't shown, but it's counted
-        else if (!delta.value(QLatin1String("reasoning_content")).toString().isEmpty()) emit thinking();
+        // A model that reasons first (gpt-oss; Qwen3 with Think it through): counted, and
+        // shown when the person asked for it
+        else if (const QString r = delta.value(QLatin1String("reasoning_content")).toString(); !r.isEmpty()) emit thinking(r);
         if (!m_sock) return;
     }
 }

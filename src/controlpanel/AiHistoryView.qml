@@ -32,7 +32,8 @@ Column {
     function setKeep(n) {
         if (n === keep) return
         const now = Date.now() / 1000
-        const lost = n === 0 ? AiHistory.count : AiHistory.index.filter((e) => e.t < now - n * 86400).length
+        // Starred chats and chats in a project stay whatever is chosen; "until deleted" (-1) loses nothing
+        const lost = n < 0 ? 0 : n === 0 ? AiHistory.index.filter((e) => !e.keep).length : AiHistory.index.filter((e) => !e.keep && e.t < now - n * 86400).length
         if (lost === 0 || !host) { AiHistory.keepDays = n; return }
         host.confirm.ask(n === 0 ? qsTr("Stop keeping answers?") : qsTr("Keep answers for %1?").arg(n === 1 ? qsTr("1 day") : qsTr("%1 days").arg(n)),
                          n === 0 ? qsTr("The answers kept now (%1) are deleted, and new ones go when you close Ask Professor. This can’t be undone.").arg(lost)
@@ -62,7 +63,8 @@ Column {
                 width: parent.width
                 spacing: 10
                 Text {
-                    text: view.keep === 0 ? qsTr("Your answers aren’t kept: each goes when you close Ask Professor")
+                    text: view.keep < 0 ? qsTr("Your chats are kept until you delete them")
+                        : view.keep === 0 ? qsTr("Your answers aren’t kept: each goes when you close Ask Professor")
                         : view.keep === 1 ? qsTr("Your answers, kept 1 day, then deleted by themselves")
                         : qsTr("Your answers, kept %1 days, then deleted by themselves").arg(view.keep)
                     color: view.c.text; font.family: view.t.font; font.pixelSize: Theme.fs(15); font.weight: Font.DemiBold
@@ -79,7 +81,7 @@ Column {
                 readonly property int n: view.days.length
                 readonly property real slot: width / Math.max(1, n)
                 // Where the cut falls: days older than this are deleted by themselves
-                readonly property int cutAt: Math.max(0, n - Math.max(view.keep, 0))
+                readonly property int cutAt: view.keep < 0 ? 0 : Math.max(0, n - view.keep)
                 Accessible.role: Accessible.Graphic
                 Accessible.name: qsTr("Answers per day for the last %1 days").arg(n)
                 Repeater {
@@ -145,12 +147,13 @@ Column {
             model: [{ n: 0, label: qsTr("Don’t keep"), sub: qsTr("Gone when you close Ask Professor"), cells: 0, cross: true },
                     { n: 1, label: qsTr("1 day"), sub: qsTr("Until this time tomorrow"), cells: 1 },
                     { n: 7, label: qsTr("7 days"), sub: qsTr("A week"), cells: 7 },
-                    { n: 30, label: qsTr("30 days"), sub: qsTr("A month · the default"), cells: 21 }]
+                    { n: 30, label: qsTr("30 days"), sub: qsTr("A month · the default"), cells: 21 },
+                    { n: -1, label: qsTr("Until deleted"), sub: qsTr("You delete them yourself"), cells: 21 }]
             delegate: Rectangle {
                 id: choice
                 required property var modelData
                 readonly property bool on: view.keep === modelData.n
-                width: (keepRow.width - 30) / 4; height: 132
+                width: (keepRow.width - 40) / 5; height: 132
                 radius: view.c.square ? 0 : 10
                 color: on ? view.ai.soft : (keepMouse.containsMouse ? Paint.mix(view.c.card, view.ai.mid, 0.04) : view.c.card)
                 border.width: on ? 2 : 1

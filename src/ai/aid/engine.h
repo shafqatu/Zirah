@@ -36,8 +36,8 @@ public:
 
 signals:
     void token(const QString &text);
-    // a piece of a reasoning model's thinking (not shown)
-    void thinking();
+    // a piece of a model's thinking (shown only when the person asked for it: Think it through)
+    void thinking(const QString &piece);
     // the whole reply (non-streamed: the JSON; streamed: the last chunk's usage)
     void done(const QJsonObject &reply);
     void failed(const QString &why);

@@ -8,7 +8,8 @@
 // Request (one line on stdin):  KIND <tab> FLAGS <tab> PATH
 //   KIND   text, markdown, code, pdf, office, ebook, photo, music
 //   FLAGS  letters: t = make a picture preview, o = read words in pictures
-//          (Tesseract), p = keep where a photo was taken
+//          (Tesseract: English, and with U Urdu, with P Pashto where installed),
+//          p = keep where a photo was taken
 // Answer (one JSON line on stdout):
 //   {"ok":true,"title":"…","parts":["page 1's words","page 2's",…],
 //    "meta":{"camera":"…","taken":"2025-06-01T10:22:00","artist":"…",…},
