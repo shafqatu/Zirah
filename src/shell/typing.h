@@ -129,6 +129,9 @@ public:
     // The on-screen keyboard's keys (OnScreenKeyboard.qml): into the text box
     // through Fcitx (so engines compose), elsewhere through the virtual keyboard
     Q_INVOKABLE void key(const QString &name, const QStringList &mods = {});
+    // A screen-keyboard key's letter in the chosen layout (KeyFaces, 0.9.6),
+    // straight into the text box: Urdu, Arabic, Pashto and every other layout
+    Q_INVOKABLE void commit(const QString &text);
     Q_INVOKABLE void pick(int index);           // a candidate on the strip
     Q_INVOKABLE void page(int dir);             // the strip's previous/next page
 

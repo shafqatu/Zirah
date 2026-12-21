@@ -690,6 +690,21 @@ void Typing::setMethods(const QStringList &ids)
 
 void Typing::key(const QString &name, const QStringList &mods)
 {
+    // A key Fcitx's engine doesn't take, Fcitx forwards as a key without a
+    // place on the keyboard, and on Wayland that never reached the app
+    // (Backspace, Enter, arrows, Ctrl+A on the screen keyboard did nothing;
+    // seen in QEMU 21 Dec 2026). So keys that aren't text, and shortcuts, the
+    // shell presses itself; letters and punctuation still go to the engine
+    // (Pinyin's full-width ，), and so does every key while it's composing
+    // (Backspace takes a letter back, space picks a word).
+    static const QStringList notText{"BackSpace", "Return", "KP_Enter", "Tab", "space", "Escape", "Delete", "Insert",
+                                     "Left", "Right", "Up", "Down", "Home", "End", "Page_Up", "Page_Down"};
+    const bool composing = !m_preedit.isEmpty() || !m_candidates.isEmpty();
+    if (m_ready && m_textFocus && !composing && (!mods.isEmpty() || notText.contains(name))) {
+        QString combo = mods.join(QLatin1Char('+'));
+        if (!combo.isEmpty()) combo += QLatin1Char('+');
+        if (pressKeys(combo + name)) return;
+    }
     if (m_ready && m_textFocus) {
         // Fcitx's key names: "Control+a", "Shift+Tab", "Return"
         QString fk;
@@ -706,6 +721,12 @@ void Typing::key(const QString &name, const QStringList &mods)
     QString combo = mods.join(QLatin1Char('+'));
     if (!combo.isEmpty()) combo += QLatin1Char('+');
     pressKeys(combo + name);
+}
+
+void Typing::commit(const QString &text)
+{
+    if (text.isEmpty()) return;
+    if (m_ready && m_textFocus) send({QStringLiteral("commit"), text});
 }
 
 void Typing::pick(int index)
