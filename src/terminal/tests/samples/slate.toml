@@ -1,0 +1,27 @@
+# Slate: made-up colours for Zirah Terminal's tests (Alacritty, TOML), with
+# '0x' colours, an inline table and a comment or two
+
+[colors]
+bright = { black = "#5a636e", red = "#f58c85", green = "#9ee0a0", yellow = "#f4d48a", blue = "#8cc0f4", magenta = "#d4b0f2", cyan = "#86dee0", white = "#f6f8fa" }
+
+[colors.primary]
+background = '0x1b1f24'   # the page
+foreground = '0xd0d6dc'
+
+[colors.cursor]
+text = "CellBackground"
+cursor = "#e8b04c"
+
+[colors.selection]
+text = "CellForeground"
+background = "#3a4350"
+
+[colors.normal]
+black = "#262b31"
+red = "#e0675f"
+green = "#7cc47e"
+yellow = "#e0b85c"
+blue = "#62a0e0"
+magenta = "#b88ae0"
+cyan = "#5cc4c6"
+white = "#bcc4cc"

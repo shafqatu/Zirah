@@ -107,15 +107,21 @@ var SCHEMES = [
       palette: ["#000000", "#C00000", "#006B00", "#7A5200", "#0033CC", "#8B008B", "#006670", "#4D4D4D", "#595959", "#E00000", "#008A00", "#946300", "#0047FF", "#A800A8", "#007F8C", "#000000"] }
 ]
 
-function scheme(name) {
+// A scheme by name: Zirah's own, or one of yours (TerminalApp.ownSchemes:
+// made, from the wallpaper, or from a file; theirs never shadow Zirah's)
+function scheme(name, own) {
+    // A whole scheme (the one being made in the editor)
+    if (name && typeof name === "object") return name.palette && name.palette.length >= 16 ? name : null
     for (let i = 0; i < SCHEMES.length; ++i) if (SCHEMES[i].name === name) return SCHEMES[i]
+    const list = own || []
+    for (let i = 0; i < list.length; ++i) if (list[i].name === name && list[i].palette && list[i].palette.length >= 16) return list[i]
     return null
 }
 
 // The look with a scheme's colours over the theme's (its type, cursor and
 // see-through page stay the theme's)
-function withScheme(look, name) {
-    const s = scheme(name)
+function withScheme(look, name, own) {
+    const s = scheme(name, own)
     if (!s) return look
     return Object.assign({}, look, {
         bg: s.bg, fg: s.fg, cursor: s.cursor, cursorText: s.bg,

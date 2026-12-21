@@ -1,0 +1,24 @@
+# Driftwood: made-up colours for Zirah Terminal's tests (a Ghostty theme;
+# Ghostty's themes have no extension, and may leave out the #)
+background = 2a2420
+foreground = #e8dccc
+cursor-color = #d08850
+selection-background = #4a3e34
+selection-foreground = #e8dccc
+
+palette = 0=#352d27
+palette = 1=#d4685a
+palette = 2=#9cb86a
+palette = 3=#d8a450
+palette = 4=#7a9cc4
+palette = 5=#c088a8
+palette = 6=#6cb4a4
+palette = 7=#ccbcaa
+palette = 8=#6c5e52
+palette = 9=#ec8c7e
+palette = 10=#b8d48a
+palette = 11=#f0c070
+palette = 12=#9cbce0
+palette = 13=#d8a8c4
+palette = 14=#8cd0c0
+palette = 15=#f8eee0

@@ -118,6 +118,23 @@ case $TERM in
         add-zsh-hook preexec _zirah_title_busy ;;
 esac
 
+# ---- command blocks: where each prompt, command and output starts and ends ----------
+# Zirah Terminal marks each command with these (OSC 133, as kitty, WezTerm and
+# Ghostty read them): a ✓ or ✗ beside it, how long it took, its output to copy,
+# and Ctrl+Shift+Up/Down from one command to the next. The command itself goes
+# with the "ran" mark, percent-encoded.
+if [[ $TERM_PROGRAM == zirah-terminal ]]; then
+    _zirah_mark_done() { local st=$?; print -n "\e]133;D;$st\a"; return $st }
+    _zirah_mark_ran() {
+        emulate -L zsh
+        setopt extendedglob
+        local LC_ALL=C
+        print -rn -- $'\e]133;C;cmdline_url='"${${1[1,4000]}//(#m)[^a-zA-Z0-9\/._~-]/%${(l:2::0:)$(( [##16] #MATCH ))}}"$'\a'
+    }
+    add-zsh-hook preexec _zirah_mark_ran
+    PROMPT=$'%{\e]133;A\a%}'"$PROMPT"$'%{\e]133;B\a%}'
+fi
+
 # ---- yours, from Control Panel › Environment & Aliases ------------------------------
 # No folder twice in the search path, however often this file is read.
 typeset -U path PATH
@@ -199,3 +216,7 @@ if [[ -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
     source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi
 unset _zirah_cache
+
+# The "done" mark goes first of the prompt's hooks: it needs the command's own
+# exit status, before any hook runs a command of its own
+(( $+functions[_zirah_mark_done] )) && precmd_functions=(_zirah_mark_done ${precmd_functions:#_zirah_mark_done})
