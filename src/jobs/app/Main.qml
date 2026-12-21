@@ -142,7 +142,7 @@ Window {
         helpAbout: "app:org.zirah.Jobs"
         closeKey: "Ctrl+W"
         menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"),
-                { id: "job", title: qsTr("Job"), icon: Look.icons.jobs }, commands.stdMenu("tools")]
+                { id: "job", title: qsTr("Job", "Zirah Jobs: a task that runs by itself at set times"), icon: Look.icons.jobs }, commands.stdMenu("tools")]
         entries: () => {
             const open = win.page === "job" && win.jobKey !== ""
             const j = open ? (Jobs.job(win.jobKey) || {}) : {}
