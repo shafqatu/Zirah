@@ -2,6 +2,7 @@
  " (click for Network Monitor)": " (klik untuk Pemantau Jaringan)",
  " (click for Task Manager)": " (klik untuk Pengelola Tugas)",
  " (click for its panel)": " (klik untuk panelnya)",
+ "%1 Help": "Bantuan %1",
  "%1 in use by %2": "%1 dipakai oleh %2",
  "%1 is down.": "%1 mati.",
  "%1 recorded by %2": "%1 direkam oleh %2",
@@ -45,12 +46,15 @@
  "Bluetooth: nothing connected": "Bluetooth: tidak ada yang tersambung",
  "Check %1": "Periksa %1",
  "Exit@@a Tailscale exit node": "Keluar",
+ "Found by its other word “%1”": "Ditemukan lewat kata lainnya “%1”",
  "Graphics %1%": "Grafis %1%",
  "Hotspot on: %n device(s) joined": [
   "Hotspot aktif: %n perangkat bergabung"
  ],
  "Hotspot on: no devices yet": "Hotspot aktif: belum ada perangkat",
  "Memory %1": "Memori %1",
+ "Menus": "Menu",
+ "Menus (F10)": "Menu (F10)",
  "Mic": "Mik",
  "Mic + sound": "Mik + suara",
  "Network %1": "Jaringan %1",
@@ -66,7 +70,10 @@
   "Akses jarak jauh aktif · %n tersambung"
  ],
  "Remote@@remote access is on": "Jarak jauh",
+ "Report a Problem…": "Laporkan Masalah…",
  "Screen shared": "Layar dibagikan",
+ "Search Help…": "Cari di Bantuan…",
+ "Search Zirah Help for “%1”": "Cari “%1” di Zirah Bantuan",
  "Secure": "Aman",
  "Security: %n thing(s) to check": [
   "Keamanan: %n hal untuk diperiksa"
@@ -80,6 +87,7 @@
  "Tailscale on: %1": "Tailscale aktif: %1",
  "Tailscale: everything goes through %1": "Tailscale: semuanya lewat %1",
  "The kill switch blocks the internet until it’s back": "Kill switch memblokir internet sampai VPN kembali",
+ "This window has one size": "Jendela ini hanya punya satu ukuran",
  "Touch the fingerprint reader, or type your password": "Sentuh pembaca sidik jari, atau ketik kata sandi Anda",
  "Type your password": "Ketik kata sandi Anda",
  "VPN on": "VPN aktif",
@@ -90,7 +98,23 @@
  "VPN: waiting for you to sign in": "VPN: menunggu Anda masuk",
  "VPN: waiting for you to sign in to %1": "VPN: menunggu Anda masuk ke %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "again": "lagi",
+ "another": "lain",
+ "bigger larger magnify": "lebih besar perbesaran zoom",
+ "bug crash fault": "bug crash kerusakan galat",
+ "copy rename": "salin ganti nama",
+ "everything": "seluruhnya semuanya",
+ "keep store": "menyimpan pertahankan",
+ "load file": "muat file",
+ "manual how to": "manual panduan cara",
  "no signal": "tidak ada sinyal",
+ "preferences options": "preferensi opsi",
+ "printer paper": "printer kertas",
+ "runs it": "menjalankannya",
+ "search": "cari",
+ "search change": "cari ubah",
+ "smaller": "lebih kecil",
  "tries on this question": "percobaan pada pertanyaan ini",
- "waking up": "bersiap"
+ "waking up": "bersiap",
+ "whole screen": "seluruh layar"
 }
