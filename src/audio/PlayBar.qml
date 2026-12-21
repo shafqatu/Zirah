@@ -94,7 +94,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             icon: AudioApp.casting ? Icons.cast : Icons.headphones
             on: AudioApp.casting
-            tip: qsTr("Plays on")
+            tip: qsTr("Plays on", "over the speakers and headphones the sound can come out of")
             command: "output"
             size: 30; iconSize: 17
             onClicked: bar.outputClicked(outputButton)
