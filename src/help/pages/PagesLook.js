@@ -26,7 +26,7 @@ var pages = [
       words: "wallpaper background backdrop desktop photo own set", sure: "wallpaper",
       steps: [{ t: "Open Control Panel, then Wallpaper.", at: { cp: "wallpaper" } },
               { t: "Click a picture, or click Add pictures to use your own.",
-                at: { page: "wallpaper", rows: [["Zirah’s pictures", "Made for the look you use", ""], ["Your pictures", "Add pictures, or drop them here.", "Add pictures…"], ["Change the picture by itself", "Goes through the pictures in order", "Never"]], n: 1, find: ["Add pictures…"] } }],
+                at: { page: "wallpaper", rows: [["Modern, Classic, Technology", "Pictures for every theme, beside the theme’s own", ""], ["Your pictures", "Add pictures, or drop them here.", "Add pictures…"], ["Change the picture by itself", "Goes through the pictures in order", "Never"]], n: 1, find: ["Add pictures…"] } }],
       note: "Each look remembers its own.",
       say: "Open Control Panel, then Wallpaper.",
       label: "Open Wallpaper", open: { page: "wallpaper" },

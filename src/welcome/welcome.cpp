@@ -584,6 +584,8 @@ void Welcome::finishAccount(const QVariantMap &choices, const QString &password)
     input += line("mic", choices.value("mic").toBool() ? "on" : "off");
     // Firmware updates: daily (picked), manual or never (zirah-firmware-helper set-check)
     input += line("firmware", choices.value("firmware").toString().isEmpty() ? QStringLiteral("daily") : choices.value("firmware").toString());
+    // Zirah's updates: auto (picked), ask or manual (Zirah's update service, SetMode)
+    input += line("updates", choices.value("updates").toString().isEmpty() ? QStringLiteral("auto") : choices.value("updates").toString());
     // Problem reports: ask (picked), itself or never; only asked while they're on in this Zirah
     if (problemReports().value("on").toBool()) input += line("problems", choices.value("problems").toString().isEmpty() ? QStringLiteral("ask") : choices.value("problems").toString());
     // The assistant: on, and its model downloads after setup (Zirah's AI service)

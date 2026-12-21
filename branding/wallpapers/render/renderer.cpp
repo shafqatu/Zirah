@@ -221,7 +221,9 @@ V3 Renderer::shadeDiffuse(V3 p, V3 n, V3 alb, bool caustic) {
         float ndl = dot(n, L.dir);
         if (ndl <= 0) continue;
         if (L.direct <= 0) continue;
-        c += alb * L.col * (ndl * L.direct) * shadow(po, L);
+        float k = ndl * L.direct;
+        if (L.mask) { k *= L.mask(p); if (k <= 1e-5f) continue; }
+        c += alb * L.col * k * shadow(po, L);
     }
     c += alb * ambientAt(n) * (S.ambient * ao(po, n));
     if (caustic) c += alb * causticAt(p) * (S.causticScale / PI);
@@ -257,12 +259,13 @@ V3 Renderer::radiance(V3 o, V3 d, int depth, PathCtx &pc, float cone) {
     const Material &m = S.mats[S.objs[id].mat];
     V3 c;
     if (m.type == MType::Diffuse) {
-        c = shadeDiffuse(p, n, m.albedoFn ? m.albedoFn(p) : m.albedo, false) + m.emit;
-        if (maxc(m.mirror) > 0 && depth < S.maxDepth) {
+        c = shadeDiffuse(p, n, m.albedoFn ? m.albedoFn(p) : m.albedo, false) + (m.emitFn ? m.emitFn(p) : m.emit);
+        V3 mir = m.mirrorFn ? m.mirrorFn(p) : m.mirror;
+        if (maxc(mir) > 0 && depth < S.maxDepth) {
             if (dot(d, n) > 0) n = -n;
             V3 r = reflect(d, n);
             float f = std::pow(1 - saturate(-dot(d, n)), 5.f);
-            V3 R = m.mirror + (V3(1) - m.mirror) * f;
+            V3 R = mir + (V3(1) - mir) * f;
             c = c * (V3(1) - R) + radiance(p + n * (S.epsBase * 6), r, depth + 1, pc, 0) * R;
         }
     }
@@ -432,7 +435,7 @@ void Renderer::photonPass() {
     long perLight = N / (long)lights.size();
     float area = PI * R * R;
     float maxP = 0;
-    for (auto *L : lights) maxP = std::max(maxP, maxc(L->col) * PI * area / perLight);
+    for (auto *L : lights) maxP = std::max(maxP, maxc(L->col) * PI * (L->emitAt ? L->emitArea : area) / perLight);
     const double K = 4096.0 / maxP; // fixed-point scale (power units)
     const float e = S.epsBase * 4;
 
@@ -469,7 +472,7 @@ void Renderer::photonPass() {
         const Light &L = *lights[li];
         V3 Ld = normalize(L.dir), t1, t2;
         onb(Ld, t1, t2);
-        V3 P0 = L.col * (PI * area / perLight);
+        V3 P0 = L.col * (PI * (L.emitAt ? L.emitArea : area) / perLight);
         float cosMax = std::cos(L.angle);
         long blocks = (perLight + BLOCK - 1) / BLOCK;
         parallelFor((int)blocks, O.threads, [&](int bi) {
@@ -479,7 +482,7 @@ void Renderer::photonPass() {
                 pc.disp = false;
                 double a1 = std::fmod(0.5 + i * 0.7548776662466927, 1.0), a2 = std::fmod(0.5 + i * 0.5698402909980532, 1.0);
                 float r = R * std::sqrt((float)a1), ph = 2 * PI * (float)a2;
-                V3 o = C + Ld * (R * 3) + t1 * (r * std::cos(ph)) + t2 * (r * std::sin(ph));
+                V3 o = L.emitAt ? L.emitAt((float)a1, (float)a2) : C + Ld * (R * 3) + t1 * (r * std::cos(ph)) + t2 * (r * std::sin(ph));
                 float cz = 1 - pc.next() * (1 - cosMax), sz = std::sqrt(std::max(0.f, 1 - cz * cz)), pp = 2 * PI * pc.next();
                 V3 d = normalize(-Ld * cz + t1 * (sz * std::cos(pp)) + t2 * (sz * std::sin(pp)));
                 pc.lam = (float)std::fmod(0.5 + i * 0.6180339887498949, 1.0);
@@ -506,7 +509,7 @@ void Renderer::photonPass() {
                     float F = fresnel(ci, 1.f, ior);
                     spec = true;
                     V3 td;
-                    if (pc.next() < F || !refractDir(d, mn, 1.f / ior, td)) {
+                    if (pc.next() < F * m.photonReflect || !refractDir(d, mn, 1.f / ior, td)) {
                         d = reflect(d, mn);
                         if (dot(d, n) <= 0) d = reflect(d, n);
                         o = p + n * e;

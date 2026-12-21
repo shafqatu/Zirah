@@ -61,6 +61,7 @@ qt_add_qml_module(zirah-control-panel
         DisplaysPage.qml
         AboutPage.qml
         WallpaperPage.qml
+        WallpaperAbout.qml
         CertificatesPage.qml
         PlannedPage.qml
         SharingPage.qml

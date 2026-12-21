@@ -8,7 +8,10 @@ import "VpnProviders.js" as V
 // A provider's VPN in three steps (the board "Any VPN", step 2): open the page
 // in your account there, save a place's file (or the .zip with all of them),
 // and copy the two sign-in words when it has them. Zirah watches Downloads
-// while this is open, so the file is picked up by itself.
+// while this is open, so the file is picked up by itself. Providers move
+// their pages: anyone can put in their own address for one (Change
+// address…), and when its site doesn't answer from this network (some block
+// VPN sites by name) the page says so instead of leaving a browser error.
 Item {
     id: pv
     property var host
@@ -20,6 +23,12 @@ Item {
     property bool opened: false         // the account's page, in the browser
     property var result: null           // VpnFinder.read's
     property bool adding: false
+    // The page: the person's own address for it, else Zirah's
+    readonly property string pageUrl: V.pageOf(provider, VpnFinder.pages)
+    readonly property bool ownPage: !!VpnFinder.pages[provider.id]
+    property bool editing: false
+    property var reachInfo: null        // VpnFinder.reached's, for pageUrl
+    readonly property bool blocked: reachInfo !== null && reachInfo.ok !== true
     readonly property bool many: result !== null && (result.places || []).length > 0
     readonly property bool readOk: result !== null && !result.error && !!result.preview && result.preview.ok === true
     readonly property bool needsWords: provider.signIn !== "" && (result === null || !result.preview || result.preview.signIn === true)
@@ -33,6 +42,8 @@ Item {
         opened = false
         result = null
         adding = false
+        editing = false
+        reachInfo = null
         userField.text = ""
         passField.text = ""
         NetExtras.clearError()
@@ -55,6 +66,23 @@ Item {
         else { one = words; NetExtras.addVpn(result.text, result.preview.kind === "wireguard" ? "file.conf" : "file.ovpn", provider.name, false) }
     }
     property var one: ({})
+    function openPage() {
+        opened = true
+        reachInfo = null
+        Qt.openUrlExternally(pageUrl)
+        VpnFinder.reach(pageUrl)
+    }
+    function savePage(text) {
+        const why = VpnFinder.setPage(provider.id, text)
+        if (why !== "") { host.toast(why); return }
+        editing = false
+        reachInfo = null
+        host.toast(text.trim() === "" ? qsTr("Back to Zirah’s address for %1.").arg(provider.name) : qsTr("Saved. %1’s page opens there from now on.").arg(provider.name))
+    }
+    Connections {
+        target: VpnFinder
+        function onReached(r) { if (r.url === pv.pageUrl) pv.reachInfo = r }
+    }
     Connections {
         target: NetExtras
         function onVpnAdded(id) {
@@ -165,10 +193,55 @@ Item {
             spacing: 0
             Step {
                 n: 1; done: pv.opened || pv.readOk
-                title: qsTr("Open your %1 account").arg(pv.provider.name)
-                sub: pv.provider.where !== "" ? qsTr("In your browser, at “%1”.").arg(pv.provider.where)
-                                              : qsTr("In your browser. Look for “%1” there, often under “Manual setup” or “Downloads”.").arg(pv.provider.kind === "wireguard" ? "WireGuard" : "OpenVPN")
-                PushButton { primary: !pv.opened && !pv.readOk; text: qsTr("Open the page"); onClicked: { pv.opened = true; Qt.openUrlExternally(pv.provider.url) } }
+                title: pv.provider.files === true && !pv.ownPage ? qsTr("Download %1’s files").arg(pv.provider.name) : qsTr("Open your %1 account").arg(pv.provider.name)
+                sub: pv.provider.files === true && !pv.ownPage ? qsTr("Your browser downloads them all at once, as one .zip. No sign-in is needed.")
+                   : pv.provider.where !== "" ? qsTr("In your browser, at “%1”.").arg(pv.provider.where)
+                   : qsTr("In your browser. Look for “%1” there, often under “Manual setup” or “Downloads”.").arg(pv.provider.kind === "wireguard" ? "WireGuard" : "OpenVPN")
+                Row {
+                    visible: !pv.editing
+                    spacing: 12
+                    PushButton { primary: !pv.opened && !pv.readOk; text: pv.provider.files === true && !pv.ownPage ? qsTr("Download") : qsTr("Open the page"); onClicked: pv.openPage() }
+                    Small {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: pv.ownPage ? qsTr("%1 · your own address").arg(V.hostOf(pv.pageUrl)) : V.hostOf(pv.pageUrl)
+                    }
+                    LinkText { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Change address…"); onClicked: { pageField.text = pv.pageUrl; pv.editing = true; pageField.input.forceActiveFocus() } }
+                }
+                // The person's own address for the page (a provider moved it)
+                Column {
+                    visible: pv.editing
+                    width: parent.width
+                    spacing: 8
+                    Small { width: parent.width; text: qsTr("If %1 moved this page, put in where it is now. Only https:// addresses.").arg(pv.provider.name) }
+                    Field { id: pageField; width: parent.width; name: qsTr("Address of %1’s page").arg(pv.provider.name); placeholder: "https://"; input.inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase; onAccepted: pv.savePage(text) }
+                    Row {
+                        spacing: 8
+                        PushButton { primary: true; text: qsTr("Save"); enabled: pageField.text.trim() !== ""; onClicked: pv.savePage(pageField.text) }
+                        PushButton { visible: pv.ownPage; text: qsTr("Use Zirah’s address"); onClicked: pv.savePage("") }
+                        PushButton { text: qsTr("Cancel"); onClicked: pv.editing = false }
+                    }
+                }
+                // Its site didn't answer from here
+                Rectangle {
+                    visible: pv.blocked && !pv.editing
+                    width: parent.width; height: whyText.implicitHeight + 16
+                    radius: pv.c.itemRadius
+                    color: pv.c.mono ? pv.c.bg : Paint.alpha(pv.c.warn, 0.12)
+                    border.width: 1; border.color: pv.c.mono ? pv.c.text : Paint.alpha(pv.c.warn, 0.45)
+                    PathIcon { x: 10; y: 9; size: 15; lineWidth: 2.4; color: pv.c.mono ? pv.c.text : pv.c.warn; path: F.icons.warn }
+                    Text {
+                        id: whyText
+                        x: 34; y: 8; width: parent.width - 44
+                        wrapMode: Text.Wrap
+                        readonly property string where: pv.reachInfo ? (pv.reachInfo.host || V.hostOf(pv.pageUrl)) : ""
+                        text: !pv.reachInfo ? ""
+                            : pv.reachInfo.step === "name" ? qsTr("Zirah couldn’t find %1. Check the address with Change address…, or try again on another network.").arg(where)
+                            : pv.reachInfo.step === "cert" ? qsTr("Something other than %1 answered on this network, so don’t sign in there. Try another network.").arg(where)
+                            : pv.reachInfo.step === "address" ? qsTr("That page’s address isn’t an https:// address. Change address… can fix it.")
+                            : qsTr("%1 didn’t answer from this network. Some internet providers block VPN sites. Try another network, such as your phone’s hotspot, or choose a file you already have.").arg(where)
+                        color: pv.c.text; font.family: pv.t.font; font.pixelSize: Theme.fs(12.5)
+                    }
+                }
             }
             Step {
                 n: 2; done: pv.readOk
@@ -203,7 +276,7 @@ Item {
             Step {
                 n: 3
                 done: !pv.needsWords ? pv.readOk : userField.text.trim() !== "" && passField.text !== ""
-                title: pv.provider.signIn === "" ? qsTr("That’s all") : pv.provider.signIn === "service" ? qsTr("Copy the two sign-in words from the same page") : qsTr("Type your %1 user name and password").arg(pv.provider.name)
+                title: pv.provider.signIn === "" ? qsTr("That’s all") : pv.provider.signInWhere ? qsTr("Copy the two sign-in words from %1").arg(pv.provider.signInWhere) : pv.provider.signIn === "service" ? qsTr("Copy the two sign-in words from the same page") : qsTr("Type your %1 user name and password").arg(pv.provider.name)
                 sub: pv.provider.signIn === "" ? qsTr("No sign-in is needed: the file has this computer’s key in it.")
                    : (pv.provider.signIn === "service" ? qsTr("They aren’t your usual e-mail and password.") : qsTr("The ones for their website."))
                      + " " + qsTr("They’re kept on this computer, where only the system can read them.")

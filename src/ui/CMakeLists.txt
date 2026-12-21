@@ -4,8 +4,11 @@ qt_add_library(zirahui STATIC)
 # QR codes (QrCode): the hotspot's join code, a VPN key. Not in the Mac
 # Whiteboard (src/whiteboard/files.cmake), which has no use for them.
 set(UI_QRCODE qrcode.cpp qrcode.h)
+# The screen keyboards' faces, read from xkb layouts (KeyFaces, ScreenKeys)
+set(UI_KEYFACES keyfaces.cpp keyfaces.h)
 if(APPLE)
     set(UI_QRCODE "")
+    set(UI_KEYFACES "")
 endif()
 set_source_files_properties(Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(zirahui
@@ -52,6 +55,8 @@ qt_add_qml_module(zirahui
         # ... and the marks of his pen (the tour, Help's "Show me on my screen")
         InkMark.qml
         KeyCap.qml
+        # The screen keyboards' keys in any layout (the shell's and the lock screen's)
+        ScreenKeys.qml
         inkmark.js
         barmodel.js
     SOURCES
@@ -60,6 +65,7 @@ qt_add_qml_module(zirahui
         numbervalidator.h                   # whole numbers from any keyboard (Urdu's ۲۱ is 21)
         roundpicture.cpp roundpicture.h     # small pictures with round corners (search, albums)
         ${UI_QRCODE}
+        ${UI_KEYFACES}
 )
 target_link_libraries(zirahui PRIVATE Qt6::Core Qt6::Qml Qt6::Quick)
 # (Say's language part is in every program through zirahuiplugin: src/language)
@@ -68,4 +74,9 @@ if(UI_QRCODE)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(QRENCODE REQUIRED IMPORTED_TARGET libqrencode)
     target_link_libraries(zirahui PRIVATE PkgConfig::QRENCODE)
+endif()
+if(UI_KEYFACES)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(UI_XKB REQUIRED IMPORTED_TARGET xkbcommon)
+    target_link_libraries(zirahui PRIVATE PkgConfig::UI_XKB)
 endif()

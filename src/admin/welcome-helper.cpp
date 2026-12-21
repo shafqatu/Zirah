@@ -24,6 +24,7 @@
 //       camera=on                  on|off (the system's camera switch); mic=on|off (the person's)
 //       firmware=daily             daily|manual|never: whether Zirah looks for firmware updates
 //                                  (fwupd's list from the LVFS; zirah-firmware-helper set-check)
+//       updates=auto               auto|ask|manual: how Zirah's own updates come (zirah-updated's SetMode)
 //       problems=ask               ask|itself|never: problem reports (Welcome's Privacy step; only
 //                                  when reports are on in this Zirah), kept in ~/.config/zirah/problems.json
 //                                  with the time of the yes and the words' version for "itself"
@@ -238,6 +239,8 @@ int finish()
     const bool ai = v["ai"] == "on";
     const std::string firmware = v["firmware"].empty() ? "daily" : v["firmware"];
     if (firmware != "daily" && firmware != "manual" && firmware != "never") return refuse("That firmware choice isn’t known.", 2);
+    const std::string updates = v["updates"].empty() ? "auto" : v["updates"];
+    if (updates != "auto" && updates != "ask" && updates != "manual") return refuse("That update choice isn’t known.", 2);
     // Problem reports (src/problems/CONTRACT.md): "itself" needs the date of the yes and the words' version
     const std::string problems = v["problems"].empty() ? "ask" : v["problems"];
     if (problems != "ask" && problems != "itself" && problems != "never") return refuse("That problem reports choice isn’t known.", 2);
@@ -323,6 +326,10 @@ int finish()
     if (access("/usr/libexec/zirah/zirah-firmware-helper", X_OK) == 0
         && helper::run({"/usr/libexec/zirah/zirah-firmware-helper", "set-check", firmware}).status != 0)
         notes.push_back("Firmware updates weren’t set; choose in Control Panel › Updates & Recovery");
+    // Zirah's own updates (only a sealed Zirah has the update service; "auto" is its default)
+    if (updates != "auto" && access("/usr/lib/sysupdate.d", F_OK) == 0
+        && helper::run({"/usr/bin/busctl", "--timeout=30", "call", "org.zirah.Updates", "/org/zirah/Updates", "org.zirah.Updates1", "SetMode", "s", updates}).status != 0)
+        notes.push_back("How updates come wasn’t set; choose in Control Panel › Updates & Recovery");
     const std::string shell = "{\n    \"theme\": \"" + theme + "\",\n    \"dark\": " + (dark ? "true" : "false") + ",\n"
                             + (accent.empty() ? std::string() : "    \"accent\": \"" + accent + "\",\n")
                             + "    \"prefs\": { " + prefs + " }\n}\n";

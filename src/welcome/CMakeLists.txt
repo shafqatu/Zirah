@@ -54,6 +54,7 @@ qt_add_qml_module(zirah-welcome
         KeyPage.qml
         LookPage.qml
         PrivacyPage.qml
+        UpdatesStep.qml
         BrowserPage.qml
         BrowserTile.qml
         ChoicePage.qml
