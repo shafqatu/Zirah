@@ -150,7 +150,7 @@ Window {
             const parts = win.tab === "parts"
             const toSpace = qsTr("Switch to Space first")
             const list = [
-                { id: "showSpace", menu: "view", label: qsTr("Space"), checked: space, words: qsTr("usage map folders largest") },
+                { id: "showSpace", menu: "view", label: qsTr("Space", "the view of what takes up a drive, beside Parts (not the key)"), checked: space, words: qsTr("usage map folders largest") },
                 { id: "showParts", menu: "view", label: qsTr("Parts"), checked: parts, words: qsTr("partitions") },
                 { separator: true, menu: "view" },
                 { id: "refresh", menu: "view", label: parts ? qsTr("Look Again") : qsTr("Scan Again"), shortcut: "F5",
@@ -564,7 +564,7 @@ Window {
             z: 5
             anchors.right: parent.right; anchors.rightMargin: 26
             y: 24
-            options: [{ label: qsTr("Space"), value: "space" }, { label: qsTr("Parts"), value: "parts" }]
+            options: [{ label: qsTr("Space", "the view of what takes up a drive, beside Parts (not the key)"), value: "space" }, { label: qsTr("Parts"), value: "parts" }]
             current: win.tab
             onPicked: (v) => win.run(v === "parts" ? "showParts" : "showSpace")
         }

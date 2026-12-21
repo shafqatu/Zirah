@@ -108,7 +108,7 @@ Window {
         appName: qsTr("Paint")
         helpAbout: "app:org.zirah.Paint"
         menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("tools"),
-                { id: "select", title: qsTr("Select"), icon: Icons.rect }, { id: "image", title: qsTr("Image"), icon: Icons.image },
+                { id: "select", title: qsTr("Select"), icon: Icons.rect }, { id: "image", title: qsTr("Image", "Paint's menu for the whole picture: size, turn, flip"), icon: Icons.image },
                 { id: "layer", title: qsTr("Layer"), icon: Icons.layers }]
         entries: () => root.commandEntries()
         onTriggered: (id) => root.run(id)
