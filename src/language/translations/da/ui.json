@@ -6,6 +6,9 @@
  "%1 is down.": "%1 er nede.",
  "%1 recorded by %2": "%1 optaget af %2",
  "%1 to check": "%1 at tjekke",
+ "%1: %2%": "%1: %2 %",
+ "%1: %2%, charging": "%1: %2 %, oplader",
+ "%1: battery %2%": "%1: batteri %2 %",
  "%n connected": [
   "%n tilsluttet",
   "%n tilsluttet"

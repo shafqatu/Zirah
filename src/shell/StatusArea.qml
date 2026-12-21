@@ -27,10 +27,22 @@ StatusRow {
             metered: n.metered === true, meteredName: n.name || ""
         }
     }
+    // Earbuds here: their sign, with the lower bud's battery, in Bluetooth's place (src/earbuds)
+    readonly property var buds: {
+        const p = Earbuds.now
+        if (p.name) return { name: p.name, level: p.lowest === undefined ? -1 : p.lowest, headset: p.shape === "headset" }
+        // (their service hasn't said anything yet: what Bluetooth knows)
+        const d = Bluetooth.devices.find(x => x.connected && x.earbuds)
+        return d ? { name: d.name, level: d.battery, headset: d.shape === "headset" } : null
+    }
+    // A pair of earbuds is paired with this computer: their service runs from now on
+    readonly property bool budsHere: Bluetooth.devices.some(d => d.earbuds)
+    onBudsHereChanged: if (budsHere) Earbuds.look()
+    Component.onCompleted: if (budsHere) Earbuds.look()
     input: ({
         style: Shell.topBar.style, size: Shell.topBar.size, activity: Shell.topBar.activity,
         meters: Shell.topBar.meters || {}, custom: Shell.topBar.custom || {},
-        net: Object.assign({}, Shell.network, netSigns), sound: Shell.sound, bat: Shell.battery, bt: Shell.bluetooth || {}, sec: Shell.security,
+        net: Object.assign({}, Shell.network, netSigns), sound: Shell.sound, bat: Shell.battery, bt: Object.assign({}, Shell.bluetooth, buds ? { buds: buds, present: true, connected: Math.max(1, (Shell.bluetooth || {}).connected || 0) } : {}), sec: Shell.security,
         privacy: Shell.privacy || {}, act: Shell.activity,
         remote: ({
             on: !!(Security.status.remote && (Security.status.remote.login.on || Security.status.remote.desktop.on)),

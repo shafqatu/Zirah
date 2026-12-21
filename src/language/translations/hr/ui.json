@@ -6,6 +6,9 @@
  "%1 is down.": "%1 ne radi.",
  "%1 recorded by %2": "%1 snima: %2",
  "%1 to check": "%1 za provjeru",
+ "%1: %2%": "%1: %2 %",
+ "%1: %2%, charging": "%1: %2 %, punjenje",
+ "%1: battery %2%": "%1: baterija %2 %",
  "%n connected": [
   "Povezano: %n",
   "Povezano: %n",

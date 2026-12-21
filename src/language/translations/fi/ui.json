@@ -6,6 +6,9 @@
  "%1 is down.": "%1 on poissa käytöstä.",
  "%1 recorded by %2": "%1 tallentaa: %2",
  "%1 to check": "%1 tarkistettavana",
+ "%1: %2%": "%1: %2 %",
+ "%1: %2%, charging": "%1: %2 %, latautuu",
+ "%1: battery %2%": "%1: akku %2 %",
  "%n connected": [
   "%n yhdistetty",
   "%n yhdistettyä"

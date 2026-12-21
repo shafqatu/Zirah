@@ -6,6 +6,9 @@
  "%1 is down.": "%1 està caiguda.",
  "%1 recorded by %2": "%1 enregistrat per %2",
  "%1 to check": "%1 per revisar",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, carregant",
+ "%1: battery %2%": "%1: bateria %2%",
  "%n connected": [
   "%n connectat",
   "%n connectats"

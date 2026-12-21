@@ -6,6 +6,9 @@
  "%1 is down.": "Povezava %1 je prekinjena.",
  "%1 recorded by %2": "%1 snema %2",
  "%1 to check": "Za pregled: %1",
+ "%1: %2%": "%1: %2 %",
+ "%1: %2%, charging": "%1: %2 %, polnjenje",
+ "%1: battery %2%": "%1: baterija %2 %",
  "%n connected": [
   "Povezano: %n",
   "Povezano: %n",

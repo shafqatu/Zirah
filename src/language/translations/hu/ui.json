@@ -6,6 +6,9 @@
  "%1 is down.": "A(z) %1 nem működik.",
  "%1 recorded by %2": "%1 rögzítése: %2",
  "%1 to check": "%1 ellenőrizendő",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, töltődik",
+ "%1: battery %2%": "%1: akkumulátor %2%",
  "%n connected": [
   "%n csatlakoztatva"
  ],

@@ -1,0 +1,68 @@
+#!/bin/bash
+# Builds PipeWire's AAC codec for Bluetooth from Debian 13's PipeWire source
+# (fetched by scripts/build-aac.sh with apt-get source: Debian's signed index
+# vouches for it) and makes a package of that one file:
+# zirah-bluetooth-aac_<pipewire version>+0zirah1_<arch>.deb with
+# spa-0.2/bluez5/libspa-codec-bluez5-aac.so, in $BUILDDIR/deb/. It's made from
+# the same two source files, with the same options, as PipeWire's own build.
+set -euo pipefail
+VERSION=$(cat "$SRCDIR/pipewire/zirah-version")
+case "$VERSION" in *[!0-9A-Za-z.+~-]*|"") echo "Odd pipewire version: $VERSION" >&2; exit 1 ;; esac
+UPSTREAM=${VERSION%%-*}
+OURS="$VERSION+0zirah1"
+MA=$(dpkg-architecture -qDEB_HOST_MULTIARCH)
+ARCH=$(dpkg --print-architecture)
+S="$SRCDIR/pipewire/spa/plugins/bluez5"
+# PipeWire's build must still make it from these files, or this recipe is out of date
+grep -q "a2dp-codec-aac.c" "$S/meson.build" && grep -q "media-codecs.c" "$S/meson.build" \
+    || { echo "PipeWire $VERSION makes its AAC codec another way: change mkosi/aac/mkosi.build.chroot" >&2; exit 1; }
+# The headers are this very PipeWire's own (the codec's interface has a number of its own)
+I="$SRCDIR/pipewire/spa/include"
+[ -f "$I/spa/support/plugin.h" ] || { echo "PipeWire $VERSION keeps its headers elsewhere: change mkosi/aac/mkosi.build.chroot" >&2; exit 1; }
+W="$BUILDDIR/aac"
+rm -rf "$W"; mkdir -p "$W"
+# (config.h: PipeWire's build writes one; the codec reads nothing from it)
+: > "$W/config.h"
+gcc -shared -fPIC -O2 -g0 -std=gnu11 -fvisibility=hidden -D_GNU_SOURCE -DFASTPATH -DCODEC_PLUGIN \
+    -Wall -Wno-unused-parameter -Wl,-z,relro,-z,now -fstack-protector-strong -D_FORTIFY_SOURCE=2 \
+    -I"$W" -I"$S" -I"$I" $(pkg-config --cflags fdk-aac) \
+    "$S/a2dp-codec-aac.c" "$S/media-codecs.c" -o "$W/libspa-codec-bluez5-aac.so" $(pkg-config --libs fdk-aac) -lm
+nm -D --defined-only "$W/libspa-codec-bluez5-aac.so" | grep -q ' spa_handle_factory_enum$' \
+    || { echo "The codec has no way in (spa_handle_factory_enum)" >&2; nm -D --defined-only "$W/libspa-codec-bluez5-aac.so" >&2; exit 1; }
+
+PKG="$BUILDDIR/pkg"
+rm -rf "$PKG"
+L="$PKG/usr/share/licenses/zirah-bluetooth-aac"
+mkdir -p "$PKG/DEBIAN" "$PKG/usr/lib/$MA/spa-0.2/bluez5" "$L"
+install -m 0644 "$W/libspa-codec-bluez5-aac.so" "$PKG/usr/lib/$MA/spa-0.2/bluez5/"
+strip --strip-unneeded "$PKG/usr/lib/$MA/spa-0.2/bluez5/libspa-codec-bluez5-aac.so"
+install -m 0644 "$SRCDIR/pipewire/COPYING" "$L/"
+install -m 0644 "$SRCDIR/pipewire/zirah-source.dsc" "$L/pipewire_$VERSION.dsc"
+cat > "$L/README.Zirah" <<TXT
+PipeWire $UPSTREAM's AAC codec for Bluetooth (Debian's source package pipewire
+$VERSION, fetched with apt-get source from Debian's archive and checked
+against its signed index), which Debian leaves out of libspa-0.2-bluetooth
+because the library it needs, Fraunhofer's FDK AAC (libfdk-aac2t64, Debian's
+own package, unchanged), is in Debian's "non-free" part. MIT (COPYING); the
+library's own licence is in /usr/share/doc/libfdk-aac2t64/copyright.
+TXT
+SIZE=$(du -k -s "$PKG/usr" | cut -f1)
+cat > "$PKG/DEBIAN/control" <<CTL
+Package: zirah-bluetooth-aac
+Source: pipewire ($VERSION)
+Version: $OURS
+Architecture: $ARCH
+Maintainer: Zirah developers <dev@zirah.invalid>
+Section: sound
+Priority: optional
+Installed-Size: $SIZE
+Depends: libc6, libfdk-aac2t64, libspa-0.2-bluetooth (>= $UPSTREAM), libspa-0.2-bluetooth (<< $UPSTREAM.1~)
+Homepage: https://pipewire.org/
+Description: AAC music for Bluetooth headphones (Zirah's build)
+ PipeWire's AAC codec from Debian's PipeWire $VERSION source: AirPods and
+ most other earbuds play music in it.
+CTL
+mkdir -p "$BUILDDIR/deb"
+rm -f "$BUILDDIR/deb/"*.deb
+dpkg-deb --root-owner-group --build "$PKG" "$BUILDDIR/deb/zirah-bluetooth-aac_${OURS}_${ARCH}.deb"
+ls -l "$BUILDDIR/deb"

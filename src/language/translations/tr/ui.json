@@ -6,6 +6,9 @@
  "%1 is down.": "%1 kapalı.",
  "%1 recorded by %2": "%1 kaydediliyor: %2",
  "%1 to check": "Kontrol edilecek: %1",
+ "%1: %2%": "%1: %%2",
+ "%1: %2%, charging": "%1: %%2, şarj oluyor",
+ "%1: battery %2%": "%1: pil %%2",
  "%n connected": [
   "%n bağlı"
  ],

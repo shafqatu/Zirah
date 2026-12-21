@@ -6,6 +6,9 @@
  "%1 is down.": "Połączenie %1 nie działa.",
  "%1 recorded by %2": "%1 nagrywa: %2",
  "%1 to check": "Do sprawdzenia: %1",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, ładowanie",
+ "%1: battery %2%": "%1: bateria %2%",
  "%n connected": [
   "Połączono: %n",
   "Połączono: %n",

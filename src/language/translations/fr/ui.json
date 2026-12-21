@@ -6,6 +6,9 @@
  "%1 is down.": "%1 est coupé.",
  "%1 recorded by %2": "%1 enregistré par %2",
  "%1 to check": "%1 à vérifier",
+ "%1: %2%": "%1 : %2 %",
+ "%1: %2%, charging": "%1 : %2 %, en charge",
+ "%1: battery %2%": "%1 : batterie %2 %",
  "%n connected": [
   "%n connecté",
   "%n connectés"

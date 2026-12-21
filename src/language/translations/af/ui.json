@@ -6,6 +6,9 @@
  "%1 is down.": "%1 is af.",
  "%1 recorded by %2": "%1 opgeneem deur %2",
  "%1 to check": "%1 om na te gaan",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, laai tans",
+ "%1: battery %2%": "%1: battery %2%",
  "%n connected": [
   "%n gekoppel",
   "%n gekoppel"

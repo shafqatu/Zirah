@@ -6,6 +6,9 @@
  "%1 is down.": "%1 imezimika.",
  "%1 recorded by %2": "%1 imerekodiwa na %2",
  "%1 to check": "%1 za kukagua",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, inachaji",
+ "%1: battery %2%": "%1: betri %2%",
  "%n connected": [
   "%n imeunganishwa",
   "%n zimeunganishwa"

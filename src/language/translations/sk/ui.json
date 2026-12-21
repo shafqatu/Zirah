@@ -6,6 +6,9 @@
  "%1 is down.": "%1 nefunguje.",
  "%1 recorded by %2": "%1 nahráva %2",
  "%1 to check": "%1 na kontrolu",
+ "%1: %2%": "%1: %2 %",
+ "%1: %2%, charging": "%1: %2 %, nabíja sa",
+ "%1: battery %2%": "%1: batéria %2 %",
  "%n connected": [
   "%n pripojené",
   "%n pripojené",

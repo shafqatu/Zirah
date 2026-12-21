@@ -20,7 +20,8 @@ class AudioControl : public QObject
     QML_NAMED_ELEMENT(Audio)
     QML_SINGLETON
     Q_PROPERTY(bool present READ present NOTIFY changed)
-    // [{id, name, desc, kind: speakers|headphones|hdmi|bluetooth|usb|mic|other, current, volume 0-150, muted, balance -1..1}]
+    // [{id, name, desc, kind: speakers|headphones|hdmi|bluetooth|usb|mic|other, current, volume 0-150, muted, balance -1..1;
+    //   Bluetooth: codec (aac, ldac, sbc…), address}]
     Q_PROPERTY(QVariantList outputs READ outputs NOTIFY changed)
     Q_PROPERTY(QVariantList inputs READ inputs NOTIFY changed)
     // Apps playing now: [{id, name, app, volume, muted}]

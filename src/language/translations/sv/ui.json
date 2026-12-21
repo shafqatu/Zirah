@@ -6,6 +6,9 @@
  "%1 is down.": "%1 är nere.",
  "%1 recorded by %2": "%1 spelas in av %2",
  "%1 to check": "%1 att kontrollera",
+ "%1: %2%": "%1: %2 %",
+ "%1: %2%, charging": "%1: %2 %, laddar",
+ "%1: battery %2%": "%1: batteri %2 %",
  "%n connected": [
   "%n ansluten",
   "%n anslutna"

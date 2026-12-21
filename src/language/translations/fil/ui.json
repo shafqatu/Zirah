@@ -6,6 +6,9 @@
  "%1 is down.": "Down ang %1.",
  "%1 recorded by %2": "Nire-record ang %1 ng %2",
  "%1 to check": "%1 ang susuriin",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, china-charge",
+ "%1: battery %2%": "%1: baterya %2%",
  "%n connected": [
   "%n ang nakakonekta",
   "%n ang nakakonekta"

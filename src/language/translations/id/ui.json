@@ -6,6 +6,9 @@
  "%1 is down.": "%1 mati.",
  "%1 recorded by %2": "%1 direkam oleh %2",
  "%1 to check": "%1 untuk diperiksa",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, mengisi daya",
+ "%1: battery %2%": "%1: baterai %2%",
  "%n connected": [
   "%n tersambung"
  ],
