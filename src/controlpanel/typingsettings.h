@@ -80,9 +80,15 @@ public:
     // Office in it, fetched in the background when the language is added.
     // "sv_SE" → lang-sv, "pt_BR" → lang-pt_BR; nothing when there's none.
     Q_INVOKABLE void getLanguagePack(const QString &lang);
+    /** The pack a language has in the catalog ("lang-fr"), or "" */
+    Q_INVOKABLE static QString languagePack(const QString &lang);
+    /** Spell check's "Add a language": the packs' download sizes, packSizes({name: bytes}) follows
+     *  (nothing where add-ons don't come from zirah-updated) */
+    Q_INVOKABLE void askPackSizes();
 
 signals:
     void changed();
+    void packSizes(const QVariantMap &sizes);
 
 private slots:
     void shellChanged();

@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "Sertifika geçerlilik sonu: %1 %2",
  "Choose a .vcf or .csv file": "Bir .vcf veya .csv dosyası seçin",
  "Choose a file": "Bir dosya seçin",
+ "Contacts’ notes": "Kişiler’deki notlar",
  "Copied %1.": "%1 kopyalandı.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "Her şeyi %1 hesabına kopyalar ve oradaki %2 kartını siler. Sunucuda geri alınamaz.",
  "Delete %1?": "%1 silinsin mi?",

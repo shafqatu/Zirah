@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "证书有效期至 %1 %2",
  "Choose a .vcf or .csv file": "选择 .vcf 或 .csv 文件",
  "Choose a file": "选择文件",
+ "Contacts’ notes": "“通讯录”中的备注",
  "Copied %1.": "已复制 %1。",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "将所有内容复制到 %1，并删除那里的 %2 名片。在服务器上无法撤销。",
  "Delete %1?": "要删除 %1 吗？",

@@ -52,6 +52,9 @@ qt_add_qml_module(zirahui
         # ... and the marks of his pen (the tour, Help's "Show me on my screen")
         InkMark.qml
         KeyCap.qml
+        # Spell check everywhere: the wavy lines, the menu and the F7 card of any writing field
+        SpellCheck.qml
+        SpellCard.qml
         inkmark.js
         barmodel.js
     SOURCES
@@ -59,9 +62,15 @@ qt_add_qml_module(zirahui
         say.h
         numbervalidator.h                   # whole numbers from any keyboard (Urdu's ۲۱ is 21)
         roundpicture.cpp roundpicture.h     # small pictures with round corners (search, albums)
+        # Spell check everywhere: the apps' side of the spelling service (src/spell)
+        spellclient.cpp spellclient.h
+        spellwatcher.cpp spellwatcher.h
+        spelling.h
         ${UI_QRCODE}
 )
-target_link_libraries(zirahui PRIVATE Qt6::Core Qt6::Qml Qt6::Quick)
+# (Network: the spelling service's socket)
+find_package(Qt6 REQUIRED COMPONENTS Network)
+target_link_libraries(zirahui PRIVATE Qt6::Core Qt6::Qml Qt6::Quick Qt6::Network)
 # (Say's language part is in every program through zirahuiplugin: src/language)
 target_include_directories(zirahui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../language)
 if(UI_QRCODE)

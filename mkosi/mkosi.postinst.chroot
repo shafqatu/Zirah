@@ -179,6 +179,9 @@ systemctl --global enable zirah-open.socket zirah-reader-scan.socket
 # Zirah AI inside Zirah Office: LibreOffice's one door to the AI service
 # (src/office/ai/helper), shown inside its walls; one helper per connection
 systemctl --global enable zirah-office-ai.socket
+# Spell check everywhere (src/spell): every app's words go to one spelling
+# service, started by its socket; the sealed apps are shown its folder
+systemctl --global enable zirah-spell.socket
 # Zirah Passwords and Downloads in Chrome-type browsers from the Zirah Store
 # (src/browser-helpers): their extensions' one door out of the browser's
 # sandbox, opened to those browsers only; one check, then a bridge, per connection

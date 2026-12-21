@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "Certifikat indtil %1 %2",
  "Choose a .vcf or .csv file": "Vælg en .vcf- eller .csv-fil",
  "Choose a file": "Vælg en fil",
+ "Contacts’ notes": "Noter i Kontakter",
  "Copied %1.": "Kopierede %1.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "Kopierer alt til %1 og sletter %2-kortet der. Kan ikke fortrydes på serveren.",
  "Delete %1?": "Slet %1?",

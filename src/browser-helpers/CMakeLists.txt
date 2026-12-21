@@ -186,6 +186,9 @@ install(FILES ${CMAKE_CURRENT_BINARY_DIR}/zirah-passwords.crx ${CMAKE_CURRENT_BI
         DESTINATION ${ZIRAH_BROWSER_HELPERS_ETC})
 foreach(dir /etc/opt/chrome/policies/managed /etc/opt/edge/policies/managed /etc/brave/policies/managed)
     install(FILES ${GEN}/etc/policy.json DESTINATION ${dir} RENAME zirah-helpers.json)
+    # Spell check everywhere: they check spelling with their own lists, and
+    # "Enhanced spell check" (what you type sent to Google's service) stays off
+    install(FILES data/zirah-spelling.json DESTINATION ${dir})
 endforeach()
 
 # Chromium: its extension point's folder (tmpfiles.d links it into /var/lib/flatpak/extension)
@@ -193,6 +196,7 @@ install(TARGETS zirah-browser-shim RUNTIME DESTINATION ${ZIRAH_BROWSER_HELPERS_C
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/zirah-passwords.crx ${CMAKE_CURRENT_BINARY_DIR}/zirah-downloads.crx ${GEN}/chromium/updates.xml
         DESTINATION ${ZIRAH_BROWSER_HELPERS_CHROMIUM})
 install(FILES ${GEN}/chromium/policy.json DESTINATION ${ZIRAH_BROWSER_HELPERS_CHROMIUM}/policies/managed RENAME zirah-helpers.json)
+install(FILES data/zirah-spelling.json DESTINATION ${ZIRAH_BROWSER_HELPERS_CHROMIUM}/policies/managed)
 install(FILES ${GEN}/chromium/native-messaging-hosts/org.zirah.passwords.json ${GEN}/chromium/native-messaging-hosts/org.zirah.downloads.json
         DESTINATION ${ZIRAH_BROWSER_HELPERS_CHROMIUM}/native-messaging-hosts)
 set(FLATPAK_ARCH "${ZIRAH_FLATPAK_ARCH}")

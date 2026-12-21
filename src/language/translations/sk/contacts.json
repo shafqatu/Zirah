@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "Certifikát do %1 %2",
  "Choose a .vcf or .csv file": "Vyberte súbor .vcf alebo .csv",
  "Choose a file": "Vybrať súbor",
+ "Contacts’ notes": "Poznámky v aplikácii Kontakty",
  "Copied %1.": "Skopírované: %1.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "Skopíruje všetko do: %1 a odstráni tam kartu z: %2. Na serveri sa to nedá vrátiť späť.",
  "Delete %1?": "Odstrániť %1?",

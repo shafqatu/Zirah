@@ -114,6 +114,7 @@ Item {
                         text: ed.isText ? qsTr("Type the text to put on the page") : qsTr("Type your note")
                         color: ed.t.muted; font: edit.font
                     }
+                    SpellCheck { field: "reader/notes"; place: qsTr("Reader’s notes"); app: "Reader" }
                 }
             }
             Segmented {

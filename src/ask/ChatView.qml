@@ -634,6 +634,7 @@ Item {
                         color: Theme.c.muted
                         font: input.font
                     }
+                    SpellCheck { field: "ask/question"; place: qsTr("Ask Professor’s question"); app: "Ask Professor" }
                 }
                 Row {
                     id: tools

@@ -366,18 +366,43 @@ void TypingSettings::getFonts()
     installAddon(QStringLiteral("fonts-cjk"), [this](bool ok, const QString &state) { fetched(QStringLiteral("fonts-cjk"), ok, state); });
 }
 
-void TypingSettings::getLanguagePack(const QString &lang)
+QString TypingSettings::languagePack(const QString &lang)
 {
     // Its add-on is listed in the catalog only where there is one (and only
     // on sealed Zirah, where add-ons come from zirah-updated)
     const QString full = lang.section(u'.', 0, 0).section(u'@', 0, 0);
     const QString dir = QStringLiteral("/usr/share/zirah/addons/");
-    QString name;
     // (add-on names are a-z, 0-9 and -: pt_BR's is lang-pt-br)
     for (QString c : {full, full.section(u'_', 0, 0)}) {
         c = c.toLower().replace(u'_', u'-');
-        if (QFile::exists(dir + QStringLiteral("lang-") + c + QStringLiteral(".conf"))) { name = QStringLiteral("lang-") + c; break; }
+        if (QFile::exists(dir + QStringLiteral("lang-") + c + QStringLiteral(".conf"))) return QStringLiteral("lang-") + c;
     }
+    return {};
+}
+
+void TypingSettings::askPackSizes()
+{
+    if (!QFileInfo(QStringLiteral("/usr/lib/sysupdate.d")).isDir()) return;
+    auto *w = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(updatesCall("Addons"), 15000), this);
+    connect(w, &QDBusPendingCallWatcher::finished, this, [this, w] {
+        w->deleteLater();
+        QDBusPendingReply<QString> r = *w;
+        if (r.isError()) return;
+        QVariantMap sizes;
+        for (const QJsonValue &v : QJsonDocument::fromJson(r.value().toUtf8()).array()) {
+            const QJsonObject o = v.toObject();
+            const QString name = o.value(QLatin1String("name")).toString();
+            if (name.startsWith(QLatin1String("lang-")))
+                sizes.insert(name, QVariantMap{{"size", o.value(QLatin1String("downloadSize")).toDouble()},
+                                               {"installed", o.value(QLatin1String("installed")).toBool() || o.value(QLatin1String("merged")).toBool()}});
+        }
+        emit packSizes(sizes);
+    });
+}
+
+void TypingSettings::getLanguagePack(const QString &lang)
+{
+    const QString name = languagePack(lang);
     if (name.isEmpty() || m_fetches.contains(name)) return;
     // Quietly: the language works without it (Zirah's own apps speak it);
     // Firefox and Office follow once it's here, from the next time they open

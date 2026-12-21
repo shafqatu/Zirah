@@ -103,6 +103,10 @@ qt_add_qml_module(zirah-control-panel
         # Language & Region › Typing: the ways to type (Fcitx 5) and adding one
         TypingCard.qml
         AddTypingSheet.qml
+        # Spell check everywhere: Language & Region's Spelling card, Words I added, Add a language
+        SpellingCard.qml
+        WordsSheet.qml
+        AddLanguageSheet.qml
         # Keyboard & Mouse › Typing: clipboard history and the emoji picker
         KeyTabs.qml
         KeyTypingPage.qml

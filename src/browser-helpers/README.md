@@ -31,6 +31,7 @@ Firefox add-ons are unchanged. Their own tests still pass.
 | `zirah-passwords.crx`, `zirah-downloads.crx` | `/etc/zirah/browser-helpers/` and `/usr/share/zirah/browser-helpers/chromium/` | the extensions, packed and signed at build time by `tools/pack-crx.cpp` |
 | `updates.xml` | the same two folders | the update manifest the policies point to (a `file://` address) |
 | `policy.json` → `zirah-helpers.json` | `/etc/opt/chrome/policies/managed/`, `/etc/opt/edge/policies/managed/`, `/etc/brave/policies/managed/`, `…/chromium/policies/managed/` | `ExtensionSettings`: both extensions `force_installed` from that `updates.xml` |
+| `data/zirah-spelling.json` | the same four folders | `SpellCheckServiceEnabled: false`: spell check with the browser's own lists only, never Google's service (spell check everywhere, 0.9.6) |
 | `shim.c` → `zirah-browser-shim` | both folders | the native-messaging "host" the browser starts in its sandbox: a static relay to the socket |
 | `host.c` → `zirah-browser-host` | `/usr/libexec/zirah/` | started by systemd for each connection: checks the caller, then becomes the right bridge |
 | `zirah-browser-helpers.in` | `/usr/lib/zirah/zirah-browser-helpers` | `setup`, `enable`, `disable`, `status` (below), run as the person |

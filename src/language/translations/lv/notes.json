@@ -2,6 +2,11 @@
  "%1 chapters changed since you opened them": "%1 nodaļas ir mainītas kopš to atvēršanas",
  "%1 chapters have changes. If you don't save, they will be lost.": "%1 nodaļām ir izmaiņas. Ja nesaglabāsiet, tās tiks zaudētas.",
  "%1 — Notes": "%1 — Piezīmes",
+ "%n to look at · F7": [
+  "%n vārds jāpārskata · F7",
+  "%n vārdi jāpārskata · F7",
+  "%n vārdu jāpārskata · F7"
+ ],
  "A chapter can't go inside itself.": "Nodaļa nevar iet pati sevī.",
  "A picture inside the note": "Attēls piezīmes iekšpusē",
  "Added to SUMMARY.md": "Pievienots SUMMARY.md",
@@ -12,6 +17,7 @@
  "Another program saved newer versions. Save yours over them?": "Cita programma saglabāja jaunākas versijas. Vai saglabāt savējās to vietā?",
  "Book: %1": "Grāmata: %1",
  "Bulleted List": "Aizzīmju saraksts",
+ "Check Spelling": "Pārbaudīt pareizrakstību",
  "Checklist": "Kontrolsaraksts",
  "Choose a Picture": "Izvēlēties attēlu",
  "Choose where to save it first.": "Vispirms izvēlieties, kur saglabāt.",
@@ -47,6 +53,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "Nodaļu vēl nav. Šeit parādās Markdown faili, ko ievietojat šajā mapē.",
  "Not in the contents": "Nav satura rādītājā",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Piezīmes paturēja jūsu nesaglabātās izmaiņas no pagājušās reizes. Saglabājiet tās vai aizveriet, lai tās atmestu.",
+ "Notes’ text": "Teksts lietotnē Piezīmes",
  "Numbered List": "Numurēts saraksts",
  "Open Folder as a Book…": "Atvērt mapi kā grāmatu…",
  "Open a Folder as a Book": "Atvērt mapi kā grāmatu",

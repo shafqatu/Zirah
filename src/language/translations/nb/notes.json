@@ -2,6 +2,10 @@
  "%1 chapters changed since you opened them": "%1 kapitler er endret siden du åpnet dem",
  "%1 chapters have changes. If you don't save, they will be lost.": "%1 kapitler har endringer. Hvis du ikke lagrer, går de tapt.",
  "%1 — Notes": "%1 — Notater",
+ "%n to look at · F7": [
+  "%n ord å se på · F7",
+  "%n ord å se på · F7"
+ ],
  "A chapter can't go inside itself.": "Et kapittel kan ikke legges inni seg selv.",
  "A picture inside the note": "Et bilde inni notatet",
  "Added to SUMMARY.md": "Lagt til i SUMMARY.md",
@@ -12,6 +16,7 @@
  "Another program saved newer versions. Save yours over them?": "Et annet program lagret nyere versjoner. Vil du lagre dine over dem?",
  "Book: %1": "Bok: %1",
  "Bulleted List": "Punktliste",
+ "Check Spelling": "Sjekk stavingen",
  "Checklist": "Sjekkliste",
  "Choose a Picture": "Velg et bilde",
  "Choose where to save it first.": "Velg hvor den skal lagres først.",
@@ -47,6 +52,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "Ingen kapitler ennå. Markdown-filer du legger i denne mappen, vises her.",
  "Not in the contents": "Ikke i innholdsfortegnelsen",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Notater beholdt de ulagrede endringene dine fra sist. Lagre dem, eller lukk for å slippe dem.",
+ "Notes’ text": "Tekst i Notater",
  "Numbered List": "Nummerert liste",
  "Open Folder as a Book…": "Åpne mappe som en bok …",
  "Open a Folder as a Book": "Åpne en mappe som en bok",

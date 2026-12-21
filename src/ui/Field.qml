@@ -10,6 +10,13 @@ Rectangle {
     property bool mono: false
     property bool warn: false
     property string name: ""
+    // Spell check (SpellCheck.qml): words written here are checked; spellField
+    // and spellPlace name the field for "Don't check spelling here"
+    // ("mail/subject", "Mail’s subject"), spellApp for Words I added
+    property bool spellcheck: false
+    property string spellField: ""
+    property string spellPlace: ""
+    property string spellApp: ""
     signal edited()
     signal accepted()
     readonly property var c: Theme.c
@@ -35,6 +42,16 @@ Rectangle {
         Accessible.name: field.name || field.placeholder
         onTextEdited: field.edited()
         onAccepted: field.accepted()
+        Loader {
+            anchors.fill: parent
+            active: field.spellcheck
+            sourceComponent: SpellCheck {
+                target: input
+                field: field.spellField
+                place: field.spellPlace
+                app: field.spellApp
+            }
+        }
     }
     Text {
         anchors.fill: input

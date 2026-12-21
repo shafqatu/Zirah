@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "Cheti hadi %1 %2",
  "Choose a .vcf or .csv file": "Chagua faili ya .vcf au .csv",
  "Choose a file": "Chagua faili",
+ "Contacts’ notes": "Madokezo katika Anwani",
  "Copied %1.": "%1 imenakiliwa.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "Hunakili kila kitu kwenye %1 na kufuta kadi ya %2 huko. Haiwezi kutenduliwa kwenye seva.",
  "Delete %1?": "Ungependa kufuta %1?",

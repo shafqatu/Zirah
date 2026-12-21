@@ -1,6 +1,6 @@
 #!/bin/sh
-# Polish for Firefox and Zirah Office (made by scripts/language-addons.py): the files of
-# firefox-esr-l10n-pl and libreoffice-l10n-pl from the build root and their copyright files, nothing else.
+# Polish for Firefox, Zirah Office and spelling (made by scripts/language-addons.py): the files of
+# firefox-esr-l10n-pl and libreoffice-l10n-pl and hunspell-pl from the build root and their copyright files, nothing else.
 set -eu
 for p in firefox-esr-l10n-pl libreoffice-l10n-pl; do
     dpkg-query -L "$p" | while IFS= read -r f; do
@@ -11,5 +11,16 @@ for p in firefox-esr-l10n-pl libreoffice-l10n-pl; do
         fi
     done
 done
+# The spelling list: hunspell-pl's lists in /usr/share/hunspell, nothing else
+dpkg-query -L hunspell-pl | while IFS= read -r f; do
+    case "$f" in
+        /usr/share/hunspell/*) ;;
+        *) continue ;;
+    esac
+    if [ -L "$f" ] || [ -f "$f" ]; then
+        mkdir -p "/out$(dirname "$f")"
+        cp -a "$f" "/out$f"
+    fi
+done
 # Their licences (Debian's copyright files) go with them
-sh /src/scripts/addon-copyright.sh firefox-esr-l10n-pl libreoffice-l10n-pl
+sh /src/scripts/addon-copyright.sh firefox-esr-l10n-pl libreoffice-l10n-pl hunspell-pl

@@ -27,6 +27,9 @@ set(ZIRAH_PROGRAMS
                     # Older versions of people's files: the service (zirah-versiond) and its
                     # client, before Files and Control Panel, which show them
                     versions
+                    # Spell check everywhere: the spelling service (zirah-spelld) every
+                    # app with a writing field asks (src/ui's SpellCheck), before them
+                    spell
                     shell greeter lock decoration desktop-plugin a11y-plugin input-plugin files notes terminal controlpanel taskmanager console diskusage
                     calculator reader mail open admin keyring passwords passwords-firefox installer securityd netmonitor
                     # zirah-seal: the walls Zirah Reader, Mail and Pictures start behind (src/common/seal.h)

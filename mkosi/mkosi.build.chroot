@@ -112,3 +112,14 @@ for pos in noun verb adj adv; do
 done
 install -D -m 0644 /usr/share/dictd/gcide.index "$DICT/gcide.index"
 install -D -m 0644 /usr/share/dictd/gcide.dict.dz "$DICT/gcide.dict.dz"
+
+# Spell check everywhere (src/spell): English's word lists, American and
+# British, as Debian's hunspell-en-us and hunspell-en-gb keep them, with
+# their notices. The other languages' lists come with their packs.
+for list in en_US en_GB; do
+    install -D -m 0644 "/usr/share/hunspell/$list.aff" "$DESTDIR/usr/share/hunspell/$list.aff"
+    install -D -m 0644 "/usr/share/hunspell/$list.dic" "$DESTDIR/usr/share/hunspell/$list.dic"
+done
+for pkg in hunspell-en-us hunspell-en-gb; do
+    install -D -m 0644 "/usr/share/doc/$pkg/copyright" "$DESTDIR/usr/share/doc/$pkg/copyright"
+done
