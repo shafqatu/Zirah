@@ -34,7 +34,7 @@ Item {
             height: parent.height
             spacing: 4
             Repeater {
-                model: [["overview", qsTr("Overview")], ["logs", qsTr("Logs")], ["copies", qsTr("Copies")], ["walls", qsTr("What it can reach")]]
+                model: [["overview", qsTr("Overview")], ["logs", qsTr("Logs")], ["copies", qsTr("Copies", "Lockers: the saved copies (backups) of a locker")], ["walls", qsTr("What it can reach")]]
                 delegate: Item {
                     required property var modelData
                     readonly property bool on: win.tab === modelData[0]

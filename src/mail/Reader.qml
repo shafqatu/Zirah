@@ -376,7 +376,7 @@ Item {
                 readonly property string command: "replyAll"
                 onClicked: reader.host.run(command)
             }
-            PushButton { text: qsTr("Forward"); readonly property string command: "forward"; onClicked: reader.host.run(command) }
+            PushButton { text: qsTr("Forward", "send this mail on to someone else"); readonly property string command: "forward"; onClicked: reader.host.run(command) }
         }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter

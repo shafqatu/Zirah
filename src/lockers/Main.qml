@@ -256,7 +256,7 @@ Window {
               checked: locker && !["logs", "walls", "snapshots", "copies"].includes(win.tab), enabled: locker, reason: qsTr("Open a locker first") },
             { id: "tabLogs", menu: "view", label: qsTr("Logs"), checked: isItem && win.tab === "logs", enabled: isItem, reason: qsTr("Open a container first") },
             { id: "tabSnapshots", menu: "view", label: qsTr("Snapshots"), checked: isVm && win.tab === "snapshots", enabled: isVm, reason: openVm },
-            { id: "tabCopies", menu: "view", label: qsTr("Copies"), checked: locker && win.tab === "copies", enabled: locker, reason: qsTr("Open a locker first"),
+            { id: "tabCopies", menu: "view", label: qsTr("Copies", "Lockers: the saved copies (backups) of a locker"), checked: locker && win.tab === "copies", enabled: locker, reason: qsTr("Open a locker first"),
               words: qsTr("backup") },
             { id: "tabWalls", menu: "view", label: isVm ? qsTr("Walls") : qsTr("What It Can Reach"), checked: (isItem || isVm) && win.tab === "walls",
               enabled: isItem || isVm, reason: qsTr("Open a container or virtual machine first"), words: qsTr("network firewall walls") },
@@ -289,7 +289,7 @@ Window {
             { id: "goImages", menu: "go", label: qsTr("Images"), checked: section === "images" },
             { id: "goDiscs", menu: "go", label: qsTr("Disc Images"), checked: section === "discs" },
             { id: "goData", menu: "go", label: qsTr("Saved Data"), checked: section === "data", words: qsTr("volumes") },
-            { id: "goCopies", menu: "go", label: qsTr("Copies"), checked: section === "copies", words: qsTr("backup") },
+            { id: "goCopies", menu: "go", label: qsTr("Copies", "Lockers: the saved copies (backups) of a locker"), checked: section === "copies", words: qsTr("backup") },
 
             { id: "start", menu: "locker", label: qsTr("Start"), enabled: (isItem || isBox) && !running, reason: isItem || isBox ? qsTr("It’s running") : openOne },
             { id: "stop", menu: "locker", label: qsTr("Stop"), enabled: (isItem || isBox) && running, reason: isItem || isBox ? qsTr("It isn’t running") : openOne },

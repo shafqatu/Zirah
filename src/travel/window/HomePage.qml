@@ -116,7 +116,7 @@ StepPage {
             onAccepted: page.go()
         }
         PushButton { height: 32; text: qsTr("Not now"); onClicked: page.win.close() }
-        PushButton { height: 32; primary: true; enabled: page.here && field.text !== ""; text: page.live.phase === "arriving" ? qsTr("Go on") : qsTr("Unpack"); property string command: "unpack"; onClicked: page.win.run(command) }
+        PushButton { height: 32; primary: true; enabled: page.here && field.text !== ""; text: page.live.phase === "arriving" ? qsTr("Go on") : qsTr("Unpack", "after a trip: put the computer back as it was before travel mode"); property string command: "unpack"; onClicked: page.win.run(command) }
     }
     Line { visible: !page.working && Travel.problem !== ""; Layout.fillWidth: true; text: Travel.problem; size: 12.5; color: VirusLook.badInk }
     ColumnLayout {

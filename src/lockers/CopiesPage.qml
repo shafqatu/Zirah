@@ -29,7 +29,7 @@ Item {
     PageHeader {
         id: head
         x: 18; y: 14; width: parent.width - 36
-        title: qsTr("Copies")
+        title: qsTr("Copies", "Lockers: the saved copies (backups) of a locker")
         sub: page.job.id ? qsTr("Lockers kept in Zirah Backup by the job “%1” in Zirah Jobs").arg(page.job.name)
                          : qsTr("Lockers kept in Zirah Backup: make a job to keep them every night")
         PushButton {

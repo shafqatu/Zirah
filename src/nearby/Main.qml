@@ -154,7 +154,7 @@ Window {
                   reason: qsTr("Nothing has come in"), words: qsTr("history forget") },
 
                 { id: "page:send", menu: "view", label: qsTr("Send"), checked: Nearby.page === "send", words: qsTr("room nearby") },
-                { id: "page:received", menu: "view", label: qsTr("Received"), checked: Nearby.page === "received", words: qsTr("history") },
+                { id: "page:received", menu: "view", label: qsTr("Received", "Nearby Share: the list of what others sent to this computer"), checked: Nearby.page === "received", words: qsTr("history") },
                 { id: "page:devices", menu: "view", label: qsTr("Devices You Know"), checked: Nearby.page === "devices", words: qsTr("known trusted") },
                 { id: "page:who", menu: "view", label: qsTr("Who Can Send"), checked: Nearby.page === "who", words: qsTr("settings receive code") },
                 { id: "page:how", menu: "view", label: qsTr("How It Works"), checked: Nearby.page === "how", words: qsTr("help") },
@@ -342,7 +342,7 @@ Window {
                           glyph: G.radar; label: qsTr("Send"); value: Nearby.peers.length > 0 ? qsTr("%1 nearby").arg(Nearby.peers.length) : ""
                           on: Nearby.page === "send"; onActivated: win.run(command) }
                 SideRow { readonly property string command: "page:received"
-                          glyph: G.inbox; label: qsTr("Received"); value: win.received.length || ""
+                          glyph: G.inbox; label: qsTr("Received", "Nearby Share: the list of what others sent to this computer"); value: win.received.length || ""
                           on: Nearby.page === "received"; onActivated: win.run(command) }
                 SideRow { readonly property string command: "page:devices"
                           glyph: G.devices; label: qsTr("Devices you know"); value: Nearby.known.length || ""

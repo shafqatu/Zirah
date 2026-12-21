@@ -50,7 +50,7 @@ Item {
             height: parent.height
             spacing: 4
             Repeater {
-                model: [["overview", qsTr("Overview")], ["snapshots", qsTr("Snapshots")], ["copies", qsTr("Copies")], ["walls", qsTr("Walls")]]
+                model: [["overview", qsTr("Overview")], ["snapshots", qsTr("Snapshots")], ["copies", qsTr("Copies", "Lockers: the saved copies (backups) of a locker")], ["walls", qsTr("Walls")]]
                 delegate: Item {
                     required property var modelData
                     readonly property bool on: win.tab === modelData[0] || (modelData[0] === "overview" && !["snapshots", "walls", "copies"].includes(win.tab))

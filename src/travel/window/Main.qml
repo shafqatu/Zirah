@@ -156,7 +156,7 @@ Window {
                   words: qsTr("shut down power") },
                 { id: "imHome", menu: "trip", label: qsTr("I’m Home…"), enabled: !!ready && !ready.just,
                   reason: ready ? qsTr("Only once you’re away") : notStep, words: qsTr("back unpack return") },
-                { id: "unpack", menu: "trip", label: at("home") && p.live.phase === "arriving" ? qsTr("Go On Unpacking") : qsTr("Unpack"),
+                { id: "unpack", menu: "trip", label: at("home") && p.live.phase === "arriving" ? qsTr("Go On Unpacking") : qsTr("Unpack", "after a trip: put the computer back as it was before travel mode"),
                   enabled: at("home") && p.canUnpack, reason: win.page === "home" ? qsTr("Type the trip’s password first") : notStep, words: qsTr("home back return") },
                 { id: "emptyCopy", menu: "trip", label: at("done") && !p.drive ? qsTr("Forget the Copy…") : at("done") && p.second ? qsTr("Empty the Drives’ Copies…") : qsTr("Empty the Drive’s Copy…"),
                   enabled: at("done") && p.trip.phase === "home", reason: notStep, words: qsTr("delete erase") }

@@ -161,7 +161,7 @@ Window {
                   enabled: reading, reason: win.draft ? qsTr("Close the new message first") : openFirst, words: qsTr("answer respond") },
                 { id: "replyAll", menu: "message", label: qsTr("Reply All"), shortcut: "Ctrl+Shift+R", enabled: reading && !!cur.canReplyAll,
                   reason: reading ? qsTr("Only for messages sent to several people") : openFirst, words: qsTr("answer everyone") },
-                { id: "forward", menu: "message", label: qsTr("Forward"), enabled: reading && !cur.loading, reason: openFirst, words: qsTr("send on") },
+                { id: "forward", menu: "message", label: qsTr("Forward", "send this mail on to someone else"), enabled: reading && !cur.loading, reason: openFirst, words: qsTr("send on") },
                 { separator: true, menu: "message" },
                 { id: "openAttachment", menu: "message", label: qsTr("Open Attachment"), enabled: reading && atts.length > 0,
                   reason: reading ? qsTr("This message has no attachments") : openFirst, words: qsTr("file"),
