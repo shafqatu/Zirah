@@ -498,7 +498,7 @@ Item {
     Footer {
         anchors.bottom: parent.bottom
         width: parent.width
-        text: !page.plan ? "" : page.plan.empty >= 1e9
+        text: !page.plan ? "" : page.plan.empty >= 1e6
               ? qsTr("Used %1 of %2 · %3 stays empty").arg(Setup.gb(page.plan.room.size - page.plan.empty)).arg(Setup.gb(page.plan.room.size)).arg(Setup.gb(page.plan.empty))
               : qsTr("Used %1 of %2").arg(Setup.gb(page.plan.room.size)).arg(Setup.gb(page.plan.room.size))
         Btn { text: qsTr("Back"); onClicked: page.host.backward("parts") }
