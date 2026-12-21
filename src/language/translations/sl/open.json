@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "%1 ni bilo mogoče zagnati: upravitelja storitev seje ni mogoče doseči.",
  "Only Zirah's sealed apps ask here.": "Tu vprašajo samo Zirahove zapečatene aplikacije.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Od tu se odprejo samo spletne povezave (http in https) in povezave e-pošte (mailto).",
+ "That isn't a document's title.": "To ni naslov dokumenta.",
  "That isn't a request Zirah's opener knows.": "To ni zahteva, ki jo Zirahov odpiralnik pozna.",
  "That link is too long to open.": "Ta povezava je predolga za odpiranje.",
  "That link isn't written correctly, so it isn't opened.": "Ta povezava ni pravilno zapisana, zato se ne odpre.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "»%1« je program ali skripta, zato se od tu ne zažene. Če mu zaupate, ga shranite in zaženite iz Terminala.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "»%1« je programski paket, zato se od tu ne odpre. Shranite ga in ga odprite iz Datotek, če mu zaupate.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "»%1« je označen kot program (lahko bi se zagnal), zato se od tu ne odpre.",
+ "“%1” is too big to hand on.": "Datoteka »%1« je prevelika za predajo.",
  "“%1” isn't a file.": "»%1« ni datoteka.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "Datoteka »%1« ni skeniranje iz aplikacije Zirah Skener, zato se ne preda.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "»%1« ni v vaših mapah, na vaših pogonih ali med prilogami Pošte, zato se od tu ne odpre.",
  "“%1” isn't text, so Notes can't open it.": "»%1« ni besedilo, zato ga Beležke ne morejo odpreti."
 }

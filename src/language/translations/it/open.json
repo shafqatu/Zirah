@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "Impossibile avviare %1: il gestore dei servizi della sessione non è raggiungibile.",
  "Only Zirah's sealed apps ask here.": "Qui chiedono solo le app sigillate di Zirah.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Da qui si aprono solo link web (http e https) e link e-mail (mailto).",
+ "That isn't a document's title.": "Questo non è il titolo di un documento.",
  "That isn't a request Zirah's opener knows.": "Non è una richiesta che l’apritore di Zirah conosce.",
  "That link is too long to open.": "Quel link è troppo lungo per essere aperto.",
  "That link isn't written correctly, so it isn't opened.": "Quel link non è scritto correttamente, quindi non viene aperto.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "“%1” è un programma o uno script, quindi non viene avviato da qui. Se ti fidi, salvalo e avvialo da Terminale.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "“%1” è un pacchetto software, quindi non viene aperto da qui. Salvalo, poi aprilo da File se ti fidi.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "“%1” è contrassegnato come programma (potrebbe essere eseguito), quindi non viene aperto da qui.",
+ "“%1” is too big to hand on.": "“%1” è troppo grande per essere consegnato.",
  "“%1” isn't a file.": "“%1” non è un file.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "“%1” non è una scansione di Zirah Scansione, quindi non viene consegnato.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "“%1” non è nelle tue cartelle, sulle tue unità o tra gli allegati di Posta, quindi non viene aperto da qui.",
  "“%1” isn't text, so Notes can't open it.": "“%1” non è testo, quindi Note non può aprirlo."
 }

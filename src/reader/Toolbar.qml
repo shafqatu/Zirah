@@ -56,7 +56,7 @@ Rectangle {
         Btn { property bool upright: true; icon: Icons.rotate; label: qsTr("Rotate"); enabled: bar.pdf; onClicked: bar.win.run("rotate") }
         Btn { icon: Icons.pages; label: qsTr("Pages"); enabled: bar.pdf; on: bar.win.mode === "pages"; onClicked: bar.win.run("pages") }
         Btn { icon: Icons.combine; label: qsTr("Combine"); onClicked: bar.win.run("combine") }
-        Btn { icon: Icons.scan; label: qsTr("Scan"); on: bar.win.mode === "scan"; onClicked: bar.win.run("scan") }
+        Btn { icon: Icons.scan; label: qsTr("Scan"); onClicked: bar.win.run("scan") }   // opens Zirah Scan
         Item { width: 6; height: 1 }
         Sep {}
         Item { width: 6; height: 1 }

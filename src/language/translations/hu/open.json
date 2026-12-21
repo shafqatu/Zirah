@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "A(z) %1 nem indítható: a munkamenet szolgáltatáskezelője nem érhető el.",
  "Only Zirah's sealed apps ask here.": "Csak a Zirah lezárt alkalmazásai kérdezhetnek itt.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Innen csak webes (http és https) és e-mail-hivatkozások (mailto) nyílnak meg.",
+ "That isn't a document's title.": "Ez nem egy dokumentum címe.",
  "That isn't a request Zirah's opener knows.": "Ezt a kérést a Zirah megnyitója nem ismeri.",
  "That link is too long to open.": "Ez a hivatkozás túl hosszú a megnyitáshoz.",
  "That link isn't written correctly, so it isn't opened.": "Ez a hivatkozás nincs helyesen megírva, ezért nem nyílik meg.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "A(z) „%1” program vagy szkript, ezért innen nem indul el. Ha megbízik benne, mentse el, és indítsa el a Terminálból.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "A(z) „%1” szoftvercsomag, ezért innen nem nyílik meg. Mentse el, majd nyissa meg a Fájlokból, ha megbízik benne.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "A(z) „%1” programként van megjelölve (futtatható), ezért innen nem nyílik meg.",
+ "“%1” is too big to hand on.": "A(z) „%1” túl nagy az átadáshoz.",
  "“%1” isn't a file.": "A(z) „%1” nem fájl.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "A(z) „%1” nem a Zirah Lapolvasóból származó beolvasás, ezért nincs átadva.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "A(z) „%1” nincs a saját mappái, a meghajtói vagy a Posta mellékletei között, ezért innen nem nyitható meg.",
  "“%1” isn't text, so Notes can't open it.": "A(z) „%1” nem szöveg, ezért a Jegyzetek nem tudják megnyitni."
 }

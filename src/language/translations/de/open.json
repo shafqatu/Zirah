@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "%1 konnte nicht gestartet werden: Der Dienstmanager der Sitzung ist nicht erreichbar.",
  "Only Zirah's sealed apps ask here.": "Nur die versiegelten Apps von Zirah fragen hier.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Von hier werden nur Weblinks (http und https) und E-Mail-Links (mailto) geöffnet.",
+ "That isn't a document's title.": "Das ist kein Dokumenttitel.",
  "That isn't a request Zirah's opener knows.": "Das ist keine Anfrage, die der Öffner von Zirah kennt.",
  "That link is too long to open.": "Dieser Link ist zu lang zum Öffnen.",
  "That link isn't written correctly, so it isn't opened.": "Dieser Link ist nicht richtig geschrieben, darum wird er nicht geöffnet.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "„%1“ ist ein Programm oder ein Skript, darum wird es von hier nicht gestartet. Wenn du ihm vertraust, speichere es und starte es im Terminal.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "„%1“ ist ein Softwarepaket, darum wird es von hier nicht geöffnet. Speichere es und öffne es dann in Dateien, wenn du ihm vertraust.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "„%1“ ist als Programm markiert (es könnte ausgeführt werden), darum wird es von hier nicht geöffnet.",
+ "“%1” is too big to hand on.": "„%1“ ist zu groß zum Weitergeben.",
  "“%1” isn't a file.": "„%1“ ist keine Datei.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "„%1“ ist kein Scan von Zirah Scan und wird daher nicht weitergegeben.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "„%1“ liegt nicht in deinen eigenen Ordnern, auf deinen Laufwerken oder unter den Anhängen von Mail, darum wird es von hier nicht geöffnet.",
  "“%1” isn't text, so Notes can't open it.": "„%1“ ist kein Text, darum kann Notizen es nicht öffnen."
 }

@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "Không khởi động được %1: không truy cập được trình quản lý dịch vụ của phiên.",
  "Only Zirah's sealed apps ask here.": "Chỉ ứng dụng được niêm phong của Zirah mới hỏi ở đây.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Chỉ liên kết web (http và https) và liên kết email (mailto) được mở từ đây.",
+ "That isn't a document's title.": "Đó không phải là tiêu đề tài liệu.",
  "That isn't a request Zirah's opener knows.": "Đó không phải yêu cầu mà trình mở của Zirah biết.",
  "That link is too long to open.": "Liên kết đó quá dài để mở.",
  "That link isn't written correctly, so it isn't opened.": "Liên kết đó viết không đúng, nên không được mở.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "“%1” là chương trình hoặc tập lệnh, nên không được khởi chạy từ đây. Nếu bạn tin tưởng, hãy lưu và khởi chạy từ Terminal.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "“%1” là gói phần mềm, nên không được mở từ đây. Hãy lưu, rồi mở từ Tệp nếu bạn tin tưởng.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "“%1” được đánh dấu là chương trình (có thể chạy), nên không được mở từ đây.",
+ "“%1” is too big to hand on.": "“%1” quá lớn để chuyển tiếp.",
  "“%1” isn't a file.": "“%1” không phải là tệp.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "“%1” không phải là bản quét từ Zirah Quét, nên không được chuyển tiếp.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "“%1” không nằm trong thư mục của bạn, trên ổ đĩa của bạn hay trong tệp đính kèm của Thư, nên không được mở từ đây.",
  "“%1” isn't text, so Notes can't open it.": "“%1” không phải văn bản, nên Ghi chú không mở được."
 }

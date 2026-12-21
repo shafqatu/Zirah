@@ -1,0 +1,91 @@
+# Zirah: Zirah Scan's helper (src/scan/helper). Zirah Scan has no network at
+# all (zirah.scan), so scanning's network part runs here: SANE's scanimage for
+# scanners (network ones over eSCL and their discovery, USB ones through
+# ipp-usb on this computer or straight on the device), and the small web
+# server a phone sends locked pages to. Sealed, it's a service of the
+# session (zirah-scan-helper.socket, one per connection); otherwise Zirah
+# Scan starts it. It writes only in Zirah Scan's folder in
+# /run/user/<uid>/zirah-scan, never in the folder of finished pages for
+# Zirah Reader (zirah-scan-out), and can't see the home folder at all: a
+# helper taken over from the network finds nothing there.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-scan-helper /usr/bin/zirah-scan-helper {
+  include <abstractions/base>
+  include <abstractions/nameservice-strict>
+  include <abstractions/dbus-strict>
+  include <abstractions/ssl_certs>
+
+  # Scanners on the network and finding them (mDNS, WS-Discovery), USB
+  # scanners that ipp-usb serves on localhost:60000–60009, the phone's page;
+  # netlink to find this computer's address on the network (raw for glibc,
+  # dgram for Qt's QNetworkInterface)
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+  network netlink dgram,
+
+  # Which network this is, and whether the person trusts it (Zirah's
+  # security service; its answer comes back as the call's reply)
+  dbus send
+       bus=system
+       path=/org/zirah/Security
+       interface=org.zirah.Security1
+       member=Network
+       peer=(name=org.zirah.Security),
+  dbus receive
+       bus=system
+       path=/org/freedesktop/DBus
+       interface=org.freedesktop.DBus
+       peer=(name=org.freedesktop.DBus),
+  # sane-airscan finds network scanners through Avahi
+  dbus (send, receive)
+       bus=system
+       interface=org.freedesktop.Avahi.*,
+
+  /usr/bin/zirah-scan-helper mr,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/xdg/QtProject/qtlogging.ini r,
+  /etc/machine-info r,
+  /etc/gnutls/** r,
+  /usr/share/zoneinfo/** r,
+  owner @{PROC}/@{pid}/** r,
+
+  # SANE's scanimage, run inside this profile (ix), and nothing else
+  /usr/bin/scanimage ix,
+  /etc/sane.d/ r,
+  /etc/sane.d/** r,
+  /usr/share/sane/** r,
+  /{,var/}run/lock/sane/ rw,
+  /{,var/}run/lock/sane/** rwk,
+
+  # Scanners plugged straight in by USB (libusb, with udev's list of devices)
+  /dev/bus/usb/ r,
+  /dev/bus/usb/@{int}/ r,
+  /dev/bus/usb/@{int}/@{int} rw,
+  @{sys}/bus/usb/devices/ r,
+  @{sys}/bus/usb/devices/** r,
+  @{sys}/class/ r,
+  @{sys}/class/** r,
+  @{sys}/devices/** r,
+  @{run}/udev/data/* r,
+
+  # Zirah Scan's folder: scans, its list of USB scanners for SANE, and the
+  # phone's locked pages. The only place it can write.
+  owner @{run}/user/@{uid}/zirah-scan/ rw,
+  owner @{run}/user/@{uid}/zirah-scan/** rwk,
+  # Not the finished pages Zirah Reader takes in
+  deny @{run}/user/@{uid}/zirah-scan-out/{,**} rwlk,
+
+  # Not the home folder, not even to read
+  deny @{HOME}/** mrwlkx,
+
+  # Zirah Scan, which starts it when it isn't sealed, may stop it (it normally
+  # goes by itself when Zirah Scan closes its stdin)
+  signal (receive) set=(term, kill, hup) peer=zirah-scan,
+
+  include if exists <local/zirah.scan-helper>
+}

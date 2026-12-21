@@ -1,4 +1,4 @@
-# Zirah: zirah-seal (src/seal) starts Zirah's walled apps (Zirah Reader,
+# Zirah: zirah-seal (src/seal) starts Zirah's walled apps (Zirah Reader, Scan,
 # Mail, Pictures, and Files' previews by Pictures and Video) in namespaces of
 # their own, so the sockets AppArmor can't guard on Debian's 6.12 kernel (the
 # session bus, systemd's, other programs') aren't there at all. The apps run
@@ -43,12 +43,14 @@ profile zirah-seal /usr/libexec/zirah-seal {
   # (zirah-apps/<spec>) with the places their sockets are shown at
   @{run}/user/@{uid}/ r,
   owner @{run}/user/@{uid}/zirah-apps/{,**} rw,
-  owner @{run}/user/@{uid}/{zirah-reader,zirah-mail,zirah-print-jobs,zirah-files-previews,zirah-pim,zirah-pim-mail,zirah-phone,zirah-clocks}/ w,
+  owner @{run}/user/@{uid}/{zirah-scan,zirah-scan-out,zirah-mail,zirah-print-jobs,zirah-files-previews,zirah-pim,zirah-pim-mail,zirah-phone,zirah-clocks}/ w,
   owner @{run}/user/@{uid}/* r,
 
   # The apps, each under its own profile (no environment cleaning: this
   # program's own was cleaned when it started)
   /usr/bin/zirah-reader px,
+  # Zirah Scan (src/scan), in its own profile
+  /usr/bin/zirah-scan px,
   /usr/bin/zirah-mail px,
   /usr/bin/zirah-pictures px,
   /usr/bin/zirah-video px,

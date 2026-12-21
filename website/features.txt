@@ -77,7 +77,7 @@ calendar | Calendar | Day, week, month and agenda, invitations and holidays, wit
 contacts | Contacts | One address book for Mail, Nearby Share and the rest.
 office | Office | Word, Excel and PowerPoint files, edited by LibreOffice behind walls of its own.
 reader | Reader | PDFs: read, mark up, sign, fill in, redact and rearrange. Books: a library with highlights and notes.
-reader | Scanning | From the glass, the feeder or your phone, straightened and made searchable.
+scan | Scan | From the glass, the feeder or your phone, found and straightened. A searchable PDF, pictures, or new pages for a PDF in Reader. | 0.9.6
 calculator | Calculator | From a plain keypad to a worksheet with graphs, units and step-by-step solving.
 dictionary | Dictionary | Select any word and look it up.
 weather | Weather | Today and the week ahead, with warnings. No account.

@@ -908,7 +908,7 @@ QJsonArray Engine::incoming() const
 
 QString Engine::shareLink(const QStringList &paths)
 {
-    // Like phone scanning in Zirah Reader: only on a network you trust, where the
+    // Like phone scanning in Zirah Scan: only on a network you trust, where the
     // security service opens the port
     if (m_netId.isEmpty()) return QStringLiteral("This computer isn’t on a network.");
     if (!m_trusted) return QStringLiteral("Sharing by link works only on a network you trust (Control Panel › Network).");

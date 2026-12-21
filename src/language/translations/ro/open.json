@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "Nu s-a putut porni %1: managerul de servicii al sesiunii nu poate fi accesat.",
  "Only Zirah's sealed apps ask here.": "Doar aplicațiile sigilate Zirah întreabă aici.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "De aici se deschid doar linkuri web (http și https) și linkuri de e-mail (mailto).",
+ "That isn't a document's title.": "Acesta nu este titlul unui document.",
  "That isn't a request Zirah's opener knows.": "Aceasta nu este o cerere pe care deschizătorul Zirah o cunoaște.",
  "That link is too long to open.": "Acel link este prea lung pentru a fi deschis.",
  "That link isn't written correctly, so it isn't opened.": "Acel link nu este scris corect, deci nu se deschide.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "„%1” este un program sau un script, deci nu se pornește de aici. Dacă aveți încredere în el, salvați-l și porniți-l din Terminal.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "„%1” este un pachet software, deci nu se deschide de aici. Salvați-l, apoi deschideți-l din Fișiere dacă aveți încredere în el.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "„%1” este marcat ca program (ar putea fi rulat), deci nu se deschide de aici.",
+ "“%1” is too big to hand on.": "„%1” este prea mare pentru a fi transmis.",
  "“%1” isn't a file.": "„%1” nu este un fișier.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "„%1” nu este o scanare din Zirah Scanare, așa că nu este transmis.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "„%1” nu se află în dosarele dvs., pe unitățile dvs. sau printre atașamentele din Mail, deci nu se deschide de aici.",
  "“%1” isn't text, so Notes can't open it.": "„%1” nu este text, deci Notițe nu îl poate deschide."
 }

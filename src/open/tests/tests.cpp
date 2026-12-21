@@ -243,6 +243,104 @@ static void testFiles(const QString &root)
     CHECK(placeOf("/etc/passwd", rootHome) == Place::None);
 }
 
+// Scanning: what Zirah Reader passes to Zirah Scan (scan-into), and the pages
+// Zirah Scan hands back (scanned)
+static void testScans(const QString &root)
+{
+    CHECK(plausibleScanToken("k3x9Q2mPz7Lw4Rt8"));
+    CHECK(plausibleScanToken(QString(64, 'a')));
+    CHECK(!plausibleScanToken("k3x9Q2mPz7Lw4Rt"));                     // 15
+    CHECK(!plausibleScanToken(QString(65, 'a')));
+    CHECK(!plausibleScanToken("k3x9Q2mP-7Lw4Rt8"));
+    CHECK(!plausibleScanToken("k3x9Q2mP 7Lw4Rt8"));
+    CHECK(!plausibleScanToken("../../../../etc/passwd"));
+    CHECK(!plausibleScanToken(QString::fromUtf8("k3x9Q2mPz7Lw4Rté")));
+    CHECK(!plausibleScanToken(""));
+
+    CHECK(plainNumber("1", 10) == 1);
+    CHECK(plainNumber("10", 10) == 10);
+    CHECK(plainNumber("100000", 100000) == 100000);
+    CHECK(plainNumber("100001", 100000) == 0);
+    CHECK(plainNumber("11", 10) == 0);
+    CHECK(plainNumber("0", 10) == 0);
+    CHECK(plainNumber("07", 10) == 0);
+    CHECK(plainNumber("-1", 10) == 0);
+    CHECK(plainNumber("+1", 10) == 0);
+    CHECK(plainNumber(" 1", 10) == 0);
+    CHECK(plainNumber("1 ", 10) == 0);
+    CHECK(plainNumber("1e3", 10000) == 0);
+    CHECK(plainNumber("0x10", 100) == 0);
+    CHECK(plainNumber(QString::fromUtf8("١٢"), 100) == 0);              // Arabic-Indic digits
+    CHECK(plainNumber("99999999999", 100000) == 0);
+    CHECK(plainNumber("", 10) == 0);
+
+    CHECK_EQ(checkScanTitle("  Tax return 2026  ").target, QString("Tax return 2026"));
+    CHECK_EQ(checkScanTitle("-rf").target, QString("-rf"));            // looks like an option, is a title
+    CHECK(checkScanTitle(QString::fromUtf8("Rechnung März 📄")).ok());
+    CHECK(checkScanTitle(QString::fromUtf8("درخواست") + QChar(0x200c) + QString::fromUtf8("نامه")).ok());   // joiners stay
+    CHECK(checkScanTitle(QString(300, 'a')).ok());
+    CHECK(checkScanTitle(QString(299, 'a') + QString::fromUtf8("📄")).ok());   // 300 characters, 301 halves
+    REFUSED(checkScanTitle(QString(301, 'a')), "isn't a document's title");
+    REFUSED(checkScanTitle(""), "isn't a document's title");
+    REFUSED(checkScanTitle("   "), "isn't a document's title");
+    REFUSED(checkScanTitle("Two\nlines"), "isn't a document's title");
+    REFUSED(checkScanTitle("Report\n"), "isn't a document's title");    // refused, not trimmed away
+    REFUSED(checkScanTitle("Tab\there"), "isn't a document's title");
+    REFUSED(checkScanTitle("Back\rhere"), "isn't a document's title");
+    REFUSED(checkScanTitle(QString("Esc") + QChar(0x1b) + "[2J"), "isn't a document's title");
+    REFUSED(checkScanTitle(QString("Next") + QChar(0x85) + "line"), "isn't a document's title");   // C1
+    REFUSED(checkScanTitle(QString("Line") + QChar(0x2028) + "break"), "isn't a document's title");
+    REFUSED(checkScanTitle(QString("Nul") + QChar(0) + "here"), "isn't a document's title");
+
+    // Pages handed back: a PDF directly in the hand-off folder, not a link
+    Places p;
+    p.home = root + "/scan/home/alex";
+    p.media = root + "/scan/media/alex";
+    p.mailRun = root + "/scan/run/user/1000/zirah-mail";
+    p.scanOut = root + "/scan/run/user/1000/zirah-scan-out";
+    const QString out = p.scanOut;
+    write(out + "/scan-1.pdf", kPdf);
+    write(out + "/SCAN-2.PDF", kPdf);
+    write(out + "/page-1.png", "\x89PNG\r\n\x1a\n");
+    write(out + "/scan.pdf.sh", "#!/bin/sh\n");
+    write(out + "/inner/scan.pdf", kPdf);
+    write(root + "/scan/run/user/1000/zirah-scan/scan.pdf", kPdf);   // the helper's folder
+    write(p.home + "/Documents/report.pdf", kPdf);
+    link(p.home + "/Documents/report.pdf", out + "/link-out.pdf");
+    link(out + "/scan-1.pdf", out + "/link-in.pdf");
+    ::mkfifo(QFile::encodeName(out + "/pipe.pdf").constData(), 0600);
+    CHECK_EQ(checkScanned(out + "/scan-1.pdf", p).target, out + "/scan-1.pdf");
+    CHECK(checkScanned(out + "/SCAN-2.PDF", p).ok());
+    CHECK_EQ(checkScanned(out + "/inner/../scan-1.pdf", p).target, out + "/scan-1.pdf");
+    REFUSED(checkScanned(out + "/page-1.png", p), "isn't a scan from Zirah Scan");
+    REFUSED(checkScanned(out + "/scan.pdf.sh", p), "isn't a scan from Zirah Scan");
+    REFUSED(checkScanned(out + "/inner/scan.pdf", p), "isn't a scan from Zirah Scan");   // not directly in it
+    REFUSED(checkScanned(root + "/scan/run/user/1000/zirah-scan/scan.pdf", p), "isn't a scan from Zirah Scan");
+    REFUSED(checkScanned(p.home + "/Documents/report.pdf", p), "isn't a scan from Zirah Scan");
+    REFUSED(checkScanned(out + "/link-out.pdf", p), "isn't a scan from Zirah Scan");
+    REFUSED(checkScanned(out + "/link-in.pdf", p), "isn't a scan from Zirah Scan");      // a link, even to a scan there
+    REFUSED(checkScanned(out + "/pipe.pdf", p), "isn't a scan from Zirah Scan");
+    REFUSED(checkScanned(out, p), "isn't a scan from Zirah Scan");
+    REFUSED(checkScanned(out + "/missing.pdf", p), "isn't there");
+    REFUSED(checkScanned("scan-1.pdf", p), "full path");
+    REFUSED(checkScanned("", p), "full path");
+    // The folder itself is a real one, where it's named
+    link(out, root + "/scan/run/user/1000/zirah-scan-elsewhere");
+    Places linked = p;
+    linked.scanOut = root + "/scan/run/user/1000/zirah-scan-elsewhere";
+    REFUSED(checkScanned(linked.scanOut + "/scan-1.pdf", linked), "isn't a scan from Zirah Scan");
+    Places none = p;
+    none.scanOut.clear();
+    REFUSED(checkScanned(out + "/scan-1.pdf", none), "isn't a scan from Zirah Scan");
+    // Too big (a file with nothing in it, a byte over 2 GiB)
+    QFile big(out + "/big.pdf");
+    if (big.open(QIODevice::WriteOnly) && big.resize((qint64(2) << 30) + 1)) {
+        big.close();
+        REFUSED(checkScanned(out + "/big.pdf", p), "too big");
+    }
+    QFile::remove(out + "/big.pdf");
+}
+
 // zirah-open itself: wrong use, refusals and what it would start
 struct Run { int code; QString out, err; };
 static Run run(const QStringList &args, const QProcessEnvironment &env = QProcessEnvironment::systemEnvironment())
@@ -321,6 +419,62 @@ static void testProgram()
     RUN_REFUSED(QStringList({"--dry-run", "help", "find:a b"}), "isn't a page of Zirah Help");
     CHECK(run({"help"}).code == 2);
 
+    // Scanning: Zirah Scan, what Zirah Reader tells it, and the pages it hands back.
+    // (Run here, outside the walls, any app may ask; through the relay only Zirah
+    // Reader asks scan-into and only Zirah Scan asks scanned.)
+    const QString token = "k3x9Q2mPz7Lw4Rt8";
+    RUN_ALLOWED(QStringList({"--dry-run", "scan"}));
+    CHECK(run({"--dry-run", "scan", "--device", "office"}).code == 2);   // nothing passed along
+    RUN_ALLOWED(QStringList({"--dry-run", "scan-into", token, "12", "3", "0", "Tax return 2026"}));
+    RUN_ALLOWED(QStringList({"--dry-run", "scan-into", token, "1", "1", "1", "-rf"}));
+    const Run into = run({"--dry-run", "scan-into", token, "12", "3", "1", "  Tax return 2026 "});
+    if (into.code == 0)
+        CHECK(into.out.contains("app: org.zirah.Scan\n") && into.out.contains("arg: --for=" + token + "\n")
+              && into.out.contains("arg: --pages=12\n") && into.out.contains("arg: --page=3\n") && into.out.contains("arg: --signed=1\n")
+              && into.out.contains("arg: --title=Tax return 2026\n") && !into.out.contains("arg: \n"));
+    RUN_REFUSED(QStringList({"--dry-run", "scan-into", "short", "12", "3", "0", "Title"}), "isn't a scan Zirah Reader can ask for");
+    RUN_REFUSED(QStringList({"--dry-run", "scan-into", token + "!", "12", "3", "0", "Title"}), "isn't a scan Zirah Reader can ask for");
+    RUN_REFUSED(QStringList({"--dry-run", "scan-into", token, "0", "1", "0", "Title"}), "isn't a scan Zirah Reader can ask for");
+    RUN_REFUSED(QStringList({"--dry-run", "scan-into", token, "12", "13", "0", "Title"}), "isn't a scan Zirah Reader can ask for");
+    RUN_REFUSED(QStringList({"--dry-run", "scan-into", token, "12", "-3", "0", "Title"}), "isn't a scan Zirah Reader can ask for");
+    RUN_REFUSED(QStringList({"--dry-run", "scan-into", token, "100001", "3", "0", "Title"}), "isn't a scan Zirah Reader can ask for");
+    RUN_REFUSED(QStringList({"--dry-run", "scan-into", token, "12", "3", "yes", "Title"}), "isn't a scan Zirah Reader can ask for");
+    RUN_REFUSED(QStringList({"--dry-run", "scan-into", token, "12", "3", "0", "Two\nlines"}), "isn't a document's title");
+    RUN_REFUSED(QStringList({"--dry-run", "scan-into", token, "12", "3", "0", ""}), "isn't a document's title");
+    CHECK(run({"--dry-run", "scan-into", token, "12", "3", "0"}).code == 2);
+
+    // scanned needs the real hand-off folder, /run/user/<uid>/zirah-scan-out (made
+    // here when it isn't there, and removed again)
+    const QString scanOut = QStringLiteral("/run/user/%1/zirah-scan-out").arg(::getuid());
+    const bool madeScanOut = !QFileInfo::exists(scanOut) && QDir().mkdir(scanOut);
+    if (QFileInfo(scanOut).isDir() && QFileInfo(scanOut).isWritable() && !QFileInfo(scanOut).isSymLink()) {
+        const QString base = scanOut + "/zirah-open-test-" + QString::number(::getpid());
+        write(base + ".pdf", kPdf);
+        write(base + ".png", "\x89PNG\r\n\x1a\n");
+        link(shown.filePath("report.pdf"), base + "-link.pdf");
+        RUN_ALLOWED(QStringList({"--dry-run", "scanned", base + ".pdf", token, "after", "3"}));
+        RUN_ALLOWED(QStringList({"--dry-run", "scanned", base + ".pdf", token, "before", "1"}));
+        RUN_ALLOWED(QStringList({"--dry-run", "scanned", base + ".pdf", token, "instead", "100000"}));
+        const Run back = run({"--dry-run", "scanned", base + ".pdf", token, "instead", "7"});
+        if (back.code == 0)
+            CHECK(back.out.contains("app: org.zirah.Reader\n") && back.out.contains("arg: --insert-scan=" + base + ".pdf\n")
+                  && back.out.contains("arg: --into=" + token + "\n") && back.out.contains("arg: --where=instead\n")
+                  && back.out.contains("arg: --at=7\n") && !back.out.contains("arg: \n"));
+        RUN_REFUSED(QStringList({"--dry-run", "scanned", base + ".pdf", token, "between", "3"}), "isn't a place in a PDF");
+        RUN_REFUSED(QStringList({"--dry-run", "scanned", base + ".pdf", token, "AFTER", "3"}), "isn't a place in a PDF");
+        RUN_REFUSED(QStringList({"--dry-run", "scanned", base + ".pdf", token, "after", "0"}), "isn't a place in a PDF");
+        RUN_REFUSED(QStringList({"--dry-run", "scanned", base + ".pdf", "short", "after", "3"}), "isn't a place in a PDF");
+        RUN_REFUSED(QStringList({"--dry-run", "scanned", base + ".png", token, "after", "3"}), "isn't a scan from Zirah Scan");
+        RUN_REFUSED(QStringList({"--dry-run", "scanned", base + "-link.pdf", token, "after", "3"}), "isn't a scan from Zirah Scan");
+        RUN_REFUSED(QStringList({"--dry-run", "scanned", shown.filePath("report.pdf"), token, "after", "3"}), "isn't a scan from Zirah Scan");
+        RUN_REFUSED(QStringList({"--dry-run", "scanned", "/etc/hostname", token, "after", "3"}), "isn't a scan from Zirah Scan");
+        CHECK(run({"--dry-run", "scanned", base + ".pdf", token, "after"}).code == 2);
+        for (const char *end : {".pdf", ".png", "-link.pdf"}) QFile::remove(base + end);
+    } else {
+        std::fprintf(stderr, "skipped zirah-open's scanned checks: no hand-off folder at %s\n", qPrintable(scanOut));
+    }
+    if (madeScanOut) QDir().rmdir(scanOut);
+
     // The caller's environment changes nothing: not where home is, not which
     // apps there are (a desktop entry of its own claiming web links), not PATH
     QTemporaryDir fake;
@@ -358,6 +512,7 @@ int main(int argc, char *argv[])
     testUrls();
     QTemporaryDir root;
     testFiles(QFileInfo(root.path()).canonicalFilePath());
+    testScans(QFileInfo(root.path()).canonicalFilePath());
     testProgram();
     std::printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

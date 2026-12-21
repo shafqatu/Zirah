@@ -17,6 +17,7 @@ struct Places
     QString home;      // the home folder (its visible folders and files)
     QString media;     // /media/<user>: removable drives
     QString mailRun;   // /run/user/<uid>/zirah-mail: attachments Mail opened
+    QString scanOut;   // /run/user/<uid>/zirah-scan-out: pages Zirah Scan hands to Zirah Reader
     static Places forUser();
 };
 
@@ -55,4 +56,22 @@ Verdict checkFolderItem(const QString &folderReal, const QString &item, const Pl
  *  isn't handed on, or "". @p removable: on a drive whose file system marks
  *  every file runnable, so that mark means nothing there. */
 QString programReason(const QString &realPath, bool removable);
+
+// ---- Scanning (Zirah Scan and Zirah Reader, through zirah-open) ----------------
+
+/** The number Zirah Reader gives a scan it waits for: 16 to 64 letters and digits. */
+bool plausibleScanToken(const QString &token);
+
+/** A plain whole number from 1 to @p most (digits only, no sign, no leading
+ *  zero), or 0. */
+int plainNumber(const QString &text, int most);
+
+/** A document's title for Zirah Scan to show: trimmed, 1 to 300 characters,
+ *  no line breaks or other control characters. The title, or why not. */
+Verdict checkScanTitle(const QString &title);
+
+/** A finished scan Zirah Scan hands back: a PDF (by its name) directly in
+ *  places.scanOut, itself a real folder of the person's, the file theirs too
+ *  and not a link, at most 2 GiB. Its path, or why not. */
+Verdict checkScanned(const QString &path, const Places &places);
 }

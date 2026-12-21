@@ -26,6 +26,16 @@
 //   zirah-open help ABOUT          Zirah Help, at the pages about an app ("app:org.zirah.Mail"), a page
 //                                   of Control Panel ("page:printers") or one of its own ("find:rename"); "" its first page
 //   zirah-open privacy             Control Panel › Privacy › Camera (Zirah Camera's "Open Privacy…")
+//   zirah-open scan                Zirah Scan (Zirah Reader's "Scan…" with nothing open); nothing of
+//                                   the caller's is passed on
+//   zirah-open scan-into TOKEN PAGES PAGE SIGNED TITLE
+//                                   Zirah Reader's Scan with a PDF open: Zirah Scan, told that a PDF
+//                                   waits for the pages (Reader's number for it, its page count, the page
+//                                   shown, signed 0 or 1, its title to show). Only Zirah Reader asks
+//   zirah-open scanned FILE TOKEN WHERE PAGE
+//                                   Zirah Scan handing the pages back: Zirah Reader puts FILE (a PDF in
+//                                   $XDG_RUNTIME_DIR/zirah-scan-out) into the PDF waiting as TOKEN, after,
+//                                   before or instead of page PAGE. Only Zirah Scan asks
 //   zirah-open --dry-run …         check, and print the app and its command instead of starting it
 //   zirah-open --serve             (systemd --user, zirah-open@.service) one request from a sealed app
 //
@@ -123,7 +133,7 @@ void cleanEnvironment()
 
 Outcome usage()
 {
-    return say(WrongUse, QStringLiteral("usage: zirah-open [--dry-run] url URL | url-from-new-sender URL | file PATH | folder PATH [ITEM] | versions PATH | edit PATH | share PATH | with APP PATH | printers | language | wallpaper PATH | wifi CODE | contact VCARD | event ICS | privacy | search | help ABOUT"));
+    return say(WrongUse, QStringLiteral("usage: zirah-open [--dry-run] url URL | url-from-new-sender URL | file PATH | folder PATH [ITEM] | versions PATH | edit PATH | share PATH | with APP PATH | printers | language | wallpaper PATH | wifi CODE | contact VCARD | event ICS | privacy | search | help ABOUT | scan | scan-into TOKEN PAGES PAGE SIGNED TITLE | scanned FILE TOKEN WHERE PAGE"));
 }
 
 QString programPath(const QString &program)
@@ -150,8 +160,10 @@ QString handoffFile(const QString &text, const QString &suffix)
     return path;
 }
 
-// One request: check it, and start the app (or say why not)
-Outcome handle(QStringList args, const QString &activationToken)
+// One request: check it, and start the app (or say why not). @p caller: the
+// sealed app that asked through the relay, by its program's name
+// ("zirah-reader"); "" when zirah-open was run directly, outside any walls
+Outcome handle(QStringList args, const QString &activationToken, const QString &caller = QString())
 {
     bool dryRun = false;
     if (args.value(0) == QLatin1String("--dry-run")) {
@@ -164,6 +176,8 @@ Outcome handle(QStringList args, const QString &activationToken)
 
     QString appId, target, label, older;
     bool askFirst = false;   // "Just this once, or normally?" comes before the app
+    bool noFile = false;     // no file for the app: only `passed` goes on
+    QStringList passed;      // what follows the app's own command
     if ((what == QLatin1String("url") || what == QLatin1String("url-from-new-sender")) && args.size() == 2) {
         const zirahopen::Verdict v = zirahopen::checkUrl(args.at(1));
         if (!v.ok()) return say(Refused, v.error);
@@ -280,6 +294,41 @@ Outcome handle(QStringList args, const QString &activationToken)
         // Control Panel. Only a name of that form goes on, and Help only looks it up
         if (!zirah::plausibleHelpAbout(args.at(1))) return say(Refused, tr("That isn't a page of Zirah Help."));
         appId = QStringLiteral("org.zirah.Help");
+    } else if (what == QLatin1String("scan") && args.size() == 1) {
+        // Zirah Reader's "Scan…" with nothing open: Zirah Scan, as from the app grid
+        appId = QStringLiteral("org.zirah.Scan");
+        noFile = true;
+    } else if (what == QLatin1String("scan-into") && args.size() == 6) {
+        // Zirah Reader's Scan with a PDF open: Zirah Scan learns that a PDF waits
+        // for pages, nothing of the PDF itself. Only numbers and a title to show
+        // go on, each in the "--name=value" form (a title starting with "-" stays a title)
+        if (!caller.isEmpty() && caller != QLatin1String("zirah-reader")) return say(Refused, tr("Only Zirah Reader asks for that."));
+        const int pages = zirahopen::plainNumber(args.at(2), 100000);
+        const int page = pages ? zirahopen::plainNumber(args.at(3), pages) : 0;
+        const QString signedNow = args.at(4);
+        if (!zirahopen::plausibleScanToken(args.at(1)) || !page || (signedNow != QLatin1String("0") && signedNow != QLatin1String("1")))
+            return say(Refused, tr("That isn't a scan Zirah Reader can ask for."));
+        const zirahopen::Verdict title = zirahopen::checkScanTitle(args.at(5));
+        if (!title.ok()) return say(Refused, title.error);
+        appId = QStringLiteral("org.zirah.Scan");
+        noFile = true;
+        passed << QStringLiteral("--for=") + args.at(1) << QStringLiteral("--pages=%1").arg(pages) << QStringLiteral("--page=%1").arg(page)
+               << QStringLiteral("--signed=") + signedNow << QStringLiteral("--title=") + title.target;
+    } else if (what == QLatin1String("scanned") && args.size() == 5) {
+        // Zirah Scan handing the finished pages back: one PDF it wrote in the
+        // hand-off folder (Zirah Reader may only read there), into the PDF
+        // waiting under that number, where the person chose
+        if (!caller.isEmpty() && caller != QLatin1String("zirah-scan")) return say(Refused, tr("Only Zirah Scan hands pages back."));
+        const zirahopen::Verdict file = zirahopen::checkScanned(args.at(1), places);
+        if (!file.ok()) return say(Refused, file.error);
+        static const QStringList wheres{QStringLiteral("after"), QStringLiteral("before"), QStringLiteral("instead")};
+        const int at = zirahopen::plainNumber(args.at(4), 100000);
+        if (!zirahopen::plausibleScanToken(args.at(2)) || !wheres.contains(args.at(3)) || !at)
+            return say(Refused, tr("That isn't a place in a PDF for scanned pages."));
+        appId = QStringLiteral("org.zirah.Reader");
+        noFile = true;
+        passed << QStringLiteral("--insert-scan=") + file.target << QStringLiteral("--into=") + args.at(2)
+               << QStringLiteral("--where=") + args.at(3) << QStringLiteral("--at=%1").arg(at);
     } else {
         return usage();
     }
@@ -291,6 +340,10 @@ Outcome handle(QStringList args, const QString &activationToken)
     if (what == QLatin1String("privacy") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("privacy/camera");
     if (what == QLatin1String("search") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("search");
     if (what == QLatin1String("help") && !command.isEmpty() && !args.at(1).isEmpty()) command << QStringLiteral("--for") << args.at(1);
+    if (noFile && !command.isEmpty()) {
+        command.removeAll(QString());   // the empty place a file would have had (Exec's %F)
+        command << passed;
+    }
     QString name = zirah::appName(appId);
     if (askFirst) {
         command = {QString::fromLatin1(zirah::once::kProgram), QStringLiteral("ask"), target};
@@ -334,7 +387,7 @@ int main(int argc, char *argv[])
     app.setApplicationName(QStringLiteral("zirah-open"));
     if (serving) {
         const zirahopen::Request r = zirahopen::receive(STDIN_FILENO);
-        const Outcome o = r.error.isEmpty() ? handle(r.args, r.token) : say(Refused, r.error);
+        const Outcome o = r.error.isEmpty() ? handle(r.args, r.token, r.caller) : say(Refused, r.error);
         std::fprintf(stderr, "zirah-open: %s asked \"%s\": %s\n", r.caller.isEmpty() ? "an unknown program" : qPrintable(r.caller),
                      qPrintable(r.args.value(0) == QLatin1String("--dry-run") ? r.args.value(1) : r.args.value(0)),
                      o.code == Started ? "done" : qPrintable(o.error));

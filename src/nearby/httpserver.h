@@ -1,7 +1,7 @@
 #pragma once
 // The door other devices send through: HTTPS on port 53317, reading HTTP/1.1
-// itself rather than with QtHttpServer, for the same reason as Zirah Reader's
-// phone door (src/reader/scanhelper/phonedoor.h): this can be reached by
+// itself rather than with QtHttpServer, for the same reason as Zirah Scan's
+// phone door (src/scan/helper/phonedoor.h): this can be reached by
 // anything on the network, so every request has limits before anything is
 // read: the size of its headers and of a JSON body, how many connections at
 // once and from one address, and how long it may take. A file's bytes are

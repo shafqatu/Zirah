@@ -172,10 +172,10 @@ systemctl --global enable zirah-box-devices.path
 # while a box has it on)
 systemctl --global enable zirah-box-idle.path
 systemctl enable zirah-devboards.path
-# The sealed apps (src/seal) reach zirah-open and Zirah Reader's scan helper
+# The sealed apps (src/seal) reach zirah-open and Zirah Scan's helper
 # through these sockets (the only ones of the session their walls show): one
 # zirah-open, or one scan helper, per connection
-systemctl --global enable zirah-open.socket zirah-reader-scan.socket
+systemctl --global enable zirah-open.socket zirah-scan-helper.socket
 # Zirah AI inside Zirah Office: LibreOffice's one door to the AI service
 # (src/office/ai/helper), shown inside its walls; one helper per connection
 systemctl --global enable zirah-office-ai.socket

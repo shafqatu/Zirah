@@ -68,6 +68,7 @@
  "Key matches": "密钥一致",
  "Known": "已知",
  "Like Zirah Reader’s phone scanning: never on public Wi-Fi.": "与 Zirah 阅读器的手机扫描一样：绝不在公共 Wi-Fi 上使用。",
+ "Like Zirah Scan’s phone scanning: never on public Wi-Fi.": "与 Zirah 扫描的手机扫描一样：绝不在公共 Wi-Fi 上使用。",
  "Listening on %1, a network you trust": "在 %1 上监听，这是你信任的网络",
  "LocalSend": "LocalSend",
  "LocalSend app": "LocalSend 应用",
