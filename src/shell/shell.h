@@ -255,6 +255,8 @@ public:
     Q_INVOKABLE void suspend();
     // Log out, restart or shut down after one question (with a minute's countdown)
     Q_INVOKABLE void askPower(const QString &what);
+    // The same, for Restart or Shut down without the update that's ready, this once (updates.cpp)
+    Q_INVOKABLE void askPowerKeeping(const QString &what);
     Q_INVOKABLE void confirmPower();
     Q_INVOKABLE void cancelPower();
     // Off without the question; apps get limitSeconds to close (0: as long as they need)
@@ -392,6 +394,7 @@ private:
     QTimer m_powerTimer;               // the power question's countdown
     QTimer m_trimTimer;                // freed memory goes back to the system (trimSoon)
     QString m_powerAsk, m_powerStage;
+    bool m_powerKeep = false;   // (askPowerKeeping: today's version starts next)
     int m_powerSeconds = 0;
     QTimer m_closeTimer;               // waiting for apps to close first
     int m_closeTicks = 0, m_closeLimit = 0;

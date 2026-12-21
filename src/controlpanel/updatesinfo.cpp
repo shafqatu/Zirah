@@ -295,6 +295,8 @@ void UpdatesInfo::tryAgain(const QString &version) { call(QStringLiteral("TryAga
 void UpdatesInfo::skip(const QString &version) { call(QStringLiteral("Skip"), {version}, QStringLiteral("skip")); }
 void UpdatesInfo::setChannel(const QString &channel) { call(QStringLiteral("SetChannel"), {channel}, QStringLiteral("channel")); }
 void UpdatesInfo::setAutoDownload(bool on) { call(QStringLiteral("SetAutoDownload"), {on}, QStringLiteral("auto")); }
+void UpdatesInfo::setMode(const QString &how) { call(QStringLiteral("SetMode"), {how}, QStringLiteral("mode:") + how); }
+void UpdatesInfo::unskip(const QString &version) { call(QStringLiteral("Unskip"), {version}, QStringLiteral("unskip")); }
 void UpdatesInfo::setWaitOnMetered(bool on) { call(QStringLiteral("SetWaitOnMetered"), {on}, QStringLiteral("metered")); }
 
 void UpdatesInfo::dismissWentBack(const QString &version)

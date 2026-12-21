@@ -1,5 +1,6 @@
 #include "capture.h"
 #include "shell.h"
+#include "updates.h"
 #include "homefolders.h"
 #include "sessionsettings.h"
 #include "onbattery.h"
@@ -1753,6 +1754,7 @@ void ShellController::askPower(const QString &what)
 {
     if (what != QLatin1String("logout") && what != QLatin1String("restart") && what != QLatin1String("shutdown")) return;
     if (m_powerStage == QLatin1String("closing") || m_powerStage == QLatin1String("waiting")) cancelPower();
+    m_powerKeep = false;
     closePanels();
     m_powerAsk = what;
     m_powerStage = QStringLiteral("asking");
@@ -1776,6 +1778,13 @@ void ShellController::askPower(const QString &what)
     }
     m_powerTimer.start();
     emit powerChanged();
+}
+
+void ShellController::askPowerKeeping(const QString &what)
+{
+    if (what != QLatin1String("restart") && what != QLatin1String("shutdown")) return;
+    askPower(what);
+    m_powerKeep = true;
 }
 
 void ShellController::confirmPower()
@@ -1863,10 +1872,17 @@ void ShellController::checkAppsClosed()
 void ShellController::powerNow(const QString &whatRef)
 {
     const QString what = whatRef;   // a copy: it is often m_powerAsk, which cancelPower() clears
+    const bool keep = m_powerKeep && what != QLatin1String("logout");
+    m_powerKeep = false;
     const uint note = m_powerNote;
     m_powerNote = 0;
     cancelPower();
     if (note) if (NotificationServer *notes = NotificationServer::instance()) notes->close(note, 3);
+    // Without the update that's ready: today's version starts next, then down
+    if (keep && UpdatesWatch::instance() && UpdatesWatch::instance()->ready()) {
+        UpdatesWatch::instance()->keepThen([this, what] { what == QLatin1String("restart") ? restart() : shutDown(); });
+        return;
+    }
     if (what == QLatin1String("logout")) logOut();
     else if (what == QLatin1String("restart")) restart();
     else if (what == QLatin1String("shutdown")) shutDown();
@@ -1874,6 +1890,7 @@ void ShellController::powerNow(const QString &whatRef)
 
 void ShellController::cancelPower()
 {
+    m_powerKeep = false;
     m_powerTimer.stop();
     m_closeTimer.stop();
     if (m_powerNote) {

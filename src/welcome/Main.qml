@@ -48,7 +48,7 @@ Window {
     // usual steps, "full"); elsewhere the usual steps
     property string mode: Welcome.stick ? "stick" : "full"
     property string intent: "install"      // on the stick: install or try
-    readonly property var fullSteps: ["welcome", "region", "account", "security", "key", "look", "browser", "privacy", "ai", "done"]
+    readonly property var fullSteps: ["welcome", "region", "account", "security", "key", "look", "browser", "privacy", "updates", "ai", "done"]
     readonly property var stickSteps: ["choice", "stickregion", "install", "restart"]
     readonly property var steps: mode === "stick" ? stickSteps : fullSteps
     property string step: mode === "stick" ? "choice" : "welcome"
@@ -124,6 +124,8 @@ Window {
     property bool mic: true      // off: apps hear silence
     // Firmware updates: whether Zirah looks at the LVFS's list (daily, manual or never; "Once a day" picked)
     property string firmware: "daily"
+    // How Zirah's own updates come: auto (by themselves, picked), ask or manual (UpdatesStep.qml)
+    property string updates: "auto"
     // The AI assistant: off unless turned on; the model Zirah picked for this
     // computer (the AI service's), or the one chosen instead. Step 8 fills
     // them in from Ai (read there, not here: in this window's own bindings the
@@ -190,7 +192,7 @@ Window {
                  pictureColor: pictureColors[pictureColor], pictureIndex: pictureColor, pictureInk: "#FFFFFF",
                  language: language, formats: formats, formatsFollow: formatsFollow, keyboard: keyboard, variant: variant,
                  timeZone: zone && zone.zone ? zone.zone : "", zoneMap: zone,
-                 level: level, theme: theme, dark: dark, accent: accent, camera: camera, mic: mic, firmware: firmware,
+                 level: level, theme: theme, dark: dark, accent: accent, camera: camera, mic: mic, firmware: firmware, updates: updates,
                  ai: aiOn && aiModel !== "", aiModel: aiModel, aiModelName: aiModelName, reached: reached,
                  browser: browser, webApps: webApps, mode: mode, intent: intent, zonePicked: zonePicked, zoneGuessed: zoneGuessed }
     }
@@ -206,6 +208,7 @@ Window {
         level = c.level || level; theme = c.theme || theme; dark = c.dark === true; accent = c.accent || ""
         camera = c.camera !== false; mic = c.mic !== false
         firmware = ["daily", "manual", "never"].indexOf(c.firmware) >= 0 ? c.firmware : "daily"
+        updates = ["auto", "ask", "manual"].indexOf(c.updates) >= 0 ? c.updates : "auto"
         aiOn = c.ai === true; aiModel = c.aiModel || ""; aiModelName = c.aiModelName || ""
         browser = ["firefox", "chrome", "edge", "brave", "chromium"].indexOf(c.browser) >= 0 ? c.browser : "firefox"
         webApps = c.webApps !== false
@@ -384,7 +387,7 @@ Window {
             x: 24; y: 20
             width: parent.width - 48; height: parent.height - 36
             source: ({ welcome: "WelcomePage.qml", region: "RegionPage.qml", account: "AccountPage.qml", security: "SecurityPage.qml",
-                       key: "KeyPage.qml", look: "LookPage.qml", browser: "BrowserPage.qml", privacy: "PrivacyPage.qml", ai: "AssistantPage.qml",
+                       key: "KeyPage.qml", look: "LookPage.qml", browser: "BrowserPage.qml", privacy: "PrivacyPage.qml", updates: "UpdatesStep.qml", ai: "AssistantPage.qml",
                        done: "DonePage.qml", choice: "ChoicePage.qml", stickregion: "StickLanguagePage.qml", install: "StickLanguagePage.qml",
                        restart: "StickLanguagePage.qml" })[win.step] ?? "WelcomePage.qml"
             onLoaded: item.host = win
