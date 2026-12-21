@@ -11,6 +11,7 @@
 #include "diary.h"
 #include "emoji.h"
 #include "keysheet.h"
+#include "appcommands.h"
 #include "lookup.h"
 #include "typing.h"
 #include "activation.h"
@@ -262,6 +263,8 @@ static void takePicture()
     const QString open = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_OPEN");
     const QString typed = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_TYPE");
     QTimer::singleShot(600, [open, typed] {
+        // (first) The app menu's card with an app's list (appcommands.h): a file of the app's answer
+        if (const QString list = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_COMMANDS"); !list.isEmpty()) AppCommands::create(nullptr, nullptr)->sample(list);
         if (ShellController *c = ShellController::instance(); c && !open.isEmpty()) c->setOpenPanel(open);
         // Typing's windows (typing.h, clipboard.h, emoji.h), with made-up content
         if (open.startsWith(QLatin1String("clipboard")) && ClipboardHistory::instance()) ClipboardHistory::instance()->toggle();

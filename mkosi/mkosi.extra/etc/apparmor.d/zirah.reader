@@ -122,6 +122,10 @@ profile zirah-reader /usr/bin/zirah-reader {
   owner /tmp/#[0-9]*[0-9] rw,
   # Wayland buffers, if Qt can't make them in memory
   owner @{run}/user/@{uid}/wayland-shm-* rw,
+  # The top bar's menus (src/common/commandbridge.h): this app's one socket, named for
+  # its process, in a folder of its own (the shell knows the app by the socket's peer)
+  owner @{run}/user/@{uid}/zirah-commands/ w,
+  owner @{run}/user/@{uid}/zirah-commands/@{pid}.sock rw,
 
   # The desktop's look as the shell saved it, and the person's own
   # wallpapers: read only

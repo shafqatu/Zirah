@@ -729,14 +729,28 @@ Window {
     function closeFind() { findBar.mode = ""; preview.clearFind(); if (showEditor) editor.forceActiveFocus(); else preview.forceActiveFocus() }
 
     // ---- menus -----------------------------------------------------------------
-    readonly property var menus: {
-        const list = [
-            { title: qsTr("File"), entries: () => fileEntries() },
-            { title: qsTr("Edit"), entries: () => editEntries(true) } ]
-        if (isMarkdown) list.push({ title: qsTr("Format"), entries: () => formatEntries() })
-        list.push({ title: qsTr("View"), entries: () => viewEntries() })
-        return list
+    // One list (CommandList.qml): the menu bar here, search, the top bar's menus and
+    // the check (make check-commands) all read it. No menu button: the bar is the menus.
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Notes")
+        helpAbout: "app:org.zirah.Notes"
+        menus: {
+            const list = [commands.stdMenu("file"), commands.stdMenu("edit")]
+            if (win.isMarkdown) list.push(commands.stdMenu("format"))
+            list.push(commands.stdMenu("view"))
+            return list
+        }
+        entries: () => {
+            const inMenu = (menu, list) => list.map(e => Object.assign({ menu: menu }, e))
+            return inMenu("file", win.fileEntries()).concat(inMenu("edit", win.editEntries(true)),
+                                                            win.isMarkdown ? inMenu("format", win.formatEntries()) : [],
+                                                            inMenu("view", win.viewEntries()))
+        }
+        onTriggered: (id) => win.run(id)
     }
+    readonly property var menus: commands.menus.map(m => ({ title: m.title, entries: () => commands.entriesOf(m.id) }))
     function fileEntries() {
         const list = [
             { id: "new", label: qsTr("New"), shortcut: "Ctrl+N" },

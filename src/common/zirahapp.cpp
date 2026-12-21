@@ -1,4 +1,5 @@
 #include "zirahapp.h"
+#include "commandbridge.h"
 #include "helpmark.h"
 #include "passwordboxes.h"
 #include <QDir>
@@ -65,6 +66,8 @@ void Appearance::watch()
 }
 
 void Appearance::openHelp(const QString &about) { zirah::openHelp(about); }
+
+void Appearance::reportProblem() { zirah::openProblemReport(QGuiApplication::desktopFileName()); }
 
 void Appearance::load()
 {
@@ -168,5 +171,7 @@ void registerAppTypes(QQmlApplicationEngine &engine)
     auto *mark = new HelpMark(&engine);
     QObject::connect(appearance, &Appearance::folderRead, mark, &HelpMark::read);
     QObject::connect(appearance, &Appearance::pointAsked, mark, [mark](const QStringList &words) { mark->point(words); });
+    // The windows' command lists, for the top bar and the check (commandbridge.h)
+    new CommandBridge(&engine, appearance);
 }
 }

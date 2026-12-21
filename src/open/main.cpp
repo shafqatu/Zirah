@@ -26,6 +26,8 @@
 //   zirah-open help ABOUT          Zirah Help, at the pages about an app ("app:org.zirah.Mail"), a page
 //                                   of Control Panel ("page:printers") or one of its own ("find:rename"); "" its first page
 //   zirah-open privacy             Control Panel › Privacy › Camera (Zirah Camera's "Open Privacy…")
+//   zirah-open problems APP PID    a problem report about a Zirah app (Help › Report a Problem…,
+//                                   src/ui/CommandList.qml): zirah-problems --app APP --pid PID
 //   zirah-open --dry-run …         check, and print the app and its command instead of starting it
 //   zirah-open --serve             (systemd --user, zirah-open@.service) one request from a sealed app
 //
@@ -67,6 +69,7 @@
 #include <QDateTime>
 #include <QFileInfo>
 #include <QMimeDatabase>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -123,7 +126,7 @@ void cleanEnvironment()
 
 Outcome usage()
 {
-    return say(WrongUse, QStringLiteral("usage: zirah-open [--dry-run] url URL | url-from-new-sender URL | file PATH | folder PATH [ITEM] | versions PATH | edit PATH | share PATH | with APP PATH | printers | language | wallpaper PATH | wifi CODE | contact VCARD | event ICS | privacy | search | help ABOUT"));
+    return say(WrongUse, QStringLiteral("usage: zirah-open [--dry-run] url URL | url-from-new-sender URL | file PATH | folder PATH [ITEM] | versions PATH | edit PATH | share PATH | with APP PATH | printers | language | wallpaper PATH | wifi CODE | contact VCARD | event ICS | privacy | search | help ABOUT | problems APP PID"));
 }
 
 QString programPath(const QString &program)
@@ -280,11 +283,21 @@ Outcome handle(QStringList args, const QString &activationToken)
         // Control Panel. Only a name of that form goes on, and Help only looks it up
         if (!zirah::plausibleHelpAbout(args.at(1))) return say(Refused, tr("That isn't a page of Zirah Help."));
         appId = QStringLiteral("org.zirah.Help");
+    } else if (what == QLatin1String("problems") && args.size() == 3) {
+        // Help › Report a Problem…: a Zirah app's desktop id and a process number, nothing
+        // else. (Both are only what the app says; the report checks them itself.)
+        static const QRegularExpression appForm(QStringLiteral("^org\\.zirah\\.[A-Za-z]{1,40}$"));
+        static const QRegularExpression pidForm(QStringLiteral("^[1-9][0-9]{0,9}$"));
+        if (!appForm.match(args.at(1)).hasMatch() || !pidForm.match(args.at(2)).hasMatch())
+            return say(Refused, tr("That isn't an app to report a problem about."));
+        appId = QStringLiteral("org.zirah.Problems");
     } else {
         return usage();
     }
 
-    QStringList command = zirah::appCommand(appId, target);
+    QStringList command = what == QLatin1String("problems")
+                              ? QStringList{QStringLiteral("zirah-problems"), QStringLiteral("--app"), args.at(1), QStringLiteral("--pid"), args.at(2)}
+                              : zirah::appCommand(appId, target);
     if (what == QLatin1String("printers") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("printers");
     if (what == QLatin1String("language") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("language/fonts");
     if (!older.isEmpty() && !command.isEmpty()) command << QStringLiteral("--older-versions") << older;
@@ -292,6 +305,7 @@ Outcome handle(QStringList args, const QString &activationToken)
     if (what == QLatin1String("search") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("search");
     if (what == QLatin1String("help") && !command.isEmpty() && !args.at(1).isEmpty()) command << QStringLiteral("--for") << args.at(1);
     QString name = zirah::appName(appId);
+    if (name.isEmpty() && what == QLatin1String("problems")) name = tr("Problem reports");
     if (askFirst) {
         command = {QString::fromLatin1(zirah::once::kProgram), QStringLiteral("ask"), target};
         appId = QStringLiteral("org.zirah.Once");

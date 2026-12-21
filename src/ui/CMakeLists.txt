@@ -7,7 +7,7 @@ set(UI_QRCODE qrcode.cpp qrcode.h)
 if(APPLE)
     set(UI_QRCODE "")
 endif()
-set_source_files_properties(Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(Theme.qml CommandHub.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(zirahui
     URI Zirah.Ui
     VERSION 1.0
@@ -52,6 +52,13 @@ qt_add_qml_module(zirahui
         # ... and the marks of his pen (the tour, Help's "Show me on my screen")
         InkMark.qml
         KeyCap.qml
+        # Every command findable: one list per window, its menu card and button,
+        # More for toolbars (CommandList.qml; the app base: src/common/commandbridge.h)
+        CommandHub.qml
+        CommandList.qml
+        MenuCard.qml
+        MenuButton.qml
+        OverflowRow.qml
         inkmark.js
         barmodel.js
     SOURCES

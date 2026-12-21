@@ -66,6 +66,8 @@ class Appearance : public QObject
     Q_INVOKABLE void point(const QStringList &words) { emit pointAsked(words); }
     /** Zirah Help: "app:org.zirah.Files", "page:displays", "find:rename", or "". */
     Q_INVOKABLE void openHelp(const QString &about);
+    /** Help › Report a Problem… (CommandList.qml): the problem report about this app. */
+    Q_INVOKABLE void reportProblem();
 
   signals:
     void changed();
@@ -121,6 +123,7 @@ class Clipboard : public QObject
 void snapshotIfAsked();
 
 /** Make Appearance, WindowControl and Clipboard available to QML as module Zirah.App;
- *  F1 and the rings of "Show me on my screen" come with it (helpmark.h). */
+ *  F1 and the rings of "Show me on my screen" come with it (helpmark.h), and
+ *  the top bar's way to the windows' command lists (commandbridge.h). */
 void registerAppTypes(QQmlApplicationEngine &engine);
 }

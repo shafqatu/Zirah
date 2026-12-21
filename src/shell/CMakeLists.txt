@@ -69,6 +69,8 @@ qt_add_executable(zirah-shell
     typing.cpp typing.h
     # Wayland and typing switches for Chromium-based and Electron apps, at login
     ${CMAKE_SOURCE_DIR}/common/chromiumflags.cpp ${CMAKE_SOURCE_DIR}/common/chromiumflags.h
+    # The app in front's menus, from its own list (AppMenu.qml, AppMenuBar.qml; src/common/commandbridge.h)
+    appcommands.cpp appcommands.h ${CMAKE_SOURCE_DIR}/common/commandsanitize.h
     # Your browser: a web app's menu opens it in another one (AppMenu.qml; Browsers)
     ${CMAKE_SOURCE_DIR}/common/browsers.cpp ${CMAKE_SOURCE_DIR}/common/browsers.h
     ${CMAKE_SOURCE_DIR}/common/browserlist.cpp ${CMAKE_SOURCE_DIR}/common/browserlist.h
@@ -147,6 +149,7 @@ qt_add_qml_module(zirah-shell
         ClockPanel.qml
         SecurityPanel.qml
         AppMenu.qml
+        AppMenuBar.qml
         SnapPicker.qml
         DesktopIcons.qml
         Overlay.qml
@@ -322,6 +325,14 @@ target_link_libraries(zirah-dockorder-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test
 add_executable(zirah-askwords-tests EXCLUDE_FROM_ALL tests/tst_askwords.cpp askwords.cpp askwords.h)
 target_include_directories(zirah-askwords-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(zirah-askwords-tests PRIVATE Qt6::Core Qt6::Test)
+
+# The top bar's menus from apps' sockets: who may give them, what's kept (make tests APP=appcommands),
+# and a fake app that tries to put its menus on another window (tests/fakecommands.cpp)
+add_executable(zirah-appcommands-tests EXCLUDE_FROM_ALL tests/tst_appcommands.cpp appcommands.cpp appcommands.h)
+target_include_directories(zirah-appcommands-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/common)
+target_link_libraries(zirah-appcommands-tests PRIVATE Qt6::Core Qt6::Network Qt6::Qml Qt6::Test)
+add_executable(zirah-fake-commands EXCLUDE_FROM_ALL tests/fakecommands.cpp)
+target_link_libraries(zirah-fake-commands PRIVATE Qt6::Core Qt6::Network)
 
 # Starts the desktop, and starts it again should it stop by itself (wayfire.ini's autostart)
 add_executable(zirah-desktop-keeper keeper/keeper.cpp keeper/rules.h)
