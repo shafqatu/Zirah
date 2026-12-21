@@ -48,8 +48,6 @@
  "Drop a picture on the window to read its code": "Lăsați o imagine în fereastră pentru a-i citi codul",
  "Drop a picture with a code on the window.": "Lăsați în fereastră o imagine cu un cod.",
  "E": "E",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Calendar se deschide cu evenimentul de verificat. Nu se adaugă nimic până nu spuneți acolo.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Aplicația Zirah Cameră nu se poate alătura rețelelor. Trimite codul către bara de sus, care vă întreabă, iar Wi-Fi păstrează parola.",
  "Films": "Filmări",
  "Films without sound": "Filmări fără sunet",
  "Films, as WebM": "Filmări, ca WebM",
@@ -166,5 +164,7 @@
  "Yes: https": "Da: https",
  "Yes: it hides where it goes": "Da: ascunde unde duce",
  "Your voice, as Opus": "Vocea dumneavoastră, ca Opus",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Calendar se deschide cu evenimentul de verificat. Nu se adaugă nimic până nu spuneți acolo.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Aplicația Zirah Cameră nu se poate alătura rețelelor. Trimite codul către bara de sus, care vă întreabă, iar Wi-Fi păstrează parola.",
  "a contact": "un contact"
 }

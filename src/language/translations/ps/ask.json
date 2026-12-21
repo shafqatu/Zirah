@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "دا د دې کمپيوټر نه د هميشه دپاره ځي. د دې هيڅ څۀ نۀ ساتلے کېږي.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "دا صرف هغه څۀ لولي چې تاسو اوس راکښلي. د حفاظت لاګ ئې سائز ليکي، ټکي هيڅکله نه.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "دا اوس صرف دا يو فائل لولي، او په فولډر کښې بل هيڅ نه. ټيکسټ، Markdown يا کوډ، تر 1 MB پورې. د حفاظت لاګ د فائل نوم او سائز ليکي.",
+ "Made by AI": "د AI له خوا جوړ شوی",
  "New question (Ctrl+N)": "نوے تپوس (Ctrl+N)",
  "No answers with “%1”.": "د “%1” سره هيڅ ځواب نشته.",
  "No model on this computer yet": "په دې کمپيوټر لا هيڅ ماډل نشته",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "په هسټرۍ کښې د %1 ورځو دپاره ساتلے کېږي",
  "kept in your history for a day": "په هسټرۍ کښې د يوې ورځې دپاره ساتلے کېږي",
  "kept in your history for a week": "په هسټرۍ کښې د يوې هفتې دپاره ساتلے کېږي",
- "not kept: your keyring is locked": "نۀ ساتلے کېږي: ستاسو کي رِنګ لاک دے",
- "Made by AI": "د AI له خوا جوړ شوی"
+ "not kept: your keyring is locked": "نۀ ساتلے کېږي: ستاسو کي رِنګ لاک دے"
 }

@@ -146,18 +146,6 @@
  "Disk health and crashes": "Levyn kunto ja kaatumiset",
  "Earlier weeks": "Aiemmat viikot",
  "Every week": "Joka viikko",
- "Zirah Backup isn’t set up": "Varmuuskopiointia ei ole määritetty",
- "Zirah Backup isn’t set up.": "Varmuuskopiointia ei ole määritetty.",
- "Zirah and %Ln apps": [
-  "Zirah ja %Ln sovellus",
-  "Zirah ja %Ln sovellusta"
- ],
- "Zirah and 1 app": "Zirah ja 1 sovellus",
- "Zirah doesn’t know whose it is.@@a site": "Zirah ei tiedä, kenen se on.",
- "Zirah had nothing to install": "Zirahillä ei ollut mitään asennettavaa",
- "Zirah updated itself.": "Zirah päivitti itsensä.",
- "Zirah’s firewall didn’t answer.": "Zirahin palomuuri ei vastannut.",
- "Zirah’s firewall didn’t take it.": "Zirahin palomuuri ei hyväksynyt sitä.",
  "Find what’s big…": "Etsi suuret…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Hyvä on. Hän ei ota sitä enää esille.",
  "Firewall log": "Palomuurin loki",
@@ -378,6 +366,18 @@
  "You said these are fine": "Sanoit näiden olevan ok",
  "Your cloud drive": "Pilvilevysi",
  "Your mail server": "Sähköpostipalvelimesi",
+ "Zirah Backup isn’t set up": "Varmuuskopiointia ei ole määritetty",
+ "Zirah Backup isn’t set up.": "Varmuuskopiointia ei ole määritetty.",
+ "Zirah and %Ln apps": [
+  "Zirah ja %Ln sovellus",
+  "Zirah ja %Ln sovellusta"
+ ],
+ "Zirah and 1 app": "Zirah ja 1 sovellus",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah ei tiedä, kenen se on.",
+ "Zirah had nothing to install": "Zirahillä ei ollut mitään asennettavaa",
+ "Zirah updated itself.": "Zirah päivitti itsensä.",
+ "Zirah’s firewall didn’t answer.": "Zirahin palomuuri ei vastannut.",
+ "Zirah’s firewall didn’t take it.": "Zirahin palomuuri ei hyväksynyt sitä.",
  "a call on %1@@what the camera was on for": "puhelu: %1",
  "about as many as ever": "suunnilleen yhtä monta kuin ennenkin",
  "and %Ln more apps": [

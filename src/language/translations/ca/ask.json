@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Se’n va per sempre, d’aquest ordinador. No en queda res més.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Només llegeix el que heu deixat anar, ara. El registre de seguretat anota la mida, mai les paraules.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Llegeix només aquest fitxer, ara, i res més de la carpeta. Text, Markdown o codi, fins a 1 MB. El registre de seguretat anota el nom i la mida del fitxer.",
+ "Made by AI": "Fet per la IA",
  "New question (Ctrl+N)": "Pregunta nova (Ctrl+N)",
  "No answers with “%1”.": "Cap resposta amb «%1».",
  "No model on this computer yet": "Encara no hi ha cap model en aquest ordinador",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "es conserva a l’historial durant %1 dies",
  "kept in your history for a day": "es conserva a l’historial durant un dia",
  "kept in your history for a week": "es conserva a l’historial durant una setmana",
- "not kept: your keyring is locked": "no es conserva: el clauer està bloquejat",
- "Made by AI": "Fet per la IA"
+ "not kept: your keyring is locked": "no es conserva: el clauer està bloquejat"
 }

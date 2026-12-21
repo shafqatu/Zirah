@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Mawawala ito nang tuluyan sa computer na ito. Walang ibang itatago tungkol dito.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Ang na-drop mo lang ang binabasa nito, ngayon. Itinatala ng security log ang laki nito, hindi kailanman ang mga salita.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Ang isang file na ito lang ang binabasa nito, ngayon, at wala nang iba pa sa folder. Text, Markdown o code, hanggang 1 MB. Itinatala ng security log ang pangalan at laki ng file.",
+ "Made by AI": "Gawa ng AI",
  "New question (Ctrl+N)": "Bagong tanong (Ctrl+N)",
  "No answers with “%1”.": "Walang sagot na may “%1”.",
  "No model on this computer yet": "Wala pang model sa computer na ito",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "itatago sa history mo nang %1 araw",
  "kept in your history for a day": "itatago sa history mo nang isang araw",
  "kept in your history for a week": "itatago sa history mo nang isang linggo",
- "not kept: your keyring is locked": "hindi itinago: naka-lock ang keyring mo",
- "Made by AI": "Gawa ng AI"
+ "not kept: your keyring is locked": "hindi itinago: naka-lock ang keyring mo"
 }

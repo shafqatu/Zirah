@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "यह इस कंप्यूटर से हमेशा के लिए चला जाएगा। इसका और कुछ भी नहीं रखा जाता।",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "यह सिर्फ़ वही पढ़ता है जो आपने अभी छोड़ा है। सुरक्षा लॉग में उसका आकार दर्ज होता है, शब्द कभी नहीं।",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "यह अभी सिर्फ़ यही एक फ़ाइल पढ़ता है, फ़ोल्डर की और कोई चीज़ नहीं। टेक्स्ट, Markdown या कोड, 1 MB तक। सुरक्षा लॉग में फ़ाइल का नाम और आकार दर्ज होता है।",
+ "Made by AI": "AI द्वारा बनाया गया",
  "New question (Ctrl+N)": "नया सवाल (Ctrl+N)",
  "No answers with “%1”.": "“%1” वाला कोई जवाब नहीं है।",
  "No model on this computer yet": "इस कंप्यूटर पर अभी कोई मॉडल नहीं है",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "%1 दिन तक आपके इतिहास में रखा गया",
  "kept in your history for a day": "एक दिन तक आपके इतिहास में रखा गया",
  "kept in your history for a week": "एक हफ़्ते तक आपके इतिहास में रखा गया",
- "not kept: your keyring is locked": "रखा नहीं गया: आपकी कीरिंग लॉक है",
- "Made by AI": "AI द्वारा बनाया गया"
+ "not kept: your keyring is locked": "रखा नहीं गया: आपकी कीरिंग लॉक है"
 }

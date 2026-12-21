@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Végleg törlődik erről a számítógépről. Semmi más nem marad belőle.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Csak azt olvassa, amit most ráhúzott. A biztonsági napló a méretét jegyzi fel, a szavakat soha.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Csak ezt az egy fájlt olvassa el most, a mappa többi részét nem. Szöveg, Markdown vagy kód, legfeljebb 1 MB. A biztonsági napló a fájl nevét és méretét jegyzi fel.",
+ "Made by AI": "MI készítette",
  "New question (Ctrl+N)": "Új kérdés (Ctrl+N)",
  "No answers with “%1”.": "Nincs válasz a(z) „%1” kifejezésre.",
  "No model on this computer yet": "Még nincs modell ezen a számítógépen",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "%1 napig megőrizve az előzményekben",
  "kept in your history for a day": "egy napig megőrizve az előzményekben",
  "kept in your history for a week": "egy hétig megőrizve az előzményekben",
- "not kept: your keyring is locked": "nincs megőrizve: a kulcskarika zárolva van",
- "Made by AI": "MI készítette"
+ "not kept: your keyring is locked": "nincs megőrizve: a kulcskarika zárolva van"
 }

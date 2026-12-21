@@ -146,18 +146,6 @@
  "Disk health and crashes": "د ډسک روغتيا او کريشونه",
  "Earlier weeks": "پخوانۍ هفتې",
  "Every week": "هره هفته",
- "Zirah Backup isn’t set up": "زره بېک اپ ټاکلے شوے نۀ دے",
- "Zirah Backup isn’t set up.": "زره بېک اپ ټاکلے شوے نۀ دے.",
- "Zirah and %Ln apps": [
-  "زره او %Ln ايپ",
-  "زره او %Ln ايپونه"
- ],
- "Zirah and 1 app": "زره او 1 ايپ",
- "Zirah doesn’t know whose it is.@@a site": "زره نۀ پوهېږي چې د چا دے.",
- "Zirah had nothing to install": "زره ته هيڅ نۀ وو چې انسټال کړي",
- "Zirah updated itself.": "زره خپل ځان اپ ډېټ کړو.",
- "Zirah’s firewall didn’t answer.": "د زره فائر وال ځواب ونۀ کړو.",
- "Zirah’s firewall didn’t take it.": "د زره فائر وال دا ونۀ مني.",
  "Find what’s big…": "ومومئ چې څۀ لوئ دے…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "ښه. هغه به ئې بيا نۀ يادوي.",
  "Firewall log": "د فائر وال لاګ",
@@ -378,6 +366,18 @@
  "You said these are fine": "تاسو وويل چې دا ښه دي",
  "Your cloud drive": "ستاسو د کلاؤډ ډرائيو",
  "Your mail server": "ستاسو د مېل سرور",
+ "Zirah Backup isn’t set up": "زره بېک اپ ټاکلے شوے نۀ دے",
+ "Zirah Backup isn’t set up.": "زره بېک اپ ټاکلے شوے نۀ دے.",
+ "Zirah and %Ln apps": [
+  "زره او %Ln ايپ",
+  "زره او %Ln ايپونه"
+ ],
+ "Zirah and 1 app": "زره او 1 ايپ",
+ "Zirah doesn’t know whose it is.@@a site": "زره نۀ پوهېږي چې د چا دے.",
+ "Zirah had nothing to install": "زره ته هيڅ نۀ وو چې انسټال کړي",
+ "Zirah updated itself.": "زره خپل ځان اپ ډېټ کړو.",
+ "Zirah’s firewall didn’t answer.": "د زره فائر وال ځواب ونۀ کړو.",
+ "Zirah’s firewall didn’t take it.": "د زره فائر وال دا ونۀ مني.",
  "a call on %1@@what the camera was on for": "په %1 يوه زنګ",
  "about as many as ever": "تقريباً لکه هميشه",
  "and %Ln more apps": [

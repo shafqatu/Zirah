@@ -2,13 +2,6 @@
  "Added %1.": "Dodano: %1.",
  "Added %1; it comes in at the next restart.": "Dodano: %1; uključuje se pri sljedećem ponovnom pokretanju.",
  "Downloading it stopped: %1": "Preuzimanje je zaustavljeno: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 nije se mogao pripremiti.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 ne čeka dodatke.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 čeka svoje dodatke; bez njih ulazi samo sigurnosna ispravka.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah nije mogao doći do svog poslužitelja za ažuriranja. Pokušat će ponovno kasnije.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah nije došao do svojeg poslužitelja za ažuriranja. Pokušajte ponovno kad ovo računalo bude na mreži.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah nema dodatak „%1“ za ovo računalo.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah je pokrenut sa sigurnom grafikom pa je dodatak ovaj put izostavljen.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Više nije dostupno za Zirah %1. Ažurirajte na Zirah %2, a zatim ga preuzmite.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Nije potpisan od Ziraha pa nije korišten.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Izostavljen je nakon %1 pokretanja zaredom koja nisu dosegla radnu površinu.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Sustav ga nije prihvatio pri pokretanju.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Za Zirah %1 još nema dodatka. Zirah provjerava svaki dan.",
  "This driver doesn’t support this card.": "Ovaj upravljački program ne podržava ovu karticu.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Ušlo je bez dodataka, s jednostavnom grafikom dok ne budu spremni."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Ušlo je bez dodataka, s jednostavnom grafikom dok ne budu spremni.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 nije se mogao pripremiti.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 ne čeka dodatke.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 čeka svoje dodatke; bez njih ulazi samo sigurnosna ispravka.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah nije mogao doći do svog poslužitelja za ažuriranja. Pokušat će ponovno kasnije.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah nije došao do svojeg poslužitelja za ažuriranja. Pokušajte ponovno kad ovo računalo bude na mreži.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah nema dodatak „%1“ za ovo računalo.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah je pokrenut sa sigurnom grafikom pa je dodatak ovaj put izostavljen."
 }

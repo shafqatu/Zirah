@@ -46,8 +46,6 @@
  "Drop a picture on the window to read its code": "Solte uma imagem na janela para ler o código dela",
  "Drop a picture with a code on the window.": "Solte na janela uma imagem com um código.",
  "E": "L",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "O Zirah Calendário abre com o evento para você conferir. Nada é adicionado até você dizer que sim lá.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "O Zirah Câmera não pode entrar em redes. Ele entrega o código à barra superior, que pergunta a você, e o Wi-Fi guarda a senha.",
  "Films": "Filmes",
  "Films without sound": "Filmes sem som",
  "Films, as WebM": "Filmes, em WebM",
@@ -164,5 +162,7 @@
  "Yes: https": "Sim: https",
  "Yes: it hides where it goes": "Sim: oculta para onde vai",
  "Your voice, as Opus": "Sua voz, em Opus",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "O Zirah Calendário abre com o evento para você conferir. Nada é adicionado até você dizer que sim lá.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "O Zirah Câmera não pode entrar em redes. Ele entrega o código à barra superior, que pergunta a você, e o Wi-Fi guarda a senha.",
  "a contact": "um contato"
 }

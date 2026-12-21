@@ -44,8 +44,6 @@
  "Drop a picture on the window to read its code": "Kodunu okumak için pencereye bir resim bırakın",
  "Drop a picture with a code on the window.": "Pencereye kodlu bir resim bırakın.",
  "E": "D",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Takvim denetlenecek etkinlikle açılır. Orada siz söyleyene kadar hiçbir şey eklenmez.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera ağlara katılamaz. Kodu size soran üst çubuğa verir ve parolayı Wi-Fi saklar.",
  "Films": "Filmler",
  "Films without sound": "Sessiz filmler",
  "Films, as WebM": "Filmler, WebM olarak",
@@ -162,5 +160,7 @@
  "Yes: https": "Evet: https",
  "Yes: it hides where it goes": "Evet: gideceği yeri gizler",
  "Your voice, as Opus": "Sesiniz, Opus olarak",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Takvim denetlenecek etkinlikle açılır. Orada siz söyleyene kadar hiçbir şey eklenmez.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera ağlara katılamaz. Kodu size soran üst çubuğa verir ve parolayı Wi-Fi saklar.",
  "a contact": "bir kişi"
 }

@@ -146,18 +146,6 @@
  "Disk health and crashes": "Ketta tervis ja kokkujooksmised",
  "Earlier weeks": "Varasemad nädalad",
  "Every week": "Igal nädalal",
- "Zirah Backup isn’t set up": "Zirahi varundust pole seadistatud",
- "Zirah Backup isn’t set up.": "Zirahi varundust pole seadistatud.",
- "Zirah and %Ln apps": [
-  "Zirah ja %Ln rakendus",
-  "Zirah ja %Ln rakendust"
- ],
- "Zirah and 1 app": "Zirah ja 1 rakendus",
- "Zirah doesn’t know whose it is.@@a site": "Zirah ei tea, kellele see kuulub.",
- "Zirah had nothing to install": "Zirahil polnud midagi installida",
- "Zirah updated itself.": "Zirah uuendas ennast.",
- "Zirah’s firewall didn’t answer.": "Zirahi tulemüür ei vastanud.",
- "Zirah’s firewall didn’t take it.": "Zirahi tulemüür ei võtnud seda vastu.",
  "Find what’s big…": "Leia, mis on suur…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Hea küll. Ta ei räägi sellest enam.",
  "Firewall log": "Tulemüüri logi",
@@ -378,6 +366,18 @@
  "You said these are fine": "Te ütlesite, et need on korras",
  "Your cloud drive": "Teie pilvekettas",
  "Your mail server": "Teie postiserver",
+ "Zirah Backup isn’t set up": "Zirahi varundust pole seadistatud",
+ "Zirah Backup isn’t set up.": "Zirahi varundust pole seadistatud.",
+ "Zirah and %Ln apps": [
+  "Zirah ja %Ln rakendus",
+  "Zirah ja %Ln rakendust"
+ ],
+ "Zirah and 1 app": "Zirah ja 1 rakendus",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah ei tea, kellele see kuulub.",
+ "Zirah had nothing to install": "Zirahil polnud midagi installida",
+ "Zirah updated itself.": "Zirah uuendas ennast.",
+ "Zirah’s firewall didn’t answer.": "Zirahi tulemüür ei vastanud.",
+ "Zirah’s firewall didn’t take it.": "Zirahi tulemüür ei võtnud seda vastu.",
  "a call on %1@@what the camera was on for": "kõne: %1",
  "about as many as ever": "umbes sama palju kui alati",
  "and %Ln more apps": [

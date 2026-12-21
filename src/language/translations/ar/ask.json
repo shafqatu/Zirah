@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "ستُحذف نهائيا من هذا الكمبيوتر. لا يبقى منها شيء.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "يقرأ فقط ما أسقطته الآن. يسجل سجل الأمان حجمه، ولا يسجل كلماته أبدا.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "يقرأ هذا الملف وحده الآن، ولا شيء غيره في المجلد. نص أو Markdown أو شيفرة، حتى 1 م.ب. يسجل سجل الأمان اسم الملف وحجمه.",
+ "Made by AI": "من صنع الذكاء الاصطناعي",
  "New question (Ctrl+N)": "سؤال جديد (Ctrl+N)",
  "No answers with “%1”.": "لا إجابات فيها «%1».",
  "No model on this computer yet": "لا نموذج على هذا الكمبيوتر بعد",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "محفوظ في السجل لمدة %1 يوما",
  "kept in your history for a day": "محفوظ في السجل ليوم واحد",
  "kept in your history for a week": "محفوظ في السجل لأسبوع",
- "not kept: your keyring is locked": "غير محفوظ: سلسلة المفاتيح مقفلة",
- "Made by AI": "من صنع الذكاء الاصطناعي"
+ "not kept: your keyring is locked": "غير محفوظ: سلسلة المفاتيح مقفلة"
 }

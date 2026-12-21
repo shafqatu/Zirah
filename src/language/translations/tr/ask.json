@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Bu bilgisayardan kalıcı olarak silinir. Ondan geriye başka hiçbir şey saklanmaz.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Yalnızca şimdi bıraktığınızı okur. Güvenlik günlüğü yalnızca boyutunu yazar, sözcükleri asla.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Yalnızca bu tek dosyayı, şimdi okur; klasördeki başka hiçbir şeyi okumaz. Metin, Markdown veya kod, en çok 1 MB. Güvenlik günlüğü dosyanın adını ve boyutunu kaydeder.",
+ "Made by AI": "Yapay zekâ ile yapıldı",
  "New question (Ctrl+N)": "Yeni soru (Ctrl+N)",
  "No answers with “%1”.": "“%1” geçen yanıt yok.",
  "No model on this computer yet": "Bu bilgisayarda henüz model yok",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "geçmişinizde %1 gün saklanır",
  "kept in your history for a day": "geçmişinizde bir gün saklanır",
  "kept in your history for a week": "geçmişinizde bir hafta saklanır",
- "not kept: your keyring is locked": "saklanmadı: anahtarlığınız kilitli",
- "Made by AI": "Yapay zekâ ile yapıldı"
+ "not kept: your keyring is locked": "saklanmadı: anahtarlığınız kilitli"
 }

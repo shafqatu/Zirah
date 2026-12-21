@@ -2,13 +2,6 @@
  "Added %1.": "%1 شامل شو.",
  "Added %1; it comes in at the next restart.": "%1 شامل شو؛ په بل بيا شروع کښې به راشي.",
  "Downloading it stopped: %1": "ډاونلوډ ودرېدو: %1",
- "Zirah %1 couldn’t be made ready.": "زره %1 تيار نۀ شو.",
- "Zirah %1 isn’t waiting for add-ons.": "زره %1 د اېډ آنونو انتظار نۀ کوي.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "زره %1 د خپلو اېډ آنونو انتظار کوي؛ صرف د حفاظت فکس بغېر د هغوي نه لګي.",
- "Zirah couldn’t reach its update server. It tries again later.": "زره خپل د اپ ډېټ سرور ته ونۀ رسېدو. وروستو به بيا کوشش وکړي.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "زره د اپ ډېټ سرور ته ونۀ رسېد. چې دا کمپيوټر آن لائن شي، بيا هڅه وکړئ.",
- "Zirah has no add-on called “%1” for this computer.": "زره د دې کمپيوټر دپاره د “%1” په نوم اېډ آن نۀ لري.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "زره په محفوظ ګرافکس شروع شو، نو دا ځل اېډ آن پرېښودلے شو.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "دا نور د زره %1 دپاره نۀ ورکولے کېږي. زره %2 ته اپ ډېټ کړئ، بيا ئې واخلئ.",
  "It isn’t signed by Zirah, so it wasn’t used.": "زره ئې سائن نۀ دے کړے، نو استعمال نۀ شو.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "پرله پسې %1 ځله شروع ډېسکټاپ ته ونۀ رسېده، نو پرېښودلے شو.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "سسټم په شروع کښې قبول نۀ کړو.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "د زره %1 دپاره لا اېډ آن نشته. زره هره ورځ چېک کوي.",
  "This driver doesn’t support this card.": "دا ډرائيور دا کارډ نۀ چلوي.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "بغېر د خپلو اېډ آنونو نه ولګېدو، او تر څو چې هغه تيار شي، ساده ګرافکس استعمالوي."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "بغېر د خپلو اېډ آنونو نه ولګېدو، او تر څو چې هغه تيار شي، ساده ګرافکس استعمالوي.",
+ "Zirah %1 couldn’t be made ready.": "زره %1 تيار نۀ شو.",
+ "Zirah %1 isn’t waiting for add-ons.": "زره %1 د اېډ آنونو انتظار نۀ کوي.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "زره %1 د خپلو اېډ آنونو انتظار کوي؛ صرف د حفاظت فکس بغېر د هغوي نه لګي.",
+ "Zirah couldn’t reach its update server. It tries again later.": "زره خپل د اپ ډېټ سرور ته ونۀ رسېدو. وروستو به بيا کوشش وکړي.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "زره د اپ ډېټ سرور ته ونۀ رسېد. چې دا کمپيوټر آن لائن شي، بيا هڅه وکړئ.",
+ "Zirah has no add-on called “%1” for this computer.": "زره د دې کمپيوټر دپاره د “%1” په نوم اېډ آن نۀ لري.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "زره په محفوظ ګرافکس شروع شو، نو دا ځل اېډ آن پرېښودلے شو."
 }

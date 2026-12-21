@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Det försvinner för gott från den här datorn. Inget annat sparas av det.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Den läser bara det du släppte, nu. Säkerhetsloggen noterar storleken, aldrig orden.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Den läser den här enda filen, nu, och inget annat i mappen. Text, Markdown eller kod, upp till 1 MB. Säkerhetsloggen noterar filens namn och storlek.",
+ "Made by AI": "Skapad av AI",
  "New question (Ctrl+N)": "Ny fråga (Ctrl+N)",
  "No answers with “%1”.": "Inga svar med ”%1”.",
  "No model on this computer yet": "Ingen modell på den här datorn än",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "sparas i din historik i %1 dagar",
  "kept in your history for a day": "sparas i din historik i en dag",
  "kept in your history for a week": "sparas i din historik i en vecka",
- "not kept: your keyring is locked": "sparas inte: din nyckelring är låst",
- "Made by AI": "Skapad av AI"
+ "not kept: your keyring is locked": "sparas inte: din nyckelring är låst"
 }

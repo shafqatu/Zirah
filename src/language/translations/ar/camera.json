@@ -53,8 +53,6 @@
  "Drop a picture on the window to read its code": "أسقط صورة على النافذة لقراءة رمزها",
  "Drop a picture with a code on the window.": "أسقط على النافذة صورة فيها رمز.",
  "E": "ق",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "يُفتح زره التقويم مع الحدث لتفحصه. لا يُضاف شيء حتى تقول ذلك هناك.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "لا تستطيع زره الكاميرا الانضمام إلى الشبكات. تسلّم الرمز إلى الشريط العلوي الذي يسألك، ويحتفظ Wi-Fi بكلمة المرور.",
  "Films": "الأفلام",
  "Films without sound": "أفلام بلا صوت",
  "Films, as WebM": "الأفلام، بصيغة WebM",
@@ -171,5 +169,7 @@
  "Yes: https": "نعم: https",
  "Yes: it hides where it goes": "نعم: يخفي وجهته",
  "Your voice, as Opus": "صوتك بصيغة Opus",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "يُفتح زره التقويم مع الحدث لتفحصه. لا يُضاف شيء حتى تقول ذلك هناك.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "لا تستطيع زره الكاميرا الانضمام إلى الشبكات. تسلّم الرمز إلى الشريط العلوي الذي يسألك، ويحتفظ Wi-Fi بكلمة المرور.",
  "a contact": "جهة اتصال"
 }

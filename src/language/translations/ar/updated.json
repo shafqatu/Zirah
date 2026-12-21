@@ -2,13 +2,6 @@
  "Added %1.": "أُضيف %1.",
  "Added %1; it comes in at the next restart.": "أُضيف %1؛ ويبدأ عمله عند إعادة التشغيل التالية.",
  "Downloading it stopped: %1": "توقف تنزيله: %1",
- "Zirah %1 couldn’t be made ready.": "تعذّر تجهيز زره %1.",
- "Zirah %1 isn’t waiting for add-ons.": "زره %1 لا ينتظر الإضافات.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "زره %1 ينتظر إضافاته؛ وحدها إصلاحات الأمان تدخل بدونها.",
- "Zirah couldn’t reach its update server. It tries again later.": "تعذّر على زره الوصول إلى خادم التحديثات. سيعيد المحاولة لاحقا.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "تعذر على زره الوصول إلى خادم التحديثات. أعد المحاولة بعد اتصال هذا الكمبيوتر بالإنترنت.",
- "Zirah has no add-on called “%1” for this computer.": "لا توجد لدى زره إضافة باسم «%1» لهذا الكمبيوتر.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "بدأ زره بالرسوميات الآمنة، ولذلك استُبعدت الإضافة هذه المرة.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "لم يعد متاحا لإصدار زره %1. حدّث إلى زره %2، ثم احصل عليه.",
  "It isn’t signed by Zirah, so it wasn’t used.": "غير موقّعة من زره، ولذلك لم تُستخدم.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "استُبعدت بعد %1 مرات بدء متتالية لم تصل إلى سطح المكتب.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "لم يقبلها النظام عند بدء التشغيل.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "لا توجد إضافة لـزره %1 بعد. يفحص زره كل يوم.",
  "This driver doesn’t support this card.": "برنامج التشغيل هذا لا يدعم هذه البطاقة.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "دخل بدون إضافاته، بالرسوميات البسيطة إلى أن تصبح جاهزة."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "دخل بدون إضافاته، بالرسوميات البسيطة إلى أن تصبح جاهزة.",
+ "Zirah %1 couldn’t be made ready.": "تعذّر تجهيز زره %1.",
+ "Zirah %1 isn’t waiting for add-ons.": "زره %1 لا ينتظر الإضافات.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "زره %1 ينتظر إضافاته؛ وحدها إصلاحات الأمان تدخل بدونها.",
+ "Zirah couldn’t reach its update server. It tries again later.": "تعذّر على زره الوصول إلى خادم التحديثات. سيعيد المحاولة لاحقا.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "تعذر على زره الوصول إلى خادم التحديثات. أعد المحاولة بعد اتصال هذا الكمبيوتر بالإنترنت.",
+ "Zirah has no add-on called “%1” for this computer.": "لا توجد لدى زره إضافة باسم «%1» لهذا الكمبيوتر.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "بدأ زره بالرسوميات الآمنة، ولذلك استُبعدت الإضافة هذه المرة."
 }

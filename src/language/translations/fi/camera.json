@@ -46,8 +46,6 @@
  "Drop a picture on the window to read its code": "Pudota kuva ikkunaan lukeaksesi sen koodin",
  "Drop a picture with a code on the window.": "Pudota ikkunaan kuva, jossa on koodi.",
  "E": "I",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah-kalenteri avautuu tapahtuman kanssa tarkistettavaksi. Mitään ei lisätä, ennen kuin sanot niin siellä.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah-kamera ei voi liittyä verkkoihin. Se antaa koodin yläpalkille, joka kysyy sinulta, ja Wi-Fi säilyttää salasanan.",
  "Films": "Elokuvat",
  "Films without sound": "Elokuvat ilman ääntä",
  "Films, as WebM": "Elokuvat WebM-muodossa",
@@ -164,5 +162,7 @@
  "Yes: https": "Kyllä: https",
  "Yes: it hides where it goes": "Kyllä: se piilottaa, minne se vie",
  "Your voice, as Opus": "Äänesi Opuksena",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah-kalenteri avautuu tapahtuman kanssa tarkistettavaksi. Mitään ei lisätä, ennen kuin sanot niin siellä.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah-kamera ei voi liittyä verkkoihin. Se antaa koodin yläpalkille, joka kysyy sinulta, ja Wi-Fi säilyttää salasanan.",
  "a contact": "yhteystieto"
 }

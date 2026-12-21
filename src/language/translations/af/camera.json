@@ -46,8 +46,6 @@
  "Drop a picture on the window to read its code": "Los ’n prent op die venster om sy kode te lees",
  "Drop a picture with a code on the window.": "Los ’n prent met ’n kode op die venster.",
  "E": "O",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalender maak oop met die geleentheid om na te gaan. Niks word bygevoeg totdat jy dit daar sê nie.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera kan nie by netwerke aansluit nie. Dit gee die kode aan die boonste balk, wat jou vra, en Wi-Fi hou die wagwoord.",
  "Films": "Films",
  "Films without sound": "Films sonder klank",
  "Films, as WebM": "Films, as WebM",
@@ -164,5 +162,7 @@
  "Yes: https": "Ja: https",
  "Yes: it hides where it goes": "Ja: dit versteek waarheen dit gaan",
  "Your voice, as Opus": "Jou stem, as Opus",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalender maak oop met die geleentheid om na te gaan. Niks word bygevoeg totdat jy dit daar sê nie.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera kan nie by netwerke aansluit nie. Dit gee die kode aan die boonste balk, wat jou vra, en Wi-Fi hou die wagwoord.",
  "a contact": "’n kontak"
 }
