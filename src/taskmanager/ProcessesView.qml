@@ -28,7 +28,7 @@ Item {
     // Zirah's own apps wear their drawings
     readonly property var drawn: ["org.zirah.Files", "org.zirah.Notes", "org.zirah.Terminal", "org.zirah.ControlPanel",
                                   "org.zirah.TaskManager", "org.zirah.Console", "org.zirah.DiskUsage", "org.zirah.Calculator",
-                                  "org.zirah.Mail", "org.zirah.Passwords", "org.zirah.Reader", "org.zirah.Installer",
+                                  "org.zirah.Mail", "org.zirah.Passwords", "org.zirah.Reader", "org.zirah.Scan", "org.zirah.Installer",
                                   "org.zirah.NetworkMonitor", "org.zirah.Downloads", "org.zirah.Screenshot", "org.zirah.Whiteboard"]
 
     // Header: names and totals, click to sort (on the panel, no fill of its own)

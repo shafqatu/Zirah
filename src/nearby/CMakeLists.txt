@@ -24,11 +24,11 @@ qt_add_library(zirah-nearby-engine STATIC
     ${CMAKE_SOURCE_DIR}/capture/trust.cpp ${CMAKE_SOURCE_DIR}/capture/trust.hpp
     ${CMAKE_SOURCE_DIR}/common/protectedcaller.cpp ${CMAKE_SOURCE_DIR}/common/protectedcaller.h
 )
-# Share by link: the phone's page (link/), with Zirah Reader's copy of TweetNaCl and the mark
-set_source_files_properties(${CMAKE_SOURCE_DIR}/reader/phone/nacl-fast.min.js PROPERTIES QT_RESOURCE_ALIAS nacl-fast.min.js)
-set_source_files_properties(${CMAKE_SOURCE_DIR}/reader/phone/mark.svg PROPERTIES QT_RESOURCE_ALIAS mark.svg)
+# Share by link: the phone's page (link/), with Zirah Scan's copy of TweetNaCl and the mark
+set_source_files_properties(${CMAKE_SOURCE_DIR}/scan/phone/nacl-fast.min.js PROPERTIES QT_RESOURCE_ALIAS nacl-fast.min.js)
+set_source_files_properties(${CMAKE_SOURCE_DIR}/scan/phone/mark.svg PROPERTIES QT_RESOURCE_ALIAS mark.svg)
 qt_add_resources(zirah-nearby-engine "nearby-link" PREFIX "/nearby-link" BASE link
-    FILES link/index.html link/page.css link/page.js ${CMAKE_SOURCE_DIR}/reader/phone/nacl-fast.min.js ${CMAKE_SOURCE_DIR}/reader/phone/mark.svg)
+    FILES link/index.html link/page.css link/page.js ${CMAKE_SOURCE_DIR}/scan/phone/nacl-fast.min.js ${CMAKE_SOURCE_DIR}/scan/phone/mark.svg)
 target_include_directories(zirah-nearby-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/capture)
 target_link_libraries(zirah-nearby-engine PUBLIC Qt6::Core Qt6::Network Qt6::DBus OpenSSL::Crypto PkgConfig::SODIUM PkgConfig::QRENCODE)
 target_compile_options(zirah-nearby-engine PRIVATE -Wall -Wextra)

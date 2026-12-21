@@ -259,7 +259,7 @@ QVariantMap lookUp(const QVariantMap &app, const QString &from)
     if (id.startsWith("org.zirah.Site.") && !path.isEmpty()) {
         // A web app (Control Panel › Web Apps): zirah-site turns it off; its
         // sign-in can stay for next time, except for a site made with Make App
-        const QString site = id.mid(16);
+        const QString site = id.mid(QLatin1String("org.zirah.Site.").size());
         info.insert("kind", "site");
         info.insert("site", site);
         info.insert("own", site.startsWith("own-"));
@@ -353,7 +353,7 @@ QVariantMap lookUp(const QVariantMap &app, const QString &from)
                 info.insert("appFile", file);
                 info.insert("sizeText", sizeText(QFileInfo(file).size()));
             }
-            package = id.startsWith(QStringLiteral("zirah-app-")) ? id.mid(11) : id;   // its settings folders are named after it
+            package = id.startsWith(QLatin1String("zirah-app-")) ? id.mid(QLatin1String("zirah-app-").size()) : id;   // its settings folders are named after it
             info.insert("version", QString());
         } else {
             info.insert("kindText", QObject::tr("Your own app entry"));

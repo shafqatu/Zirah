@@ -158,7 +158,8 @@ Item {
             one("growFiles", qsTr("Grow Your Files…"),
                 ((card === "files" && disk.roomAfterFiles >= 1e9) || (card === "gap" && seg.afterFiles === true)) && !busy,
                 card === "files" ? qsTr("No empty space right after it") : qsTr("Pick Your files first"), qsTr("extend resize enlarge partition")),
-            one("makeSmaller", qsTr("Make Your Files Smaller…"), card === "files", qsTr("Pick Your files first"), qsTr("shrink resize partition")),
+            one("makeSmaller", qsTr("Make Your Files Smaller…"), card === "files" && disk.rootFs !== "xfs",
+                card === "files" ? qsTr("XFS can’t be made smaller") : qsTr("Pick Your files first"), qsTr("shrink resize partition")),
             one("makePlace", qsTr("Make a Place for Files…"),
                 (card === "gap" && !disk.removable && !disk.stick && seg.size >= 1e9 && !busy) || (done && job.kind === "shrink-windows"),
                 card !== "gap" ? qsTr("Pick empty space first") : disk.removable || disk.stick ? qsTr("Erase the drive to use all of it") : qsTr("Too small: under 1 GB"),
@@ -687,7 +688,14 @@ Item {
                     hint: pv.disk.roomAfterFiles >= 1e9 ? qsTr("Into the %1 after it").arg(Parts.size(pv.disk.roomAfterFiles)) : qsTr("No empty space right after it")
                     onClicked: pv.commandAsked(command)
                 }
-                Act { command: "makeSmaller"; text: qsTr("Make smaller…"); hint: qsTr("From the Zirah USB stick"); onClicked: pv.commandAsked(command) }
+                Act {
+                    command: "makeSmaller"
+                    text: qsTr("Make smaller…")
+                    // XFS (Install Zirah's "Choose my own") only grows
+                    enabled: pv.disk.rootFs !== "xfs"
+                    hint: pv.disk.rootFs === "xfs" ? qsTr("XFS can’t be made smaller") : qsTr("From the Zirah USB stick")
+                    onClicked: pv.commandAsked(command)
+                }
                 Act { command: "openPart"; text: qsTr("Open in Files"); onClicked: pv.commandAsked(command) }
             }
         }

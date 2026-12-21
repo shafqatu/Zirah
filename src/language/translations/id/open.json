@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "Tidak dapat memulai %1: pengelola layanan sesi tidak dapat dijangkau.",
  "Only Zirah's sealed apps ask here.": "Hanya aplikasi tersegel Zirah yang bertanya di sini.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Hanya tautan web (http dan https) dan tautan email (mailto) yang dibuka dari sini.",
+ "That isn't a document's title.": "Itu bukan judul dokumen.",
  "That isn't a request Zirah's opener knows.": "Itu bukan permintaan yang dikenal pembuka Zirah.",
  "That link is too long to open.": "Tautan itu terlalu panjang untuk dibuka.",
  "That link isn't written correctly, so it isn't opened.": "Tautan itu tidak ditulis dengan benar, jadi tidak dibuka.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "“%1” adalah program atau skrip, jadi tidak dimulai dari sini. Jika Anda percaya, simpan lalu mulai dari Terminal.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "“%1” adalah paket perangkat lunak, jadi tidak dibuka dari sini. Simpan, lalu buka dari File jika Anda percaya.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "“%1” ditandai sebagai program (dapat dijalankan), jadi tidak dibuka dari sini.",
+ "“%1” is too big to hand on.": "“%1” terlalu besar untuk diteruskan.",
  "“%1” isn't a file.": "“%1” bukan file.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "“%1” bukan pindaian dari Zirah Pemindai, jadi tidak diteruskan.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "“%1” tidak ada di folder Anda sendiri, di drive Anda, atau di antara lampiran Email, jadi tidak dibuka dari sini.",
  "“%1” isn't text, so Notes can't open it.": "“%1” bukan teks, jadi Catatan tidak dapat membukanya."
 }

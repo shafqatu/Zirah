@@ -39,6 +39,20 @@
 #     until Welcome sets the start-up password and removes it.
 # The start-up screen says "Getting the disk ready" while it's made
 # (zirah.script, status zirah-disk:chip|no-chip, then zirah-disk-done).
+#
+# "Choose my own" (Install Zirah 0.9.6) adds lines to the mark, each
+# checked here and nothing else taken from it: format=ext4|btrfs|xfs (Your
+# files' kind), and where it goes. systemd-repart puts a new part into the
+# smallest empty piece of the disk it fits in, so Install Zirah asks for
+# (nearly) the whole piece it left between copy B and the extra places:
+# files-min= (SizeMinBytes), and with a size of the person's own
+# files-max= (SizeMaxBytes) and files-pad= (PaddingMinBytes, the rest of
+# the piece, left empty). Only the first time; later starts keep
+# files-max=, so Your files doesn't grow into the empty space by itself
+# (Disks grows it when asked; systemd-repart never shrinks a part).
+# The definitions go to /run/zirah-repart/, copies of the usual ones with
+# those lines. A new btrfs Your files packs what it saves: zirah-files-compress
+# (after it's mounted) sets that, told by /run/zirah-start/compress.
 set -u
 START=/run/zirah-start
 MARK=$START/installed
@@ -78,6 +92,35 @@ fine() { [ "$1" = 0 ] || [ "$1" = 76 ] || [ "$1" = 77 ]; }
 chip=no-chip
 [ "$(cat /sys/class/tpm/tpm0/tpm_version_major 2>/dev/null)" = 2 ] && [ -r "$PCRKEY" ] && chip=chip
 
+# The mark's "Choose my own" lines (see the top)
+format=ext4 fmin="" fmax="" fpad=""
+number() { case "$1" in ''|*[!0-9]*) return 1 ;; esac; [ "${#1}" -le 16 ]; }
+while IFS='=' read -r key value; do
+    case "$key" in
+        format) case "$value" in ext4|btrfs|xfs) format=$value ;; esac ;;
+        files-min) number "$value" && fmin=$value ;;
+        files-max) number "$value" && fmax=$value ;;
+        files-pad) number "$value" && fpad=$value ;;
+    esac
+done < "$MARK"
+own=no
+{ [ "$format" != ext4 ] || [ -n "$fmin$fmax" ]; } && own=yes
+# The definitions for chip or no-chip: the usual folder, or a copy with the mark's lines
+defs() {
+    [ "$own" = yes ] || { echo "$OWN/$1"; return; }
+    d=/run/zirah-repart/$1
+    install -d -m 755 "$d"
+    {
+        sed "s/^Format=.*/Format=$format/" "$OWN/$1/50-root.conf"
+        if [ "$new" = yes ]; then
+            [ -n "$fmin" ] && echo "SizeMinBytes=$fmin"
+            [ -n "$fpad" ] && echo "PaddingMinBytes=$fpad"
+        fi
+        [ -n "$fmax" ] && echo "SizeMaxBytes=$fmax"
+    } > "$d/50-root.conf"
+    echo "$d"
+}
+
 # The management key: a random key in a key slot of its own, kept inside the
 # encrypted partition (/var/lib/zirah/disk/management.key, root only). Once
 # Zirah runs the chip no longer unlocks the disk (the initrd closes PCR 11,
@@ -110,10 +153,11 @@ if [ "$chip" = chip ]; then
     # partition that's there already needs no key)
     keyfile=""
     [ -e "$MGMT/management.key" ] && keyfile="--key-file=$MGMT/management.key"
-    systemd-repart --dry-run=no --definitions="$OWN/chip" --definitions="$STD" $keyfile \
+    systemd-repart --dry-run=no --definitions="$(defs chip)" --definitions="$STD" $keyfile \
         --tpm2-device=auto --tpm2-pcrs="$PCRS" --tpm2-pcrlock= --tpm2-public-key="$PCRKEY" --tpm2-public-key-pcrs=11
     rc=$?
     if fine "$rc"; then
+        [ "$new" = yes ] && [ "$format" = btrfs ] && : > "$START/compress"
         if [ "$new" = yes ] && [ -e "$MGMT/management.key" ]; then
             p7=$(cat /sys/class/tpm/tpm0/pcr-sha256/7 2>/dev/null)
             srk=$(sha256sum /run/systemd/tpm2-srk-public-key.pem 2>/dev/null | cut -d' ' -f1)
@@ -125,8 +169,9 @@ if [ "$chip" = chip ]; then
     echo "The security chip didn't take the disk's key (systemd-repart: $rc); an empty key instead, until Welcome sets a start-up password" >&2
     [ "$new" = yes ] && show no-chip
 fi
-systemd-repart --dry-run=no --definitions="$OWN/no-chip" --definitions="$STD"
+systemd-repart --dry-run=no --definitions="$(defs no-chip)" --definitions="$STD"
 rc=$?
+[ "$new" = yes ] && fine "$rc" && [ "$format" = btrfs ] && : > "$START/compress"
 # Without the chip: the empty key opens it until Welcome sets the start-up
 # password; the management key gets a slot of its own beside it
 if [ "$new" = yes ] && fine "$rc" && [ -e "$MGMT/management.key" ]; then

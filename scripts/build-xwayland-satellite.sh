@@ -91,7 +91,9 @@ fi
 
 W=/var/tmp/ferrix-xwayland-satellite
 MKARCH=$([ "$ARCH" = x86-64 ] && echo "--architecture=x86-64" || true)
-limactl shell "$VM" -- sudo bash -euo pipefail -c "
+# At nice 19, behind the sessions' compiles (nice 10): an x86-64 build runs
+# for hours. The nice goes here, in the VM: one on the Mac doesn't reach it.
+limactl shell "$VM" -- sudo nice -n 19 bash -euo pipefail -c "
     mkdir -p '$W/build' '$W/cache' '$W/out' '$W/workspace'
     cd '$W'
     # The source, once, checked

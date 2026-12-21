@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "%1 शुरू नहीं हो सका: सेशन की सेवा मैनेजर तक नहीं पहुँचा जा सकता।",
  "Only Zirah's sealed apps ask here.": "यहाँ सिर्फ़ Zirah के सीलबंद ऐप पूछते हैं।",
  "Only web links (http and https) and email links (mailto) are opened from here.": "यहाँ से सिर्फ़ वेब लिंक (http और https) और ईमेल लिंक (mailto) खोले जाते हैं।",
+ "That isn't a document's title.": "यह किसी दस्तावेज़ का शीर्षक नहीं है।",
  "That isn't a request Zirah's opener knows.": "यह ऐसा अनुरोध नहीं है जिसे Zirah का ओपनर जानता हो।",
  "That link is too long to open.": "वह लिंक खोलने के लिए बहुत लंबा है।",
  "That link isn't written correctly, so it isn't opened.": "वह लिंक सही लिखा नहीं है, इसलिए नहीं खोला जाता।",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "“%1” एक प्रोग्राम या स्क्रिप्ट है, इसलिए यहाँ से शुरू नहीं होती। अगर आपको भरोसा है, तो उसे सहेजें और टर्मिनल से शुरू करें।",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "“%1” एक सॉफ़्टवेयर पैकेज है, इसलिए यहाँ से नहीं खुलता। उसे सहेजें, फिर भरोसा हो तो फ़ाइलें ऐप से खोलें।",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "“%1” प्रोग्राम के रूप में चिह्नित है (उसे चलाया जा सकता है), इसलिए यहाँ से नहीं खुलती।",
+ "“%1” is too big to hand on.": "“%1” आगे देने के लिए बहुत बड़ा है।",
  "“%1” isn't a file.": "“%1” फ़ाइल नहीं है।",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "“%1” Zirah स्कैन का स्कैन नहीं है, इसलिए आगे नहीं दिया जाता।",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "“%1” आपके अपने फ़ोल्डर, आपकी ड्राइव या मेल के अटैचमेंट में नहीं है, इसलिए यहाँ से नहीं खोली जाती।",
  "“%1” isn't text, so Notes can't open it.": "“%1” टेक्स्ट नहीं है, इसलिए नोट्स उसे नहीं खोल सकता।"
 }

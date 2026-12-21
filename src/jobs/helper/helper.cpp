@@ -141,7 +141,7 @@ int changeJob(const QString &what, const QString &id)
 
 int log(const QString &unit, qint64 from, qint64 until)
 {
-    const bool jobUnit = unit.startsWith(QLatin1String("zirah-job-")) && unit.endsWith(QLatin1String(".service")) && validId(unit.mid(11).chopped(8));
+    const bool jobUnit = unit.startsWith(QLatin1String("zirah-job-")) && unit.endsWith(QLatin1String(".service")) && validId(unit.mid(QLatin1String("zirah-job-").size()).chopped(8));
     if (!jobUnit && !ownUnit(unit)) return fail(QStringLiteral("That isn't a job's log."), 2);
     QStringList args{QStringLiteral("-u"), unit, QStringLiteral("-o"), QStringLiteral("json"), QStringLiteral("--no-pager"), QStringLiteral("-q"),
                      QStringLiteral("--output-fields=MESSAGE,PRIORITY,__REALTIME_TIMESTAMP")};

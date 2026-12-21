@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "Imeshindwa kuanzisha %1: kidhibiti cha huduma cha kipindi hakifikiki.",
  "Only Zirah's sealed apps ask here.": "Programu zilizofungwa za Zirah tu ndizo huuliza hapa.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Viungo vya wavuti (http na https) na vya barua pepe (mailto) tu ndivyo vinavyofunguliwa kutoka hapa.",
+ "That isn't a document's title.": "Hiyo si kichwa cha hati.",
  "That isn't a request Zirah's opener knows.": "Hilo si ombi ambalo kifunguaji cha Zirah kinalijua.",
  "That link is too long to open.": "Kiungo hicho ni kirefu mno kufunguliwa.",
  "That link isn't written correctly, so it isn't opened.": "Kiungo hicho hakijaandikwa vizuri, kwa hivyo hakifunguliwi.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "“%1” ni programu au hati, kwa hivyo haianzishwi kutoka hapa. Ukiiamini, ihifadhi na uianzishe kutoka Terminali.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "“%1” ni kifurushi cha programu, kwa hivyo hakifunguliwi kutoka hapa. Kihifadhi, kisha ukifungue kutoka Faili ukikiamini.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "“%1” imewekwa alama kama programu (inaweza kuendeshwa), kwa hivyo haifunguliwi kutoka hapa.",
+ "“%1” is too big to hand on.": "“%1” ni kubwa mno kukabidhiwa.",
  "“%1” isn't a file.": "“%1” si faili.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "“%1” si skani kutoka Zirah Kiskani, hivyo haikabidhiwi.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "“%1” haimo kwenye folda zako mwenyewe, kwenye viendeshi vyako wala kwenye viambatisho vya Barua, kwa hivyo haifunguliwi kutoka hapa.",
  "“%1” isn't text, so Notes can't open it.": "“%1” si maandishi, kwa hivyo Madokezo hayawezi kuifungua."
 }

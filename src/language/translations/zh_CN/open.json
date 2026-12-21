@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "无法启动 %1：无法连接会话的服务管理器。",
  "Only Zirah's sealed apps ask here.": "只有 Zirah 的封闭应用会在这里询问。",
  "Only web links (http and https) and email links (mailto) are opened from here.": "这里只会打开网页链接（http 和 https）和电子邮件链接（mailto）。",
+ "That isn't a document's title.": "这不是文档标题。",
  "That isn't a request Zirah's opener knows.": "这不是 Zirah 的打开程序认识的请求。",
  "That link is too long to open.": "该链接太长，无法打开。",
  "That link isn't written correctly, so it isn't opened.": "该链接的写法不正确，因此不会打开。",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "“%1”是程序或脚本，因此不会从这里启动。如果你信任它，请保存后在终端中启动。",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "“%1”是软件包，因此不会从这里打开。如果你信任它，请保存后在文件管理器中打开。",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "“%1”被标记为程序（可以运行），因此不会从这里打开。",
+ "“%1” is too big to hand on.": "“%1”太大，无法转交。",
  "“%1” isn't a file.": "“%1”不是文件。",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "“%1”不是 Zirah 扫描生成的扫描件，因此不会转交。",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "“%1”不在你自己的文件夹、你的驱动器或邮件的附件中，因此不会从这里打开。",
  "“%1” isn't text, so Notes can't open it.": "“%1”不是文本，因此笔记无法打开它。"
 }

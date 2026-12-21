@@ -230,7 +230,7 @@ struct Job
 QString mark(const QByteArray &environ)
 {
     for (const QByteArray &e : environ.split('\0'))
-        if (e.startsWith("ZIRAH_BOX_CALL=")) return QString::fromLatin1(e.mid(16));
+        if (const QByteArrayView pre("ZIRAH_BOX_CALL="); e.startsWith(pre)) return QString::fromLatin1(e.mid(pre.size()));
     return {};
 }
 

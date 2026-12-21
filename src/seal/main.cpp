@@ -115,11 +115,15 @@ struct Spec
 const std::vector<Spec> &specs()
 {
     static const std::vector<Spec> all{
-        // Zirah Reader: no network (scanning's network part runs as its own
-        // service: zirah-reader-scan.socket); its folder, shared with that helper
+        // Zirah Reader: no network; the pages Zirah Scan hands over, to read
+        // (zirah-scan-out: Zirah Scan writes there, the helper never)
         {"reader", "/usr/bin/zirah-reader", true, false,
-         {{"zirah-reader", true, true}, {"zirah-reader-scan", false, false}, {"zirah-open", false, false},
-          {"zirah-print-jobs", true, true}, {"zirah-mail", false, true}}},
+         {{"zirah-scan-out", false, true}, {"zirah-open", false, false}, {"zirah-print-jobs", true, true}, {"zirah-mail", false, true}}},
+        // Zirah Scan: no network (scanners' and phones' part runs as its own
+        // service: zirah-scan-helper.socket); its folder, shared with that
+        // helper; the hand-off folder Zirah Reader reads finished pages from
+        {"scan", "/usr/bin/zirah-scan", true, false,
+         {{"zirah-scan", true, true}, {"zirah-scan-helper", false, false}, {"zirah-scan-out", true, true}, {"zirah-open", false, false}}},
         // Mail: the network, and the keyring's own socket for account passwords
         {"mail", "/usr/bin/zirah-mail", true, true,
          {{"zirah-mail", true, true}, {"zirah-keyring", false, false}, {"zirah-open", false, false}, {"zirah-print-jobs", true, true},

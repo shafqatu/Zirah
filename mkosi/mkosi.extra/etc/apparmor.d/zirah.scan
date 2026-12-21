@@ -1,0 +1,174 @@
+# Zirah: Zirah Scan (src/scan) turns paper into PDFs and pictures. Scanners
+# and phones are reached by its helper, which is on the network
+# (zirah.scan-helper), and what comes back is read here: a scanner's pages,
+# and a phone's photos, which are pictures from outside. So a booby-trapped
+# page must not reach the rest of your account. It may read and write
+# documents in your home folder's own (visible) folders and on removable
+# drives (where scans are saved), keep its own settings and pages, hand
+# finished pages to Zirah Reader (zirah-scan-out, which Reader may only
+# read), and read the desktop's look. It can't use the network (the helper
+# does), can't write anything that runs later (hidden files, version-control
+# hooks, desktop entries, programs), can't read other apps' data, and talks
+# to other programs only where this file says. Other apps start through
+# zirah-open, which checks what's asked.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-scan /usr/bin/zirah-scan {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/qt6>
+  include <abstractions/wayland>
+  include <abstractions/mesa>
+  include <abstractions/dri-enumerate>
+  include <abstractions/nameservice-strict>
+  include <abstractions/private-files-strict>
+
+  # No network: the helper reaches scanners and phones
+  deny network inet,
+  deny network inet6,
+  # Unix sockets. NOT ENFORCED on Zirah's kernel (Debian's 6.12: no AppArmor
+  # mediation of Unix sockets by path), so only "network unix" itself holds,
+  # and Wayland needs it; the walls (src/seal) keep other sockets out of
+  # sight. The socket rules below say which ones it needs, for a kernel that
+  # enforces them.
+  network unix,
+
+  # ---- No D-Bus ----------------------------------------------------------
+  # Zirah's kernel has no AppArmor D-Bus mediation, so "dbus" rules here
+  # would be allowed whatever they say. Zirah Scan uses neither bus; a second
+  # start hands its request to the first over its own socket.
+  deny @{run}/user/@{uid}/bus rw,
+  deny @{run}/user/@{uid}/at-spi/{,**} rw,
+  deny /run/dbus/system_bus_socket rw,
+  deny /tmp/dbus-* rw,
+  deny dbus,
+  owner @{run}/user/@{uid}/zirah-scan.instance rw,
+  owner @{run}/user/@{uid}/zirah-scan.instance.lock* rwk,
+
+  # ---- The system --------------------------------------------------------
+  # (Tesseract reads the text in-process: its languages are in /usr/share)
+
+  /usr/bin/zirah-scan mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  /dev/dri/* rw,
+  @{sys}/devices/** r,
+  @{sys}/class/** r,
+  @{PROC}/@{pid}/** r,
+  owner @{HOME}/.drirc r,
+  owner @{HOME}/{.XCompose,.config/XCompose} r,
+
+  # ---- Documents ---------------------------------------------------------
+
+  # Scans are saved as PDFs or pictures in the home folder's own folders (not
+  # the hidden ones) and on removable drives, where Zirah Reader may write too
+  owner @{HOME}/ r,
+  owner @{HOME}/[^.]** rwkl,
+  owner /media/*/ r,
+  owner /media/*/** rwk,
+
+  # ---- Zirah Scan's own files --------------------------------------------
+
+  # Settings (~/.config/zirah/scan.conf; Qt saves through an unnamed file it
+  # then names, the #<number>, and locks with scan.conf.lock)
+  owner @{HOME}/.config/zirah/ rw,
+  owner @{HOME}/.config/zirah/#[0-9]*[0-9] rw,
+  owner @{HOME}/.config/zirah/scan.conf rwl -> @{HOME}/.config/zirah/#[0-9]*[0-9],
+  owner @{HOME}/.config/zirah/scan.conf.?????? rwl -> @{HOME}/.config/zirah/#[0-9]*[0-9],
+  owner @{HOME}/.config/zirah/scan.conf.lock* rwk,
+  # Pages not saved yet, the scanner's pages as they come, SANE's list of
+  # USB scanners (scan-pages-*, scan-store-*, scan-sane)
+  owner @{HOME}/.cache/zirah/ w,
+  owner @{HOME}/.cache/zirah/scan-*/{,**} rwkl,
+  # Its folder in /run/user/<uid>, shared with its helper (scans, the phone's
+  # locked pages, the list of USB scanners for SANE); sealed, the helper is a
+  # service of the session reached on its socket
+  owner @{run}/user/@{uid}/zirah-scan/{,**} rwkl,
+  owner @{run}/user/@{uid}/zirah-scan-helper/socket rw,
+  # Finished pages for Zirah Reader (zirah-open scanned), which reads them there
+  owner @{run}/user/@{uid}/zirah-scan-out/{,**} rwkl,
+  # Qt's temporary files and folders (zirah-scan-XXXXXX, the phone's
+  # zirah-scan-phone-XXXXXX), and unnamed ones
+  owner /tmp/{zirah-scan,qt_temp}[-.]* rwk,
+  owner /tmp/{zirah-scan,qt_temp}[-.]*/{,**} rwkl,
+  owner /tmp/#[0-9]*[0-9] rw,
+  # Wayland buffers, if Qt can't make them in memory
+  owner @{run}/user/@{uid}/wayland-shm-* rw,
+
+  # The desktop's look as the shell saved it, and the person's own
+  # wallpapers: read only
+  owner @{HOME}/.config/zirah/shell.json r,
+  # What the professor's pen goes around (src/common/helpmark.h)
+  owner @{HOME}/.config/zirah/mark.json r,
+  owner @{HOME}/.local/share/zirah/wallpapers/{,**} r,
+
+  # ---- Never what runs later, or another app's data -----------------------
+  # (A deny wins over every allow above. The hidden folders aren't allowed at
+  # all; these are named so a broader rule added later can't open them.)
+
+  # Hidden files and folders inside the visible ones and on drives: .git,
+  # .envrc, .vscode, editors' and build tools' settings
+  deny @{HOME}/[^.]**/.** wl,
+  deny /media/*/**/.** wl,
+  deny /**/.{git,hg,svn,bzr,vscode,idea,devcontainer,husky,cargo,direnv}{,/**} wl,
+  deny /**/.{envrc,env,gitconfig,gitmodules,npmrc,yarnrc,yarnrc.yml,pre-commit-config.yaml,exrc,nvim.lua,lvimrc} wl,
+  # Shell start-up files at any depth
+  deny /**/.{bashrc,bash_profile,bash_login,bash_logout,profile,zshenv,zprofile,zshrc,zlogin,zlogout,inputrc} wl,
+  # Desktop entries anywhere; programs on the PATH; installed single-file
+  # apps (~/Applications); Linux boxes' own bin folders
+  deny /**.desktop wl,
+  deny @{HOME}/bin/{,**} wl,
+  deny @{HOME}/Applications/{,**} wl,
+  deny "@{HOME}/Linux files/*/bin/{,**}" wl,
+  # What the session runs or reads at start, and the apps it knows
+  deny @{HOME}/.config/{systemd,environment.d,autostart,containers}/{,**} wl,
+  deny @{HOME}/.config/{,zirah-}mimeapps.list wl,
+  deny @{HOME}/.local/bin/{,**} wl,
+  # Which Linux box answers a command in Terminal, and which folders it sees
+  deny @{HOME}/.local/share/zirah/box-commands/{,**} wl,
+  deny @{HOME}/.{config,cache}/zirah/lockers/{,**} wl,
+  deny @{HOME}/.local/share/applications/{,**} wl,
+  deny @{HOME}/.recently-used.xbel* w,
+  deny @{HOME}/.local/share/recently-used.xbel* w,
+  # Caches other programs load: fonts and compiled shaders (Mesa's llvmpipe
+  # keeps machine code there), and Qt's own for this app (compiled QML and
+  # shaders); the app works without them
+  deny @{HOME}/.{,cache/}fontconfig/** w,
+  deny @{HOME}/.cache/mesa_shader_cache{,_db}/** w,
+  deny @{HOME}/.cache/Zirah/{,**} rwkl,
+  # Other apps' sockets and data, Zirah Reader's among them
+  deny @{run}/user/@{uid}/{systemd,gnupg,podman,pipewire-*,pulse,doc,dconf,zirah-keyring}{,/**} rw,
+  deny @{run}/user/@{uid}/{docker.sock,openssh_agent,wayfire-*.socket} rw,
+  deny @{HOME}/.local/share/zirah/{mail,certificates,passwords,keyring,boxes,reader}/{,**} rwkl,
+  deny @{HOME}/.config/zirah/{passwords.json,mail.json,lockers.json} rwkl,
+  deny @{HOME}/.cache/zirah/{mail,reader}/{,**} rwkl,
+
+  # ---- Other programs ----------------------------------------------------
+
+  # Its walls (src/seal): it starts again through zirah-seal, which gives it
+  # namespaces of its own where the session bus, systemd's sockets and other
+  # programs' sockets aren't there at all (what the Unix-socket and D-Bus rules
+  # here say, but 6.12 doesn't enforce)
+  /usr/libexec/zirah-seal Px,
+  # Zirah Reader (finished pages handed back), links and Files: through
+  # zirah-open, which checks the request and starts the app (in its own
+  # profile); sealed, it passes the request to its socket
+  /usr/libexec/zirah-open Px,
+  # Scanners and phones (the network) are its helper's, in its own profile;
+  # started from here only when it isn't sealed (sealed, it's a service of
+  # the session, zirah-scan-helper.socket)
+  /usr/bin/zirah-scan-helper Px,
+  # PDFs are made through the safe PDF reader, in its own sealed profile
+  /usr/libexec/zirah-pdf-render Px,
+  # The safe reader talks over a socket pair; it, the helper and zirah-open
+  # may be stopped when they don't answer
+  unix (send, receive) type=stream peer=(label=zirah-pdf-render),
+  signal (send) set=(term, kill) peer=zirah-open,
+  signal (send) set=(term, kill) peer=zirah-pdf-render,
+  signal (send) set=(term, kill) peer=zirah-scan-helper,
+
+  include if exists <local/zirah.scan>
+}

@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "Impossible de démarrer %1 : le gestionnaire de services de la session est injoignable.",
  "Only Zirah's sealed apps ask here.": "Seules les apps scellées de Zirah demandent ici.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "Seuls les liens web (http et https) et les liens e-mail (mailto) sont ouverts d’ici.",
+ "That isn't a document's title.": "Ce n’est pas le titre d’un document.",
  "That isn't a request Zirah's opener knows.": "Ce n’est pas une demande que l’ouvreur de Zirah connaît.",
  "That link is too long to open.": "Ce lien est trop long pour être ouvert.",
  "That link isn't written correctly, so it isn't opened.": "Ce lien n’est pas écrit correctement, il n’est donc pas ouvert.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "« %1 » est un programme ou un script, il n’est donc pas lancé d’ici. Si vous lui faites confiance, enregistrez-le et lancez-le depuis Terminal.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "« %1 » est un paquet logiciel, il n’est donc pas ouvert d’ici. Enregistrez-le, puis ouvrez-le depuis Fichiers si vous lui faites confiance.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "« %1 » est marqué comme programme (il pourrait être exécuté), il n’est donc pas ouvert d’ici.",
+ "“%1” is too big to hand on.": "« %1 » est trop volumineux pour être transmis.",
  "“%1” isn't a file.": "« %1 » n’est pas un fichier.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "« %1 » n’est pas une numérisation de Zirah Numérisation : il n’est donc pas transmis.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "« %1 » n’est ni dans vos propres dossiers, ni sur vos lecteurs, ni parmi les pièces jointes de Mail : il n’est donc pas ouvert d’ici.",
  "“%1” isn't text, so Notes can't open it.": "« %1 » n’est pas du texte, Notes ne peut donc pas l’ouvrir."
 }

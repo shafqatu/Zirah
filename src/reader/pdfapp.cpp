@@ -10,6 +10,8 @@
 #include <QImage>
 #include <QPainter>
 #include <QPainterPath>
+#include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QUuid>
@@ -21,6 +23,7 @@
 namespace
 {
 QStringList s_startFiles;
+QVariantMap s_startScan;
 QVariantMap s_testOptions;
 
 QString settingsFile()
@@ -94,6 +97,47 @@ QStringList PdfApp::startFiles() const { return s_startFiles; }
 QVariantMap PdfApp::testOptions() const { return s_testOptions; }
 
 void PdfApp::requestOpen(const QStringList &files) { emit openRequested(files); }
+void PdfApp::requestScan(const QVariantMap &scan) { if (!scan.isEmpty()) emit scanArrived(scan); }
+void PdfApp::setStartScan(const QVariantMap &scan) { s_startScan = scan; }
+QVariantMap PdfApp::startScan() const { return s_startScan; }
+
+QVariantMap PdfApp::scanFrom(const QStringList &args)
+{
+    QVariantMap scan;
+    for (const QString &a : args) {
+        for (const char *name : {"insert-scan", "into", "where", "at"}) {
+            const QString prefix = QStringLiteral("--%1=").arg(QLatin1String(name));
+            if (a.startsWith(prefix)) scan.insert(QLatin1String(name), a.mid(prefix.size()));
+        }
+    }
+    // zirah-open checked them; here again, since anything that can start
+    // zirah-reader can write these: a PDF in the hand-off folder, a number, a place
+    static const QRegularExpression token(QStringLiteral("^[A-Za-z0-9]{16,64}$"));
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-scan-out");
+    const QFileInfo file(scan.value("insert-scan").toString());
+    const QString where = scan.value("where").toString();
+    bool ok = false;
+    const int at = scan.value("at").toString().toInt(&ok);
+    if (!file.isFile() || file.isSymLink() || QDir::cleanPath(file.absolutePath()) != QDir::cleanPath(folder) || file.suffix().toLower() != QLatin1String("pdf")
+        || !token.match(scan.value("into").toString()).hasMatch() || !QStringList{"after", "before", "instead"}.contains(where) || !ok || at < 1)
+        return {};
+    return {{"file", file.absoluteFilePath()}, {"token", scan.value("into")}, {"where", where}, {"at", at}};
+}
+
+QString PdfApp::openScan() const { return zirah::askOpener({QStringLiteral("scan")}); }
+
+QString PdfApp::scanInto(const QString &title, int pages, int page, bool isSigned) const
+{
+    static const char letters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    QString token;
+    for (int i = 0; i < 24; ++i) token += QLatin1Char(letters[QRandomGenerator::system()->bounded(62)]);
+    // A title zirah-open takes: one line, at most 300 characters
+    QString shown = title.simplified().left(300);
+    if (shown.isEmpty()) shown = tr("Untitled");
+    const QString why = zirah::askOpener({QStringLiteral("scan-into"), token, QString::number(qMax(1, pages)),
+                                          QString::number(qBound(1, page, qMax(1, pages))), isSigned ? QStringLiteral("1") : QStringLiteral("0"), shown});
+    return why.isEmpty() ? token : QString();
+}
 
 QString PdfApp::kindOf(const QString &path) const
 {

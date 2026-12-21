@@ -124,7 +124,6 @@ qt_add_qml_module(zirah-control-panel
         PrivacyPage.qml
         CameraPrivacy.qml
         PrintersPage.qml
-        ScanDialog.qml
         BackupPage.qml
         VersionsCard.qml
         RestoreDialog.qml
@@ -294,7 +293,6 @@ qt_add_qml_module(zirah-control-panel
         typingsettings.cpp typingsettings.h ${CMAKE_SOURCE_DIR}/common/cjkfonts.cpp ${CMAKE_SOURCE_DIR}/common/cjkfonts.h
         clipsettings.cpp clipsettings.h
         printing.cpp printing.h
-        scanning.cpp scanning.h
         backupsettings.cpp backupsettings.h
         # Accounts: signing in to Google and Microsoft (Mail's OAuth code), the shared accounts.json
         accountsignin.cpp accountsignin.h

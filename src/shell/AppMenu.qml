@@ -22,7 +22,7 @@ Item {
     readonly property var w: Shell.focused
     readonly property string app: w.app || ""
     readonly property bool site: app.startsWith("org.zirah.Site.")
-    readonly property string siteId: site ? app.slice(16) : ""
+    readonly property string siteId: site ? app.slice("org.zirah.Site.".length) : ""
     readonly property string appName: w.name || ""
     readonly property int viewId: w.id || 0
     readonly property bool shown: Shell.openPanel === "appmenu"

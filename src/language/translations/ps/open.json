@@ -3,6 +3,7 @@
  "Couldn't start %1: the session's service manager can't be reached.": "%1 شروع نۀ شو: د سېشن سروس مېنېجر ته رسېدل نۀ کېږي.",
  "Only Zirah's sealed apps ask here.": "دلته صرف د زره سيل شوي ايپونه تپوس کوي.",
  "Only web links (http and https) and email links (mailto) are opened from here.": "دلته نه صرف وېب لنکونه (http او https) او د اي مېل لنکونه (mailto) کولاؤ کېږي.",
+ "That isn't a document's title.": "دا د يو دستاويز عنوان نۀ دے.",
  "That isn't a request Zirah's opener knows.": "دا داسې غوښتنه نۀ ده چې د زره کولاوونکے پروګرام ئې پېژني.",
  "That link is too long to open.": "هغه لنک د کولاؤ کولو دپاره ډېر اوږد دے.",
  "That link isn't written correctly, so it isn't opened.": "هغه لنک صحيح نۀ دے ليکلے شوے، نو نۀ کولاؤ کېږي.",
@@ -18,7 +19,9 @@
  "“%1” is a program or a script, so it isn't started from here. If you trust it, save it and start it from Terminal.": "“%1” پروګرام يا سکرپټ دے، نو دلته نه نۀ شروع کېږي. که پرې باور لرئ، محفوظ ئې کړئ او د ټرمينل نه ئې شروع کړئ.",
  "“%1” is a software package, so it isn't opened from here. Save it, then open it from Files if you trust it.": "“%1” د سافټ وېر پېکېج دے، نو دلته نه نۀ کولاؤ کېږي. محفوظ ئې کړئ، بيا که پرې باور لرئ، د فائلونو نه ئې کولاؤ کړئ.",
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "“%1” د پروګرام په توګه نښه شوے دے (چلېدے شي)، نو دلته نه نۀ کولاؤ کېږي.",
+ "“%1” is too big to hand on.": "“%1” د مخکښې لېږلو دپاره ډېر لوئ دے.",
  "“%1” isn't a file.": "“%1” فائل نۀ دے.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "“%1” د زرہ سکېن سکېن نۀ دے، نو مخکښې نۀ لېږلے کېږي.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "“%1” نۀ ستاسو په خپلو فولډرونو کښې دے، نۀ ستاسو په ډرائيوونو، او نۀ د مېل په اټېچمنټونو کښې، نو دلته نه نۀ کولاؤ کېږي.",
  "“%1” isn't text, so Notes can't open it.": "“%1” ټيکسټ نۀ دے، نو نوټس ئې نۀ شي کولاؤ کولے."
 }

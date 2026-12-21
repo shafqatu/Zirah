@@ -1,0 +1,14 @@
+# Sealed Zirah: a new btrfs Your files ("Choose my own" in Install Zirah)
+# packs what it saves. See /usr/lib/zirah/zirah-files-compress.
+[Unit]
+Description=Your files packs what it saves
+DefaultDependencies=no
+ConditionPathExists=/run/zirah-start/compress
+RequiresMountsFor=/sysroot/var/lib
+After=sysroot.mount
+Before=initrd-fs.target sysroot-etc.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/zirah/zirah-files-compress
