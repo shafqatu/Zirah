@@ -20,10 +20,6 @@
   "%n trobat",
   "%n trobats"
  ],
- "%n hours ago": [
-  "Fa %n hora",
-  "Fa %n hores"
- ],
  "%n more are hard to read too.": [
   "%n més també és difícil de llegir.",
   "%n més també són difícils de llegir."
@@ -267,7 +263,6 @@
  "Save a Command…": "Desa una ordre…",
  "Save a command": "Desa una ordre",
  "Save a command…": "Desa una ordre…",
- "Saved as %1.": "Desat com a %1.",
  "Saved commands": "Ordres desades",
  "Saved. It’s in Commands (%1).": "Desada. És a Ordres (%1).",
  "Saved. It’s in Commands (Ctrl+Shift+P).": "Desada. És a Ordres (Ctrl+Maj+P).",
