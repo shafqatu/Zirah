@@ -1054,8 +1054,13 @@ void AiService::pollStart()
     const QString st = unitProperty(m_engineUnit, QStringLiteral("org.freedesktop.systemd1.Unit"), QStringLiteral("ActiveState")).toString();
     if (st == QLatin1String("failed") || (st == QLatin1String("inactive") && m_startClock.elapsed() > 3000)) {
         const QString result = unitProperty(m_engineUnit, QStringLiteral("org.freedesktop.systemd1.Service"), QStringLiteral("Result")).toString();
+        // One the person added: most likely its file, or a kind of model this engine doesn't know yet
+        const QString inUse = m_state.value(QLatin1String("model")).toString();
         startEnded(false, result == QLatin1String("oom-kill")
                               ? kOutOfMemory
+                          : isOwn(inUse)
+                              ? QStringLiteral("%1 didn’t load: its file may be damaged, or be a kind of model Zirah’s engine doesn’t know yet. Choose another in the Models menu.")
+                                    .arg(model(inUse).value(QLatin1String("name")).toString())
                               : QStringLiteral("The professor’s AI didn’t start. Zirah checks its walls at every start; the system log says more."));
         return;
     }
@@ -1727,6 +1732,11 @@ void AiService::choose(Request &r)
         const QString key = o.value(QLatin1String("key")).toString(), label = o.value(QLatin1String("label")).toString(), now = o.value(QLatin1String("now")).toString();
         const QJsonArray values = o.value(QLatin1String("values")).toArray();
         const bool onOff = values.size() == 2 && values.contains(QStringLiteral("on")) && values.contains(QStringLiteral("off"));
+        // A setting offered without its value named (the text size) needs two of its
+        // words: "write a cover letter" once made the text Larger
+        if (o.value(QLatin1String("free")).toBool()
+            && QSet<QString>(topicWords(label + QLatin1Char(' ') + o.value(QLatin1String("words")).toString())).intersect(asked).size() < 2)
+            continue;
         for (const QJsonValue &x : values) {
             const QString value = x.toString();
             if (key.isEmpty() || value.isEmpty() || value.compare(now, Qt::CaseInsensitive) == 0) continue;   // already so
@@ -1765,6 +1775,16 @@ void AiService::choose(Request &r)
     // something: "open Paint so I can draw a cat"
     static const QRegularExpression openFirst(QStringLiteral("\\b(open|launch|start|run|go to|bring up|take me)\\b"), QRegularExpression::CaseInsensitiveOption);
     if (!handed && picturesCantWhy().isEmpty() && asksForPicture(r.req) && !openFirst.match(lastWords(r.req, false)).hasMatch())
+        choices.clear();
+    // Asked to write something, the writing is the answer too: its words are the
+    // letter's, not orders ("Write a cover letter for a library job" once opened
+    // Zirah Reader and Zirah Jobs, and made the text Larger)
+    static const QRegularExpression writes(QStringLiteral(
+        "^\\W*(?:(?:please|pls|can you|could you|would you|will you|kindly|help me)[ ,]+)*"
+        "(write|draft|compose|rewrite|reword|translate|summari[sz]e|proofread|polish|shorten|outline|brainstorm)\\b"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression opensToo(QStringLiteral("\\b(open|launch|bring up|take me to)\\b"), QRegularExpression::CaseInsensitiveOption);
+    if (writes.match(lastWords(r.req, false)).hasMatch() && !opensToo.match(lastWords(r.req, false)).hasMatch())
         choices.clear();
     if (choices.isEmpty()) { answer(r); return; }
 

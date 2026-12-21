@@ -173,10 +173,14 @@ Item {
                     }
                 }
             }
-            // The choices
+            // The choices: with little room (a side sheet open, larger text) Think it
+            // through keeps only its bulb, and a long model name is cut short
             Item {
+                id: choices
                 width: parent.width
                 height: 36
+                TextMetrics { id: thinkWords; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold; text: qsTr("Think it through") }
+                readonly property bool tight: plus.width + styleChip.width + thinkWords.advanceWidth + 43 + 12 + rightRow.width + 12 > width
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 6
@@ -198,7 +202,7 @@ Item {
                     ChoiceChip {
                         objectName: "thinkItThrough"
                         icon: Look.icons.bulb
-                        label: qsTr("Think it through")
+                        label: choices.tight ? "" : qsTr("Think it through")
                         on: box.view ? box.view.options.think === true : false
                         enabled: box.view ? box.view.modelCanThink : false
                         tip: enabled ? qsTr("Thinks before answering, and shows it: slower, better at sums, plans and tricky questions")
@@ -207,11 +211,13 @@ Item {
                     }
                 }
                 Row {
+                    id: rightRow
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
                     ChoiceChip {
                         id: modelChip
+                        maxLabel: Math.max(80, choices.width * 0.3)
                         objectName: "composerModel"
                         plain: true
                         hasDot: true
@@ -271,6 +277,7 @@ Item {
         property bool bold: false
         property color dot: "transparent"
         property bool hasDot: false
+        property real maxLabel: 0
         signal clicked()
         height: 32
         width: chipRow.implicitWidth + (label === "" ? 18 : 22)
@@ -292,6 +299,8 @@ Item {
             Text {
                 visible: chip.label !== ""
                 anchors.verticalCenter: parent.verticalCenter
+                width: chip.maxLabel > 0 ? Math.min(implicitWidth, chip.maxLabel) : implicitWidth
+                elide: Text.ElideRight
                 text: chip.label
                 color: chip.on && !Look.mono ? (Look.dark ? "#93C5FD" : Look.primary) : Look.ink
                 font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: chip.bold || chip.on ? Font.DemiBold : Font.Normal
