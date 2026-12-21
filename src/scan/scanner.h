@@ -107,7 +107,7 @@ class Scanner : public QObject
     void setState(const QString &state);
     void fail(int code, const QString &err, const QString &fallback);
     void findUsbScanners();
-    void writeUsbConfig();
+    void writeSaneConfig();
     void listDevices();
     void readOptions();
     bool parseOptions(const QString &out);
