@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "Encara s’està executant: no s’ha donat la contrasenya de l’administrador.",
  "It’s your own job, so no password is needed.": "És un treball propi, de manera que no cal cap contrasenya.",
  "Job": "Treball",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Treball",
  "Jobs": "Treballs",
  "Jobs that run for the whole computer": "Treballs que s’executen per a tot l’ordinador",
  "Jobs whose last run didn’t finish": "Treballs l’última execució dels quals no ha acabat",

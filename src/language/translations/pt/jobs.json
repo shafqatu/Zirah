@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "Ainda está em execução: a palavra-passe do administrador não foi dada.",
  "It’s your own job, so no password is needed.": "É uma tarefa sua, por isso não é preciso palavra-passe.",
  "Job": "Tarefa",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Tarefa",
  "Jobs": "Tarefas",
  "Jobs that run for the whole computer": "Tarefas que são executadas para todo o computador",
  "Jobs whose last run didn’t finish": "Tarefas cuja última execução não terminou",
