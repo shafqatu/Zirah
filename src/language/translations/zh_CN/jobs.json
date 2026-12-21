@@ -55,6 +55,7 @@
  "It waited two minutes for the network, then left this run. It runs again at its next time.": "它等了两分钟网络，然后放弃了这次运行。它会在下次时间再次运行。",
  "It was stopped after %1, by you or because the computer was shutting down.": "它在 %1 后被停止，原因是你停止了它，或电脑正在关机。",
  "Job": "任务",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "任务",
  "Kept as you wrote it. Zirah checks it with systemd.": "保持你写的样子。Zirah 会用 systemd 检查它。",
  "Like cron, it starts again at midnight, so the last gap of the day is shorter.": "和 cron 一样，它会在午夜重新开始，因此一天中最后一个间隔会更短。",
  "Like cron, it starts again at the top of each hour, so the gap before :00 is shorter.": "和 cron 一样，它会在每个整点重新开始，因此 :00 之前的间隔会更短。",

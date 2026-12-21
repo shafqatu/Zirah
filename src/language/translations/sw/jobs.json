@@ -55,6 +55,7 @@
  "It waited two minutes for the network, then left this run. It runs again at its next time.": "Ilisubiri mtandao kwa dakika mbili, kisha ikaacha uendeshaji huu. Inaendeshwa tena wakati wake unaofuata.",
  "It was stopped after %1, by you or because the computer was shutting down.": "Ilisimamishwa baada ya %1, na wewe au kwa sababu kompyuta ilikuwa inazima.",
  "Job": "Kazi",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Kazi",
  "Kept as you wrote it. Zirah checks it with systemd.": "Imehifadhiwa kama ulivyoandika. Zirah inaikagua kwa systemd.",
  "Like cron, it starts again at midnight, so the last gap of the day is shorter.": "Kama cron, inaanza tena usiku wa manane, kwa hivyo pengo la mwisho la siku ni fupi zaidi.",
  "Like cron, it starts again at the top of each hour, so the gap before :00 is shorter.": "Kama cron, inaanza tena mwanzoni mwa kila saa, kwa hivyo pengo kabla ya :00 ni fupi zaidi.",

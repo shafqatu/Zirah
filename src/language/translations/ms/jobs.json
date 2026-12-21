@@ -55,6 +55,7 @@
  "It waited two minutes for the network, then left this run. It runs again at its next time.": "Ia menunggu rangkaian selama dua minit, kemudian meninggalkan larian ini. Ia berjalan semula pada masa seterusnya.",
  "It was stopped after %1, by you or because the computer was shutting down.": "Ia dihentikan selepas %1, oleh anda atau kerana komputer sedang dimatikan.",
  "Job": "Kerja",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Kerja",
  "Kept as you wrote it. Zirah checks it with systemd.": "Disimpan seperti yang anda tulis. Zirah menyemaknya dengan systemd.",
  "Like cron, it starts again at midnight, so the last gap of the day is shorter.": "Seperti cron, ia bermula semula pada tengah malam, jadi jurang terakhir dalam hari itu lebih pendek.",
  "Like cron, it starts again at the top of each hour, so the gap before :00 is shorter.": "Seperti cron, ia bermula semula pada awal setiap jam, jadi jurang sebelum :00 lebih pendek.",

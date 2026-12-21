@@ -55,6 +55,7 @@
  "It waited two minutes for the network, then left this run. It runs again at its next time.": "Nó đã chờ mạng hai phút, rồi bỏ lần chạy này. Nó chạy lại vào lần tiếp theo.",
  "It was stopped after %1, by you or because the computer was shutting down.": "Nó bị dừng sau %1, do bạn hoặc do máy tính đang tắt.",
  "Job": "Công việc",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Công việc",
  "Kept as you wrote it. Zirah checks it with systemd.": "Giữ nguyên như bạn viết. Zirah kiểm tra nó với systemd.",
  "Like cron, it starts again at midnight, so the last gap of the day is shorter.": "Giống cron, nó bắt đầu lại lúc nửa đêm, nên khoảng cách cuối ngày ngắn hơn.",
  "Like cron, it starts again at the top of each hour, so the gap before :00 is shorter.": "Giống cron, nó bắt đầu lại ở đầu mỗi giờ, nên khoảng cách trước :00 ngắn hơn.",

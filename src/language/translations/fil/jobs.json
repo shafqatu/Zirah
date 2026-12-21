@@ -55,6 +55,7 @@
  "It waited two minutes for the network, then left this run. It runs again at its next time.": "Naghintay ito ng dalawang minuto para sa network, saka iniwan ang takbong ito. Tatakbo ulit ito sa susunod nitong oras.",
  "It was stopped after %1, by you or because the computer was shutting down.": "Itinigil ito pagkatapos ng %1, ng ikaw o dahil nagsa-shut down ang computer.",
  "Job": "Gawain",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Gawain",
  "Kept as you wrote it. Zirah checks it with systemd.": "Itinatago gaya ng isinulat mo. Sinusuri ito ng Zirah gamit ang systemd.",
  "Like cron, it starts again at midnight, so the last gap of the day is shorter.": "Gaya ng cron, nagsisimula itong muli sa hatinggabi, kaya mas maikli ang huling agwat ng araw.",
  "Like cron, it starts again at the top of each hour, so the gap before :00 is shorter.": "Gaya ng cron, nagsisimula itong muli sa simula ng bawat oras, kaya mas maikli ang agwat bago ang :00.",
