@@ -140,6 +140,7 @@ Pop {
                     onTextChanged: { if (length > 500) remove(500, length); if (activeFocus) ownTimer.restart() }
                     // typing keeps the box open, also once the words are saved
                     onActiveFocusChanged: if (activeFocus) opts.editingOwn = true; else opts.saveOwn()
+                    SpellCheck { field: "ask/own-style"; place: qsTr("Ask Professor’s own answer style"); app: "Ask Professor" }
                     Text { anchors.fill: parent; visible: ownField.text === ""; wrapMode: Text.Wrap; text: qsTr("How you like answers, e.g. “Warm and short, with a list when there are steps. Call me Sam.”"); color: Look.muted; font: ownField.font }
                 }
             }

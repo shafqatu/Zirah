@@ -118,6 +118,7 @@ Item {
                                 Accessible.name: qsTr("About you")
                                 onTextChanged: { if (length > 1000) remove(1000, length); if (sheet.visible) aboutTimer.restart() }
                                 onActiveFocusChanged: if (!activeFocus) sheet.saveAbout()
+                                SpellCheck { field: "ask/about-you"; place: qsTr("Ask Professor’s “About you”"); app: "Ask Professor" }
                                 Text {
                                     anchors.fill: parent
                                     visible: about.text === ""

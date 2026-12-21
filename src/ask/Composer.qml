@@ -149,6 +149,7 @@ Item {
                     Accessible.name: qsTr("Your question")
                     onCursorRectangleChanged: inputFlick.ensureVisible(cursorRectangle)
                     onTextChanged: refitLater.restart()
+                    SpellCheck { field: "ask/question"; place: qsTr("Ask Professor’s question"); app: "Ask Professor" }
                     Keys.onPressed: (e) => {
                         const enter = e.key === Qt.Key_Return || e.key === Qt.Key_Enter
                         if (enter && (e.modifiers & Qt.ShiftModifier)) return               // a new line

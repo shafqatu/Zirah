@@ -1,7 +1,8 @@
 import QtQuick
 import Zirah.Ui
 
-// A few lines in the person's own words, with a hint while it's empty.
+// A few lines in the person's own words, with a hint while it's empty; their
+// spelling is checked (one place for all of them: "Don't check spelling here").
 Rectangle {
     id: box
     property alias text: edit.text
@@ -39,6 +40,7 @@ Rectangle {
             onTextChanged: box.edited(text)
             onCursorRectangleChanged: flick.follow(cursorRectangle)
             Keys.onTabPressed: (e) => { nextItemInFocusChain().forceActiveFocus(); e.accepted = true }
+            SpellCheck { field: "problems/words"; place: qsTr("Your words in Report a problem"); app: "Report a problem" }
         }
     }
     Text {
