@@ -37,7 +37,9 @@ Glass {
     visible: index >= 0 && info.ran === true && opacity > 0
     width: buttons.implicitWidth + 8
     height: 34
-    x: parent ? parent.width - width - 22 : 0
+    x: parent ? Math.max(4, parent.width - width - 22) : 0
+    // A narrow side shows the buttons without their words (names stay for screen readers)
+    readonly property bool compact: parent ? parent.width < 600 : false
     y: Math.max(4, Math.min((info.top || 0) - height + 4, (parent ? parent.height : 0) - height - 4))
     Accessible.role: Accessible.ToolBar
     Accessible.name: qsTr("This command")
@@ -64,6 +66,7 @@ Glass {
             PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; lineWidth: 2; path: b.path; color: b.accent ? Theme.c.accent : Theme.c.text }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: !bar.compact
                 text: b.label
                 color: b.accent ? Theme.c.accent : Theme.c.text
                 font.family: bar.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Medium

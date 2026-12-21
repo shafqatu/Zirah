@@ -438,7 +438,8 @@ Item {
             readonly property bool on: TerminalApp.scheme === "" && !TerminalApp.pairOn
             readonly property var l: pane.baseLook
             width: parent.width
-            height: 46
+            // Taller when its words are (Urdu's script stands higher than Latin letters)
+            height: Math.max(46, matchWords.implicitHeight + 14)
             activeFocusOnTab: true
             Accessible.role: Accessible.RadioButton
             Accessible.name: qsTr("Match the desktop")
@@ -489,6 +490,7 @@ Item {
                 }
             }
             Column {
+                id: matchWords
                 anchors.left: matchPage.right; anchors.leftMargin: 10
                 anchors.right: parent.right; anchors.rightMargin: 28
                 anchors.verticalCenter: parent.verticalCenter

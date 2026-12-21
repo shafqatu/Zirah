@@ -369,6 +369,7 @@ class TerminalView : public QQuickItem
     void programLink(const QByteArray &payload);
     void programProgress(const QByteArray &payload);
     int blockAtLine(qint64 line) const;          // the block holding a line, or -1
+    std::function<void()> blockMover(int oldCols, int oldRows, int newCols);
     qint64 blockLastLine(int index) const;
     void repaintBlock(int index);
     void dropOldBlocks();
