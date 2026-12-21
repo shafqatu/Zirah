@@ -3,8 +3,8 @@ import Zirah.Ui
 import Zirah.App
 
 // An answer's words, laid out as the boards show them: paragraphs, numbered
-// steps in small purple circles, bullets, and commands in a box with Copy
-// (a command is shown as text to copy, never run). A paragraph after the
+// steps in small purple circles, bullets, tables (board AIWindow "An answer")
+// and commands in a box with Copy (a command is shown as text to copy, never run). A paragraph after the
 // last step is quieter, like the boards' closing line. Plain text in, so
 // nothing in an answer can draw or link anything else.
 Column {
@@ -25,16 +25,27 @@ Column {
         // A model's thinking, when it shows it, isn't part of the answer
         const clean = text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/^\s+/, "")
         const out = []
-        let para = [], code = null
+        let para = [], code = null, table = null
         const flush = () => { if (para.length) { out.push({ kind: "p", text: para.join("<br>") }); para = [] } }
+        const endTable = () => { if (table && table.rows.length) out.push(table); table = null }
+        const cells = (line) => line.replace(/^\|/, "").replace(/\|\s*$/, "").split("|").map(c => inline(c.trim()))
         for (const raw of clean.split("\n")) {
             if (code !== null) {
                 if (/^\s*```/.test(raw)) { out.push({ kind: "code", text: code.join("\n") }); code = null }
                 else code.push(raw)
                 continue
             }
-            if (/^\s*```/.test(raw)) { flush(); code = []; continue }
+            if (/^\s*```/.test(raw)) { flush(); endTable(); code = []; continue }
             const line = raw.trim()
+            // | a | b |: a table; its |---| line only says where the head ends
+            if (/^\|.*\|$/.test(line)) {
+                flush()
+                if (/^\|[\s:|-]+\|$/.test(line)) continue
+                if (!table) table = { kind: "table", rows: [] }
+                table.rows.push(cells(line))
+                continue
+            }
+            endTable()
             if (line === "") { flush(); continue }
             let m = /^(\d{1,2})[.)]\s+(.*)$/.exec(line)
             if (m) { flush(); out.push({ kind: "step", n: m[1], text: inline(m[2]) }); continue }
@@ -45,6 +56,7 @@ Column {
             para.push(inline(line))
         }
         if (code !== null) out.push({ kind: "code", text: code.join("\n") })
+        endTable()
         flush()
         // After the last step, a closing line is quieter
         let lastStep = -1
@@ -63,7 +75,8 @@ Column {
         delegate: Loader {
             required property var modelData
             width: answer.width
-            sourceComponent: modelData.kind === "code" ? codeBlock : (modelData.kind === "step" || modelData.kind === "bullet") ? stepBlock : textBlock
+            sourceComponent: modelData.kind === "code" ? codeBlock : modelData.kind === "table" ? tableBlock
+                           : (modelData.kind === "step" || modelData.kind === "bullet") ? stepBlock : textBlock
             property var block: modelData
         }
     }
@@ -122,6 +135,81 @@ Column {
                 color: Look.ink
                 lineHeight: 1.18
                 font.family: Theme.t.font; font.pixelSize: Theme.fs(answer.fontSize)
+            }
+        }
+    }
+    // A table: the head on a tint, lines between rows, columns as wide as their words need
+    Component {
+        id: tableBlock
+        Rectangle {
+            id: tableBox
+            readonly property var block: parent ? parent.block : ({ rows: [] })
+            readonly property var rows: block.rows || []
+            readonly property int cols: rows.reduce((n, r) => Math.max(n, r.length), 0)
+            // Each column's share, in letters: at least its longest word (no word
+            // is broken while there's room), then as much of its longest cell
+            // (at most 40) as the width allows
+            readonly property real letter: Theme.fs(answer.fontSize - 0.5) * 0.6
+            readonly property var shares: {
+                const mins = [], prefs = []
+                for (let c = 0; c < cols; ++c) {
+                    let word = 3, cell = 4
+                    for (const r of rows) {
+                        const t = String(r[c] || "").replace(/<[^>]+>/g, "")
+                        cell = Math.max(cell, t.length)
+                        for (const w of t.split(/\s+/)) word = Math.max(word, w.length)
+                    }
+                    mins.push(word + 2)
+                    prefs.push(Math.max(word + 2, Math.min(cell, 40)))
+                }
+                const sum = a => a.reduce((x, y) => x + y, 0)
+                const room = Math.max(1, (width - 24) / letter), minSum = sum(mins), prefSum = sum(prefs)
+                const w = room <= minSum ? mins : room >= prefSum ? prefs
+                        : mins.map((m, i) => m + (prefs[i] - m) * (room - minSum) / Math.max(1, prefSum - minSum))
+                const total = sum(w) || 1
+                return w.map(x => x / total)
+            }
+            width: parent ? parent.width : 0
+            implicitHeight: tableCol.implicitHeight
+            radius: Look.ir
+            color: "transparent"
+            border.width: 1
+            border.color: Look.line
+            clip: true
+            Column {
+                id: tableCol
+                width: parent.width
+                Repeater {
+                    model: tableBox.rows
+                    delegate: Rectangle {
+                        id: rowBox
+                        required property var modelData
+                        required property int index
+                        width: tableCol.width
+                        height: rowCells.implicitHeight + 14
+                        color: index === 0 ? Look.quote : "transparent"
+                        Rectangle { visible: rowBox.index > 0; width: parent.width; height: 1; color: Look.line }
+                        Row {
+                            id: rowCells
+                            x: 12; y: 7
+                            width: parent.width - 24
+                            Repeater {
+                                model: tableBox.cols
+                                delegate: Text {
+                                    required property int index
+                                    width: rowCells.width * tableBox.shares[index]
+                                    rightPadding: 10
+                                    text: rowBox.modelData[index] || ""
+                                    textFormat: Text.StyledText
+                                    wrapMode: Text.Wrap
+                                    color: Look.ink
+                                    font.family: Theme.t.font; font.pixelSize: Theme.fs(answer.fontSize - 0.5)
+                                    font.weight: rowBox.index === 0 || index === 0 ? Font.DemiBold : Font.Normal
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

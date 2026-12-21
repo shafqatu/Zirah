@@ -1,19 +1,22 @@
 import QtQuick
 import Zirah.Ui
 
-// The paper clip's list: recent text files from Documents, Downloads and the
-// Desktop to hand over, drawn in the theme (no GTK dialog). Any other text
-// file can be dropped on the window.
+// The + menu's list: recent files the professor can read from Documents,
+// Downloads and the Desktop, to hand over (or, for Add a model, .gguf model
+// files there and in a models folder), drawn in the theme (no GTK dialog).
+// Any other file can be dropped on the window.
 Item {
     id: picker
     anchors.fill: parent
     visible: false
     z: 50
     property var files: []
+    property string kind: ""                 // "" or "model"
     signal picked(string path)
 
-    function open() {
-        files = Ask.findFiles()
+    function open(what) {
+        kind = what || ""
+        files = Ask.findFiles(kind)
         visible = true
         list.forceActiveFocus()
     }
@@ -25,13 +28,12 @@ Item {
         return Qt.formatDate(d, "d MMM")
     }
 
-    MouseArea { anchors.fill: parent; onClicked: picker.close() }
+    MouseArea { objectName: "closePicker"; anchors.fill: parent; onClicked: picker.close() }
 
     Glass {
         id: card
         kind: "menu"
-        anchors.right: parent.right; anchors.rightMargin: 14
-        anchors.bottom: parent.bottom; anchors.bottomMargin: 62
+        anchors.centerIn: parent
         width: Math.min(parent.width - 28, 400)
         height: Math.min(parent.height - 80, col.implicitHeight + 24)
         MouseArea { anchors.fill: parent }   // clicks on the card stay on it
@@ -41,13 +43,14 @@ Item {
             width: parent.width - 24
             spacing: 8
             Text {
-                text: qsTr("Hand it a text file")
+                text: picker.kind === "model" ? qsTr("Add a model file") : qsTr("Hand it a file")
                 color: Look.t.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold
             }
             Text {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: qsTr("Recent text, Markdown and code from Documents, Downloads and the Desktop. Any other text file can be dropped on this window.")
+                text: picker.kind === "model" ? qsTr(".gguf files in Downloads, Documents, the Desktop and a models folder. Another can be dropped on this window.")
+                      : qsTr("Recent documents, PDFs, spreadsheets, slides, pictures, text and code from Documents, Downloads and the Desktop. Any other can be dropped on this window.")
                 color: Look.t.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
             }
             Text {
@@ -55,7 +58,7 @@ Item {
                 width: parent.width
                 wrapMode: Text.Wrap
                 topPadding: 8; bottomPadding: 8
-                text: qsTr("No text files there yet.")
+                text: picker.kind === "model" ? qsTr("No .gguf files there.") : qsTr("No files there yet.")
                 color: Look.t.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
             }
             ListView {
@@ -78,7 +81,12 @@ Item {
                         radius: Look.rowR
                         color: rowMouse.containsMouse || list.currentIndex === row.index && list.activeFocus ? Look.t.hover : "transparent"
                     }
-                    PathIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 18; lineWidth: 1.8; color: Look.aiInk; path: Look.icons.file }
+                    PathIcon {
+                        x: 8; anchors.verticalCenter: parent.verticalCenter; size: 18; lineWidth: 1.8
+                        readonly property var look: Look.kindLook({ name: row.modelData.name, kind: "" })
+                        color: picker.kind === "model" || Look.mono ? Look.ink : look.ink
+                        path: picker.kind === "model" ? Look.icons.chip : look.icon
+                    }
                     Column {
                         x: 34; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 42
@@ -88,6 +96,7 @@ Item {
                     }
                     MouseArea {
                         id: rowMouse
+                        objectName: "pickFile"
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor

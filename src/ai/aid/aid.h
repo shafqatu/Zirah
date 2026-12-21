@@ -16,14 +16,19 @@
 // administrator's password.
 //
 // Answers stream back to the asker only (targeted signals Token, Done,
-// Failed), never to everyone on the bus. The log (/var/lib/zirah-ai/log,
+// Failed, and Thinking when the chat window asked for Think it through),
+// never to everyone on the bus. The chat window's wishes (style, about,
+// project, think, creativity, answerIn) and its names for conversations
+// (purpose "title") are in wishes.h. The log (/var/lib/zirah-ai/log,
 // 30 days, root only) keeps who asked from where, what kind of thing was
 // handed and how big, which model answered, and which suggestion was used:
 // never the words.
 #include <QDBusContext>
 #include <QDBusMessage>
+#include <QDBusUnixFileDescriptor>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
@@ -102,6 +107,22 @@ public slots:
     QString Paint(const QString &request);
     void StopPaint(const QString &id);
 
+    // The person's own models (0.9.6; the user, 21 Dec 2026: "i should be able
+    // to include any model my choice, not just limited list"): any chat model
+    // in a .gguf file, from this computer or from Hugging Face. Zirah hasn't
+    // checked them, so adding one asks an administrator; they run walled off
+    // like the listed ones. Removing one is Remove.
+    // LookUp: a Hugging Face link or "owner/name"; returns a token, and only
+    // the caller hears LookedUp(token, json {ok, why, repo, revision, page,
+    // pick, files: [{path, bytes, needGB, memText, fits, parts}]}).
+    QString LookUp(const QString &link);
+    // One of the files LookUp found: downloaded like a listed model, checked
+    // against the fingerprint Hugging Face gives, then against its header
+    void AddLink(const QString &repo, const QString &revision, const QString &path);
+    // A .gguf file the person hands over open (so the service reads only what
+    // they may read), copied in; name is what it's called on their computer
+    void AddFile(const QDBusUnixFileDescriptor &file, const QString &name);
+
 signals:
     void Changed();
 
@@ -153,6 +174,15 @@ private:
     QJsonObject pictureList() const;
     QJsonObject pictureFile(const QString &id) const;
     QJsonObject anyFile(const QString &id) const;
+    // The person's own models (own.json)
+    void loadOwn();
+    bool saveOwn();
+    bool isOwn(const QString &id) const;
+    void dropOwn(const QString &id);
+    QString ownChecked(const QString &id, const QString &path);   // "" when the file can hold a conversation
+    void lookUp(const QString &caller, const QString &token, const QString &link);
+    void copySome();
+    void copyFailed(const QString &why);
     bool have(const QString &id) const;
     QJsonObject hardware() const;
     bool fits(const QJsonObject &m, const QJsonObject &hw) const;
@@ -184,6 +214,7 @@ private:
     void afterAnswer(Request &r);
     QString known(const Request &r) const;
     QJsonArray buildMessages(const QJsonObject &req, const QString &purpose) const;
+    int roomFor(const QJsonObject &req) const;
     static QString officePrompt(const QString &purpose);
     QJsonObject officeStatus() const;
     void finish(const QString &id, const QJsonObject &result);
@@ -260,6 +291,12 @@ private:
     QString m_dlState;             // "", downloading, waiting (metered), checking, failed
     QString m_dlError;
     QTimer m_changedSoon;
+    // a handed .gguf file being copied in (the download's fields say how far)
+    QFile m_copyFrom;
+    QTimer m_copyTimer;
+    // the person's own models, and what Hugging Face said each page has
+    QJsonArray m_own;
+    QHash<QString, QJsonObject> m_looked;   // "repo@revision" → {files: [{path, bytes, sha256}]}
 
     // pictures
     QStringList m_pictureQueue;    // picture files still to download, after the one downloading

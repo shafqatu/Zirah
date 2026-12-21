@@ -62,6 +62,7 @@ install(CODE "
 
 # ---- the service and the wall check
 add_executable(zirah-aid aid/main.cpp aid/aid.cpp aid/aid.h aid/engine.cpp aid/engine.h aid/painter.cpp aid/painter.h
+               aid/wishes.h aid/gguf.h
                # Search by meaning's model and engine (src/meaning)
                ../meaning/engine/meaningservice.cpp ../meaning/engine/meaningservice.h ../meaning/engine/fetcher.cpp ../meaning/engine/fetcher.h
                ../meaning/engine/embedclient.cpp ../meaning/engine/embedclient.h)
@@ -70,6 +71,16 @@ target_link_libraries(zirah-aid PRIVATE Qt6::Core Qt6::DBus Qt6::Network)
 add_executable(zirah-ai-wallcheck wallcheck.cpp)
 set_target_properties(zirah-ai-wallcheck PROPERTIES AUTOMOC OFF)
 install(TARGETS zirah-aid zirah-ai-wallcheck RUNTIME DESTINATION ${CMAKE_INSTALL_LIBEXECDIR}/zirah)
+
+# Tests for the pure parts (the person's wishes, own models' .gguf headers):
+# scripts/dev.sh --in-vm tests ai
+find_package(Qt6 6.8 QUIET COMPONENTS Test)
+if(Qt6Test_FOUND)
+    qt_add_executable(zirah-ai-tests aid/tests/tst_ai.cpp aid/wishes.h aid/gguf.h)
+    set_target_properties(zirah-ai-tests PROPERTIES EXCLUDE_FROM_ALL TRUE)
+    target_include_directories(zirah-ai-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/aid)
+    target_link_libraries(zirah-ai-tests PRIVATE Qt6::Core Qt6::Test)
+endif()
 install(FILES zirah-aid.service zirah-aid-resume.service zirah-ai-engine.service zirah-ai-engine-gpu.service
               zirah-ai-paint.service zirah-ai-paint-gpu.service DESTINATION lib/systemd/system)
 install(FILES org.zirah.AI.conf DESTINATION share/dbus-1/system.d)

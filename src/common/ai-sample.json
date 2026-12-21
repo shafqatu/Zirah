@@ -149,6 +149,26 @@
    "since": "",
    "fits": false,
    "recommended": false
+  },
+  {
+   "id": "own-3f9a1c2b7d",
+   "own": true,
+   "name": "Llama 3.2 3B Instruct",
+   "by": "bartowski",
+   "tier": "Q4_K_M",
+   "what": "Added by you from bartowski/Llama-3.2-3B-Instruct-GGUF",
+   "from": "https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF",
+   "bytes": 2019377696,
+   "needGB": 3.5,
+   "memText": "8 GB",
+   "speed": 0,
+   "smart": 0,
+   "ctx": 8192,
+   "installed": true,
+   "inUse": false,
+   "since": "2026-12-19",
+   "fits": true,
+   "recommended": false
   }
  ],
  "download": {},
@@ -325,5 +345,411 @@
    "fullName": "Sam Lee"
   }
  ],
- "comment": "Made-up status for pictures (ZIRAH_AI_SAMPLE). Set state to off, nomodel, starting, working or paused; download {id, state, done, total, rate} for the other steps. sampleUsedGB and samplePeople stand in for this computer's memory in use and its accounts."
+ "comment": "Made-up status for pictures (ZIRAH_AI_SAMPLE). Set state to off, nomodel, starting, working or paused; download {id, state, done, total, rate} for the other steps. sampleUsedGB and samplePeople stand in for this computer's memory in use and its accounts.",
+ "sampleHistory": [],
+ "sampleChats": [
+  {
+   "id": "garden1",
+   "title": "Garden plan for spring",
+   "ago": 7200,
+   "starred": false,
+   "project": "garden",
+   "options": {
+    "style": "plain",
+    "think": true,
+    "creativity": "balanced"
+   },
+   "turns": [
+    {
+     "q": "When should I plant peas, lettuce and carrots here? Make me a calendar.",
+     "at": 0,
+     "files": [
+      {
+       "name": "seeds-2026.pdf",
+       "kind": "pdf",
+       "kindWord": "PDF",
+       "pages": 4,
+       "partWord": "page",
+       "how": "whole",
+       "chars": 5200,
+       "text": ""
+      }
+     ],
+     "shown": 1,
+     "versions": [
+      {
+       "answer": "Peas in March, lettuce from late March, carrots in April.",
+       "docs": [],
+       "model": "qwen3-4b",
+       "modelName": "Qwen3 4B",
+       "ms": 12000,
+       "suggestions": []
+      },
+      {
+       "answer": "In a cold, rainy town the soil warms late, so start a little after the usual dates and use the sketch’s sunny bed first.\n\n| Crop | Sow | Where | Pick |\n|---|---|---|---|\n| Peas | Mid March | Bed 1, along the fence | June–July |\n| Lettuce | Late March, then every 3 weeks | Bed 2, half shade | May–October |\n| Carrots | Mid April | Bed 3, sandy end | July–September |\n\nThe allotment rules ask for paths of 60 cm between beds, so keep Bed 2 a little narrower than the sketch.",
+       "docs": [
+        {
+         "title": "Planting calendar",
+         "done": true,
+         "text": "- Early March: cover Bed 1 with fleece to warm the soil\n- Mid March: sow peas along the fence, 5 cm deep\n- Late March: first lettuce in Bed 2; again every three weeks\n- Mid April: carrots in Bed 3, thinly, in rows 15 cm apart\n- May: net the carrots against carrot fly\n- June: first peas; keep picking so more come"
+        }
+       ],
+       "thinking": "They garden in the north of England, so frosts run late. The seed list says the peas are an early kind…",
+       "thinkMs": 14000,
+       "model": "qwen3-4b",
+       "modelName": "Qwen3 4B",
+       "ms": 31000,
+       "suggestions": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "laptop1",
+   "title": "Why does my laptop get warm?",
+   "ago": 18000,
+   "turns": [
+    {
+     "q": "Why does my laptop get warm when I watch videos?",
+     "at": 0,
+     "files": [],
+     "shown": 0,
+     "versions": [
+      {
+       "answer": "Playing video keeps the graphics chip busy, and a thin laptop has little room to lose the heat. It’s normal up to about 80 °C. Keep the air vents underneath clear: a soft surface like a bed covers them.",
+       "docs": [],
+       "thinking": "",
+       "thinkMs": 0,
+       "model": "qwen3-4b",
+       "modelName": "Qwen3 4B",
+       "ms": 24000,
+       "suggestions": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "landlord1",
+   "title": "Email to the landlord",
+   "ago": 25200,
+   "turns": [
+    {
+     "q": "Write a polite email to my landlord about the boiler that keeps going out.",
+     "at": 0,
+     "files": [],
+     "shown": 0,
+     "versions": [
+      {
+       "answer": "Here’s an email you can send.",
+       "docs": [
+        {
+         "title": "Email about the boiler",
+         "done": true,
+         "text": "Dear Mr Hughes,\n\nThe boiler at 14 Elm Street has gone out four times this month, most recently on Sunday night. Could someone look at it this week? I’m in after 5 pm on weekdays.\n\nThank you,\nSam"
+        }
+       ],
+       "thinking": "",
+       "thinkMs": 0,
+       "model": "qwen3-4b",
+       "modelName": "Qwen3 4B",
+       "ms": 24000,
+       "suggestions": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "python1",
+   "title": "Python: rename photos by date",
+   "ago": 97200,
+   "starred": true,
+   "turns": [
+    {
+     "q": "A Python script to rename my photos by the date they were taken",
+     "at": 0,
+     "files": [],
+     "shown": 0,
+     "versions": [
+      {
+       "answer": "This reads each photo’s date from its EXIF data and renames it to 2026-12-20 14.03.jpg.",
+       "docs": [
+        {
+         "title": "rename_photos.py",
+         "done": true,
+         "text": "```python\nfrom pathlib import Path\nfrom PIL import Image\n\nfor p in Path('.').glob('*.jpg'):\n    taken = Image.open(p).getexif().get(306)\n    if taken:\n        new = taken.replace(':', '-', 2).replace(':', '.') + '.jpg'\n        p.rename(p.with_name(new))\n```"
+        }
+       ],
+       "thinking": "",
+       "thinkMs": 0,
+       "model": "qwen3-4b",
+       "modelName": "Qwen3 4B",
+       "ms": 24000,
+       "suggestions": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tax1",
+   "title": "Explain this tax letter",
+   "ago": 108000,
+   "project": "paperwork",
+   "turns": [
+    {
+     "q": "What does this letter want me to do?",
+     "at": 0,
+     "files": [
+      {
+       "name": "tax-letter.jpg",
+       "kind": "photo",
+       "kindWord": "Picture",
+       "how": "whole",
+       "chars": 1400,
+       "text": ""
+      }
+     ],
+     "shown": 0,
+     "versions": [
+      {
+       "answer": "It says your tax code changed in April, so you paid £84 too much. You don’t need to do anything: the money comes back in your January pay. Keep the letter with your tax papers.",
+       "docs": [],
+       "thinking": "",
+       "thinkMs": 0,
+       "model": "qwen3-4b",
+       "modelName": "Qwen3 4B",
+       "ms": 24000,
+       "suggestions": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "urdu1",
+   "title": "Urdu poem, in English",
+   "ago": 259200,
+   "turns": [
+    {
+     "q": "What does this verse say, in English?",
+     "at": 0,
+     "files": [],
+     "shown": 0,
+     "versions": [
+      {
+       "answer": "Roughly: “The road is long, and the lamp is small, but the one who walks with a friend does not count the miles.”",
+       "docs": [],
+       "thinking": "",
+       "thinkMs": 0,
+       "model": "qwen3-4b",
+       "modelName": "Qwen3 4B",
+       "ms": 24000,
+       "suggestions": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "trip1",
+   "title": "Trip packing list",
+   "ago": 345600,
+   "starred": true,
+   "turns": [
+    {
+     "q": "Packing list for two nights of camping by the sea",
+     "at": 0,
+     "files": [],
+     "shown": 0,
+     "versions": [
+      {
+       "answer": "Here’s a list by bag.",
+       "docs": [
+        {
+         "title": "Packing list",
+         "done": true,
+         "text": "- Tent and pegs\n- Two sleeping bags and mats\n- Camp stove, gas and a lighter\n- Torch and spare batteries\n- Rain jackets\n- First-aid kit and sun cream"
+        }
+       ],
+       "thinking": "",
+       "thinkMs": 0,
+       "model": "qwen3-4b",
+       "modelName": "Qwen3 4B",
+       "ms": 24000,
+       "suggestions": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hole1",
+   "title": "What is a black hole?",
+   "ago": 432000,
+   "turns": [
+    {
+     "q": "What is a black hole?",
+     "at": 0,
+     "files": [],
+     "shown": 0,
+     "versions": [
+      {
+       "answer": "A place where so much matter is squeezed so tightly that nothing, not even light, can get out once it comes too close.",
+       "docs": [],
+       "thinking": "",
+       "thinkMs": 0,
+       "model": "qwen3-4b",
+       "modelName": "Qwen3 4B",
+       "ms": 24000,
+       "suggestions": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "budget1",
+   "title": "Budget for December",
+   "ago": 777600,
+   "project": "paperwork",
+   "turns": [
+    {
+     "q": "Help me plan a budget for December",
+     "at": 0,
+     "files": [],
+     "shown": 0,
+     "versions": [
+      {
+       "answer": "Start with what must be paid, then the presents.",
+       "docs": [],
+       "thinking": "",
+       "thinkMs": 0,
+       "model": "qwen3-4b",
+       "modelName": "Qwen3 4B",
+       "ms": 24000,
+       "suggestions": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "letter1",
+   "title": "Cover letter for the library job",
+   "ago": 1036800,
+   "project": "jobs",
+   "turns": [
+    {
+     "q": "Write a cover letter for the library assistant job",
+     "at": 0,
+     "files": [],
+     "shown": 0,
+     "versions": [
+      {
+       "answer": "Here’s a first go.",
+       "docs": [
+        {
+         "title": "Cover letter",
+         "done": true,
+         "text": "Dear Ms Patel,\n\nI would like to apply for the library assistant post…"
+        }
+       ],
+       "thinking": "",
+       "thinkMs": 0,
+       "model": "qwen3-4b",
+       "modelName": "Qwen3 4B",
+       "ms": 24000,
+       "suggestions": []
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "sampleProjects": [
+  {
+   "id": "garden",
+   "name": "Garden",
+   "about": "Spring planting for the back garden",
+   "hue": "#16A34A",
+   "created": 0,
+   "instructions": "You help me plan a small garden in a cold, rainy town in the north of England. Keep answers practical, use the sketch and the seed list, and say when something needs a frost-free week.",
+   "files": [
+    {
+     "name": "Allotment rules.docx",
+     "kind": "office",
+     "kindWord": "Word",
+     "bytes": 48210,
+     "pages": 9,
+     "partWord": "page",
+     "parts": [
+      "Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. Rules. "
+     ]
+    },
+    {
+     "name": "seeds-2026.pdf",
+     "kind": "pdf",
+     "kindWord": "PDF",
+     "bytes": 182000,
+     "pages": 4,
+     "partWord": "page",
+     "parts": [
+      "Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. Seed list. "
+     ]
+    },
+    {
+     "name": "garden-sketch.jpg",
+     "kind": "photo",
+     "kindWord": "Picture",
+     "bytes": 1200000,
+     "pages": 0,
+     "partWord": "",
+     "parts": [
+      "Bed 1 fence, Bed 2 shade, Bed 3 sandy"
+     ]
+    },
+    {
+     "name": "last-year.md",
+     "kind": "markdown",
+     "kindWord": "Markdown",
+     "bytes": 3100,
+     "pages": 0,
+     "partWord": "",
+     "parts": [
+      "Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. Last year: peas too early. "
+     ]
+    }
+   ]
+  },
+  {
+   "id": "paperwork",
+   "name": "Paperwork",
+   "about": "Letters, bills and the budget",
+   "hue": "#D97706",
+   "created": 0,
+   "instructions": "Explain things simply and tell me if I need to do anything.",
+   "files": []
+  },
+  {
+   "id": "jobs",
+   "name": "Job hunt",
+   "about": "Applications and cover letters",
+   "hue": "#7C3AED",
+   "created": 0,
+   "instructions": "",
+   "files": []
+  }
+ ],
+ "sampleProfile": {
+  "about": "I’m Sam. I live in Leeds, I garden, and I’m learning Python. Keep it simple and call me Sam.",
+  "ownStyle": ""
+ },
+ "sampleDefaults": {
+  "style": "plain",
+  "think": false,
+  "creativity": "balanced"
+ }
 }

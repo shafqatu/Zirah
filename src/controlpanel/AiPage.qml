@@ -41,6 +41,11 @@ Column {
     readonly property var rec: models.find((m) => m.id === s.recommended) || null
     readonly property bool strict: s.level === "strict"
     function model(id) { return models.find((m) => m.id === id) || null }
+    // What a model needs, in words: models.json says "16 GB, or an 8 GB graphics card"
+    function memWords(m) {
+        const r = /^(\d+(?:\.\d+)?) GB, or an? (\d+(?:\.\d+)?) GB graphics card$/.exec(m.memText || "")
+        return r ? qsTr("%1 GB, or a graphics card with %2 GB").arg(r[1]).arg(r[2]) : (m.memText || "")
+    }
     // Memory: the computer's, what's in use now, what a model takes while awake
     readonly property real memGB: hw.memGB || 0
     property real usedGB: 0
@@ -532,7 +537,7 @@ Column {
                                 color: parent.ink; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
                             }
                         }
-                        Text { width: list.colFits - 6; elide: Text.ElideRight; text: qsTr("Needs %1").arg(row.m.memText); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
+                        Text { width: list.colFits - 6; elide: Text.ElideRight; text: qsTr("Needs %1").arg(page.memWords(row.m)); color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11) }
                     }
                 }
                 MouseArea { id: rowMouse; anchors.fill: parent; hoverEnabled: true; enabled: row.canPick; cursorShape: Qt.PointingHandCursor; onClicked: page.chosen = row.m.id }
@@ -1019,6 +1024,13 @@ Column {
                         spacing: 7
                         PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; lineWidth: 2.4; path: page.ic.plus; color: page.c.mono ? page.c.text : page.c.accent }
                         Link { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Get another model"); onActivated: page.startPicking() }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
+                        // Any other chat model in a .gguf file (0.9.6): Ask Professor's Add a model
+                        Link {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: qsTr("Add one of your own")
+                            onActivated: { const why = ControlPanel.openAppWith("org.zirah.Ask", ["--add-model"], "zirah-ask"); if (why) page.host.toast(why) }
+                        }
                     }
                 }
                 // Room left over, then the disk at the foot
@@ -1216,6 +1228,7 @@ Column {
                         readonly property int keep: AiHistory.keepDays
                         text: "<b>" + qsTr("History:") + "</b> "
                               + (keep === 0 ? qsTr("not kept")
+                                 : keep < 0 ? qsTr("kept until you delete them, locked with your password") + " · " + (AiHistory.count === 1 ? qsTr("1 answer") : qsTr("%1 answers").arg(AiHistory.count))
                                  : (keep === 1 ? qsTr("kept 1 day, locked with your password") : qsTr("kept %1 days, locked with your password").arg(keep))
                                    + " · " + (AiHistory.count === 1 ? qsTr("1 answer") : qsTr("%1 answers").arg(AiHistory.count)))
                         color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12)

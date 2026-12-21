@@ -1,0 +1,262 @@
+import QtQuick
+import Zirah.Ui
+
+// Add a model of your own (0.9.6; the user, 21 Dec 2026: "i should be able to
+// include any model my choice, not just limited list"; "File or Hugging Face
+// link"): any chat model in a .gguf file, from this computer or from a
+// Hugging Face page. Zirah hasn't checked it, so adding asks an
+// administrator's password; it runs walled off like the listed ones.
+Item {
+    id: sheet
+    anchors.fill: parent
+    visible: false
+    z: 130
+    property var host: null
+    property var result: null               // what the page lookup brought
+    property bool looking: false
+    property string asked: ""                // what the window asked the service for, to close on success
+    readonly property var dl: Ai.status.download || ({})
+    readonly property var hw: Ai.status.hardware || ({})
+
+    function open() {
+        visible = true
+        result = null
+        looking = false
+        asked = ""
+        Ai.clearError()
+        link.text = ""
+        link.input.forceActiveFocus()
+    }
+    function close() { visible = false }
+    function demoLook(words) { link.text = words; look() }
+    function look() {
+        const t = link.text.trim()
+        if (t === "") return
+        looking = true
+        result = null
+        Ai.lookUp(t)
+    }
+    Connections {
+        target: Ai
+        function onLookedUp(r) { sheet.looking = false; sheet.result = r }
+    }
+    // Once the service has it on its way, the Models menu shows how far
+    readonly property bool started: asked !== "" && (dl.state === "downloading" || dl.state === "copying" || dl.state === "checking")
+    onStartedChanged: if (started && visible) { close(); host.toast(dl.state === "copying" ? qsTr("Copying the model in: the Models menu shows how far.") : qsTr("Downloading the model: the Models menu shows how far.")) }
+    function fromFile(path) {
+        asked = "file"
+        Ai.clearError()
+        Ai.addFile(path)
+    }
+
+    Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, Look.dark ? 0.45 : 0.25) }
+    MouseArea { anchors.fill: parent; onClicked: sheet.close(); onWheel: (w) => w.accepted = true }
+    DropArea {
+        anchors.fill: parent
+        onEntered: (drag) => drag.accept(Qt.CopyAction)
+        onDropped: (drop) => {
+            const u = drop.hasUrls ? String(drop.urls[0]) : ""
+            if (/\.gguf$/i.test(u)) sheet.fromFile(u)
+            else sheet.host.toast(qsTr("Models for Zirah are .gguf files."))
+        }
+    }
+    Rectangle {
+        id: card
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 48, 620)
+        height: Math.min(parent.height - 48, col.implicitHeight + 40)
+        radius: Look.popR
+        color: Look.pop
+        border.width: 1; border.color: Look.popBorder
+        focus: true
+        Keys.onEscapePressed: sheet.close()
+        MouseArea { anchors.fill: parent }
+        Flickable {
+            id: flick
+            anchors.fill: parent
+            anchors.margins: 20
+            contentHeight: col.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            Column {
+                id: col
+                width: flick.width
+                spacing: 14
+                Item {
+                    width: parent.width
+                    height: 30
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Add a model"); color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(18); font.weight: Font.Bold; Accessible.role: Accessible.Heading; Accessible.name: text }
+                    IconButton { objectName: "addModelClose"; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; icon: Look.icons.x; iconSize: 14; tip: qsTr("Close"); onClicked: sheet.close() }
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: qsTr("Any chat model in a .gguf file. It runs walled off like the others, here on this computer: it can’t go online or see your files. Zirah hasn’t checked it, so adding one asks for an administrator’s password.")
+                    color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
+                    lineHeight: 1.1
+                }
+                // ---- a file on this computer
+                Rectangle {
+                    width: parent.width
+                    height: fileCol.implicitHeight + 28
+                    radius: Look.r
+                    color: Look.mono ? Look.paper : Look.tile
+                    border.width: 1; border.color: Look.tileBorder
+                    Column {
+                        id: fileCol
+                        x: 14; y: 14
+                        width: parent.width - 28
+                        spacing: 8
+                        Row {
+                            spacing: 8
+                            PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 16; lineWidth: 1.8; color: Look.mono ? Look.ink : Look.primary; path: Look.icons.folder }
+                            Text { text: qsTr("A file on this computer"); color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
+                        }
+                        Text {
+                            width: parent.width
+                            wrapMode: Text.Wrap
+                            text: qsTr("One you downloaded yourself, e.g. from a model’s page in your browser. You can also drop it here.")
+                            color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+                        }
+                        PushButton {
+                            objectName: "addModelFile"
+                            icon: Look.icons.plus
+                            text: qsTr("Choose a .gguf file…")
+                            enabled: Ai.busy === ""
+                            onClicked: sheet.host.pickModelFile(sheet.fromFile)
+                        }
+                    }
+                }
+                // ---- a Hugging Face page
+                Rectangle {
+                    width: parent.width
+                    height: linkCol.implicitHeight + 28
+                    radius: Look.r
+                    color: Look.mono ? Look.paper : Look.tile
+                    border.width: 1; border.color: Look.tileBorder
+                    Column {
+                        id: linkCol
+                        x: 14; y: 14
+                        width: parent.width - 28
+                        spacing: 8
+                        Row {
+                            spacing: 8
+                            PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 16; lineWidth: 1.8; color: Look.mono ? Look.ink : Look.primary; path: Look.icons.save }
+                            Text { text: qsTr("From Hugging Face"); color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5); font.weight: Font.DemiBold }
+                        }
+                        Text {
+                            width: parent.width
+                            wrapMode: Text.Wrap
+                            text: qsTr("Its page’s link, or its name. Zirah downloads the file you pick once, and checks it against the fingerprint Hugging Face gives.")
+                            color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+                        }
+                        Row {
+                            width: parent.width
+                            spacing: 8
+                            Field {
+                                id: link
+                                objectName: "addModelLink"
+                                width: parent.width - lookButton.width - 8
+                                placeholder: qsTr("huggingface.co/Qwen/Qwen3-14B-GGUF")
+                                name: qsTr("A Hugging Face link or name")
+                                onAccepted: sheet.look()
+                            }
+                            PushButton {
+                                id: lookButton
+                                objectName: "addModelLook"
+                                text: sheet.looking ? qsTr("Looking…") : qsTr("Look up", "a Hugging Face link")
+                                enabled: !sheet.looking && link.text.trim() !== ""
+                                onClicked: sheet.look()
+                            }
+                        }
+                        Text {
+                            visible: sheet.result !== null && sheet.result.ok === false
+                            width: parent.width
+                            wrapMode: Text.Wrap
+                            text: sheet.result ? (sheet.result.why || "") : ""
+                            color: Look.tone("bad").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+                        }
+                        // The page's files, the one that fits best first
+                        Column {
+                            visible: sheet.result !== null && sheet.result.ok === true
+                            width: parent.width
+                            spacing: 0
+                            Text {
+                                bottomPadding: 6
+                                text: sheet.result && sheet.result.ok ? qsTr("%1 · choose one: smaller ones are quicker, bigger ones a little cleverer").arg(sheet.result.repo) : ""
+                                width: parent.width; wrapMode: Text.Wrap
+                                color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+                            }
+                            Repeater {
+                                model: sheet.result && sheet.result.ok ? sheet.result.files : []
+                                delegate: Item {
+                                    id: frow
+                                    required property var modelData
+                                    readonly property bool usable: modelData.fits && !modelData.why
+                                    readonly property bool picked: sheet.result.pick !== "" && modelData.path === sheet.result.pick
+                                    width: parent.width
+                                    height: 46
+                                    Rectangle { width: parent.width; height: 1; color: Look.line }
+                                    Rectangle { visible: frow.picked; anchors.fill: parent; anchors.topMargin: 1; color: Look.rgba(Look.primary, Look.dark ? 0.16 : 0.06) }
+                                    Column {
+                                        x: 4; anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - getButton.width - 20
+                                        Text {
+                                            width: parent.width; elide: Text.ElideMiddle
+                                            text: frow.modelData.path.replace(/^.*\//, "")
+                                            color: frow.usable ? Look.ink : Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
+                                        }
+                                        Text {
+                                            width: parent.width; wrapMode: Text.Wrap
+                                            text: frow.modelData.why ? qsTr("%1 · %2").arg(Ai.bytes(frow.modelData.bytes)).arg(frow.modelData.why)
+                                                : !frow.modelData.fits ? qsTr("%1 · needs %2; this computer has %3 GB").arg(Ai.bytes(frow.modelData.bytes)).arg(frow.modelData.memText).arg(Math.round(sheet.hw.memGB || 0))
+                                                : qsTr("%1 · fits this computer").arg(Ai.bytes(frow.modelData.bytes))
+                                            color: frow.usable ? Look.muted : (frow.modelData.why ? Look.muted : Look.tone("bad").ink)
+                                            font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+                                        }
+                                    }
+                                    PushButton {
+                                        id: getButton
+                                        objectName: "addModelGet"
+                                        anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter
+                                        visible: frow.usable
+                                        primary: frow.picked
+                                        text: qsTr("Get · %1").arg(Ai.bytes(frow.modelData.bytes))
+                                        fontSize: 12.5
+                                        enabled: Ai.busy === ""
+                                        onClicked: { sheet.asked = "link"; Ai.clearError(); Ai.addLink(sheet.result.repo, sheet.result.revision, frow.modelData.path) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                // What went wrong when adding (a wrong file, no password)
+                Rectangle {
+                    visible: sheet.asked !== "" && (Ai.error !== "" || sheet.dl.state === "failed")
+                    width: parent.width
+                    height: errText.implicitHeight + 20
+                    radius: Look.ir
+                    color: Look.tone("bad").soft
+                    border.width: Look.mono ? 1 : 0; border.color: Look.ink
+                    PathIcon { x: 10; y: 11; size: 14; lineWidth: 2; color: Look.tone("bad").ink; path: Look.icons.warn }
+                    Text {
+                        id: errText
+                        x: 32; y: 10
+                        width: parent.width - 44
+                        wrapMode: Text.Wrap
+                        text: Ai.error !== "" ? Ai.error : (sheet.dl.error || "")
+                        color: Look.tone("bad").ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
+                    }
+                }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: qsTr("Chat models only: usually one with “Instruct” or “Chat” in its name. Models that come in several files, add-ons (LoRA) and picture-reading parts can’t be used.")
+                    color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
+                }
+            }
+        }
+        ScrollBar { flickable: flick; anchors.right: parent.right; anchors.rightMargin: 4; anchors.top: flick.top; anchors.bottom: flick.bottom }
+    }
+}
