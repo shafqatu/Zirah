@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "Det körs fortfarande: administratörslösenordet gavs inte.",
  "It’s your own job, so no password is needed.": "Det är ditt eget jobb, så inget lösenord behövs.",
  "Job": "Jobb",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Jobb",
  "Jobs": "Jobb",
  "Jobs that run for the whole computer": "Jobb som körs för hela datorn",
  "Jobs whose last run didn’t finish": "Jobb vars senaste körning inte blev klar",

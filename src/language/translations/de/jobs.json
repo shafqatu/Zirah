@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "Er läuft noch: Das Passwort des Administrators wurde nicht eingegeben.",
  "It’s your own job, so no password is needed.": "Es ist dein eigener Auftrag, daher ist kein Passwort nötig.",
  "Job": "Auftrag",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Auftrag",
  "Jobs": "Aufträge",
  "Jobs that run for the whole computer": "Aufträge, die für den ganzen Computer laufen",
  "Jobs whose last run didn’t finish": "Aufträge, deren letzte Ausführung nicht fertig wurde",

@@ -55,6 +55,7 @@
  "It waited two minutes for the network, then left this run. It runs again at its next time.": "Dit het twee minute vir die netwerk gewag, en toe hierdie lopie gelos. Dit loop weer by sy volgende tyd.",
  "It was stopped after %1, by you or because the computer was shutting down.": "Dit is ná %1 gestop, deur jou of omdat die rekenaar afgesit is.",
  "Job": "Taak",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Taak",
  "Kept as you wrote it. Zirah checks it with systemd.": "Gehou soos jy dit geskryf het. Zirah gaan dit met systemd na.",
  "Like cron, it starts again at midnight, so the last gap of the day is shorter.": "Soos cron begin dit weer by middernag, so die laaste gaping van die dag is korter.",
  "Like cron, it starts again at the top of each hour, so the gap before :00 is shorter.": "Soos cron begin dit weer aan die begin van elke uur, so die gaping voor :00 is korter.",

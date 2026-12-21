@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "Het draait nog: het beheerderswachtwoord is niet gegeven.",
  "It’s your own job, so no password is needed.": "Het is je eigen taak, dus er is geen wachtwoord nodig.",
  "Job": "Taak",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Taak",
  "Jobs": "Taken",
  "Jobs that run for the whole computer": "Taken die voor de hele computer draaien",
  "Jobs whose last run didn’t finish": "Taken waarvan de laatste keer niet is afgerond",
