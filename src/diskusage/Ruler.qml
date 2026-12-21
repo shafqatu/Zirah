@@ -64,6 +64,14 @@ Item {
                     line: ruler.c.mono ? Qt.rgba(Qt.color(ruler.c.text).r, Qt.color(ruler.c.text).g, Qt.color(ruler.c.text).b, 0.45) : Qt.rgba(1, 1, 1, 0.2)
                     leftRadius: blk.topLeftRadius; rightRadius: blk.topRightRadius
                 }
+                // Zirah's swap part: dots, so it doesn't read as Your files' empty room
+                Hatch {
+                    visible: blk.modelData.cls === "swap"
+                    anchors.fill: parent
+                    dots: true
+                    line: ruler.c.mono ? ruler.c.text : Qt.rgba(Qt.color(blk.col.ink).r, Qt.color(blk.col.ink).g, Qt.color(blk.col.ink).b, 0.45)
+                    leftRadius: blk.topLeftRadius; rightRadius: blk.topRightRadius
+                }
                 Hatch {
                     visible: blk.isFree
                     anchors.fill: parent

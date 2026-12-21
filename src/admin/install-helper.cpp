@@ -1913,7 +1913,8 @@ void blankSwap(const std::string &path)
         close(fd);
         if (!ok) fail("The new swap part " + path + " couldn’t be written.");
     }
-    const Result r = run({need("blkid", "util-linux"), "-p", path});
+    // -D: only what is in the part, not its entry in the partition table
+    const Result r = run({need("blkid", "util-linux"), "-p", "-D", path});
     if (r.status != 2) fail("The new swap part " + path + " couldn’t be made blank (" + lastWords(r) + ").");
 }
 // Erase and beside Windows: the swap part at the end of the room after copy

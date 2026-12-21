@@ -189,7 +189,8 @@ Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the cho
   - **The swap part's size:** as big as the memory (MemTotal up to whole GiB, then that many GB, so a 16 GB laptop
     gets "16 GB"), at most a quarter of the disk and what leaves Your files its 30 GB; under 1 GB, none. The
     automatic ways (the whole disk, beside Windows) show it as a row on Where's summary (`SwapSize.qml`) with a
-    slider set to that choice: smaller, or none, but not bigger. "Choose my own" has a card with any size that
+    slider set to that choice: smaller, or none, but not bigger. The cards' After bars and the beside-Windows bar
+    draw it as its own dotted piece at the end of Zirah's room, outside Zirah's number, and follow the slider. "Choose my own" has a card with any size that
     leaves Your files its least, or none (default: the same rule). The app sends `swap=BYTES` on standard input
     (only when changed, for the automatic ways; always for Choose my own); every `install` now reads standard
     input to its end, so the app always closes it.
@@ -197,12 +198,12 @@ Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the cho
     room beside Windows, before the places in Choose my own), so Disks can give it to Your files. Erase and beside
     Windows add it with `sfdisk --append` after systemd-repart (which can't put a part at an area's end); the size
     is checked before anything changes. Type Linux swap with GUID:63 ("no-auto"), name `zirah-swap`, the first MiB
-    zeroed and checked blank with `blkid -p`. No mkswap: nothing on the raw part says "swap". Its PARTUUID goes in
+    zeroed and checked blank with `blkid -p -D` (-D: not the table entry, which plain -p reports). No mkswap: nothing on the raw part says "swap". Its PARTUUID goes in
     the install mark (`swap=`).
   - **Every start** (`zirah-swap.service` → `zirah-parts-helper swap-start`; `swap-stop` at shutdown): the first
     start writes the mark's PARTUUID down in `/var/lib/zirah/disk/swap` (on the encrypted Your files), once
     (`swap-taken`); later marks are never read for it. Then, only if that part is on the disk Zirah runs from, still
-    of the swap type, of the size written down, unused, unmounted and blank to `blkid -p`, it's encrypted with a new
+    of the swap type, of the size written down, unused, unmounted and blank to `blkid -p -D`, it's encrypted with a new
     random key (plain dm-crypt, aes-xts-plain64, 512-bit key from getrandom, 4096-byte sectors, through
     libcryptsetup; no header, the key only in memory), `mkswap`'d inside and turned on at priority 10, below zram.
     Nothing in it survives a restart. If a check fails it stays off and Disks says why (`/run/zirah-swap-off`).
@@ -215,7 +216,19 @@ Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the cho
   - **Disks** shows it ("Swap · encrypted with a new key at every start", how full) and can change its size or
     remove it (`swap-size BYTES`, `org.zirah.disks.swap-size`): its end stays, its start moves, so a smaller part
     leaves empty space right after Your files (Grow) and a bigger one takes empty space before it. What's in it goes
-    back into memory first (refused when it wouldn't fit), then the table, the part made blank, on again.
+    back into memory first (refused when it wouldn't fit), then the table, the part made blank, on again. Disks
+    draws it with dots, as the installer does, so it doesn't read as Your files' empty room. A part taken off the
+    table leaves Linux's list too: right after swapoff udev still looks at it, so the helper waits for udev and
+    tries `partx -d` again until the part is gone.
+  - **Tested** (arm64 QEMU, 22 December, on a clone with the programs pushed in and the generator unpacked):
+    zram0 at 100 and `/dev/dm-0` at 10 in `swapon`, with `systemd.swap=no` on the command line; the raw part blank
+    to `blkid -p -D` (status 2) while in use; after a restart it came back by itself with a different first block
+    (a new key); Disks changed it (2.1 → 1.0 GB, with the password question) and removed it, and after a restart
+    only zram was on. Installs on an 80 GB disk: erase with Zirah's choice gave a 4 GB part (the machine's memory)
+    at the disk's end with GUID:63 and `swap=` in the mark; `swap=0` made none; with 32 GB of memory faked the part
+    was 21.47 GB, a quarter of the disk, and 25 GB was refused; under 1 GB was refused; Choose my own put it before
+    the places and refused one that left Your files under its least. Disks' split with a 1 GB first place worked.
+    Not tried: beside Windows with swap, x86-64, a real laptop.
 - **The start-up's tools:** mkfs.btrfs was in the initrd already; mkfs.xfs was not (the xfsprogs package pulls in
   Python and ICU). The user OK'd (21 Dec) xfsprogs as a *build* package of the sealed initrd: its build script copies
   only `mkfs.xfs` and the two libraries it needs (libinih, liburcu), about 1 MB (0.4 MB packed); the main image

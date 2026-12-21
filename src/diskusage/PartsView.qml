@@ -371,6 +371,7 @@ Item {
                                 color: modelData.cls === "free" ? "transparent" : parent.col.bg
                                 border.width: modelData.cls === "free" || pv.c.mono ? 1 : 0
                                 border.color: pv.c.mono ? pv.c.text : pv.c.muted
+                                Hatch { visible: modelData.cls === "swap"; anchors.fill: parent; dots: true; line: pv.c.mono ? pv.c.text : Qt.rgba(Qt.color(parent.parent.col.ink).r, Qt.color(parent.parent.col.ink).g, Qt.color(parent.parent.col.ink).b, 0.5) }
                             }
                             Text { text: modelData.text; color: pv.c.muted; font.family: pv.t.font; font.pixelSize: Theme.fs(12) }
                         }
@@ -429,6 +430,7 @@ Item {
                                         border.width: row.modelData.kind === "gap" || pv.c.mono ? 1 : 0
                                         border.color: pv.c.mono ? row.ink : pv.c.muted
                                         Hatch { visible: row.modelData.locked; anchors.fill: parent; line: Qt.rgba(1, 1, 1, 0.35) }
+                                        Hatch { visible: row.modelData.cls === "swap"; anchors.fill: parent; dots: true; line: pv.c.mono ? row.ink : Qt.rgba(Qt.color(row.col.ink).r, Qt.color(row.col.ink).g, Qt.color(row.col.ink).b, 0.5) }
                                     }
                                     Column {
                                         x: 36; anchors.verticalCenter: parent.verticalCenter

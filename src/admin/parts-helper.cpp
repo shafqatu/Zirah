@@ -1900,7 +1900,8 @@ std::string swapUnusable(const SwapHere &h, const SwapRecord &r)
     if (!on.empty()) return "something else uses it";
     if (!mountsOf(p.name, mountTable()).empty()) return "it’s open";
     // Blank, or what an earlier start's key left: nothing anything would find
-    const Result b = run({need("blkid", "util-linux"), "-p", "-o", "export", p.path});
+    // -D: only what is in the part, not its entry in the partition table
+    const Result b = run({need("blkid", "util-linux"), "-p", "-D", "-o", "export", p.path});
     if (b.status != 2) {
         std::string what = lastWords(b);
         const size_t t = b.out.find("TYPE=");
@@ -1959,7 +1960,21 @@ void swapOff()
         const int e = errno;
         fail("The swap part couldn’t be turned off (" + std::string(std::strerror(e)) + ").");
     }
+    settle();   // udev looks at it once more after swapoff
     luksClose(kSwapName);
+}
+
+// The kernel's entry for a part taken off the table. Right after the swap is
+// closed, udev may still be looking at the part: partx is then refused, so try
+// again for a few seconds (QEMU, 22 Dec: once was not enough)
+void partOut(const std::string &px, const Disk &d, const Part &p)
+{
+    for (int i = 0; i < 20; ++i) {
+        settle();
+        run({px, "-d", "--nr", std::to_string(p.number), d.path});
+        if (!exists("/sys/class/block/" + p.name)) return;
+        usleep(250 * 1000);
+    }
 }
 
 int swapStart()
@@ -2029,8 +2044,7 @@ int swapSize(const std::string &bytesText)
         readTable(d);
         for (const Part &o : d.parts)
             if (o.uuid == r.uuid) fail("The swap part couldn’t be removed (" + lastWords(t) + "). Restart to use it again.");
-        run({px, "-d", "--nr", nr, d.path});
-        settle();
+        partOut(px, d, p);
         unlink(kSwapFile);   // swap-taken stays: the mark's line is never read again
         progress("done", 100, "The swap part is gone");
         emit("{\"ok\":true,\"size\":0}");
@@ -2044,7 +2058,7 @@ int swapSize(const std::string &bytesText)
     if (!now || now->start != start || now->size != end - start || now->type != kSwap)
         fail("The swap part’s size couldn’t be changed (" + lastWords(t) + "). Restart to use it again.");
     // Linux's idea of it: a partition's start can't change in place, so out and in again
-    run({px, "-d", "--nr", nr, d.path});
+    partOut(px, d, p);
     run({px, "-a", "--nr", nr, d.path});
     settle();
     for (int i = 0; i < 40 && !exists(now->path); ++i) usleep(250 * 1000);
