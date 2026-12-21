@@ -1,6 +1,7 @@
 #include "wallpaperindex.h"
 
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -13,4 +14,6 @@ WallpaperIndex::WallpaperIndex(QObject *parent) : QObject(parent)
     const QJsonObject o = QJsonDocument::fromJson(f.read(256 * 1024)).object();
     m_themes = o.value("themes").toObject().toVariantMap();
     m_defaults = o.value("defaults").toObject().toVariantMap();
+    m_styles = o.value("styles").toObject().toVariantMap();
+    m_groups = o.value("groups").toArray().toVariantList();
 }

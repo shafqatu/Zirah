@@ -19,10 +19,13 @@ struct Material {
     std::function<V3(V3)> glowFn; // optional: in-scattered light by position (overrides glowAmbient)
     float rough = 0.f;       // surface roughness (radians of microfacet tilt), frosted
     float specMul = 1.f;     // reflection multiplier
+    float photonReflect = 1.f; // share of photons reflected off the outside (less: no stray reflected beams)
     V3 shadowTint{0.f};      // shadow colour when the light has no caustics
     V3 emit{0.f};            // emission (diffuse only)
     V3 mirror{0.f};          // mirror reflectance (diffuse only): chrome / lacquer
     std::function<V3(V3)> albedoFn; // optional albedo by position (diffuse only)
+    std::function<V3(V3)> emitFn;   // optional emission by position (diffuse only; overrides emit)
+    std::function<V3(V3)> mirrorFn; // optional mirror reflectance by position (diffuse only; overrides mirror)
 };
 
 struct Light {
@@ -31,6 +34,13 @@ struct Light {
     float angle = 0.05f; // angular radius (radians) -> shadow softness
     bool caustics = true;
     float direct = 1.f; // scales direct diffuse light only (photons keep full power)
+    // A beam instead of light everywhere: direct light is multiplied by mask(p),
+    // and photons start at emitAt(u, v) (u, v in [0,1), upstream of the glass)
+    // instead of the disc around the glass; emitArea is that region's area
+    // seen along the light.
+    std::function<float(V3)> mask;
+    std::function<V3(float, float)> emitAt;
+    float emitArea = 0.f;
 };
 
 struct Obj {

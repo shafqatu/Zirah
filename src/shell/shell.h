@@ -356,6 +356,7 @@ private:
     QString m_slideInterval, m_slideSource = QStringLiteral("mine");
     qint64 m_slideLast = 0;   // when the slideshow last changed the picture (seconds since 1970)
     void advanceSlideshow(bool force = false);
+    static QString slideSource(const QString &source);
     QFileSystemWatcher *m_appDirs = nullptr;
 
     QString m_theme = "Frosted", m_accent = "#2563EB", m_effects = "Auto";
