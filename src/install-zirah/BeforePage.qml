@@ -268,7 +268,7 @@ Item {
                                     width: parent.width
                                     spacing: 3
                                     Repeater {
-                                        model: Math.floor(parent.width / 6)
+                                        model: Math.max(0, Math.floor(parent.width / 6))
                                         delegate: Rectangle { width: 3; height: 1; color: page.k.line }
                                     }
                                 }

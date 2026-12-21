@@ -130,6 +130,13 @@ Item {
                     onClicked: view.host.run(command)
                 }
                 PushButton {
+                    readonly property var row: Crashes.list.find(x => x.key === view.selected) || ({})
+                    property string command: "sendReport"
+                    visible: Crashes.reports && row.kind === "crash"
+                    text: qsTr("Send a report…")
+                    onClicked: view.host.run(command)
+                }
+                PushButton {
                     property string command: "removeReport"
                     text: qsTr("Remove from list")
                     onClicked: view.host.run(command)

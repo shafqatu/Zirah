@@ -80,6 +80,8 @@
  "Report kept until": "Rapporten beholdes til",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Rapporter og logger blir på denne datamaskinen. Ingenting sendes noe sted.",
  "Search the log": "Søk i loggen",
+ "Send a Report…": "Send en rapport …",
+ "Send a report…": "Send en rapport …",
  "Software was installed, updated or removed.": "Programvare ble installert, oppdatert eller fjernet.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Noen tillot at en kommando kjørte som administrator med sudo (run0 på Zirah), med passord eller finger. Kommandoen står i parentes.",
  "Someone logged in or out.": "Noen logget på eller av.",

@@ -50,6 +50,10 @@ profile zirah-reader /usr/bin/zirah-reader {
   deny dbus,
   owner @{run}/user/@{uid}/zirah-reader.instance rw,
   owner @{run}/user/@{uid}/zirah-reader.instance.lock* rwk,
+  # Spell check everywhere: the spelling service's socket (src/spell), for
+  # notes and PDF forms
+  owner @{run}/user/@{uid}/zirah-spell/ r,
+  owner @{run}/user/@{uid}/zirah-spell/socket rw,
 
   # ---- The system --------------------------------------------------------
 

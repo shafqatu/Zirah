@@ -192,7 +192,7 @@ Window {
                                              words: qsTr("remove untrust") })) },
                 { id: "keep", menu: "device", label: qsTr("Keep a Device"), enabled: Nearby.notKept.length > 0,
                   reason: qsTr("No device sent with the code lately"),
-                  submenu: Nearby.notKept.map(k => ({ id: "keep:" + k.fingerprint, label: qsTr("Keep %1").arg(win.deviceName(k)),
+                  submenu: Nearby.notKept.map(k => ({ id: "keep:" + k.fingerprint, label: qsTr("Keep %1", "Nearby Share: keep knowing a phone or computer (%1)").arg(win.deviceName(k)),
                                                       words: qsTr("trust save code") })) }
             ]
         }

@@ -402,6 +402,9 @@ static void testProgram()
     RUN_ALLOWED(QStringList({"--dry-run", "printers"}));
     RUN_ALLOWED(QStringList({"--dry-run", "language"}));
     CHECK(run({"--dry-run", "language", "ja"}).code == 2);   // fixed: the app passes nothing along
+    // Spell check's "Language & Region…": the same, at the Spelling card
+    RUN_ALLOWED(QStringList({"--dry-run", "spelling"}));
+    CHECK(run({"--dry-run", "spelling", "de"}).code == 2);
     RUN_ALLOWED(QStringList({"--dry-run", "file", shown.filePath("report.pdf")}));
     RUN_ALLOWED(QStringList({"--dry-run", "folder", shown.path()}));
     RUN_ALLOWED(QStringList({"--dry-run", "folder", shown.path(), "report.pdf"}));

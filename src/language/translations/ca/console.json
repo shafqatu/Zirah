@@ -80,6 +80,8 @@
  "Report kept until": "Informe conservat fins",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Els informes i els registres es queden en aquest ordinador. No s’envia res enlloc.",
  "Search the log": "Cerca al registre",
+ "Send a Report…": "Envia un informe…",
+ "Send a report…": "Envia un informe…",
  "Software was installed, updated or removed.": "S’ha instal·lat, actualitzat o eliminat programari.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Algú ha permès que s’executi una ordre com a administrador amb sudo (run0 a Zirah), amb la contrasenya o un dit. L’ordre és entre claudàtors.",
  "Someone logged in or out.": "Algú ha iniciat o tancat la sessió.",

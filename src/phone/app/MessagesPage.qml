@@ -396,6 +396,7 @@ Item {
                                 : !page.iphone && !page.ph.here ? qsTr("The phone isn’t here") : convo.th.group ? qsTr("Text the group (MMS)") : qsTr("Text message")
                             color: page.c.muted; font: edit.font
                         }
+                        SpellCheck { field: "phone/message"; place: qsTr("Phone’s messages"); app: "Phone" }
                     }
                 }
             }

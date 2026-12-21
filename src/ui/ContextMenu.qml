@@ -2,7 +2,7 @@ import QtQuick
 import Zirah.Ui
 
 // A pop-up menu in the theme's style, for right clicks and menu bars.
-// Entries: { id, label, detail?, shortcut?, enabled?, checked?, danger?, separator?, icon?, upright?, submenu? },
+// Entries: { id, label, detail?, shortcut?, enabled?, checked?, danger?, separator?, icon?, upright?, submenu?, bold? },
 // or a row of colour dots: { id, swatches: [{ key, color, label, on }] } (a
 // click chooses "id:key").
 // icon: a line icon before the label (an SVG path in a 24-unit box); when an
@@ -291,6 +291,7 @@ Item {
                             color: parent.ink
                             opacity: entry.usable ? 1 : 0.45
                             font.family: menu.t.font; font.pixelSize: Theme.fs(13)
+                            font.weight: entry.modelData.bold ? Font.Bold : Font.Normal   // (spelling: the likeliest word)
                         }
                         Text {
                             id: detailText

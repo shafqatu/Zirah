@@ -80,6 +80,8 @@
  "Report kept until": "Ripoti inahifadhiwa hadi",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Ripoti na kumbukumbu hubaki kwenye kompyuta hii. Hakuna kinachotumwa popote.",
  "Search the log": "Tafuta kwenye kumbukumbu",
+ "Send a Report…": "Tuma ripoti…",
+ "Send a report…": "Tuma ripoti…",
  "Software was installed, updated or removed.": "Programu ilisakinishwa, ilisasishwa au iliondolewa.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Mtu aliruhusu amri iendeshwe kama msimamizi kwa sudo (run0 kwenye Zirah), kwa nenosiri au kidole. Amri iko kwenye mabano.",
  "Someone logged in or out.": "Mtu aliingia au alitoka.",

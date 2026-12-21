@@ -12,7 +12,7 @@
  "100% busy": "Yüzde 100 meşgul",
  "90 seconds": "90 saniye",
  "Accessibility bus": "Erişilebilirlik yolu",
- "Apps, background tasks and Zirah itself": "Uygulamalar, arka plan görevleri ve Zirah’in kendisi",
+ "Apps, background tasks and Zirah itself": "Uygulamalar, arka plan görevleri ve Zirah’ın kendisi",
  "Asked %1 to close.": "%1 uygulamasından kapanması istendi.",
  "At start": "Başlangıçta",
  "Available": "Kullanılabilir",
@@ -70,7 +70,7 @@
  "Starting and stopping system services needs an administrator and arrives later; until then use “systemctl” in Terminal. Apps you opened are on the Processes tab.": "Sistem hizmetlerini başlatmak ve durdurmak yönetici gerektirir ve sonra gelecek; o zamana kadar Terminal’de “systemctl” kullanın. Açtığınız uygulamalar İşlemler sekmesindedir.",
  "Starts": "Başlatma",
  "Swap used": "Kullanılan takas",
- "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Bu, Zirah’in veya sistemin bir parçası olduğu için buradan bitirilemez.",
+ "This is part of Zirah or belongs to the system, so it can't be ended from here.": "Bu, Zirah’ın veya sistemin bir parçası olduğu için buradan bitirilemez.",
  "Threads": "İş parçacıkları",
  "Total": "Toplam",
  "Up for": "Açık kalma süresi",
@@ -88,7 +88,7 @@
  "graphs usage": "grafikler kullanım",
  "kill quit stop close process": "sonlandır çık durdur kapat işlem",
  "order column": "sıra sütun",
- "part of Zirah or the system": "Zirah’in veya sistemin parçası",
+ "part of Zirah or the system": "Zirah’ın veya sistemin parçası",
  "performance graph usage": "performans grafik kullanım",
  "reload services": "yeniden yükle hizmetler"
 }

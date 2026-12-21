@@ -80,6 +80,8 @@
  "Report kept until": "Zpráva uchována do",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Zprávy a protokoly zůstávají v tomto počítači. Nic se nikam neodesílá.",
  "Search the log": "Hledat v protokolu",
+ "Send a Report…": "Odeslat zprávu…",
+ "Send a report…": "Odeslat zprávu…",
  "Software was installed, updated or removed.": "Software byl nainstalován, aktualizován nebo odebrán.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Někdo povolil spuštění příkazu jako správce pomocí sudo (ve Zirah run0), heslem nebo prstem. Příkaz je v závorkách.",
  "Someone logged in or out.": "Někdo se přihlásil nebo odhlásil.",

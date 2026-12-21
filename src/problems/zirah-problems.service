@@ -1,0 +1,31 @@
+# Problem reports (src/problems/CONTRACT.md): makes the reports the desktop
+# asked for (a crash the person said to send, or one that goes by itself),
+# sends what waits, and once a day asks the report server what became of this
+# computer's own reports, by their numbers only. Started by the shell after a
+# crash, and by zirah-problems.timer. Nothing at all while this Zirah has no
+# report server.
+[Unit]
+Description=Zirah: send problem reports
+Documentation=file:///usr/share/doc/zirah/design.md
+ConditionUser=!@system
+ConditionFileNotEmpty=/usr/share/zirah/problems/receiver
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zirah/zirah-problems-agent
+TimeoutStartSec=5min
+Slice=background.slice
+Nice=10
+IOSchedulingClass=idle
+
+# ---- hardening ------------------------------------------------------------
+# Lighter than zirah-weekly.service's on purpose: what is set here holds for
+# the sealed sender it runs too, and that one needs its own user and mount
+# namespaces (zirah-seal), an AppArmor profile change and internet sockets.
+# So no NoNewPrivileges, RestrictNamespaces, RestrictAddressFamilies or
+# SystemCallFilter: the sender's walls and its AppArmor profile do that part.
+LockPersonality=yes
+RestrictRealtime=yes
+MemoryMax=512M
+TasksMax=32
+UMask=0077

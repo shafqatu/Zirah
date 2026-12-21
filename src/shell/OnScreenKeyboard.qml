@@ -71,19 +71,30 @@ Window {
     Repainter { id: repaint }
     Connections { target: Shell; function onRepaintRequested() { repaint.kick() } }
 
-    // ---- What's held -----------------------------------------------------------
-    property int shift: 0          // 0 off, 1 the next key, 2 stays
-    property bool caps: false
-    property var held: ({ ctrl: false, alt: false, super: false })
-    function clearMods() { if (shift === 1) shift = 0; held = { ctrl: false, alt: false, super: false } }
-    function mods() {
-        const m = []
-        if (held.ctrl) m.push("ctrl")
-        if (held.alt) m.push("alt")
-        if (held.super) m.push("super")
-        return m
+    // ---- The layout's letters (0.9.6, the board "ScreenKeyboard") ----------------
+    // A keyboard way (keyboard-ara, keyboard-pk-urd-crulp…) shows its own
+    // letters, read from the layout (KeyFaces), and types them into the text
+    // box as they are; other ways (Pinyin, Hangul…) type through US keys, as
+    // their engines expect
+    readonly property var way: KeyFaces.layoutOf(Typing.current)
+    readonly property var layoutFaces: KeyFaces.faces(way.layout, way.variant)
+    readonly property var usFaces: KeyFaces.faces("us")
+    readonly property var entry: {
+        for (const m of Typing.methods) if (m.id === Typing.current) return m
+        return ({})
     }
-    readonly property bool upper: (shift > 0) !== caps
+    // The space bar: a keyboard layout's language in its own words (اردو,
+    // Deutsch, العربية: Fcitx's "native" there is the layout's long name);
+    // an engine's own name (拼音)
+    readonly property string spaceName: {
+        if (!(Typing.current || "").startsWith("keyboard-")) return entry.native || entry.name || ""
+        const l = (entry.lang || "").split(/[_-]/)[0]
+        if (l === "en") return "English"
+        const loc = l ? Qt.locale(l) : null
+        const n = loc && loc.name !== "C" ? loc.nativeLanguageName : ""
+        return n ? n.charAt(0).toUpperCase() + n.slice(1) : (entry.name || "")
+    }
+    function clearMods() { keyGrid.shift = 0; keyGrid.caps = false; keyGrid.dead = 0; keyGrid.clearMods() }
     // X keysym names for the characters that aren't letters or digits
     readonly property var symNames: ({
         "`": "grave", "~": "asciitilde", "!": "exclam", "@": "at", "#": "numbersign", "$": "dollar", "%": "percent",
@@ -92,32 +103,14 @@ Window {
         "}": "braceright", "\\": "backslash", "|": "bar", ";": "semicolon", ":": "colon", "'": "apostrophe",
         "\"": "quotedbl", ",": "comma", "<": "less", ".": "period", ">": "greater", "/": "slash", "?": "question", " ": "space"
     })
-    function typeChar(base, shifted) {
-        const isLetter = base.length === 1 && base.toLowerCase() !== base.toUpperCase()
-        const ch = isLetter ? (upper ? base.toUpperCase() : base) : ((shift > 0) ? shifted : base)
-        Typing.key(symNames[ch] || ch, mods())
-        clearMods()
+    function typed(text, place) {
+        const mods = keyGrid.mods()
+        if (way.own && mods.length === 0 && Typing.textFocus && text !== "") { Typing.commit(text); return }
+        // Shortcuts (Ctrl+C) and other ways: the US key in the same place
+        const us = (usFaces.keys || {})[place]
+        const ch = us ? (mods.length > 0 ? us.base : keyGrid.bigOf(us)) : text
+        if (ch) Typing.key(symNames[ch] || ch, mods)
     }
-    function special(name) {
-        Typing.key(name, mods())
-        clearMods()
-    }
-
-    // Each row: [label, base, shifted, width in keys, kind]; kind "char", or a
-    // key name, or "shift"/"caps"/"ctrl"/"alt"/"super"
-    readonly property var rows: [
-        [["`", "`", "~"], ["1", "1", "!"], ["2", "2", "@"], ["3", "3", "#"], ["4", "4", "$"], ["5", "5", "%"], ["6", "6", "^"],
-         ["7", "7", "&"], ["8", "8", "*"], ["9", "9", "("], ["0", "0", ")"], ["-", "-", "_"], ["=", "=", "+"], ["⌫", "BackSpace", "", 1.9, "key"]],
-        [["Tab", "Tab", "", 1.4, "key"], ["q", "q"], ["w", "w"], ["e", "e"], ["r", "r"], ["t", "t"], ["y", "y"], ["u", "u"], ["i", "i"],
-         ["o", "o"], ["p", "p"], ["[", "[", "{"], ["]", "]", "}"], ["\\", "\\", "|", 1.5]],
-        [["Caps", "", "", 1.75, "caps"], ["a", "a"], ["s", "s"], ["d", "d"], ["f", "f"], ["g", "g"], ["h", "h"], ["j", "j"], ["k", "k"],
-         ["l", "l"], [";", ";", ":"], ["'", "'", "\""], ["↵ Enter", "Return", "", 2.15, "key"]],
-        [["⇧ Shift", "", "", 2.3, "shift"], ["z", "z"], ["x", "x"], ["c", "c"], ["v", "v"], ["b", "b"], ["n", "n"], ["m", "m"],
-         [",", ",", "<"], [".", ".", ">"], ["/", "/", "?"], ["⇧ Shift", "", "", 2.6, "shift"]],
-        [["Ctrl", "", "", 1.4, "ctrl"], ["Super", "", "", 1.4, "super"], ["Alt", "", "", 1.4, "alt"], ["", "space", "", 6.6, "space"],
-         ["Alt", "", "", 1.4, "alt"], ["←", "Left", "", 1.1, "key"], ["↑↓", "Up", "", 1.1, "updown"], ["→", "Right", "", 1.1, "key"]]
-    ]
-    function rowUnits(row) { let u = 0; for (const k of row) u += (k[3] || 1); return u }
 
     Item {
         anchors.fill: parent
@@ -139,13 +132,44 @@ Window {
             id: strip
             x: win.pad; y: win.pad
             width: parent.width - 2 * win.pad; height: win.stripH
+            // The way to type: its flag and name, as the top bar shows it (its
+            // FlagPicture, when the top bar has one and the way has a flag)
             Rectangle {
                 id: imBadge
                 anchors.verticalCenter: parent.verticalCenter
-                width: 30; height: 26; radius: win.square ? 0 : 6
+                width: badgeRow.implicitWidth + 14; height: 28; radius: win.square ? 0 : 6
                 color: win.mono ? win.t.text : win.t.accent
-                Text { anchors.centerIn: parent; text: Typing.currentShort || "EN"; color: win.t.onAccent
-                       font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold }
+                Row {
+                    id: badgeRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Item {
+                        id: flagSlot
+                        width: flagPic ? flagPic.width : 0; height: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        property var flagPic: null
+                        readonly property string code: win.entry.flag || ""
+                        function make() {
+                            if (flagPic) { flagPic.destroy(); flagPic = null }
+                            if (code === "" || Shell.topBar && Shell.topBar.keyboard === "letters") return
+                            try {
+                                flagPic = Qt.createQmlObject('import QtQuick; import Zirah.Ui; FlagPicture { height: 16; width: Math.round(height * aspect) }', flagSlot)
+                                flagPic.code = code
+                                flagPic.mono = win.mono
+                                if (flagPic.ready === false) { flagPic.destroy(); flagPic = null }
+                            } catch (e) { flagPic = null }
+                        }
+                        onCodeChanged: make()
+                        Component.onCompleted: make()
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: win.entry.native || Typing.currentShort || "EN"
+                        color: win.t.onAccent
+                        font.family: /[\u0600-\u06FF]/.test(text) ? "Noto Naskh Arabic" : win.t.font
+                        font.pixelSize: Theme.fs(13); font.weight: Font.Bold
+                    }
+                }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Typing.next() }
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Next way to type")
@@ -206,97 +230,17 @@ Window {
         }
 
         // ---- The keys --------------------------------------------------------------
-        Column {
-            property bool upright: true      // (Q on the left, in every language)
+        ScreenKeys {
+            id: keyGrid
             x: win.pad; y: win.pad + win.stripH + 6
             width: parent.width - 2 * win.pad
-            spacing: win.gap
-            Repeater {
-                model: win.rows
-                delegate: Row {
-                    id: keyRow
-                    required property var modelData
-                    readonly property real unit: (width - (modelData.length - 1) * win.gap) / win.rowUnits(modelData)
-                    width: parent.width
-                    spacing: win.gap
-                    Repeater {
-                        model: keyRow.modelData
-                        delegate: Rectangle {
-                            id: key
-                            required property var modelData
-                            readonly property string kind: modelData[4] || "char"
-                            readonly property bool modKey: kind === "shift" || kind === "caps" || kind === "ctrl" || kind === "alt" || kind === "super"
-                            readonly property bool on: kind === "shift" ? win.shift > 0 : kind === "caps" ? win.caps
-                                                     : kind === "ctrl" ? win.held.ctrl : kind === "alt" ? win.held.alt
-                                                     : kind === "super" ? win.held.super : false
-                            readonly property bool plain: kind === "char"
-                            width: keyRow.unit * (modelData[3] || 1)
-                            height: win.keyH
-                            radius: win.square ? 0 : 6
-                            color: on ? (win.mono ? win.t.text : win.t.accent)
-                                 : keyArea.pressed ? win.t.press
-                                 : plain || kind === "space" ? (win.t.dark ? Qt.rgba(1, 1, 1, 0.14) : win.t.sBg)
-                                 : (win.t.dark ? Qt.rgba(1, 1, 1, 0.07) : win.t.segBg)
-                            border.width: win.square || win.mono ? 1 : 0
-                            border.color: win.mono ? win.t.text : win.t.popBorder
-                            // A soft edge under each key on the glassy looks
-                            Rectangle {
-                                visible: !win.square && !key.on
-                                anchors.bottom: parent.bottom; width: parent.width; height: 2; radius: parent.radius
-                                color: Qt.rgba(0, 0, 0, win.t.dark ? 0.35 : 0.1); z: -1; anchors.bottomMargin: -1
-                            }
-                            readonly property string label: kind === "space" ? (Typing.methods.length > 1 ? currentName() : "")
-                                                          : kind === "char" && modelData[0].length === 1
-                                                            && modelData[0].toLowerCase() !== modelData[0].toUpperCase()
-                                                            ? (win.upper ? modelData[0].toUpperCase() : modelData[0])
-                                                          : kind === "char" && win.shift > 0 && modelData[2] ? modelData[2] : modelData[0]
-                            function currentName() {
-                                for (const m of Typing.methods) if (m.id === Typing.current) return m.sub + " · " + m.name.split(" (")[0]
-                                return ""
-                            }
-                            Text {
-                                anchors.centerIn: parent
-                                text: key.label
-                                color: key.on ? win.t.onAccent : key.plain ? win.t.text : win.t.muted
-                                font.family: win.t.font
-                                font.pixelSize: key.plain ? Theme.fs(win.keyH > 40 ? 17 : 15) : Theme.fs(12)
-                                font.weight: key.plain ? Font.Normal : Font.DemiBold
-                            }
-                            Accessible.role: Accessible.Button
-                            Accessible.name: kind === "space" ? qsTr("Space") : key.label
-                            MouseArea {
-                                id: keyArea
-                                anchors.fill: parent
-                                // Held down: the key repeats (letters, Backspace, arrows)
-                                property bool repeated: false
-                                Timer { id: rep; interval: 450; repeat: true
-                                        onTriggered: { interval = 70; keyArea.repeated = true; keyArea.fire() } }
-                                function fire() {
-                                    const k = key.modelData
-                                    if (key.kind === "char") win.typeChar(k[1], k[2] || k[1])
-                                    else if (key.kind === "space") win.typeChar(" ", " ")
-                                    else if (key.kind === "key") win.special(k[1])
-                                    else if (key.kind === "updown") win.special(win.shift > 0 ? "Up" : "Down")
-                                }
-                                onPressed: {
-                                    repeated = false
-                                    if (key.modKey) return
-                                    if (key.kind === "char" || key.kind === "key" || key.kind === "space") { rep.interval = 450; rep.start() }
-                                }
-                                onReleased: {
-                                    rep.stop()
-                                    if (key.kind === "shift") win.shift = win.shift === 0 ? 1 : win.shift === 1 ? 2 : 0
-                                    else if (key.kind === "caps") win.caps = !win.caps
-                                    else if (key.kind === "ctrl" || key.kind === "alt" || key.kind === "super") {
-                                        const h = Object.assign({}, win.held); h[key.kind] = !h[key.kind]; win.held = h
-                                    } else if (!repeated) fire()
-                                }
-                                onCanceled: rep.stop()
-                            }
-                        }
-                    }
-                }
-            }
+            keyH: win.keyH
+            gap: win.gap
+            faces: win.way.own ? (win.layoutFaces.keys || {}) : (win.usFaces.keys || {})
+            rtl: win.way.own && win.layoutFaces.rtl === true
+            spaceLabel: Typing.methods.length > 1 ? win.spaceName : ""
+            onTyped: (text, place) => win.typed(text, place)
+            onSpecial: (name) => Typing.key(name, keyGrid.mods())
         }
     }
 }

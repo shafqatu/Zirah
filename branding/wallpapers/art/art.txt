@@ -1,0 +1,17 @@
+# Museum and NASA pictures (the Classic and Technology groups of index.json):
+# the files as their owners publish them, downloaded once on 21 December 2026.
+# The image build crops each to the part shown on the screen (x y w h, 16:10)
+# and scales it to 3840x2400 as /usr/share/zirah/wallpapers/<id>.webp, and
+# keeps the whole work, 1600 pixels on its long side, as <id>-whole.webp for
+# Control Panel's "About this picture". Their unix-/gray-/mono- versions for
+# the classic themes are in ../renders (made by render/styler from the crop).
+#
+# file             id            x    y    w    h     licence  source
+great-wave.jpg     great-wave    10   100  3840 2400  CC0      https://www.metmuseum.org/art/collection/search/45434  Katsushika Hokusai, Under the Wave off Kanagawa (The Great Wave), about 1830-32; The Met JP1847; image DP130155
+kanbara-snow.jpg   kanbara-snow  188  195  3488 2180  CC0      https://www.metmuseum.org/art/collection/search/56915  Utagawa Hiroshige, Evening Snow at Kanbara, from the series "Fifty-three Stations of the Tokaido", about 1833-34; The Met JP2492; image DP109333
+wheat-field.jpg    wheat-field   140  300  3720 2325  CC0      https://www.metmuseum.org/art/collection/search/436535 Vincent van Gogh, Wheat Field with Cypresses, 1889; The Met 1993.132; image DP-42549-001
+water-lilies.jpg   water-lilies  0    700  3000 1875  CC0      https://www.artic.edu/artworks/16568                   Claude Monet, Water Lilies, 1906; Art Institute of Chicago 1933.1157; file from Wikimedia Commons (the Institute's own image): https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_-_1933.1157_-_Art_Institute_of_Chicago.jpg
+oxbow.jpg          oxbow         50   150  3900 2438  CC0      https://www.metmuseum.org/art/collection/search/10497  Thomas Cole, View from Mount Holyoke, Northampton, Massachusetts, after a Thunderstorm (The Oxbow), 1836; The Met 08.228; image DP-12550-001
+carpet.jpg         carpet        816  40   2368 1480  CC0      https://www.metmuseum.org/art/collection/search/446646 Carpet with Scrolling Vines and Blossoms, Kashmir or Lahore, about 1650; The Met 14.40.725; image DP215596, turned a quarter to the left without re-compressing (jpegtran -rotate 270 -trim) so it lies along the screen
+earthrise.jpg      earthrise     0    850  3000 1875  PD       https://images.nasa.gov/details/as08-14-2383           Earthrise, Apollo 8, 24 December 1968; NASA AS08-14-2383 (~orig.jpg)
+earthset.jpg       earthset      245  500  4800 3000  PD       https://images.nasa.gov/details/art002e021278          Earthset, Artemis II, 6 April 2026; NASA art002e021278 (~orig.jpg)

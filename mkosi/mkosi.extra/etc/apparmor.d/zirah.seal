@@ -65,6 +65,8 @@ profile zirah-seal /usr/libexec/zirah-seal {
   /usr/libexec/zirah-weather-fetch px,
   # Zirah Dictionary's online part (src/dictionary), in its own profile
   /usr/libexec/zirah-dictionary-fetch px,
+  # Problem reports' sender (src/problems), in its own profile
+  /usr/libexec/zirah-problems-send px,
   # Zirah Notes' pictures (src/notes/pictures), in their own profile
   /usr/libexec/zirah-notes-pictures px,
   # Help from a friend (src/friend): the line to the other computer, and its pictures

@@ -228,6 +228,10 @@ if ls "$ROOT/out/prebuilt/"bluez-obexd_*zirah*_"$PREARCH".deb > /dev/null 2>&1; 
 else
   echo "Note: no Zirah obexd for $ARCH in out/prebuilt/: this image's Zirah Phone gets no iPhone texts (make it with scripts/build-obexd.sh $ARCH)" >&2
 fi
+# AAC music for AirPods and other earbuds isn't in the image (the legal
+# check, 21 Dec 2026: Fraunhofer's library is non-free and comes with no
+# patent rights): it's the "aac" add-on (mkosi/addons/aac), which people pick
+# in Control Panel › Bluetooth. Earbuds play in SBC without it.
 # The X server for Linux boxes' apps that need X11 (xwayland-satellite,
 # about 3 MB, scripts/build-xwayland-satellite.sh ARCH, run by hand: a Rust
 # build). Without it the image is built anyway: Lockers' "Apps that need X11"

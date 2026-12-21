@@ -38,7 +38,7 @@ class Appearance : public QObject
     Q_PROPERTY(QString textSize READ textSize NOTIFY changed)        // Small, Default, Large, Larger
     Q_PROPERTY(bool nightLight READ nightLight NOTIFY changed)
     Q_PROPERTY(QVariantMap wallpapers READ wallpapers NOTIFY changed)   // theme → chosen wallpaper (see the shell)
-    Q_PROPERTY(QVariantMap slideshow READ slideshow NOTIFY changed)     // {interval: "", "hour" or "day"; source: "mine" or "all"}
+    Q_PROPERTY(QVariantMap slideshow READ slideshow NOTIFY changed)     // {interval: "", "hour" or "day"; source: "mine", "all", "theme", "modern", "classic" or "technology"}
     Q_PROPERTY(QVariantMap topBar READ topBar NOTIFY changed)          // the top bar's settings as the shell keeps them (see the shell)
     Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY changed)            // Desktop & Dock, Accessibility, Language & Region (see the shell)
 

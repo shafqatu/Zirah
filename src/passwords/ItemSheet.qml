@@ -234,6 +234,7 @@ Sheet {
             id: notesField
             label: qsTr("Notes")
             multiline: true
+            spellcheck: true
             minLines: sheet.isNote ? 5 : 1
             placeholder: sheet.isNote ? qsTr("Anything you want kept private") : qsTr("Recovery codes, security questions…")
         }

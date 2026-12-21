@@ -31,6 +31,6 @@
  "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 odottaa lisäosiaan; vain tietoturvakorjaus tulee käyttöön ilman niitä.",
  "Zirah couldn’t reach its update server. It tries again later.": "Zirah ei tavoittanut päivityspalvelintaan. Se yrittää myöhemmin uudelleen.",
  "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah ei tavoittanut päivityspalvelinta. Yritä uudelleen, kun tämä tietokone on verkossa.",
- "Zirah has no add-on called “%1” for this computer.": "Zirahillä ei ole lisäosaa nimeltä ”%1” tälle tietokoneelle.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirahilla ei ole lisäosaa nimeltä ”%1” tälle tietokoneelle.",
  "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah käynnistettiin turvallisella grafiikalla, joten lisäosa jätettiin tällä kertaa pois."
 }

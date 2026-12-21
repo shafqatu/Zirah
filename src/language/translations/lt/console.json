@@ -80,6 +80,8 @@
  "Report kept until": "Ataskaita saugoma iki",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Ataskaitos ir žurnalai lieka šiame kompiuteryje. Niekas niekur nesiunčiama.",
  "Search the log": "Ieškoti žurnale",
+ "Send a Report…": "Siųsti ataskaitą…",
+ "Send a report…": "Siųsti ataskaitą…",
  "Software was installed, updated or removed.": "Programinė įranga buvo įdiegta, atnaujinta ar pašalinta.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Kažkas leido komandą paleisti kaip administratorius su sudo (Zirah sistemoje run0), įvedęs slaptažodį arba panaudojęs pirštą. Komanda yra skliausteliuose.",
  "Someone logged in or out.": "Kažkas prisijungė arba atsijungė.",

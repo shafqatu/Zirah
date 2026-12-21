@@ -15,7 +15,8 @@ Window {
     id: win
     width: 1100; height: 740
     minimumWidth: 760; minimumHeight: 480
-    visible: true
+    // (asked only for "Connect AirPods": that window alone)
+    visible: ControlPanel.startPage !== "bluetooth/connect"
     color: "transparent"
     flags: Qt.Window | Qt.FramelessWindowHint
     title: current ? qsTr("Control Panel › %1").arg(current.label) : qsTr("Control Panel")
@@ -68,6 +69,7 @@ Window {
         const slash = id.indexOf("/")
         if (slash > 0) { sub = id.slice(slash + 1); id = id.slice(0, slash) }
         if (id === "path") { id = "env"; sub = "path" }
+        if (id === "bluetooth" && sub === "connect") { connectEarbuds(); return }
         const it = id ? Items.byId(id) : null
         if (it && it.app) {
             const why = ControlPanel.openApp(it.app)
@@ -98,9 +100,20 @@ Window {
         open(last && !last.app ? ControlPanel.lastPage : Items.items.find(it => !it.app).id)
     }
 
+    // Bluetooth › Connect AirPods (Galaxy Buds, others): a window of its own (BudsConnect.qml)
+    function connectEarbuds(kind) {
+        connectLoader.active = true
+        connectLoader.item.show(kind || "")
+    }
+    // (it belongs to this window only while this one shows: Qt holds back a window whose owner is hidden)
+    Loader { id: connectLoader; active: false; sourceComponent: BudsConnect { transientParent: win.visible ? win : null; keepLooking: win.visible && win.page === "bluetooth" && win.subPage === ""
+                                                                             onPaired: (address) => { if (win.visible) win.open("bluetooth/" + address) } } }
+
     Connections {
         target: ControlPanel
         function onPageRequested(p) {
+            if (p === "bluetooth/connect") { win.connectEarbuds(); return }
+            win.visible = true
             if (p) win.open(p)
             win.raise()
             win.requestActivate()
@@ -328,6 +341,8 @@ Window {
                                             search: "SearchPage.qml", phones: "PhonesPage.qml", travel: "TravelPage.qml" }
                             // Keyboard & Mouse › Typing: clipboard history and emoji (KeyTypingPage.qml)
                             if (win.page === "input" && win.subPage === "typing") return "KeyTypingPage.qml"
+                            // Bluetooth › your earbuds, by their address (BudsPage.qml)
+                            if (win.page === "bluetooth" && win.subPage !== "") return "BudsPage.qml"
                             // Notifications › The professor's weekly report (src/report/panel)
                             if (win.page === "notifications" && win.subPage === "weekly") return "WeeklyPage.qml"
                             if (files[win.page]) return files[win.page]

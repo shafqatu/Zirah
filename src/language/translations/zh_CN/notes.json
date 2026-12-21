@@ -2,6 +2,9 @@
  "%1 chapters changed since you opened them": "%1 个章节在你打开后已更改",
  "%1 chapters have changes. If you don't save, they will be lost.": "%1 个章节有更改。如果不保存，更改将丢失。",
  "%1 — Notes": "%1 — 笔记",
+ "%n to look at · F7": [
+  "%n 处待检查 · F7"
+ ],
  "A chapter can't go inside itself.": "章节不能放入它自己内部。",
  "A picture inside the note": "笔记内的图片",
  "Added to SUMMARY.md": "已添加到 SUMMARY.md",
@@ -12,6 +15,7 @@
  "Another program saved newer versions. Save yours over them?": "另一个程序保存了较新的版本。要用你的覆盖它们吗？",
  "Book: %1": "书籍：%1",
  "Bulleted List": "项目符号列表",
+ "Check Spelling": "检查拼写",
  "Checklist": "待办清单",
  "Choose a Picture": "选择图片",
  "Choose where to save it first.": "请先选择保存位置。",
@@ -47,6 +51,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "还没有章节。放入此文件夹的 Markdown 文件会显示在这里。",
  "Not in the contents": "不在目录中",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "笔记保留了你上次未保存的更改。请保存它们，或关闭以放弃。",
+ "Notes’ text": "“笔记”中的文字",
  "Numbered List": "编号列表",
  "Open Folder as a Book…": "将文件夹作为书籍打开…",
  "Open a Folder as a Book": "将文件夹作为书籍打开",

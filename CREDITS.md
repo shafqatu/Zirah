@@ -17,6 +17,8 @@ Some parts come from others and keep their own licences:
 | Cast's trusted roots, from Open Screen | `src/cast/roots/` | BSD-3-Clause, `LICENSE.openscreen` there |
 | llama.cpp and whisper.cpp, Debian's source packages unchanged | `src/ai/llama.cpp/`, `src/captions/whisper.cpp/` | MIT (their `debian/copyright`) |
 | The virus check's engine, linked with ClamAV's library (GPL 2 only) | `src/viruscheck/engine/engine.cpp` | GPL-2.0-or-later |
+| How AirPods and Galaxy Buds talk, learnt from librepods (GPL-3.0), GalaxyBudsClient (GPL-3.0), auris (MIT) and pods (MIT); the code is Zirah's own | `src/earbuds/core/` | GPL-3.0-or-later |
+| The AirPods' microphone helper, `zirah-earbuds-mic`: Zirah's own, under MIT so it may load Fraunhofer's AAC library (libfdk-aac, the "aac" add-on), whose licence isn't GPL-compatible; a program of its own that the GPL earbuds service talks to over a pipe | `src/earbuds/mic/`, `src/earbuds/tests/voice.cpp` | MIT, `LICENSE.mit` there (`/usr/share/doc/zirah/earbuds-mic-licence.txt`) |
 | Help from a friend: Go's runtime, pion (WebRTC), gospake2, the websocket and crypto packages, linked into `zirah-friend-line` from Debian's packages | `src/friend/go/` | BSD-3-Clause, MIT and ISC; the texts go along (`/usr/share/doc/zirah/friend-line-licences.txt`) |
 | TweetNaCl-js, Debian's build of it, unchanged, for the help page | `website/help/tweetnacl.js` | Public domain (Unlicense) |
 | libopenconnect's header, from Debian's openconnect 9.12, unchanged | `src/securityd/vpnrun/openconnect.h` | LGPL-2.1 |

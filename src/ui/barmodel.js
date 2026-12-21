@@ -163,7 +163,13 @@ function build(d) {
     }
     var BT = "M7 7.6l10 8.9-5 4.4V3.1l5 4.4-10 8.9";
     var btOn = (d.bt.connected || 0) > 0;
-    function bluetooth() { return [btOn ? lit(BT, P.bt) : faint(BT)]; }
+    // Earbuds here (src/earbuds): their sign, and the lower bud's battery, for as long as they're connected
+    var buds = d.bt.buds && d.bt.buds.name ? d.bt.buds : null;
+    var budsPct = buds && buds.level >= 0 && level < 2 ? buds.level + "%" : "";
+    var budsC = buds && buds.level >= 0 && buds.level <= 15 ? P.low : P.bt;
+    var BUDS = "M8 4a4 4 0 0 1 3 6.6V19a2 2 0 0 1-4 0v-7.2A4 4 0 0 1 8 4z M17 4a4 4 0 0 0-3 6.6V19a2 2 0 0 0 4 0v-7.2A4 4 0 0 0 17 4z";
+    var CANS = "M4 15v-3a8 8 0 0 1 16 0v3 M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2z M20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z";
+    function bluetooth() { return buds ? [lit(buds.headset ? CANS : BUDS, budsC)] : [btOn ? lit(BT, P.bt) : faint(BT)]; }
     var pct = d.bat.percent || 0;
     var charging = d.bat.charging === true;
     var batC = pct <= 15 && !charging ? P.crit : pct <= 30 && !charging ? P.low : P.bat;
@@ -199,7 +205,7 @@ function build(d) {
         net: blockedAll ? qsTr("All network blocked. Quick settings turns it back on") : !online ? qsTr("Network: offline")
            : (wired ? qsTr("Wired network") : qsTr("Wi-Fi: %1, %2").arg(netName).arg(sigWord)) + (d.net.vpn || vpnOn ? qsTr(", through a VPN") : "") + (metered ? qsTr(", metered") : ""),
         sound: muted ? qsTr("Sound: muted") : qsTr("Sound: %1%").arg(vol),
-        bt: btOn ? qsTr("Bluetooth: %1").arg(d.bt.names && d.bt.names.length ? d.bt.names.join(", ") : qsTr("%n connected", "", d.bt.connected || 0)) : qsTr("Bluetooth: nothing connected"),
+        bt: buds ? (buds.level >= 0 ? qsTr("%1: battery %2%").arg(buds.name).arg(buds.level) : buds.name) : btOn ? qsTr("Bluetooth: %1").arg(d.bt.names && d.bt.names.length ? d.bt.names.join(", ") : qsTr("%n connected", "", d.bt.connected || 0)) : qsTr("Bluetooth: nothing connected"),
         bat: charging ? (d.bat.full ? qsTr("Battery: full") : qsTr("Battery: %1%, charging").arg(pct) + (d.bat.left ? qsTr(", full in %1").arg(d.bat.left) : ""))
                       : qsTr("Battery: %1%").arg(pct) + (d.bat.left ? qsTr(", about %1 left").arg(d.bat.left) : ""),
         bell: notes > 0 ? qsTr("%n notification(s)", "", notes) : qsTr("No notifications"),
@@ -427,8 +433,8 @@ function build(d) {
                read: function () { return capsule(online ? P.wifi : P.red, [cell({ parts: network(), text: level < 2 ? (online ? netName + (d.net.vpn && !vpnSign && level < 1 ? " · VPN" : "") : qsTr("Offline")) : "", action: "quick", tip: tips.net })]); } },
         sound: { sym: function () { return cell({ parts: speaker(), action: "quick", tip: tips.sound }); },
                  read: function () { return capsule(muted ? P.red : P.sound, [cell({ parts: speaker(), text: level < 2 ? (muted ? qsTr("Muted") : vol + "%") : "", action: "quick", tip: tips.sound })]); } },
-        bt: { sym: function () { return cell({ parts: bluetooth(), action: "quick", tip: tips.bt }); },
-              read: function () { return capsule(P.bt, [cell({ parts: bluetooth(), text: btOn && level < 2 ? String(d.bt.connected) : "", action: "quick", tip: tips.bt })]); } },
+        bt: { sym: function () { return cell({ parts: bluetooth(), text: budsPct, action: "quick", tip: tips.bt }); },
+              read: function () { return capsule(budsC, [cell({ parts: bluetooth(), text: buds ? budsPct : btOn && level < 2 ? String(d.bt.connected) : "", action: "quick", tip: tips.bt })]); } },
         bat: { sym: function () { return cell({ parts: battery(), size: z.big, text: charging && d.bat.full ? qsTr("Full", "battery") : pct + "%", action: "quick", tip: tips.bat }); },
                read: function () {
                    var words = charging ? (d.bat.full ? qsTr("Full", "battery") : qsTr("Charging")) : (level < 1 && d.bat.left ? pct + "% · " + d.bat.left : pct + "%");

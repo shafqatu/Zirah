@@ -1,5 +1,5 @@
 {
- "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "A(z) %1 nem engedte be a Zirahet. A biztonsági mentésekhez jelszó beírása nélkül működő SSH-kulcs kell.",
+ "%1 didn’t let Zirah log in. Backups need an SSH key that works without typing a password.": "A(z) %1 nem engedte be a Zirahot. A biztonsági mentésekhez jelszó beírása nélkül működő SSH-kulcs kell.",
  "A backup is running already.": "Már fut egy biztonsági mentés.",
  "Backups aren’t set up yet.": "A biztonsági mentések még nincsenek beállítva.",
  "Backups aren’t set up: choose where to back up in Control Panel › Backup.": "A biztonsági mentések nincsenek beállítva: a Vezérlőpult › Biztonsági mentés oldalán válassza ki, hová mentsen.",

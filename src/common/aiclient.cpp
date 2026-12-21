@@ -55,7 +55,8 @@ const Page kPages[] = {
     {"network", "Network", "network", "network wifi internet ethernet vpn hotspot proxy connection connect wireless"},
     {"bluetooth", "Bluetooth", "bluetooth", "bluetooth pair pairing earbuds airpods headset wireless"},
     {"input", "Keyboard & Mouse", "input", "keyboard mouse trackpad touchpad shortcut shortcuts typing layout pointer scroll"},
-    {"printers", "Printers & Scanners", "printers", "printer printing print scanner scan"},
+    // "scan a page" is Zirah Scan's (its launcher's Keywords); this page is for setting one up
+    {"printers", "Printers & Scanners", "printers", "printer printing print scanner setup driver"},
     {"power", "Power & Battery", "power", "power battery sleep suspend charge charging lid energy"},
     {"hardware", "Hardware", "hardware", "hardware processor cpu memory ram device devices"},
     {"drivers", "Drivers", "drivers", "driver drivers nvidia graphics gpu firmware"},

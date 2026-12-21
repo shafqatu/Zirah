@@ -308,6 +308,7 @@ Sheet {
                 text: ed.title
                 placeholder: qsTr("What’s happening?")
                 name: qsTr("Title")
+                spellcheck: true; spellField: "calendar/title"; spellPlace: qsTr("Calendar’s event titles"); spellApp: "Calendar"
                 input.font.pixelSize: Theme.fs(18)
                 input.font.weight: Font.DemiBold
                 onEdited: { ed.title = text; warn = false }
@@ -529,6 +530,7 @@ Sheet {
                     color: Theme.c.fieldText; font.family: ed.t.font; font.pixelSize: Theme.fs(12.5)
                     selectByMouse: true
                     onTextChanged: if (activeFocus) ed.notes = text
+                    SpellCheck { field: "calendar/notes"; place: qsTr("Calendar’s event notes"); app: "Calendar" }
                 }
             }
         }

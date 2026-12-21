@@ -80,6 +80,8 @@
  "Report kept until": "Relatório mantido até",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Os relatórios e registros ficam neste computador. Nada é enviado a lugar nenhum.",
  "Search the log": "Pesquisar no registro",
+ "Send a Report…": "Enviar um relatório…",
+ "Send a report…": "Enviar um relatório…",
  "Software was installed, updated or removed.": "Um software foi instalado, atualizado ou removido.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Alguém permitiu que um comando fosse executado como administrador com sudo (run0 no Zirah), com a senha ou o dedo. O comando está entre colchetes.",
  "Someone logged in or out.": "Alguém entrou ou saiu.",

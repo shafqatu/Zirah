@@ -1233,6 +1233,15 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
         id.name = QStringLiteral("Dictionary");
         id.icon = QStringLiteral("org.zirah.Dictionary");
     }
+    // Problem reports (src/problems): their sender, which takes a report the person
+    // agreed to (or a question about one, by its number) to Zirah's report server
+    // (reports.zirah.org only: the rules 045/065-zirah-problems-*.json)
+    if (real == QLatin1String("/usr/libexec/zirah-problems-send")) {
+        id.key = QStringLiteral("zirah:problems");
+        id.name = QStringLiteral("Problem reports");
+        id.icon = QStringLiteral("org.zirah.Help");
+        id.origin = QStringLiteral("Came with Zirah: sends the problem reports you agreed to, to Zirah’s report server only");
+    }
     // "Any VPN" (vpnrun/): asks an address which kind of VPN answers there, and how far
     // a provider's servers are. The VPN itself runs as the system, not as the person.
     if (real == QLatin1String("/usr/libexec/zirah/zirah-vpn-run")) {

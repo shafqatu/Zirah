@@ -80,6 +80,8 @@
  "Report kept until": "रिपोर्ट इस तारीख तक रखी जाएगी",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "रिपोर्ट और लॉग इसी कंप्यूटर पर रहते हैं। कहीं कुछ नहीं भेजा जाता।",
  "Search the log": "लॉग में खोजें",
+ "Send a Report…": "रिपोर्ट भेजें…",
+ "Send a report…": "रिपोर्ट भेजें…",
  "Software was installed, updated or removed.": "सॉफ़्टवेयर इंस्टॉल, अपडेट या हटाया गया।",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "किसी ने पासवर्ड या उँगली से sudo (Zirah पर run0) के साथ एक कमांड को एडमिन के रूप में चलने की अनुमति दी। कमांड कोष्ठक में है।",
  "Someone logged in or out.": "किसी ने लॉग इन या लॉग आउट किया।",

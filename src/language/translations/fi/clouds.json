@@ -70,7 +70,7 @@
  "This sign-in is over; start again.": "Tämä kirjautuminen on ohi; aloita alusta.",
  "Type the name and the app password.": "Kirjoita nimi ja sovellussalasana.",
  "Type your Apple ID and its password.": "Kirjoita Apple ID ja sen salasana.",
- "Zirah isn’t registered with %1 yet, so its drive can’t be signed in to on this version. The registration comes before Zirah’s release.": "Zirahiä ei ole vielä rekisteröity palveluun %1, joten sen asemalle ei voi kirjautua tässä versiossa. Rekisteröinti tehdään ennen Zirahin julkaisua.",
+ "Zirah isn’t registered with %1 yet, so its drive can’t be signed in to on this version. The registration comes before Zirah’s release.": "Zirahia ei ole vielä rekisteröity palveluun %1, joten sen asemalle ei voi kirjautua tässä versiossa. Rekisteröinti tehdään ennen Zirahin julkaisua.",
  "at least 30 days; sooner if the server needs room": "vähintään 30 päivää; aiemmin, jos palvelin tarvitsee tilaa",
  "iCloud Drive makes links only in Apple’s own apps.": "iCloud Drive tekee linkkejä vain Applen omissa sovelluksissa.",
  "it isn’t a WebDAV server, or that isn’t its WebDAV address (%1)": "se ei ole WebDAV-palvelin, tai tämä ei ole sen WebDAV-osoite (%1)",

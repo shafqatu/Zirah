@@ -253,7 +253,7 @@ private:
 // the wanted size): ZIRAH_SHELL_PICTURE=out.png draws every shell surface
 // where layer-shell would place it, on one screen-sized picture, after
 // ZIRAH_SHELL_PICTURE_DELAY ms (3000), and quits. ZIRAH_SHELL_PICTURE_OPEN
-// opens a panel first ("ai", "launcher", …), ZIRAH_SHELL_PICTURE_TYPE
+// opens a panel first ("ai", "launcher", "quick:bt" …), ZIRAH_SHELL_PICTURE_TYPE
 // types into the launcher and ZIRAH_SHELL_PICTURE_EXPLAIN explains a
 // security question (with ZIRAH_SECURITY_SAMPLE's made-up questions).
 // Nothing is registered on any bus meanwhile.
@@ -265,7 +265,13 @@ static void takePicture()
     QTimer::singleShot(600, [open, typed] {
         // (first) The app menu's card with an app's list (appcommands.h): a file of the app's answer
         if (const QString list = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_COMMANDS"); !list.isEmpty()) AppCommands::create(nullptr, nullptr)->sample(list);
-        if (ShellController *c = ShellController::instance(); c && !open.isEmpty()) c->setOpenPanel(open);
+        // ("quick:bt": Quick settings, with the page behind a tile)
+        if (ShellController *c = ShellController::instance(); c && !open.isEmpty()) c->setOpenPanel(open.section(QLatin1Char(':'), 0, 0));
+        if (const QString face = open.section(QLatin1Char(':'), 1); open.startsWith(QLatin1String("quick:")))
+            QTimer::singleShot(300, [face] {
+                for (QWindow *w : QGuiApplication::topLevelWindows())
+                    for (QObject *o : w->findChildren<QObject *>()) if (o->property("face").isValid() && o->property("tilesH").isValid()) o->setProperty("face", face);
+            });
         // Typing's windows (typing.h, clipboard.h, emoji.h), with made-up content
         if (open.startsWith(QLatin1String("clipboard")) && ClipboardHistory::instance()) ClipboardHistory::instance()->toggle();
         if (open == QLatin1String("emoji") && EmojiPicker::instance()) EmojiPicker::instance()->toggle();

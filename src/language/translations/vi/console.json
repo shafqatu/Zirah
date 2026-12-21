@@ -80,6 +80,8 @@
  "Report kept until": "Báo cáo được giữ đến",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Báo cáo và nhật ký chỉ nằm trên máy tính này. Không có gì được gửi đi đâu cả.",
  "Search the log": "Tìm trong nhật ký",
+ "Send a Report…": "Gửi báo cáo…",
+ "Send a report…": "Gửi báo cáo…",
  "Software was installed, updated or removed.": "Phần mềm đã được cài đặt, cập nhật hoặc gỡ bỏ.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Ai đó đã cho phép một lệnh chạy với quyền quản trị viên bằng sudo (run0 trên Zirah), bằng mật khẩu hoặc vân tay. Lệnh nằm trong dấu ngoặc.",
  "Someone logged in or out.": "Ai đó đã đăng nhập hoặc đăng xuất.",

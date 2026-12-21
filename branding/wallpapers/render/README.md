@@ -15,6 +15,9 @@ compiler (photon and pixel results do not depend on thread scheduling).
 | Unix    | `unix-dunes.png`, `unix-slabs.png`, `unix-rings.png`             | `wallrender` 1920x1200, then `styler` |
 | Gray    | `gray-spheres.png`, `gray-tiles.png`, `gray-swirl.png`           | `wallrender` 1920x1200, then `styler` |
 | Mono    | `mono-knot.png`, `mono-pebbles.png`, `mono-ripple.png`           | `wallrender` 1920x1200, then `styler` |
+| Modern (every theme) | `dusk.jpg`, `aurora.jpg`, `paper-hills.jpg`, `bloom.jpg`, `tide.jpg`, `prism.jpg` | `wallrender`, 3840x2400; `styler` on it for `unix-`/`gray-`/`mono-` |
+| Technology (every theme) | `circuit.jpg`, `wafer.jpg`, `contours.jpg`, `signal.jpg` | `wallrender`, 3840x2400; `styler` on it for `unix-`/`gray-`/`mono-` |
+| Classic, Technology | `unix-`/`gray-`/`mono-` of the museum and NASA pictures in `../art/` | `styler` on the crop the image build shows (`render-all.sh … art`) |
 
 Modern themes are written as JPEG (quality 92); the classic themes as
 paletted PNG (1-bit for Mono, 8-bit indexed for Gray and Unix), because
@@ -42,6 +45,8 @@ limactl shell ferrix-build -- bash -c '
 #   glass-orbs 4 min, glass-liquid 3, glass-ribbon 20, frosted-pebbles 3,
 #   frosted-cascade 1.5, frosted-veil 17, gel-droplets 1, gel-swirl 18,
 #   gel-ripple 3; each classic picture 1-4 min (almost all of it the render).
+#   The groups' ten, on 2 threads of an M4 Mac: tide 1.5 min, dusk 2,
+#   paper-hills 4.5 (the rest: see the end of render-all's output).
 branding/wallpapers/render/render-all.sh ~/wr/build branding/wallpapers/renders [PREVIEW_DIR]
 # or a few pictures
 branding/wallpapers/render/render-all.sh ~/wr/build branding/wallpapers/renders "" glass-orbs mono-knot
@@ -66,8 +71,12 @@ renders a full-resolution crop for checking detail.
 ## Classic versions of any picture: `styler`
 
 ```sh
-styler INPUT OUTDIR NAME [--only unix|gray|mono] [--preview DIR]
+styler INPUT OUTDIR NAME [--only unix|gray|mono] [--preview DIR] [--white FRACTION]
 ```
+
+`--white` (default 0.99) is the share of the picture that stays darker than
+white in the unix and mono looks; Dusk and Bloom use 0.999 and Aurora
+0.9995, so a glow doesn't turn white with the bright spot inside it.
 
 Reads PNG/JPEG (QImage) or WebP (system libwebp), crops to 16:10 and writes
 `unix-NAME.png`, `gray-NAME.png` and `mono-NAME.png` at 3840x2400. Each
@@ -91,12 +100,15 @@ classic pixel is two screen pixels:
   Newton closest-point step, so its surface is smooth enough for glass, and a
   uniform grid with per-cell distance bounds for speed.
 - **Materials** (`scene.h`): diffuse (optionally mirror-coated) and dielectric.
+  A diffuse surface can take its glow (`emitFn`) and its mirror colour
+  (`mirrorFn`) from where it is hit: contour lines, a wafer's film colours.
   Dielectrics have exact Fresnel, refraction with total internal reflection,
   dispersion (spectral sampling), Beer-Lambert absorption, optional surface
   roughness (frosted), and volume scattering with a glow term.
 - **Light**: directional lights with soft shadows (sphere-traced penumbra;
   a light can be dimmed for direct light only, so a dark wall still shows
-  bright caustics),
+  bright caustics; a light can also be a beam, `mask` and `emitAt`, as in
+  Prism),
   ambient light from the environment projected to spherical harmonics, SDF
   ambient occlusion, and "softbox" area lights in the environment for
   reflections.

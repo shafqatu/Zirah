@@ -80,6 +80,8 @@
  "Report kept until": "Laporan disimpan hingga",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Laporan dan log tetap di komputer ini. Tidak ada yang dikirim ke mana pun.",
  "Search the log": "Cari di log",
+ "Send a Report…": "Kirim laporan…",
+ "Send a report…": "Kirim laporan…",
  "Software was installed, updated or removed.": "Perangkat lunak diinstal, diperbarui, atau dihapus.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Seseorang mengizinkan perintah dijalankan sebagai administrator dengan sudo (run0 di Zirah), dengan kata sandi atau jari. Perintahnya ada di dalam tanda kurung.",
  "Someone logged in or out.": "Seseorang masuk atau keluar.",

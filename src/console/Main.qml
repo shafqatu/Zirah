@@ -72,6 +72,8 @@ Window {
                 { separator: true, menu: "file" },
                 { id: "reopen", menu: "file", label: report && row.appId ? qsTr("Reopen %1").arg(row.app || "") : qsTr("Reopen the App"),
                   enabled: report && !!row.appId, reason: report ? qsTr("Choose a crash report of an app") : noReport, words: qsTr("start again open") },
+                ...(Crashes.reports ? [{ id: "sendReport", menu: "file", label: qsTr("Send a Report…"), enabled: report && row.kind === "crash",
+                  reason: report ? qsTr("Stopped for using all the memory") : noReport }] : []),
                 { id: "copyReport", menu: "edit", label: qsTr("Copy Report"), enabled: report, reason: noReport, words: qsTr("clipboard bug developer") },
                 { id: "removeReport", menu: "edit", label: qsTr("Remove from List"), enabled: report, reason: noReport, words: qsTr("delete dismiss forget") },
                 { separator: true, menu: "edit" },
@@ -112,6 +114,7 @@ Window {
             Clipboard.copy(Crashes.reportText())
             toast(qsTr("Copied. Paste it into a bug report for the app's developers."))
             break
+        case "sendReport": if (crashes.row.kind === "crash") Crashes.sendReport(crashes.selected); break
         case "removeReport": Crashes.dismiss(crashes.selected); break
         }
     }

@@ -57,5 +57,6 @@ Rectangle {
         selectByMouse: true
         onActiveFocusChanged: if (!activeFocus && text !== note.modelData.text) Workflows.editor.setNote(note.modelData.id, text)
         Text { visible: parent.text === "" && !parent.activeFocus; text: qsTr("Type a note…"); color: Theme.c.muted; font: parent.font }
+        SpellCheck { field: "workflows/note"; place: qsTr("Workflows’ sticky notes"); app: "Workflows" }
     }
 }

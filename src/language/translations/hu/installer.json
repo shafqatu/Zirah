@@ -1,7 +1,7 @@
 {
  "%1 can’t be installed": "A(z) %1 nem telepíthető",
- "%1 can’t be installed on Zirah": "A(z) %1 nem telepíthető a Zirahre",
- "%1 can’t run on Zirah": "A(z) %1 nem futhat a Zirahen",
+ "%1 can’t be installed on Zirah": "A(z) %1 nem telepíthető a Zirahra",
+ "%1 can’t run on Zirah": "A(z) %1 nem futhat a Zirahon",
  "%1 didn’t start. Try it from Applications.": "A(z) %1 nem indult el. Próbálja meg az Alkalmazásokból.",
  "%1 is in Applications": "A(z) %1 az Alkalmazásokban van",
  "%1 is locked, so it isn’t installed": "A(z) %1 zárolt, ezért nincs telepítve",
@@ -213,7 +213,7 @@
  "Zirah can run it in a Fedora box: another Linux, walled like the Debian apps box. The box is made once, then other Fedora apps go in it too.": "A Zirah futtathatja egy Fedora-dobozban: egy másik Linux, ugyanúgy elzárva, mint a Debian-alkalmazások doboza. A doboz egyszer jön létre, utána más Fedora-alkalmazások is ide kerülnek.",
  "Zirah can’t check who made this file": "A Zirah nem tudja ellenőrizni, ki készítette ezt a fájlt",
  "Zirah connects to WireGuard and OpenVPN servers itself. Ask %1’s makers for a WireGuard or OpenVPN file, then open it.": "A Zirah maga csatlakozik a WireGuard és OpenVPN kiszolgálókhoz. Kérjen a(z) %1 készítőitől egy WireGuard- vagy OpenVPN-fájlt, majd nyissa meg.",
- "Zirah has drivers for most hardware built in. Hardware shows what’s working, and the drivers that can be added.": "A Zirahben a legtöbb hardverhez beépített illesztőprogram van. A Hardver megmutatja, mi működik, és mely illesztőprogramok adhatók hozzá.",
+ "Zirah has drivers for most hardware built in. Hardware shows what’s working, and the drivers that can be added.": "A Zirahban a legtöbb hardverhez beépített illesztőprogram van. A Hardver megmutatja, mi működik, és mely illesztőprogramok adhatók hozzá.",
  "Zirah removes it with its drive.": "A Zirah a meghajtójával együtt eltávolítja.",
  "Zirah takes it out of the box, with the parts only it needed.": "A Zirah kiveszi a dobozból, azokkal a részekkel együtt, amelyek csak neki kellettek.",
  "Zirah’s apps box tool is missing, so nothing was installed.": "A Zirah alkalmazásdobozának eszköze hiányzik, ezért semmi sem lett telepítve.",

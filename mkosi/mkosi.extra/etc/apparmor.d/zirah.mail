@@ -59,6 +59,10 @@ profile zirah-mail /usr/bin/zirah-mail {
   owner @{run}/user/@{uid}/zirah-keyring/control rw,
   owner @{run}/user/@{uid}/zirah-mail.instance rw,
   owner @{run}/user/@{uid}/zirah-mail.instance.lock* rwk,
+  # Spell check everywhere: the spelling service's socket (src/spell; words
+  # go there to be checked, and come back marked or not)
+  owner @{run}/user/@{uid}/zirah-spell/ r,
+  owner @{run}/user/@{uid}/zirah-spell/socket rw,
 
   # ---- The system --------------------------------------------------------
 

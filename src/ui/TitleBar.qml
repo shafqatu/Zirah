@@ -122,7 +122,7 @@ Item {
         id: chipWords
         text: Theme.once ? qsTr("Just this once") : ""
         // The theme's own font: the compositor doesn't know the person's
-        font.family: ({ "unix": "IBM Plex Sans", "gray": "Chivo", "mono": "Pixelify Sans" })[bar.t.style] || "Inter"
+        font.family: ({ "unix": "IBM Plex Sans", "gray": "Chivo", "mono": "Atkinson Hyperlegible" })[bar.t.style] || "Inter"
         font.pixelSize: 12; font.weight: Font.DemiBold
     }
     readonly property real chipRoom: {

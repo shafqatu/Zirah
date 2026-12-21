@@ -98,6 +98,7 @@ Column {
                 color: Theme.c.fieldText; selectionColor: win.fill("accent"); selectedTextColor: "#FFFFFF"
                 font.family: Theme.t.font; font.pixelSize: Theme.fs(13.5)
                 Text { visible: area.text === ""; text: qsTr("Type or paste a message or a link"); color: Theme.c.muted; font: area.font }
+                SpellCheck { field: "nearby/message"; place: qsTr("Nearby Share’s messages"); app: "Nearby Share" }
             }
         }
     }

@@ -27,6 +27,9 @@ set(ZIRAH_PROGRAMS
                     # Older versions of people's files: the service (zirah-versiond) and its
                     # client, before Files and Control Panel, which show them
                     versions
+                    # Spell check everywhere: the spelling service (zirah-spelld) every
+                    # app with a writing field asks (src/ui's SpellCheck), before them
+                    spell
                     shell greeter lock decoration desktop-plugin a11y-plugin input-plugin files notes terminal controlpanel taskmanager console diskusage
                     calculator reader mail open admin keyring passwords passwords-firefox installer securityd netmonitor
                     # Zirah Scan: scanners and phones (after reader: it makes PDFs with Reader's safe reader)
@@ -82,6 +85,9 @@ set(ZIRAH_PROGRAMS
                     # Zirah Phone: the phone link (Android over KDE Connect protocol 8, iPhones
                     # over Bluetooth): the window, its service (bridge) and its sealed engine
                     phone
+                    # Earbuds: AirPods, Galaxy Buds and other Bluetooth headphones (zirah-earbuds
+                    # and its microphone); the page is in Control Panel, the cards in the shell
+                    earbuds
                     # Zirah Audio: the music player (mpv's library, as Zirah Video),
                     # with its sealed tag and picture reader (zirah-audio-scan); Zirah
                     # Recorder: recordings from microphones and the computer's sound
@@ -142,6 +148,10 @@ set(ZIRAH_PROGRAMS
                     viruscheck
                     # The professor's weekly report (zirah-report, its counter zirah-weekly)
                     report
+                    # Problem reports: a crash's or a problem's report, read first and cleaned here,
+                    # sent only to Zirah's own report server with a yes (zirah-problems, its agent
+                    # zirah-problems-agent and the sealed zirah-problems-send); off without a receiver
+                    problems
                     # The locker diary: what every app in a locker did, and its locker put back to
                     # an earlier day (zirah-diary, its service zirah-diaryd)
                     diary

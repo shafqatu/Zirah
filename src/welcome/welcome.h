@@ -77,6 +77,9 @@ class Welcome : public QObject
     Q_PROPERTY(QVariantMap zirahFound READ zirahFound NOTIFY zirahFoundChanged)
     // Install Zirah runs inside this screen now
     Q_PROPERTY(bool installerRunning READ installerRunning NOTIFY installerChanged)
+    // Problem reports (src/problems): on in this Zirah (a report server is set), its
+    // host ("reports.zirah.org") and the keeper's details for the privacy page
+    Q_PROPERTY(QVariantMap problemReports READ problemReports CONSTANT)
 
   public:
     explicit Welcome(QObject *parent = nullptr);
@@ -103,6 +106,7 @@ class Welcome : public QObject
     QString languageNow() const;
     QVariantMap facts() const { return m_facts; }
     bool stick() const;
+    QVariantMap problemReports() const;
     QVariantMap carried() const { return m_carried; }
     QVariantMap zirahFound() const { return m_zirahFound; }
     bool installerRunning() const { return m_installer != nullptr; }

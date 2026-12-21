@@ -38,6 +38,9 @@ class LockScreen : public QObject
     // A hook for an on-screen keyboard on the lock screen (Control Panel ›
     // Accessibility's "a11y.osk"): shown only once its program exists
     Q_PROPERTY(bool keyboardButton READ keyboardButton CONSTANT)
+    // The person's keyboard ways (Fcitx's keyboard-LAYOUT[-VARIANT]), the one in use first:
+    // the lock screen's own keyboard types in their letters (0.9.6)
+    Q_PROPERTY(QStringList keyboardWays READ keyboardWays CONSTANT)
 
   public:
     // No default: QML must take main's instance through create() (Qt 6 would
@@ -64,6 +67,7 @@ class LockScreen : public QObject
     QString keyboardLayout() const;
     QString version() const;
     bool keyboardButton() const;
+    QStringList keyboardWays() const;
     Q_INVOKABLE void showKeyboard();
 
     /** Start asking (the PAM conversation), so a finger works at once. */

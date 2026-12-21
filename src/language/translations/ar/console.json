@@ -80,6 +80,8 @@
  "Report kept until": "يُحفظ التقرير حتى",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "تبقى التقارير والسجلات على هذا الكمبيوتر. لا يُرسل شيء إلى أي مكان.",
  "Search the log": "بحث في السجل",
+ "Send a Report…": "إرسال تقرير…",
+ "Send a report…": "إرسال تقرير…",
  "Software was installed, updated or removed.": "ثُبّت برنامج أو حُدّث أو أُزيل.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "سمح أحدهم بتنفيذ أمر بصلاحيات المسؤول عبر sudo (وهو run0 في زره)، بكلمة المرور أو البصمة. الأمر بين قوسين.",
  "Someone logged in or out.": "سجّل أحدهم الدخول أو الخروج.",
