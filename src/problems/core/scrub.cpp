@@ -23,7 +23,7 @@ namespace
 const QSet<QString> &common()
 {
     static const QSet<QString> words{
-        QStringLiteral("zirah"), QStringLiteral("ferrix"), QStringLiteral("debian"), QStringLiteral("linux"), QStringLiteral("localhost"),
+        QStringLiteral("zirah"), QStringLiteral("debian"), QStringLiteral("linux"), QStringLiteral("localhost"),
         QStringLiteral("user"), QStringLiteral("root"), QStringLiteral("admin"), QStringLiteral("home"), QStringLiteral("computer"),
         QStringLiteral("desktop"), QStringLiteral("laptop"), QStringLiteral("test"), QStringLiteral("guest"), QStringLiteral("live"),
         QStringLiteral("wifi"), QStringLiteral("network"), QStringLiteral("default"), QStringLiteral("system"), QStringLiteral("disk"),
