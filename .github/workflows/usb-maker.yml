@@ -6,10 +6,10 @@ name: USB Maker
 on:
   push:
     branches: [main]
-    paths: ['usb-maker/**', '.github/workflows/usb-maker.yml']
+    paths: ['usb-maker/**', 'scripts/notices/**', '.github/workflows/usb-maker.yml']
     tags: ['usb-maker-v*']
   pull_request:
-    paths: ['usb-maker/**', '.github/workflows/usb-maker.yml']
+    paths: ['usb-maker/**', 'scripts/notices/**', '.github/workflows/usb-maker.yml']
   workflow_dispatch:
 
 permissions:
@@ -53,6 +53,7 @@ jobs:
         with:
           sparse-checkout: |
             usb-maker
+            scripts/notices
             keys/release
           sparse-checkout-cone-mode: true
 
