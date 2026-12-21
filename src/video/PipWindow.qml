@@ -11,6 +11,8 @@ Window {
     id: pip
     objectName: "pip"
     required property var player
+    property var commands: null        // the main window's list: the buttons' tips name their commands
+    function tipOf(id) { return commands ? commands.tipOf(id) : "" }
     property bool demoMode: false
     readonly property int pad: 18
     property real videoW: demoMode ? 520 : 420
@@ -88,11 +90,11 @@ Window {
                 }
             }
             IconButton { x: 8; y: 8; size: 28; iconSize: 15; icon: Icons.full; tip: qsTr("Back to the window"); ink: "#FFFFFF"; hoverBg: Qt.rgba(1, 1, 1, 0.18); onClicked: VideoApp.setPip(false) }
-            IconButton { anchors.right: parent.right; anchors.rightMargin: 8; y: 8; size: 28; iconSize: 15; icon: Icons.close; tip: qsTr("Stop and close"); ink: "#FFFFFF"; hoverBg: Qt.rgba(1, 1, 1, 0.18); onClicked: { pip.player.setPaused(true); VideoApp.setPip(false) } }
+            IconButton { anchors.right: parent.right; anchors.rightMargin: 8; y: 8; size: 28; iconSize: 15; icon: Icons.close; tip: qsTr("Stop and close"); command: "stopPip"; ink: "#FFFFFF"; hoverBg: Qt.rgba(1, 1, 1, 0.18); onClicked: { pip.player.setPaused(true); VideoApp.setPip(false) } }
             Row {
                 anchors.centerIn: parent
                 spacing: 18
-                IconButton { anchors.verticalCenter: parent.verticalCenter; size: 34; icon: Icons.back10; tip: qsTr("Back 10 seconds"); ink: "#FFFFFF"; hoverBg: Qt.rgba(1, 1, 1, 0.18); onClicked: pip.player.seekBy(-10) }
+                IconButton { anchors.verticalCenter: parent.verticalCenter; size: 34; icon: Icons.back10; tip: qsTr("Back 10 seconds"); command: "back10"; ink: "#FFFFFF"; hoverBg: Qt.rgba(1, 1, 1, 0.18); onClicked: pip.player.seekBy(-10) }
                 Rectangle {
                     width: 46; height: 46; radius: 23
                     color: Qt.rgba(1, 1, 1, 0.22)
@@ -101,7 +103,7 @@ Window {
                     Accessible.role: Accessible.Button; Accessible.name: pip.player.paused ? qsTr("Play") : qsTr("Pause")
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pip.player.togglePause() }
                 }
-                IconButton { anchors.verticalCenter: parent.verticalCenter; size: 34; icon: Icons.fwd10; tip: qsTr("On 10 seconds"); ink: "#FFFFFF"; hoverBg: Qt.rgba(1, 1, 1, 0.18); onClicked: pip.player.seekBy(10) }
+                IconButton { anchors.verticalCenter: parent.verticalCenter; size: 34; icon: Icons.fwd10; tip: qsTr("On 10 seconds"); command: "forward10"; ink: "#FFFFFF"; hoverBg: Qt.rgba(1, 1, 1, 0.18); onClicked: pip.player.seekBy(10) }
             }
             Text {
                 x: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 10

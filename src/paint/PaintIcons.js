@@ -42,6 +42,8 @@ var split = "M9 6l-6 6 6 6 M15 6l6 6-6 6"
 var folderUp = "M15 18l-6-6 6-6"
 var folder = "M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
 var close = "M6 6l12 12 M18 6L6 18"
+var layers = "M12 3l9 5-9 5-9-5z M3 13l9 5 9-5"     // the Layer menu
+var image = "M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4"   // the Image menu
 
 // The tools on the rail, in order; null is a gap
 var rail = [

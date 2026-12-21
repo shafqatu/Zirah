@@ -24,18 +24,9 @@ Item {
         win.popMenu(button, entries, (id) => {
             if (id === "open") Store.launch(row.id)
             else if (id === "page") win.openApp(row.id)
-            else if (id === "back") updatesHelp.goBack(row)
+            else if (id === "back") win.askGoBack(Store.app(row.id))
             else if (id === "remove") win.askRemove(row)
         })
-    }
-    QtObject {
-        id: updatesHelp
-        function goBack(row) {
-            const a = Store.app(row.id)
-            win.ask(qsTr("Go back to %1 %2?").arg(a.name).arg(a.backVersion),
-                    qsTr("Zirah gets %1 again from Flathub and keeps %2 at it until you let it update. Its data stays where it is; if the newer version saved it in a new way, the older one may not open the newest.").arg(a.backVersion).arg(a.name),
-                    qsTr("Go back"), () => Store.goBack(row.id), { danger: false })
-        }
     }
 
     Flickable {
@@ -138,9 +129,10 @@ Item {
                     Text {
                         visible: page.info.waiting > 0
                         text: qsTr("See Updates")
+                        property string command: "updates"
                         color: Look.accent; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
                         Accessible.role: Accessible.Button; Accessible.name: qsTr("See Updates")
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.go("updates") }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("updates") }
                     }
                 }
             }
@@ -208,9 +200,10 @@ Item {
                     Text {
                         anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Open Software")
+                        property string command: "openSoftware"
                         color: Look.accent; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
                         Accessible.role: Accessible.Button; Accessible.name: qsTr("Open Software")
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Store.startProgram("zirah-control-panel", ["--page", "software"]) }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("openSoftware") }
                     }
                 }
             }

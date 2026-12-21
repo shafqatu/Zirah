@@ -21,6 +21,7 @@ PageBody {
     Timer { running: page.visible && page.Window.active; interval: 1500; onTriggered: page.awake = true }
     function letIn() { if (sure) Asked.letIn(may, one, one ? windowId : 0) }
     function whole() { one = false; windowId = -1; windowTitle = "" }
+    function chooseWindow() { sheet.open() }
     note: qsTr("You can stop at any time.")
     onEnterPressed: if (awake) letIn()
 
@@ -104,7 +105,7 @@ PageBody {
                 color: page.chosen ? Theme.c.text : FriendLook.warnInk
                 font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
             }
-            LinkText { visible: page.one; text: qsTr("Choose another…"); onClicked: sheet.open() }
+            LinkText { visible: page.one; text: qsTr("Choose another…"); property string command: "chooseWindow"; onClicked: sheet.open() }
             Item {
                 implicitWidth: pick.implicitWidth; implicitHeight: pick.implicitHeight
                 activeFocusOnTab: true
@@ -170,7 +171,7 @@ PageBody {
         onPicked: (id, title) => { page.windowId = id; page.windowTitle = title; page.one = true }
     }
     buttons: [
-        PushButton { text: qsTr("Send away"); onClicked: Asked.sendAway() },
-        PushButton { primary: true; enabled: page.sure; text: qsTr("Let %1 in").arg(FriendLook.plain(page.who)); onClicked: page.letIn() }
+        PushButton { text: qsTr("Send away"); property string command: "sendAway"; onClicked: Asked.sendAway() },
+        PushButton { primary: true; enabled: page.sure; text: qsTr("Let %1 in").arg(FriendLook.plain(page.who)); property string command: "letIn"; onClicked: page.letIn() }
     ]
 }

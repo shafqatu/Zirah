@@ -4,7 +4,7 @@ import Zirah.Video
 import "VideoIcons.js" as Icons
 
 // The control bar floating over the bottom of the video: the seek bar, then
-// play, ten seconds back and on, the time and the chapter, the volume, and
+// play, ten seconds back and on (the arrow keys seek five), the time and the chapter, the volume, and
 // the buttons that open the side panels, picture-in-picture, full screen and ⋯.
 Rectangle {
     id: cb
@@ -59,6 +59,8 @@ Rectangle {
         height: 36
         spacing: 4
         Rectangle {
+            id: playButton
+            readonly property string command: "playPause"
             width: 36; height: 36
             radius: Tokens.square ? 0 : 18
             color: Tokens.playBg
@@ -70,13 +72,14 @@ Rectangle {
                 path: cb.player.paused || cb.player.ended ? Icons.play : Icons.pause
                 color: Tokens.playInk
             }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: cb.player.togglePause() }
+            MouseArea { id: playMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cb.player.togglePause() }
             Accessible.role: Accessible.Button
             Accessible.name: cb.player.paused ? qsTr("Play") : qsTr("Pause")
+            HoverTip { target: playButton; hovered: playMouse.containsMouse; command: playButton.command; text: playButton.Accessible.name }
         }
         Item { width: 2; height: 1 }
-        IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.back10; tip: qsTr("Back 10 seconds (←)"); onClicked: cb.player.seekBy(-10) }
-        IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.fwd10; tip: qsTr("On 10 seconds (→)"); onClicked: cb.player.seekBy(10) }
+        IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.back10; tip: qsTr("Back 10 seconds"); command: "back10"; onClicked: cb.player.seekBy(-10) }
+        IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.fwd10; tip: qsTr("On 10 seconds"); command: "forward10"; onClicked: cb.player.seekBy(10) }
         Item { width: 6; height: 1 }
         Text {
             anchors.verticalCenter: parent.verticalCenter
@@ -106,6 +109,7 @@ Rectangle {
         IconButton {
             icon: cb.player.muted || cb.player.volume === 0 ? Icons.muted : cb.player.volume < 50 ? Icons.volumeLow : Icons.volume
             tip: qsTr("Sound on or off (M)")
+            command: "mute"
             onClicked: cb.player.toggleMute()
         }
         // The volume, up to 150%
@@ -139,20 +143,21 @@ Rectangle {
             Accessible.name: qsTr("Volume %1%").arg(Math.round(cb.player.volume))
         }
         Item { width: 4; height: 1; visible: !cb.narrow }
-        IconButton { icon: Icons.cc; tip: qsTr("Subtitles (V)"); on: cb.pane === "subtitles"; onClicked: cb.paneClicked("subtitles") }
-        IconButton { icon: Icons.audio; tip: qsTr("Sound and speed"); on: cb.pane === "sound"; onClicked: cb.paneClicked("sound") }
+        IconButton { icon: Icons.cc; tip: qsTr("Subtitles"); command: "subtitlesPane"; on: cb.pane === "subtitles"; onClicked: cb.paneClicked("subtitles") }
+        IconButton { icon: Icons.audio; tip: qsTr("Sound and speed"); command: "soundPane"; on: cb.pane === "sound"; onClicked: cb.paneClicked("sound") }
         IconButton {
             visible: !cb.tight
             text: (Math.round(cb.player.speed * 100) / 100) + "×"
             tip: qsTr("Speed")
+            command: "speed"
             on: cb.player.speed !== 1
             onClicked: cb.speedClicked(this)
         }
-        IconButton { icon: Icons.loop; tip: qsTr("Loops and frames (L marks A, then B)"); on: cb.pane === "loop" || cb.player.loopA >= 0; onClicked: cb.paneClicked("loop") }
-        IconButton { icon: Icons.list; tip: qsTr("Up next and chapters"); on: cb.pane === "next"; onClicked: cb.paneClicked("next") }
-        IconButton { icon: Icons.sliders; tip: qsTr("The picture"); on: cb.pane === "picture"; onClicked: cb.paneClicked("picture") }
-        IconButton { icon: Icons.pip; tip: qsTr("Picture in picture (P)"); on: VideoApp.pip; onClicked: cb.pipClicked() }
-        IconButton { icon: cb.fullScreen ? Icons.unfull : Icons.full; tip: cb.fullScreen ? qsTr("Leave full screen (Esc)") : qsTr("Full screen (F)"); onClicked: cb.fullClicked() }
+        IconButton { icon: Icons.loop; tip: qsTr("Loops and frames (L marks A, then B)"); command: "loopPane"; on: cb.pane === "loop" || cb.player.loopA >= 0; onClicked: cb.paneClicked("loop") }
+        IconButton { icon: Icons.list; tip: qsTr("Up next and chapters"); command: "nextPane"; on: cb.pane === "next"; onClicked: cb.paneClicked("next") }
+        IconButton { icon: Icons.sliders; tip: qsTr("The picture"); command: "picturePane"; on: cb.pane === "picture"; onClicked: cb.paneClicked("picture") }
+        IconButton { icon: Icons.pip; tip: qsTr("Picture in picture (P)"); command: "pip"; on: VideoApp.pip; onClicked: cb.pipClicked() }
+        IconButton { icon: cb.fullScreen ? Icons.unfull : Icons.full; tip: cb.fullScreen ? qsTr("Leave full screen (Esc)") : qsTr("Full screen (F)"); command: "fullScreen"; onClicked: cb.fullClicked() }
         IconButton { icon: Icons.more; tip: qsTr("More"); onClicked: cb.moreClicked(this) }
     }
 }

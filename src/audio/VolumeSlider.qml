@@ -15,6 +15,7 @@ Row {
         ink: v.ink
         icon: v.player.muted || v.player.volume <= 0 ? Icons.muted : v.player.volume < 50 ? Icons.volumeLow : Icons.volume
         tip: v.player.muted ? qsTr("Sound on") : qsTr("Mute")
+        command: "mute"
         onClicked: v.player.toggleMute()
     }
     Item {

@@ -80,14 +80,123 @@ Window {
         }
     }
 
+    // ---- commands: one list (CommandList.qml) for the menu button, F10, the top bar and the check ----
+    // The per-download ones act on the chosen download (the Details pane's); the
+    // first row is chosen by itself, so none is chosen only in an empty list
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Downloads")
+        helpAbout: "app:org.zirah.Downloads"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"),
+                { id: "download", title: qsTr("Download"), icon: "M12 4v11 M7 10l5 5 5-5 M5 20h14" }]
+        entries: () => {
+            const d = Downloads.selected
+            const has = !!d && d.id !== undefined
+            const pick = qsTr("Choose a download first")
+            const why = (text) => has ? text : pick
+            const group = Downloads.list.group
+            const ready = win.sheet === "add" ? addSheet.ready : 0
+            return [
+                { id: "addLinks", menu: "file", label: qsTr("Add Links…"), shortcut: "Ctrl+N", words: qsTr("new url address download") },
+                { id: "addChecked", menu: "file",
+                  label: ready > 1 ? qsTr("Download %1 Files").arg(ready) : ready === 1 ? qsTr("Download 1 File") : qsTr("Download the Added Links"),
+                  shortcut: "Ctrl+Return", enabled: ready > 0,
+                  reason: win.sheet === "add" ? qsTr("No link is ready yet") : qsTr("Add links first"), words: qsTr("start") },
+                { separator: true, menu: "file" },
+                { id: "openFile", menu: "file", label: qsTr("Open"), enabled: has && d.done, reason: why(qsTr("It hasn’t finished yet")),
+                  words: qsTr("run launch") },
+                { id: "showInFiles", menu: "file", label: qsTr("Show in Files"), enabled: has && (d.done || d.watchingNow),
+                  reason: why(qsTr("It hasn’t finished yet")), words: qsTr("folder reveal where") },
+
+                commands.std("paste", { label: qsTr("Paste Links"), enabled: win.sheet === "", reason: qsTr("Close the sheet first"),
+                                        words: qsTr("clipboard url address") }),
+                { id: "copyLink", menu: "edit", label: qsTr("Copy Link"), enabled: has && d.hasLink,
+                  reason: why(qsTr("This one has no link")), words: qsTr("clipboard url address") },
+                { separator: true, menu: "edit" },
+                commands.std("preferences", { words: qsTr("preferences options speed limit hours schedule folder") }),
+
+                { id: "group:all", menu: "view", label: qsTr("All Downloads"), checked: group === "all" },
+                { id: "group:downloading", menu: "view", label: qsTr("Downloading"), checked: group === "downloading" },
+                { id: "group:waiting", menu: "view", label: qsTr("Waiting"), checked: group === "waiting", words: qsTr("queued paused") },
+                { id: "group:finished", menu: "view", label: qsTr("Finished"), checked: group === "finished", words: qsTr("done complete") },
+                { id: "group:problem", menu: "view", label: qsTr("Needs You"), checked: group === "problem",
+                  words: qsTr("failed problem error checksum") },
+
+                { id: "pause", menu: "download", label: qsTr("Pause"), enabled: has && d.canPause, reason: why(qsTr("It isn’t downloading")),
+                  words: qsTr("stop hold") },
+                { id: "resume", menu: "download", label: qsTr("Resume"), enabled: has && d.canResume, reason: why(qsTr("It isn’t paused")),
+                  words: qsTr("continue carry on") },
+                { id: "startNow", menu: "download", label: qsTr("Start Now"), enabled: has && d.canStart,
+                  reason: why(qsTr("It isn’t waiting for its turn or the set hours")), words: qsTr("begin queue") },
+                { id: "cancel", menu: "download", label: qsTr("Cancel Download"), enabled: has && (d.canPause || d.canResume),
+                  reason: why(qsTr("It isn’t downloading")), words: qsTr("stop abort") },
+                { id: "retry", menu: "download", label: has && d.mismatch ? qsTr("Download Again") : qsTr("Try Again"),
+                  enabled: has && (d.failed || d.mismatch) && d.canRetry,
+                  reason: why(has && d.watched ? qsTr("%1 downloads it itself").arg(d.appName || "") : qsTr("Only a download that stopped or didn’t match")),
+                  words: qsTr("retry restart") },
+                { id: "checksum", menu: "download", label: qsTr("Check with a Checksum…"), enabled: has && d.needsChecksum,
+                  reason: why(qsTr("It has a checksum already")), words: qsTr("sha256 sha512 hash verify") },
+                { id: "keepAnyway", menu: "download", label: qsTr("Keep It Anyway…"), enabled: has && d.mismatch,
+                  reason: why(qsTr("Only a file that didn’t match its checksum")), words: qsTr("checksum mismatch unlock") },
+                { separator: true, menu: "download" },
+                { id: "pauseAll", menu: "download", label: qsTr("Pause All"), enabled: Downloads.anythingToPause,
+                  reason: qsTr("Nothing is downloading"), words: qsTr("stop everything") },
+                { id: "resumeAll", menu: "download", label: qsTr("Resume All"), enabled: Downloads.anythingPaused,
+                  reason: qsTr("Nothing is paused"), words: qsTr("continue everything") },
+                { id: "downloadAnyway", menu: "download", label: qsTr("Download Anyway"), enabled: (Downloads.banner.action || "") !== "",
+                  reason: qsTr("Nothing waits for a network that isn’t metered"), words: qsTr("metered mobile data hotspot") },
+                { separator: true, menu: "download" },
+                { id: "remove", menu: "download", label: qsTr("Remove from List"), enabled: has && (d.done || d.failed),
+                  reason: why(qsTr("Only a finished or stopped download")), words: qsTr("forget delete") },
+                { id: "deleteFile", menu: "download", label: qsTr("Delete File"), enabled: has && d.mismatch,
+                  reason: why(qsTr("Only a file that didn’t match its checksum")), words: qsTr("remove erase") },
+                { id: "clearFinished", menu: "download", label: qsTr("Clear Finished"), enabled: (win.counts.finished || 0) > 0,
+                  reason: qsTr("Nothing has finished"), words: qsTr("remove forget done list") }
+            ]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    function run(id) {
+        if (id.startsWith("group:")) { Downloads.list.group = id.slice(6); return }
+        const d = Downloads.selected
+        const one = d && d.id !== undefined ? d.id : ""
+        switch (id) {
+        case "addLinks": openSheet("add"); break
+        case "addChecked": if (sheet === "add") addSheet.add(); break
+        case "paste": openSheet("add"); addSheet.pasteLinks(); break
+        case "preferences": openSheet("settings"); break
+        case "pauseAll": Downloads.pauseAll(); break
+        case "resumeAll": Downloads.resumeAll(); break
+        case "downloadAnyway": Downloads.downloadAnyway(); break
+        case "clearFinished": Downloads.clearFinished(); break
+        }
+        if (one === "") return
+        switch (id) {
+        case "openFile": Downloads.openFile(one); break
+        case "showInFiles": Downloads.showInFiles(one); break
+        case "copyLink": Downloads.copyLink(one); break
+        case "pause": Downloads.pause(one); break
+        case "resume": Downloads.resume(one); break
+        case "startNow": Downloads.startNow(one); break
+        case "cancel": case "remove": Downloads.remove(one, false); break
+        case "retry": Downloads.retry(one); break
+        case "deleteFile": Downloads.remove(one, true); break
+        case "keepAnyway": details.askKeep(); break
+        case "checksum": details.focusChecksum(); break
+        }
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequences: ["Ctrl+N", "Ctrl+L"]; onActivated: win.openSheet("add") }
-    Shortcut { sequence: "Ctrl+,"; onActivated: win.openSheet("settings") }
-    Shortcut { sequence: "Escape"; enabled: win.sheet !== ""; onActivated: win.sheet = "" }
+    Shortcut { sequences: ["Ctrl+N", "Ctrl+L"]; onActivated: win.run("addLinks") }
+    Shortcut { sequence: "Ctrl+,"; onActivated: win.run("preferences") }
+    // (Esc with the menu card open closes the card, not the sheet)
+    Shortcut { sequence: "Escape"; enabled: win.sheet !== "" && !commands.shown; onActivated: win.sheet = "" }
     Shortcut {
         sequence: "Ctrl+V"
         enabled: win.sheet === ""
-        onActivated: { win.openSheet("add"); addSheet.focusLinks() }
+        onActivated: win.run("paste")
     }
 
     readonly property var groups: [
@@ -151,6 +260,7 @@ Window {
             id: titleBar
             width: parent.width
             title: win.title
+            commands: commands
             clear: true
             active: win.active
             maximized: win.maximized
@@ -243,7 +353,8 @@ Window {
                             border.color: entry.ink
                             Text { id: countText; anchors.centerIn: parent; text: entry.n; color: entry.alert ? (win.mono ? win.c.bg : "#FFFFFF") : entry.ink; font.family: win.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
                         }
-                        MouseArea { id: entryMouse; anchors.fill: parent; hoverEnabled: true; onClicked: Downloads.list.group = entry.modelData.key }
+                        readonly property string command: "group:" + modelData.key
+                        MouseArea { id: entryMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.run(entry.command) }
                     }
                 }
 
@@ -255,12 +366,13 @@ Window {
                     font.family: win.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold
                     Accessible.role: Accessible.Heading
                 }
-                SideRow { glyph: "gauge"; label: Downloads.speedLabel; onActivated: win.openSheet("settings") }
-                SideRow { glyph: "clock"; label: Downloads.scheduleLabel; onActivated: win.openSheet("settings") }
+                SideRow { glyph: "gauge"; label: Downloads.speedLabel; onActivated: win.run("preferences") }
+                SideRow { glyph: "clock"; label: Downloads.scheduleLabel; onActivated: win.run("preferences") }
                 SideRow {
+                    readonly property string command: "preferences"
                     glyph: "gear"; label: qsTr("Settings…"); on: win.sheet === "settings"
                     Accessible.name: qsTr("Downloads settings")
-                    onActivated: win.openSheet(win.sheet === "settings" ? "" : "settings")
+                    onActivated: if (win.sheet === "settings") win.sheet = ""; else win.run(command)
                 }
             }
             // What Downloads is waiting on, or not (when there's room)
@@ -303,6 +415,7 @@ Window {
                 id: details
                 anchors.fill: parent
                 toneColor: win.tone
+                onChosen: (id) => win.run(id)
             }
         }
 
@@ -344,11 +457,13 @@ Window {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
                 PushButton {
+                    // One button, two commands in the menus (Pause All, Resume All)
+                    readonly property string command: Downloads.anythingToPause ? "pauseAll" : "resumeAll"
                     text: Downloads.anythingToPause ? qsTr("Pause all") : qsTr("Resume all")
                     enabled: Downloads.anythingToPause || Downloads.anythingPaused
-                    onClicked: Downloads.anythingToPause ? Downloads.pauseAll() : Downloads.resumeAll()
+                    onClicked: win.run(command)
                 }
-                PushButton { text: qsTr("Add links"); primary: true; onClicked: win.openSheet("add") }
+                PushButton { readonly property string command: "addLinks"; text: qsTr("Add links"); primary: true; onClicked: win.run(command) }
             }
         }
 
@@ -382,9 +497,10 @@ Window {
                     visible: (banner.b.action || "") !== ""
                     anchors.right: parent.right; anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter
+                    readonly property string command: "downloadAnyway"
                     text: banner.b.action || ""
                     primary: true
-                    onClicked: Downloads.downloadAnyway()
+                    onClicked: win.run(command)
                 }
             }
 
@@ -410,7 +526,7 @@ Window {
                     selected: Downloads.selectedId === id
                     toneColor: win.tone
                     onClicked: Downloads.selectedId = id
-                    onDoubleClicked: Downloads.openFile(id)
+                    onDoubleClicked: { Downloads.selectedId = id; win.run("openFile") }
                 }
                 // Nothing yet: the app's picture and how to start
                 Column {

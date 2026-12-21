@@ -13,6 +13,9 @@ Item {
     property int iconSize: 16
     property real lineWidth: 2
     property color ink: Theme.t.winText
+    // The command it runs in the window's list (CommandList.qml): its words and keys are the tip
+    property string command: ""
+    property var commands: null
     signal clicked()
     readonly property var t: Theme.t
     readonly property bool mono: t.style === "mono"
@@ -56,4 +59,5 @@ Item {
         hoverEnabled: true
         onClicked: tb.clicked()
     }
+    HoverTip { target: tb; hovered: mouse.containsMouse; commands: tb.commands; command: tb.command; text: tb.label }
 }

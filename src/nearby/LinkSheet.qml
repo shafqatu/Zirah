@@ -60,7 +60,7 @@ Sheet {
                 spacing: 8
                 FButton { visible: !sheet.open; text: qsTr("Share these"); primary: true; onClicked: sheet.start() }
                 FButton { visible: sheet.open; text: qsTr("New code"); onClicked: sheet.start() }
-                FButton { visible: sheet.open; text: qsTr("Stop"); danger: true; onClicked: Nearby.stopLink() }
+                FButton { property string command: "stopLink"; visible: sheet.open; text: qsTr("Stop"); danger: true; onClicked: win.run(command) }
             }
         }
         Column {

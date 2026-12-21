@@ -9,6 +9,7 @@ Item {
     property string icon: ""
     property string text: ""
     property string tip: ""
+    property string command: ""          // its command in the window's list: the tip shows its name and keys
     property bool on: false
     property bool enabled: true
     property real size: 32
@@ -60,4 +61,5 @@ Item {
         cursorShape: b.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: if (b.enabled) b.clicked()
     }
+    HoverTip { target: b; hovered: mouse.containsMouse; command: b.command; text: b.tip !== "" ? b.tip : b.text }
 }

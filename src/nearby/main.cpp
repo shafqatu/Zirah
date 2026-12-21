@@ -25,10 +25,12 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QJSValue>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
 #include <QQmlApplicationEngine>
+#include <QQmlListReference>
 #include <QSocketNotifier>
 #include <QTimer>
 #include <QWindow>
@@ -187,6 +189,24 @@ int main(int argc, char *argv[])
             if (here) c->composeNextHere();
             else if (auto *main = qobject_cast<QWindow *>(qml.rootObjects().value(0))) main->hide();
             c->compose(compose.section(u'\t', 0, 0), compose.section(u'\t', 1, 1));
+            // With ZIRAH_COMMANDS_SHOW, the small window's own menu card (the app base
+            // opens the first list's, the hidden main window's), for its picture
+            if (here || qEnvironmentVariableIsEmpty("ZIRAH_COMMANDS_SHOW")) return;
+            QTimer::singleShot(900, &qml, [&qml] {
+                auto *hub = qml.singletonInstance<QObject *>(QStringLiteral("Zirah.Ui"), QStringLiteral("CommandHub"));
+                if (!hub) return;
+                const QString show = qEnvironmentVariable("ZIRAH_COMMANDS_SHOW");
+                QQmlListReference lists(hub, "lists");
+                for (qsizetype i = 0; i < lists.count(); ++i) {
+                    QObject *list = lists.at(i);
+                    const QVariant w = list ? list->property("window") : QVariant();
+                    auto *window = qobject_cast<QWindow *>(w.metaType() == QMetaType::fromType<QJSValue>() ? w.value<QJSValue>().toQObject()
+                                                                                                         : w.value<QObject *>());
+                    if (!window || !window->isVisible()) continue;
+                    QMetaObject::invokeMethod(list, "open", Q_ARG(QVariant, QVariant::fromValue<QObject *>(nullptr)), Q_ARG(QVariant, true),
+                                              Q_ARG(QVariant, show.section(u':', 0, 0)), Q_ARG(QVariant, show.section(u':', 1)));
+                }
+            });
         });
     }
     zirah::snapshotIfAsked();

@@ -125,7 +125,7 @@ FocusScope {
             seen[e.id] = true
             const m = menuOf(menuId)
             found.push({ result: true, entry: e, score: score, order: found.length, via: via, menuTitle: m ? m.title : "",
-                         menuIcon: m ? m.icon : "", spans: via === "" ? Say.foldFind(e.label, [q.trim()]) : [] })
+                         menuIcon: m ? m.icon : "", menuUpright: !!m && m.upright === true, spans: via === "" ? Say.foldFind(e.label, [q.trim()]) : [] })
         }
         for (const e of entries) {
             if (!e) continue
@@ -177,6 +177,15 @@ FocusScope {
     }
 
     // ---- keys ----
+    // While the card is open its keys are its own: a window's Shortcut on Esc, Enter or the
+    // arrows (a dialog's Esc, Files' Enter) must not run past it (Qt asks the focused item first)
+    function claimKey(event) {
+        const k = event.key
+        if (k === Qt.Key_Escape || k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Up || k === Qt.Key_Down
+            || k === Qt.Key_Left || k === Qt.Key_Right || k === Qt.Key_Home || k === Qt.Key_End
+            || k === Qt.Key_PageUp || k === Qt.Key_PageDown)
+            event.accepted = true
+    }
     function keyPressed(event) {
         fromKeys = true
         const k = event.key
@@ -223,7 +232,7 @@ FocusScope {
     onQueryChanged: { current = -1; zone = "list"; flick.contentY = 0; Qt.callLater(card.lightFirst) }
     function lightFirst() { if (searching) current = firstReady() }
 
-    Item { id: keys; focus: card.single; Keys.onPressed: (event) => card.keyPressed(event) }
+    Item { id: keys; focus: card.single; Keys.onPressed: (event) => card.keyPressed(event); Keys.onShortcutOverride: (event) => card.claimKey(event) }
 
     // ---- the search field ----
     Rectangle {
@@ -257,6 +266,7 @@ FocusScope {
             Accessible.name: qsTr("Find a command")
             onTextChanged: card.query = text
             Keys.onPressed: (event) => card.keyPressed(event)
+            Keys.onShortcutOverride: (event) => card.claimKey(event)
             Text {
                 anchors.fill: parent
                 verticalAlignment: Text.AlignVCenter
@@ -309,6 +319,8 @@ FocusScope {
                     Accessible.name: modelData.title || ""
                     Accessible.selected: lit
                     PathIcon {
+                        // (a menu's icon that keeps its way in right-to-left: Playback's ▷; src/language/turner.h)
+                        property bool upright: title.modelData.upright === true
                         x: 10; anchors.verticalCenter: parent.verticalCenter
                         size: 15; lineWidth: 2
                         path: title.modelData.icon || ""
@@ -436,6 +448,7 @@ FocusScope {
                             border.color: card.tile.ring
                             opacity: row.usable ? 1 : 0.45
                             PathIcon {
+                                property bool upright: !row.modelData.help && (row.e.icon ? row.e.upright === true : row.modelData.menuUpright === true)
                                 anchors.centerIn: parent
                                 size: 15; lineWidth: 2.1
                                 path: row.modelData.help ? "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6 M12 17h.01"
@@ -445,6 +458,7 @@ FocusScope {
                         }
                         // A command's own line icon
                         PathIcon {
+                            property bool upright: row.e.upright === true
                             visible: !tileBox.visible && !!row.e.icon && !row.modelData.back
                             x: 10; y: (face.line - height) / 2
                             size: 15; lineWidth: 2

@@ -52,6 +52,7 @@ Item {
             primary: true
             icon: "plus"
             text: qsTr("New job")
+            command: side.current === "system" ? "newSystemJob" : "newJob"
             fontSize: 13
             onClicked: side.newJob()
         }
@@ -155,7 +156,8 @@ Item {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     checked: Jobs.linger
                     name: qsTr("Run while logged out")
-                    onToggled: (on) => Jobs.setLinger(on)
+                    readonly property string command: "runLoggedOut"
+                    onToggled: (on) => { if (on !== Jobs.linger) win.run(command) }
                 }
             }
             Text {

@@ -27,6 +27,8 @@ StepPage {
         function onLiveChanged() { if (page.live.working === true || page.live.error) page.begun = false }
         function onProblemChanged() { if (Travel.problem !== "") page.begun = false }
     }
+    // Unpack can start: the drive is here and the password typed
+    readonly property bool canUnpack: here && !working && field.text !== ""
     function go() {
         if (field.text === "" || working || !here) return
         begun = true
@@ -114,7 +116,7 @@ StepPage {
             onAccepted: page.go()
         }
         PushButton { height: 32; text: qsTr("Not now"); onClicked: page.win.close() }
-        PushButton { height: 32; primary: true; enabled: page.here && field.text !== ""; text: page.live.phase === "arriving" ? qsTr("Go on") : qsTr("Unpack"); onClicked: page.go() }
+        PushButton { height: 32; primary: true; enabled: page.here && field.text !== ""; text: page.live.phase === "arriving" ? qsTr("Go on") : qsTr("Unpack"); property string command: "unpack"; onClicked: page.win.run(command) }
     }
     Line { visible: !page.working && Travel.problem !== ""; Layout.fillWidth: true; text: Travel.problem; size: 12.5; color: VirusLook.badInk }
     ColumnLayout {

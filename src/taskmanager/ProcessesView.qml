@@ -9,6 +9,7 @@ Item {
     id: view
     property string selected: ""
     signal endRequested()
+    signal asked(string id)          // a command of the window's list (Main.qml's run): sorting
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property var columns: [
@@ -40,7 +41,7 @@ Item {
             text: qsTr("Name") + (Monitor.sortBy === "name" ? "  ▾" : "")
             color: view.c.muted
             font.family: view.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
-            MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: Monitor.sortBy = "name" }
+            MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: view.asked("sort:name") }
         }
         Row {
             anchors.right: parent.right; height: parent.height
@@ -66,7 +67,7 @@ Item {
                             font.family: view.t.font; font.pixelSize: Theme.fs(12)
                         }
                     }
-                    MouseArea { anchors.fill: parent; enabled: modelData.id !== "energy"; onClicked: Monitor.sortBy = modelData.id }
+                    MouseArea { anchors.fill: parent; enabled: modelData.id !== "energy"; onClicked: view.asked("sort:" + modelData.id) }
                     Accessible.role: Accessible.ColumnHeader
                     Accessible.name: modelData.label + " " + modelData.total
                 }

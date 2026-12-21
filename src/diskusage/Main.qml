@@ -127,8 +127,91 @@ Window {
     }
 
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "F5"; onActivated: win.tab === "parts" ? Parts.look() : Disk.rescan() }
-    Shortcut { sequence: "Backspace"; enabled: win.tab === "space" && win.path.length > 0; onActivated: win.path = win.path.slice(0, -1) }
+    Shortcut { sequence: "F5"; onActivated: win.run("refresh") }
+    Shortcut { sequence: "Backspace"; enabled: win.tab === "space" && win.path.length > 0; onActivated: win.run("up") }
+
+    // ---- commands: one list (src/ui/CommandList.qml) for the menu button, F10,
+    // the top bar's card and the check. Drive is the Space tab's, Disk the Parts tab's ----
+    // The "Free up space" rows' commands (their buttons' words come from scanner.cpp)
+    readonly property var tipCommands: ({ trash: "emptyTrash", downloads: "reviewDownloads", thumbnails: "clearThumbnails",
+                                          caches: "reviewCaches", build: "buildFolders" })
+    function freeTip(id) { return Disk.tips.find(x => x.id === id) || null }
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Disks")
+        helpAbout: "app:org.zirah.DiskUsage"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("view"), commands.stdMenu("go"), commands.stdMenu("tools"),
+                { id: "drive", title: qsTr("Drive"), icon: "M3 13h18v6H3z M5 13l2-7h10l2 7 M17 16h.01" },
+                { id: "disk", title: qsTr("Disk"), icon: "M3 6h18v12H3z M7 10h6 M7 14h3 M16.5 12h.01" }]
+        entries: () => {
+            const space = win.tab === "space"
+            const parts = win.tab === "parts"
+            const toSpace = qsTr("Switch to Space first")
+            const list = [
+                { id: "showSpace", menu: "view", label: qsTr("Space"), checked: space, words: qsTr("usage map folders largest") },
+                { id: "showParts", menu: "view", label: qsTr("Parts"), checked: parts, words: qsTr("partitions") },
+                { separator: true, menu: "view" },
+                { id: "refresh", menu: "view", label: parts ? qsTr("Look Again") : qsTr("Scan Again"), shortcut: "F5",
+                  enabled: parts ? !Parts.looking && !Parts.job.running : !Disk.scanning,
+                  reason: parts ? (Parts.looking ? qsTr("Looking at the disks…") : qsTr("A change is running")) : qsTr("Scanning now"),
+                  words: qsTr("refresh reload rescan") },
+                { id: "up", menu: "go", label: qsTr("Up One Folder"), shortcut: "Backspace", enabled: space && win.path.length > 0,
+                  reason: space ? qsTr("You’re at the top") : toSpace, words: qsTr("back parent enclosing") },
+                // Drive: the Space tab's drive
+                { id: "showInFiles", menu: "drive", label: qsTr("Show in Files"), enabled: space, reason: toSpace, words: qsTr("open folder") } ]
+            const care = !space ? toSpace : qsTr("Only when the drive needs care")
+            list.push({ separator: true, menu: "drive" },
+                      { id: "backUpNow", menu: "drive", label: qsTr("Back Up Now"), enabled: space && win.needsCare && win.drive.root === true,
+                        reason: space && win.needsCare ? qsTr("Only for this computer’s own drive") : care, words: qsTr("backup copy save") },
+                      { id: "copyToComputer", menu: "drive", label: qsTr("Copy to This Computer…"), enabled: space && win.needsCare && win.drive.root !== true,
+                        reason: space && win.needsCare ? qsTr("Only for a plugged-in drive") : care, words: qsTr("backup rescue save") },
+                      { id: "healthDetails", menu: "drive", label: qsTr("Details in Hardware"), enabled: space && win.needsCare,
+                        reason: care, words: qsTr("health smart bad blocks errors") })
+            // Tools: ways to free space (this computer's own drive, once scanned)
+            const labels = { trash: qsTr("Empty Trash…"), downloads: qsTr("Review Old Downloads…"), thumbnails: qsTr("Clear Thumbnails"),
+                             caches: qsTr("Review App Caches…"), build: win.showBuild && space ? qsTr("Hide Project Build Folders") : qsTr("Review Project Build Folders…") }
+            const none = { trash: qsTr("The Trash is empty"), downloads: qsTr("No old downloads"), thumbnails: qsTr("No thumbnails to clear"),
+                           caches: qsTr("No app caches"), build: qsTr("No project build folders") }
+            const words = { trash: qsTr("delete free space bin"), downloads: qsTr("free space delete"), thumbnails: qsTr("free space cache pictures"),
+                            caches: qsTr("free space cache clear"), build: qsTr("free space node_modules target") }
+            for (const id of ["trash", "downloads", "thumbnails", "caches", "build"]) {
+                const tip = win.freeTip(id)
+                list.push({ id: win.tipCommands[id], menu: "tools", label: labels[id], enabled: !!tip && tip.action !== "",
+                            reason: tip ? none[id] : Disk.tips.length > 0 ? none[id] : Disk.scanning ? qsTr("Scanning now") : qsTr("Only for this computer’s own drive"),
+                            words: words[id] })
+                if (id === "trash") list.push({ separator: true, menu: "tools" })
+            }
+            // Disk: the Parts tab's picked part (PartsView knows what its card offers)
+            return list.concat(partsView.commandEntries(parts))
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    // Every command, from the menus, the buttons and the keys
+    function run(id) {
+        switch (id) {
+        case "showSpace": tab = "space"; return
+        case "showParts": tab = "parts"; return
+        case "refresh": if (tab === "parts") Parts.look(); else Disk.rescan(); return
+        case "up": if (path.length > 0) path = path.slice(0, -1); return
+        case "showInFiles": Disk.showInFiles(Disk.fullPath(path)); return
+        case "backUpNow": Disk.backUpNow(); return
+        case "copyToComputer": Disk.showInFiles(drive.mount); return     // (only opens the drive in Files, for now)
+        case "healthDetails": Disk.healthDetails(health.key || ""); return
+        case "buildFolders":
+            // (its folders show on the Space tab)
+            if (tab !== "space") { tab = "space"; showBuild = true; return }
+            break
+        }
+        for (const k in tipCommands) {
+            if (tipCommands[k] !== id) continue
+            const tip = freeTip(k)
+            if (tip) act(tip)
+            return
+        }
+        partsView.perform(id)
+    }
 
     Item {
         id: frame
@@ -147,6 +230,7 @@ Window {
             active: win.active
             maximized: win.maximized
             radius: win.radius
+            commands: commands
             onCloseClicked: win.close()
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
@@ -425,7 +509,7 @@ Window {
                     color: win.t.sideMuted
                     font.family: win.t.font; font.pixelSize: Theme.fs(12)
                 }
-                PushButton { width: parent.width; text: qsTr("Look again"); enabled: !Parts.looking && !Parts.job.running; onClicked: Parts.look() }
+                PushButton { property string command: "refresh"; width: parent.width; text: qsTr("Look again"); enabled: !Parts.looking && !Parts.job.running; onClicked: win.run(command) }
             }
 
             // Scanning: how far, or when; and again
@@ -463,7 +547,7 @@ Window {
                         font.family: win.t.font; font.pixelSize: Theme.fs(12)
                     }
                 }
-                PushButton { id: rescan; width: parent.width; text: qsTr("Scan again"); enabled: !Disk.scanning; onClicked: Disk.rescan() }
+                PushButton { id: rescan; property string command: "refresh"; width: parent.width; text: qsTr("Scan again"); enabled: !Disk.scanning; onClicked: win.run(command) }
             }
         }
 
@@ -482,13 +566,14 @@ Window {
             y: 24
             options: [{ label: qsTr("Space"), value: "space" }, { label: qsTr("Parts"), value: "parts" }]
             current: win.tab
-            onPicked: (v) => win.tab = v
+            onPicked: (v) => win.run(v === "parts" ? "showParts" : "showSpace")
         }
         PartsView {
             id: partsView
             visible: win.tab === "parts" && !!win.partsDisk.path
             anchors.fill: parent
             disk: win.partsDisk
+            onCommandAsked: (id) => win.run(id)
             onEraseAsked: (d) => eraseDialog.open(d)
             onRestartAsked: (d) => confirmDialog.ask(qsTr("Restart from the Zirah USB stick?"),
                                                     qsTr("Save your work first: the computer restarts now, once, from the stick. Next time it starts from this disk again."),
@@ -521,11 +606,12 @@ Window {
                 font.family: win.t.font; font.pixelSize: Theme.fs(13)
             }
             PushButton {
+                property string command: "refresh"
                 visible: Parts.lookError !== "" && !Parts.looking
                 anchors.horizontalCenter: parent.horizontalCenter
                 primary: true
                 text: qsTr("Look again")
-                onClicked: Parts.look()
+                onClicked: win.run(command)
             }
         }
 
@@ -669,24 +755,27 @@ Window {
                         Row {
                             spacing: 14
                             PushButton {
+                                property string command: "backUpNow"
                                 visible: win.drive.root === true
                                 text: qsTr("Back up now")
                                 primary: win.health.tone === "bad"
-                                onClicked: Disk.backUpNow()
+                                onClicked: win.run(command)
                             }
                             PushButton {
+                                property string command: "copyToComputer"
                                 visible: win.drive.root !== true
                                 text: qsTr("Copy to this computer…")
-                                onClicked: Disk.showInFiles(win.drive.mount)
+                                onClicked: win.run(command)
                             }
                             Text {
+                                property string command: "healthDetails"
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: qsTr("Details in Hardware")
                                 color: win.c.mono ? win.c.text : win.t.accent
                                 font.family: win.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold
                                 font.underline: win.c.mono || detailsMouse.containsMouse
                                 Accessible.role: Accessible.Link; Accessible.name: text
-                                MouseArea { id: detailsMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Disk.healthDetails(win.health.key || "") }
+                                MouseArea { id: detailsMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.run(parent.command) }
                             }
                         }
                     }
@@ -738,11 +827,15 @@ Window {
                             spacing: 4
                             height: 28
                             PushButton {
+                                id: upButton
+                                property string command: "up"
                                 width: 28; implicitHeight: 28; padding: 0
                                 text: "↑"
                                 enabled: win.path.length > 0
                                 Accessible.name: qsTr("Up one folder")
-                                onClicked: win.path = win.path.slice(0, -1)
+                                onClicked: win.run(command)
+                                HoverHandler { id: upHover }
+                                HoverTip { target: upButton; hovered: upHover.hovered; commands: commands; command: upButton.command }
                             }
                             Repeater {
                                 model: [Disk.rootName].concat(win.path)
@@ -789,9 +882,10 @@ Window {
                                 color: win.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                             }
                             PushButton {
+                                property string command: "showInFiles"
                                 implicitHeight: 26; fontSize: 12
                                 text: qsTr("Show in Files")
-                                onClicked: Disk.showInFiles(Disk.fullPath(win.path))
+                                onClicked: win.run(command)
                             }
                         }
                     }
@@ -861,10 +955,11 @@ Window {
                                     spacing: 14
                                     Text { anchors.verticalCenter: parent.verticalCenter; text: tip.modelData.size; color: win.c.text; font.family: win.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                                     PushButton {
+                                        property string command: win.tipCommands[tip.modelData.id] || ""
                                         visible: tip.modelData.action !== ""
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: tip.modelData.id === "build" && win.showBuild ? qsTr("Hide") : tip.modelData.action
-                                        onClicked: win.act(tip.modelData)
+                                        onClicked: command !== "" ? win.run(command) : win.act(tip.modelData)
                                     }
                                 }
                             }

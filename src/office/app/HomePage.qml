@@ -16,6 +16,7 @@ Item {
     readonly property var t: Theme.t
     property string kindChip: ""
     property string search: ""
+    function focusSearch() { searchField.input.forceActiveFocus(); searchField.input.selectAll() }
 
     readonly property string heading: ({ "": qsTr("Home"), "Documents": qsTr("Documents"), "Desktop": qsTr("Desktop"), "Downloads": qsTr("Downloads"),
                                          "Mail": qsTr("From Mail"), "document": qsTr("Text documents"), "sheet": qsTr("Spreadsheets"),
@@ -43,6 +44,7 @@ Item {
             Text { text: home.filter === "" ? Office.today() : home.shown.length === 1 ? qsTr("1 file") : qsTr("%1 files").arg(home.shown.length); color: home.t.muted; font.family: home.t.font; font.pixelSize: Theme.fs(12) }
         }
         Field {
+            id: searchField
             anchors.right: parent.right; anchors.rightMargin: 20
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(280, parent.width * 0.32); height: 30

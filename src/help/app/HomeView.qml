@@ -119,7 +119,7 @@ Flickable {
                     model: Pages.starters.map(Pages.byId).filter(Boolean)
                     delegate: Choice { required property var modelData; text: modelData.q; onClicked: view.host.openPage(modelData.id) }
                 }
-                Choice { text: qsTr("Take the tour"); onClicked: view.host.tour() }
+                Choice { text: qsTr("Take the tour"); property string command: "tour"; onClicked: view.host.run("tour") }
             }
         }
     }
@@ -203,7 +203,8 @@ Flickable {
                 x: 12; height: 38; fontSize: 14; padding: 16
                 primary: true
                 text: qsTr("Ask Professor")
-                onClicked: view.host.ask(view.query)
+                property string command: "ask"
+                onClicked: view.host.run("ask")
             }
         }
     }

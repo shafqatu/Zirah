@@ -2,6 +2,7 @@
 #include "commandbridge.h"
 #include "helpmark.h"
 #include "passwordboxes.h"
+#include <algorithm>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -149,8 +150,17 @@ void snapshotIfAsked()
     if (path.isEmpty()) return;
     const int delay = qEnvironmentVariableIntValue("ZIRAH_SNAPSHOT_DELAY");
     QTimer::singleShot(delay > 0 ? delay : 2500, [path] {
-        for (QWindow *w : QGuiApplication::topLevelWindows())
-            if (auto *qw = qobject_cast<QQuickWindow *>(w); qw && qw->isVisible()) { qw->grabWindow().save(path); break; }
+        // The app's own window first: the one with a command list (CommandList.qml), not a
+        // thumbnail or an overlay that came up before it (Screenshot); else the first one shown
+        QQuickWindow *pick = nullptr;
+        for (QWindow *w : QGuiApplication::topLevelWindows()) {
+            auto *qw = qobject_cast<QQuickWindow *>(w);
+            if (!qw || !qw->isVisible()) continue;
+            if (!pick) pick = qw;
+            const auto objects = qw->findChildren<QObject *>();
+            if (std::any_of(objects.begin(), objects.end(), [](QObject *o) { return o->property("zirahCommands").toBool(); })) { pick = qw; break; }
+        }
+        if (pick) pick->grabWindow().save(path);
         QCoreApplication::exit(0);   // not quit(): a window that refuses to close would keep it running
     });
 }

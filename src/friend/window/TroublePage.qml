@@ -53,6 +53,6 @@ SorryBody {
     onEnterPressed: if (Asked.why !== "wrong" && Asked.why !== "rubbish") Asked.newCode()
     buttons: [
         PushButton { text: qsTr("Close"); onClicked: Asked.close() },
-        PushButton { primary: true; text: qsTr("New code"); onClicked: Asked.newCode() }
+        PushButton { primary: true; text: qsTr("New code"); property string command: "newCode"; onClicked: Asked.newCode() }
     ]
 }

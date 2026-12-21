@@ -89,10 +89,88 @@ Window {
         }
     }
 
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.newDocument("writer") }
-    Shortcut { sequence: "Ctrl+P"; enabled: win.page === "viewer" && !!win.viewing; onActivated: win.printFile(win.viewing.path) }
-    Shortcut { sequence: "Escape"; enabled: win.page === "viewer"; onActivated: win.closeViewer() }
-    Shortcut { sequence: "F5"; onActivated: Office.rescan() }
+    // ---- every command, in one list (src/ui/CommandList.qml): the menu button (F10), the top bar ----
+    // The viewer's pages as they are now: read, and nothing wrong with them
+    readonly property var viewer: page === "viewer" && pageLoader.item && pageLoader.item.facts !== undefined ? pageLoader.item : null
+    readonly property bool pagesReady: !!viewer && !!viewing && !viewer.loading && viewer.problem === ""
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Zirah Office")
+        helpAbout: "app:org.zirah.Office"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("tools")]
+        entries: () => win.commandEntries()
+        onTriggered: (id) => win.run(id)
+    }
+    function commandEntries() {
+        const inViewer = page === "viewer" && !!viewing
+        const noFile = qsTr("Open a file in the viewer first")
+        const place = (id, label, f) => ({ id: id, menu: "view", label: label, checked: page === "home" && filter === f })
+        const editor = Office.editor.state || "none"
+        const ai = Office.ai || {}
+        return [
+            { id: "newDocument", menu: "file", label: qsTr("New Text Document"), shortcut: "Ctrl+N", icon: Look.icons.doc, words: qsTr("Writer Word") },
+            { id: "newSpreadsheet", menu: "file", label: qsTr("New Spreadsheet"), icon: Look.icons.sheet, words: qsTr("Calc Excel") },
+            { id: "newPresentation", menu: "file", label: qsTr("New Presentation"), icon: Look.icons.slides, words: qsTr("Impress PowerPoint slides") },
+            { id: "templates", menu: "file", label: qsTr("New from a Template…"), icon: Look.icons.templates },
+            { separator: true, menu: "file" },
+            { id: "editAnyway", menu: "file", label: qsTr("Edit Anyway"), enabled: inViewer, reason: noFile, words: qsTr("LibreOffice") },
+            { id: "saveAsPdf", menu: "file", label: qsTr("Save as PDF"), icon: Look.icons.pdf, enabled: pagesReady, reason: noFile },
+            { id: "stripCopy", menu: "file", label: qsTr("Save a Copy Without Macros"), enabled: inViewer && !!(viewer && viewer.facts.canStrip),
+              reason: inViewer ? qsTr("This file has no macros") : noFile, words: qsTr("macros code") },
+            commands.std("print", { enabled: pagesReady, reason: noFile }),
+            { separator: true, menu: "file" },
+            commands.std("close", { label: qsTr("Close the Viewer"), shortcut: "Esc", enabled: inViewer, reason: noFile }),
+            commands.std("find", { label: qsTr("Search Names"), enabled: page === "home", reason: qsTr("Go Home first") }),
+            place("home", qsTr("Home"), ""),
+            { id: "showTemplates", menu: "view", label: qsTr("Templates"), checked: page === "templates" },
+            { separator: true, menu: "view" },
+            place("place:Documents", qsTr("Documents"), "Documents"),
+            place("place:Desktop", qsTr("Desktop"), "Desktop"),
+            place("place:Downloads", qsTr("Downloads"), "Downloads"),
+            place("place:Mail", qsTr("From Mail"), "Mail"),
+            { separator: true, menu: "view" },
+            place("place:document", qsTr("Text Documents"), "document"),
+            place("place:sheet", qsTr("Spreadsheets"), "sheet"),
+            place("place:slides", qsTr("Presentations"), "slides"),
+            { separator: true, menu: "view" },
+            { id: "refresh", menu: "view", label: qsTr("Refresh"), shortcut: "F5", words: qsTr("reload look again") },
+            { id: "getEditor", menu: "tools", label: editor === "installing" ? qsTr("Show Progress") : qsTr("Get the Editor"),
+              enabled: editor !== "on", reason: qsTr("The editor is here already"), words: qsTr("LibreOffice install") },
+            { id: "aiMenu", menu: "tools", label: qsTr("AI Writing Help"), words: qsTr("professor"), submenu: [
+                { id: "aiOff", label: qsTr("Turn off for Zirah Office"), enabled: ai.show === true, reason: qsTr("It's off already") },
+                { id: "aiHow", label: qsTr("How it works") },
+                { id: "aiHide", label: qsTr("Hide"), enabled: ai.show === true, reason: qsTr("It's off already") }] }
+        ]
+    }
+    // Every command goes through here: the list, the sidebar, the pages, the keys
+    function run(id) {
+        if (id.startsWith("place:")) { showFilter(id.slice(6)); return }
+        switch (id) {
+        case "newDocument": newDocument("writer"); break
+        case "newSpreadsheet": newDocument("calc"); break
+        case "newPresentation": newDocument("impress"); break
+        case "templates": case "showTemplates": showPage("templates"); break
+        case "home": showFilter(""); break
+        case "editAnyway": if (viewing) { const p = viewing.path; editFile(p); if (Office.editor.state === "on") closeViewer() } break
+        case "saveAsPdf": if (viewing) Office.saveAsPdf(viewing.path); break
+        case "stripCopy": if (viewing) { const c = Office.stripCopy(viewing.path); if (c !== "") viewFile(c) } break
+        case "print": if (viewing) printFile(viewing.path); break
+        case "close": if (page === "viewer") closeViewer(); break
+        case "find": if (page === "home" && pageLoader.item && pageLoader.item.focusSearch) pageLoader.item.focusSearch(); break
+        case "refresh": Office.rescan(); break
+        case "getEditor": showPage("getting"); break
+        case "aiOff": Office.aiCard("off"); break
+        case "aiHow": Office.aiCard("how"); break
+        case "aiHide": Office.aiCard("hide"); break
+        }
+    }
+
+    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newDocument") }
+    Shortcut { sequence: "Ctrl+P"; enabled: win.pagesReady; onActivated: win.run("print") }
+    Shortcut { sequence: "Ctrl+F"; enabled: win.page === "home"; onActivated: win.run("find") }
+    Shortcut { sequence: "Escape"; enabled: win.page === "viewer"; onActivated: win.run("close") }
+    Shortcut { sequence: "F5"; onActivated: win.run("refresh") }
 
     Item {
         id: frame
@@ -110,6 +188,7 @@ Window {
             active: win.active
             maximized: win.maximized
             radius: win.radius
+            commands: commands
             onCloseClicked: win.close()
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
@@ -130,8 +209,8 @@ Window {
                 facts: win.page === "viewer" && pageLoader.item && pageLoader.item.facts !== undefined ? pageLoader.item.facts : ({})
                 onPicked: (p, f) => { if (p === "home") win.showFilter(f); else win.showPage(p) }
                 onNewKind: (k) => win.newDocument(k)
-                onGetting: win.showPage("getting")
-                onBack: win.closeViewer()
+                onGetting: win.run("getEditor")
+                onBack: win.run("close")
             }
         }
 
@@ -156,7 +235,7 @@ Window {
                 onViewFile: (p) => win.viewFile(p)
                 onNewKind: (k) => win.newDocument(k)
                 onUseTemplate: (tpl) => { win.showPage("templates"); Qt.callLater(() => { if (pageLoader.item && pageLoader.item.pick) pageLoader.item.pick(tpl.id) }) }
-                onShowTemplates: win.showPage("templates")
+                onShowTemplates: win.run("templates")
             }
         }
         Component {
@@ -174,9 +253,11 @@ Window {
             id: viewerPage
             ViewerPage {
                 file: win.viewing
-                onEdit: (p) => { win.editFile(p); if (Office.editor.state === "on") win.closeViewer() }
-                onPrint: (p) => win.printFile(p)
-                onClosed: win.closeViewer()
+                onEdit: (p) => win.run("editAnyway")
+                onPrint: (p) => win.run("print")
+                onSavePdf: win.run("saveAsPdf")
+                onStrip: win.run("stripCopy")
+                onClosed: win.run("close")
                 onOpenCopy: (p) => win.viewFile(p)
             }
         }

@@ -32,10 +32,11 @@ Item {
             sub: page.kind === "boxes" ? qsTr("Other Linux systems for apps made for them, on Zirah’s desktop.")
                  : page.kind === "containers" ? qsTr("Programs such as databases and web servers, each from its image.")
                  : qsTr("Containers and Linux boxes on this computer, live.")
-            PushButton { text: qsTr("Open a project…"); visible: page.kind !== "boxes"; onClicked: win.go("projects") }
+            PushButton { text: qsTr("Open a project…"); visible: page.kind !== "boxes"; readonly property string command: "openProject"; onClicked: win.run(command) }
             PushButton { text: page.kind === "boxes" ? qsTr("New Linux box") : qsTr("New container"); primary: true
-                         onClicked: page.kind === "boxes" ? win.go("newBox") : win.newContainer("") }
-            PushButton { text: qsTr("New Linux box"); visible: page.kind === "all"; onClicked: win.go("newBox") }
+                         readonly property string command: page.kind === "boxes" ? "newBox" : "newContainer"
+                         onClicked: win.run(command) }
+            PushButton { text: qsTr("New Linux box"); visible: page.kind === "all"; readonly property string command: "newBox"; onClicked: win.run(command) }
         }
 
         // ---- right now: running, processor, memory ----
@@ -161,7 +162,7 @@ Item {
                           { label: qsTr("Containers · %1").arg(page.totals.containers || 0), value: "containers" },
                           { label: qsTr("Linux boxes · %1").arg(page.totals.boxes || 0), value: "boxes" }]
                 current: page.kind
-                onPicked: (v) => win.go(v)
+                onPicked: (v) => win.run(win.goIds[v])
             }
         }
     }
@@ -228,8 +229,8 @@ Item {
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 8
-                PushButton { text: qsTr("Get an image"); visible: page.show !== "box"; onClicked: win.go("images") }
-                PushButton { text: qsTr("New Linux box"); primary: page.show === "box"; onClicked: win.go("newBox") }
+                PushButton { text: qsTr("Get an image"); visible: page.show !== "box"; readonly property string command: "goImages"; onClicked: win.run(command) }
+                PushButton { text: qsTr("New Linux box"); primary: page.show === "box"; readonly property string command: "newBox"; onClicked: win.run(command) }
             }
         }
     }

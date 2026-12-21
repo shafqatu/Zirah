@@ -8,6 +8,7 @@ Item {
     property string icon: ""
     property string label: ""
     property string tip: ""
+    property string command: ""        // its command in the window's list (name and key in the tip)
     property bool on: false
     signal clicked()
     width: 54; height: 58
@@ -33,4 +34,5 @@ Item {
         font.family: Theme.t.font; font.pixelSize: Theme.fs(10.5); font.weight: tb.on ? Font.DemiBold : Font.Normal
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.clicked() }
+    HoverTip { target: tb; hovered: mouse.containsMouse; command: tb.command; text: tb.tip !== "" ? tb.tip : tb.label }
 }

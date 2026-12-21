@@ -42,9 +42,29 @@ MOVING = {"Up", "Down", "Left", "Right", "PgUp", "PgDown", "Home", "End", "Space
 KEYS = {
     "notes": {"Alt+F": "opens File (as F10 does)", "Alt+E": "opens Edit", "Alt+O": "opens Format", "Alt+V": "opens View",
               "Ctrl+Y": "Redo's other key", "Ctrl+=": "Zoom In's other key", "Ctrl+Shift+E": "Ctrl+E backwards"},
+    "dictionary": {"Ctrl+L": "Look Up a Word's other key", "/": "Look Up a Word's other key",
+                   "Back": "the mouse's Back button", "Forward": "the mouse's Forward button"},
+    "calculator": {"Ctrl+Q": "Close Window's other key (Ctrl+W)"},
+    "downloads": {"Ctrl+L": "Add Links…'s other key"},
+    "controlpanel": {"Back": "the keyboard's Back key, as Alt+Left"},
+    "help": {"Ctrl+L": "Search Help's other key (as in a browser)"},
+    "store": {"Ctrl+R": "Refresh's other key (F5)"},
+    "networkmonitor": {"Ctrl+R": "Refresh's other key (F5)"},
+    "video": {"K": "Play/Pause's other key (Space), as on video sites", "F11": "Full Screen's other key (F)"},
+    "weather": {"Ctrl+R": "Refresh's other key (F5)"},
+    "passwords": {"Ctrl+Q": "Close Window's other key (Ctrl+W)"},
+    "jobs": {"Ctrl+R": "Refresh's other key (F5)"},
+    "lockers": {"Ctrl+R": "Refresh's other key (F5)", "Back": "the keyboard's Back key, as Alt+Left"},
+    "pictures": {"S": "Find by What's in It's other key", "=": "Zoom In's other key (+)", "Ctrl++": "Zoom In's other key (+)",
+                 "Ctrl+-": "Zoom Out's other key (-)", "0": "Fit to Window's other key (F)", "Ctrl+L": "Slideshow's other key (F5)",
+                 "Ctrl+Y": "Redo's other key (editing)"},
+    "paint": {"Ctrl+Y": "Redo's other key", "Ctrl+D": "Select Nothing's other key", "Ctrl+=": "Zoom In's other key"},
 }
 # What an app opens with for the check, so its lists are whole ({md}: a Markdown file)
-ARGS = {"notes": ["{md}"]}
+ARGS = {"notes": ["{md}"], "friend": ["--give"],   # (zirah-friend alone asks the desktop; --give is its own window)
+        # (Screenshot has no window of its own: its editor, on a picture; Pictures with one open)
+        "screenshot": ["--edit", os.path.join(ROOT, "branding", "wallpapers", "renders", "gray-lake.png")],
+        "pictures": [os.path.join(ROOT, "branding", "wallpapers", "renders", "gray-lake.png")]}
 
 
 def in_vm():

@@ -140,7 +140,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "‹ " + (page.job.kind === "system" || page.job.kind === "own" ? qsTr("System jobs") : qsTr("Your jobs"))
                         color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5)
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.back() }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("back") }
                     }
                     Tag {
                         id: whereTag
@@ -168,12 +168,12 @@ Item {
                 id: buttons
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
-                IconBtn { visible: page.job.running === true; icon: "stop"; text: qsTr("Stop"); onClicked: Jobs.stop(page.key) }
-                IconBtn { visible: !page.job.running && page.job.canRun !== false; icon: "play"; text: qsTr("Run now"); primary: !page.failedHero; enabled: !page.busy; onClicked: Jobs.runNow(page.key) }
-                IconBtn { visible: page.job.canPause === true; icon: page.job.paused ? "play" : "pause"; text: page.job.paused ? qsTr("Resume") : qsTr("Pause"); onClicked: Jobs.pause(page.key, !page.job.paused) }
-                IconBtn { visible: (page.job.workflowId || "") !== ""; icon: "open"; text: qsTr("Open in Zirah Workflows"); onClicked: Jobs.openWorkflow(page.job.workflowId) }
-                IconBtn { visible: page.job.editable === true; icon: "pen"; text: qsTr("Edit"); onClicked: win.editJob(page.key) }
-                IconBtn { visible: page.job.canDelete === true; icon: "trash"; text: qsTr("Delete"); onClicked: win.askDelete(page.key) }
+                IconBtn { visible: page.job.running === true; icon: "stop"; text: qsTr("Stop"); command: "stop"; onClicked: win.run(command) }
+                IconBtn { visible: !page.job.running && page.job.canRun !== false; icon: "play"; text: qsTr("Run now"); primary: !page.failedHero; enabled: !page.busy; command: "runNow"; onClicked: win.run(command) }
+                IconBtn { visible: page.job.canPause === true; icon: page.job.paused ? "play" : "pause"; text: page.job.paused ? qsTr("Resume") : qsTr("Pause"); command: "pause"; onClicked: win.run(command) }
+                IconBtn { visible: (page.job.workflowId || "") !== ""; icon: "open"; text: qsTr("Open in Zirah Workflows"); command: "openWorkflow"; onClicked: win.run(command) }
+                IconBtn { visible: page.job.editable === true; icon: "pen"; text: qsTr("Edit"); command: "edit"; onClicked: win.run(command) }
+                IconBtn { visible: page.job.canDelete === true; icon: "trash"; text: qsTr("Delete"); command: "delete"; onClicked: win.run(command) }
             }
         }
 
@@ -198,15 +198,10 @@ Item {
                 Text { text: qsTr("WHEN IT RUNS"); color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.6 }
                 Text { width: parent.width; wrapMode: Text.Wrap; text: page.job.words || ""; color: Theme.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
                 Repeater {
-                    model: {
-                        const out = []
-                        if (page.job.cron) out.push({ kind: "cron", text: page.job.cron })
-                        const cal = page.job.calendar || []
-                        cal.forEach((c, i) => out.push({ kind: i === 0 ? "systemd" : "", text: c }))
-                        return out
-                    }
+                    model: win.scheduleLines(page.job)
                     delegate: Row {
                         required property var modelData
+                        required property int index
                         spacing: 8
                         Text { width: 58; anchors.verticalCenter: parent.verticalCenter; text: modelData.kind; color: Theme.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
                         Rectangle {
@@ -217,9 +212,12 @@ Item {
                             Text { id: codeText; anchors.centerIn: parent; text: modelData.text; color: Theme.c.text; font.family: page.t.monoFont || "monospace"; font.pixelSize: Theme.fs(12.5) }
                         }
                         PathIcon {
+                            id: copyIcon
                             anchors.verticalCenter: parent.verticalCenter
                             path: Look.icons.copy; size: 13; lineWidth: 2; color: Theme.c.muted
-                            MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: { Jobs.copy(modelData.text); win.toast(qsTr("Copied.")) } }
+                            readonly property string command: "copySchedule:" + index
+                            MouseArea { id: copyMouse; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.run(copyIcon.command) }
+                            HoverTip { target: copyIcon; hovered: copyMouse.containsMouse; text: qsTr("Copy") }
                         }
                     }
                 }
@@ -335,7 +333,8 @@ Item {
                         PathIcon { anchors.verticalCenter: parent.verticalCenter; path: Look.icons.play; size: 13; lineWidth: 2.3; color: Look.mono ? "#000000" : "#7F1D1D" }
                         Text { text: qsTr("Run again now"); color: Look.mono ? "#000000" : "#7F1D1D"; font.family: page.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
                     }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Jobs.runNow(page.key) }
+                    readonly property string command: "runNow"
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run(parent.command) }
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Run again now")
                 }
             }
@@ -459,7 +458,7 @@ Item {
                             visible: !Jobs.sample
                             text: qsTr("Open in Lockers")
                             color: Look.mono ? Look.ink : Look.accentFill; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; font.underline: Look.mono
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Jobs.openLockersCopies() }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("openLockersCopies") }
                         }
                     }
                     Repeater {
@@ -637,11 +636,11 @@ Item {
                         spacing: 14
                         Text {
                             text: qsTr("Copy"); color: Look.accent; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Jobs.copy(page.lines.map(l => l.t + "  " + l.text).join("\n")); win.toast(qsTr("Copied.")) } }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("copyLog") }
                         }
                         Text {
                             text: qsTr("Open in Console"); color: Look.accent; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Jobs.openConsole() }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("openConsole") }
                         }
                     }
                 }

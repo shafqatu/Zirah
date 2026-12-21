@@ -31,6 +31,7 @@ Item {
             width: parent.width
             height: 50
             PushButton {
+                property string command: "simple"
                 x: 12
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("‹ Simple")
@@ -38,6 +39,7 @@ Item {
             }
             PushButton {
                 id: historyButton
+                property string command: "history"
                 anchors.right: parent.right; anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("History")
@@ -92,6 +94,7 @@ Item {
                 PushButton {
                     visible: Calc.busy
                     anchors.verticalCenter: parent.verticalCenter
+                    property string command: "stop"
                     implicitHeight: 26; fontSize: 12
                     text: qsTr("Stop")
                     onClicked: Calc.stop()

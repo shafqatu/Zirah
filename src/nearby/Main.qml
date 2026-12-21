@@ -103,10 +103,152 @@ Window {
             }
         }
     }
+    // (made before this window's list, whose list then comes first for pictures: ZIRAH_COMMANDS_SHOW)
     ComposeWindow { id: composeWindow }
+
+    // ---- commands: one list (CommandList.qml) for the menu button, F10, the top bar and the check ----
+    // Received files act on the one chosen on the Received page; the devices
+    // nearby and the devices you know are listed in submenus by name
+    readonly property var received: Nearby.history.filter(h => h.dir === "in")
+    // The received file chosen on the Received page ({item, entry}), or null
+    readonly property var chosenFile: Nearby.page === "received" && pageLoader.item && pageLoader.item.selected ? pageLoader.item.selected : null
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Nearby Share")
+        helpAbout: "app:org.zirah.Nearby"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"),
+                { id: "device", title: qsTr("Device"), icon: G.phone }]
+        entries: () => {
+            const peers = Nearby.peers
+            const known = Nearby.known
+            const pickFile = qsTr("Choose a received file on the Received page")
+            const net = win.st.network || {}
+            const here = (win.st.hereUntil || 0) > win.now
+            const sending = peers.filter(p => p.job && (p.job.state === "asking" || p.job.state === "sending"))
+            const stops = sending.length > 0
+                ? sending.map(p => ({ id: "stop:" + p.job.id, menu: "device", label: qsTr("Stop Sending to %1").arg(win.deviceName(p)),
+                                      words: qsTr("cancel") }))
+                : [{ id: "stopSend", menu: "device", label: qsTr("Stop Sending"), enabled: false, reason: qsTr("Nothing is being sent"),
+                     words: qsTr("cancel") }]
+            const noKnown = qsTr("No devices you know yet")
+            return [
+                { id: "addFiles", menu: "file", label: qsTr("Add Files…"), shortcut: "Ctrl+O", words: qsTr("pick choose open photos") },
+                { id: "sendText", menu: "file", label: qsTr("Send Text or a Link…"), words: qsTr("message url") },
+                { id: "shareLink", menu: "file", label: qsTr("Share by Link…"), words: qsTr("qr code phone without localsend browser") },
+                { id: "stopLink", menu: "file", label: qsTr("Stop Sharing by Link"), enabled: !!Nearby.link.open,
+                  reason: qsTr("Nothing is shared by link") },
+                { separator: true, menu: "file" },
+                { id: "openReceived", menu: "file", label: qsTr("Open"), enabled: !!win.chosenFile, reason: pickFile },
+                { id: "showReceived", menu: "file", label: qsTr("Show in Files"), enabled: !!win.chosenFile, reason: pickFile,
+                  words: qsTr("folder reveal where") },
+                { id: "trashReceived", menu: "file", label: qsTr("Move to Trash"), enabled: !!win.chosenFile && !!win.chosenFile.item.program,
+                  reason: win.chosenFile ? qsTr("Only for a program that came in") : pickFile, words: qsTr("delete remove") },
+                { separator: true, menu: "file" },
+                { id: "openFolder", menu: "file", label: qsTr("Open the Received Folder"), words: qsTr("saved downloads where") },
+
+                { id: "clearPending", menu: "edit", label: qsTr("Clear Picked Files"), enabled: Nearby.pending.length > 0,
+                  reason: qsTr("Nothing is picked"), words: qsTr("remove empty") },
+                { id: "clearHistory", menu: "edit", label: qsTr("Clear the Received List"), enabled: win.received.length > 0,
+                  reason: qsTr("Nothing has come in"), words: qsTr("history forget") },
+
+                { id: "page:send", menu: "view", label: qsTr("Send"), checked: Nearby.page === "send", words: qsTr("room nearby") },
+                { id: "page:received", menu: "view", label: qsTr("Received"), checked: Nearby.page === "received", words: qsTr("history") },
+                { id: "page:devices", menu: "view", label: qsTr("Devices You Know"), checked: Nearby.page === "devices", words: qsTr("known trusted") },
+                { id: "page:who", menu: "view", label: qsTr("Who Can Send"), checked: Nearby.page === "who", words: qsTr("settings receive code") },
+                { id: "page:how", menu: "view", label: qsTr("How It Works"), checked: Nearby.page === "how", words: qsTr("help") },
+
+                // (search finds a submenu's own rows only: they say what they do)
+                { id: "sendTo", menu: "device", label: qsTr("Send to a Device"), enabled: peers.length > 0, reason: qsTr("No device is nearby yet"),
+                  submenu: peers.map(p => {
+                      const busy = !!p.job && (p.job.state === "asking" || p.job.state === "sending")
+                      return { id: "sendTo:" + p.id, label: (Nearby.pending.length > 0 ? qsTr("Send to %1") : qsTr("Send to %1…")).arg(win.deviceName(p)),
+                               enabled: !busy, reason: qsTr("Sending to it now"), words: qsTr("phone computer share") }
+                  }) },
+                ...stops,
+                { id: "lookHarder", menu: "device", label: qsTr("Look Harder"), words: qsTr("search scan find refresh") },
+                { id: "byAddress", menu: "device", label: qsTr("Add by Address…"), words: qsTr("ip network manual") },
+                { separator: true, menu: "device" },
+                { id: "who", menu: "device", label: qsTr("Who Can Send"),
+                  submenu: [{ id: "mode:off", label: qsTr("No One"), checked: win.mode === "off", words: qsTr("who can send receive off") },
+                            { id: "mode:known", label: qsTr("Devices You Know"), checked: win.mode === "known", words: qsTr("who can send receive") },
+                            { id: "mode:everyone", label: qsTr("Everyone Here for 10 Minutes"), checked: win.mode === "everyone",
+                              words: qsTr("who can send receive code") }] },
+                { id: "useHere", menu: "device", label: qsTr("Use Here for 10 Minutes"),
+                  enabled: !!net.id && !net.trusted && !here && win.mode !== "off",
+                  reason: !net.id ? qsTr("Not on a network") : net.trusted ? qsTr("This network is trusted already")
+                        : here ? qsTr("Open here already") : qsTr("No one can send now"),
+                  words: qsTr("untrusted network open") },
+                { id: "yourName", menu: "device", label: qsTr("Your Name on Other Devices…"), words: qsTr("rename this computer") },
+                { separator: true, menu: "device" },
+                { id: "autoAccept", menu: "device", label: qsTr("Accept Without Asking"), enabled: known.length > 0, reason: noKnown,
+                  submenu: known.map(k => ({ id: "auto:" + k.fingerprint, label: win.deviceName(k), checked: !!k.autoAccept,
+                                             words: qsTr("accept without asking trust automatic") })) },
+                { id: "rename", menu: "device", label: qsTr("Rename a Device"), enabled: known.length > 0, reason: noKnown,
+                  submenu: known.map(k => ({ id: "rename:" + k.fingerprint, label: qsTr("Rename %1…").arg(win.deviceName(k)) })) },
+                { id: "forget", menu: "device", label: qsTr("Forget a Device"), enabled: known.length > 0, reason: noKnown,
+                  submenu: known.map(k => ({ id: "forget:" + k.fingerprint, label: qsTr("Forget %1").arg(win.deviceName(k)),
+                                             words: qsTr("remove untrust") })) },
+                { id: "keep", menu: "device", label: qsTr("Keep a Device"), enabled: Nearby.notKept.length > 0,
+                  reason: qsTr("No device sent with the code lately"),
+                  submenu: Nearby.notKept.map(k => ({ id: "keep:" + k.fingerprint, label: qsTr("Keep %1").arg(win.deviceName(k)),
+                                                      words: qsTr("trust save code") })) }
+            ]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    // Every command, from the menus, the buttons and the keys
+    function run(id) {
+        const at = id.indexOf(":")
+        const what = at > 0 ? id.slice(0, at) : id
+        const arg = at > 0 ? id.slice(at + 1) : ""
+        switch (what) {
+        case "addFiles": pickFor = ""; sheet = "pick"; break
+        case "sendText": sheet = "text"; composeSheet.reset(); break
+        case "shareLink": sheet = "link"; break
+        case "stopLink": Nearby.stopLink(); break
+        case "openReceived": if (chosenFile) Nearby.openFile(chosenFile.item.path); break
+        case "showReceived": if (chosenFile) Nearby.showInFiles(chosenFile.item.path); break
+        case "trashReceived": if (chosenFile && chosenFile.item.program) Nearby.trash(chosenFile.item.path); break
+        case "openFolder": Nearby.showInFiles(st.saveDir || ""); break
+        case "clearPending": Nearby.clearPending(); break
+        case "clearHistory": Nearby.clearHistory(); break
+        case "page": Nearby.page = arg; break
+        case "sendTo":
+            // As a click on the device: what's picked goes to it, or files are picked for it
+            if (arg === "") break
+            if (Nearby.pending.length > 0) { Nearby.send(arg); Nearby.clearPending(); break }
+            pickFor = arg
+            sheet = "pick"
+            break
+        case "stop": Nearby.cancel(arg); break
+        case "lookHarder": Nearby.lookHarder(); break
+        case "byAddress": sheet = "address"; addressSheet.reset(); break
+        case "mode": Nearby.setMode(arg); break
+        case "useHere": Nearby.useHere(); break
+        case "yourName":
+            Nearby.page = "who"
+            Qt.callLater(() => { if (pageLoader.item && pageLoader.item.focusName) pageLoader.item.focusName() })
+            break
+        case "auto": {
+            const k = Nearby.known.find(x => x.fingerprint === arg)
+            if (k) Nearby.setAutoAccept(arg, !k.autoAccept)
+            break
+        }
+        case "rename":
+            if (arg === "") break
+            Nearby.page = "devices"
+            Qt.callLater(() => { if (pageLoader.item && pageLoader.item.startRename) pageLoader.item.startRename(arg) })
+            break
+        case "forget": if (arg !== "") Nearby.forget(arg); break
+        case "keep": if (arg !== "") Nearby.keep(arg); break
+        }
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Escape"; enabled: win.sheet !== ""; onActivated: win.sheet = "" }
-    Shortcut { sequence: "Ctrl+O"; onActivated: { win.pickFor = ""; win.sheet = "pick" } }
+    Shortcut { sequence: "Escape"; enabled: win.sheet !== "" && !commands.shown; onActivated: win.sheet = "" }
+    Shortcut { sequence: "Ctrl+O"; onActivated: win.run("addFiles") }
 
     component SideRow: Rectangle {
         id: row
@@ -160,6 +302,7 @@ Window {
             id: titleBar
             width: parent.width
             title: win.title
+            commands: commands
             clear: true
             active: win.active
             maximized: win.maximized
@@ -195,16 +338,21 @@ Window {
                     }
                 }
                 Item { width: 1; height: 6 }
-                SideRow { glyph: G.radar; label: qsTr("Send"); value: Nearby.peers.length > 0 ? qsTr("%1 nearby").arg(Nearby.peers.length) : ""
-                          on: Nearby.page === "send"; onActivated: Nearby.page = "send" }
-                SideRow { glyph: G.inbox; label: qsTr("Received"); value: Nearby.history.filter(h => h.dir === "in").length || ""
-                          on: Nearby.page === "received"; onActivated: Nearby.page = "received" }
-                SideRow { glyph: G.devices; label: qsTr("Devices you know"); value: Nearby.known.length || ""
-                          on: Nearby.page === "devices"; onActivated: Nearby.page = "devices" }
+                SideRow { readonly property string command: "page:send"
+                          glyph: G.radar; label: qsTr("Send"); value: Nearby.peers.length > 0 ? qsTr("%1 nearby").arg(Nearby.peers.length) : ""
+                          on: Nearby.page === "send"; onActivated: win.run(command) }
+                SideRow { readonly property string command: "page:received"
+                          glyph: G.inbox; label: qsTr("Received"); value: win.received.length || ""
+                          on: Nearby.page === "received"; onActivated: win.run(command) }
+                SideRow { readonly property string command: "page:devices"
+                          glyph: G.devices; label: qsTr("Devices you know"); value: Nearby.known.length || ""
+                          on: Nearby.page === "devices"; onActivated: win.run(command) }
                 Text { leftPadding: 8; topPadding: 14; bottomPadding: 4; text: qsTr("Settings"); color: win.t.sideMuted
                        font.family: win.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold; Accessible.role: Accessible.Heading }
-                SideRow { glyph: G.people; label: qsTr("Who can send"); on: Nearby.page === "who"; onActivated: Nearby.page = "who" }
-                SideRow { glyph: G.book; label: qsTr("How it works"); on: Nearby.page === "how"; onActivated: Nearby.page = "how" }
+                SideRow { readonly property string command: "page:who"
+                          glyph: G.people; label: qsTr("Who can send"); on: Nearby.page === "who"; onActivated: win.run(command) }
+                SideRow { readonly property string command: "page:how"
+                          glyph: G.book; label: qsTr("How it works"); on: Nearby.page === "how"; onActivated: win.run(command) }
             }
 
             // Receiving, as Quick settings shows it too
@@ -250,7 +398,7 @@ Window {
                         itemHeight: 24; fontSize: 11
                         options: [{ label: qsTr("Off"), value: "off" }, { label: qsTr("Known"), value: "known" }, { label: qsTr("Everyone"), value: "everyone" }]
                         current: win.mode
-                        onPicked: (v) => Nearby.setMode(v)
+                        onPicked: (v) => win.run("mode:" + v)
                     }
                     Text {
                         width: parent.width; elide: Text.ElideRight
@@ -269,6 +417,7 @@ Window {
             width: frame.width - x - frame.gap
             height: sidebar.height
             Loader {
+                id: pageLoader
                 anchors.fill: parent
                 anchors.margins: 18
                 anchors.topMargin: 14

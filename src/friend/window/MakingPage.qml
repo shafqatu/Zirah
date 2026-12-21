@@ -10,5 +10,5 @@ WaitBody {
     text: qsTr("A number and three pictures, for one person and one visit.")
     note: page.slow ? qsTr("The meeting point is slow to answer. A little patience…") : qsTr("Nobody can see anything yet.")
     move: "thinking"
-    buttons: PushButton { text: qsTr("Cancel"); onClicked: Asked.cancel() }
+    buttons: PushButton { text: qsTr("Cancel"); property string command: "cancel"; onClicked: Asked.cancel() }
 }

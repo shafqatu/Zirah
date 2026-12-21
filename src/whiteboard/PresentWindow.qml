@@ -24,6 +24,20 @@ Window {
     title: qsTr("Presenting — %1").arg(board ? board.name : "")
 
     function end() { win.close() }
+    // Laser or Pen; what the bar, the keys and the main window's View › Presenting do
+    readonly property string mode: view.mode
+    function act(id) {
+        switch (id) {
+        case "nextFrame": view.next(); break
+        case "previousFrame": view.previous(); break
+        case "firstFrame": view.slide = 0; break
+        case "lastFrame": view.slide = view.slideCount - 1; break
+        case "laser": view.mode = "laser"; break
+        case "presentPen": view.mode = "pen"; break
+        case "clearInk": view.clearInk(); break
+        case "endShow": win.end(); break
+        }
+    }
     onClosing: win.ended()
     Component.onCompleted: { view.slide = startSlide; view.forceActiveFocus() }
     onStartSlideChanged: view.slide = startSlide
@@ -42,14 +56,14 @@ Window {
         onPointerLeft: win.pointerLeft()
         Keys.onPressed: (e) => {
             switch (e.key) {
-            case Qt.Key_Escape: win.end(); break
-            case Qt.Key_Right: case Qt.Key_Down: case Qt.Key_PageDown: case Qt.Key_Space: view.next(); break
-            case Qt.Key_Left: case Qt.Key_Up: case Qt.Key_PageUp: case Qt.Key_Backspace: view.previous(); break
-            case Qt.Key_Home: view.slide = 0; break
-            case Qt.Key_End: view.slide = view.slideCount - 1; break
-            case Qt.Key_L: view.mode = "laser"; break
-            case Qt.Key_P: view.mode = "pen"; break
-            case Qt.Key_C: view.clearInk(); break
+            case Qt.Key_Escape: win.act("endShow"); break
+            case Qt.Key_Right: case Qt.Key_Down: case Qt.Key_PageDown: case Qt.Key_Space: win.act("nextFrame"); break
+            case Qt.Key_Left: case Qt.Key_Up: case Qt.Key_PageUp: case Qt.Key_Backspace: win.act("previousFrame"); break
+            case Qt.Key_Home: win.act("firstFrame"); break
+            case Qt.Key_End: win.act("lastFrame"); break
+            case Qt.Key_L: win.act("laser"); break
+            case Qt.Key_P: win.act("presentPen"); break
+            case Qt.Key_C: win.act("clearInk"); break
             default: return
             }
             e.accepted = true
@@ -134,7 +148,7 @@ Window {
                 Accessible.role: Accessible.Button
                 Accessible.name: label
             }
-            BarButton { icon: Icons.icons.left; label: ""; onClicked: view.previous(); Accessible.name: qsTr("Previous frame") }
+            BarButton { icon: Icons.icons.left; label: ""; onClicked: win.act("previousFrame"); Accessible.name: qsTr("Previous frame") }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(90, implicitWidth + 16)
@@ -143,12 +157,12 @@ Window {
                                      : qsTr("%1 / %2").arg(view.slide + 1).arg(view.slideCount)
                 color: bar.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.features: { "tnum": 1 }
             }
-            BarButton { icon: Icons.icons.right; onClicked: view.next(); Accessible.name: qsTr("Next frame") }
+            BarButton { icon: Icons.icons.right; onClicked: win.act("nextFrame"); Accessible.name: qsTr("Next frame") }
             Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: bar.ink; opacity: 0.3 }
-            BarButton { label: qsTr("Laser"); dot: true; checked: view.mode === "laser"; onClicked: view.mode = "laser" }
-            BarButton { label: qsTr("Pen"); checked: view.mode === "pen"; onClicked: view.mode = "pen" }
+            BarButton { label: qsTr("Laser"); dot: true; checked: view.mode === "laser"; onClicked: win.act("laser") }
+            BarButton { label: qsTr("Pen"); checked: view.mode === "pen"; onClicked: win.act("presentPen") }
             Rectangle { width: 1; height: 22; anchors.verticalCenter: parent.verticalCenter; color: bar.ink; opacity: 0.3 }
-            BarButton { label: qsTr("End", "verb"); onClicked: win.end() }
+            BarButton { label: qsTr("End", "verb"); onClicked: win.act("endShow") }
         }
     }
 }

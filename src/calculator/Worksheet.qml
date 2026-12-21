@@ -129,18 +129,16 @@ Item {
             { id: "ws:delete", label: qsTr("Delete line"), danger: true }
         ], false)
     }
-    Connections {
-        target: ws.menu
-        function onChosen(id) {
-            if (!id.startsWith("ws:") || ws.menuLine < 0) return
-            const i = ws.menuLine
-            const r = ws.resultAt(i)
-            if (id === "ws:edit") ws.edit(i)
-            else if (id === "ws:copy" && r) { Clipboard.copy(r.result); ws.toast(qsTr("Copied %1").arg(r.result)) }
-            else if (id === "ws:copyLine") { Clipboard.copy(ws.lines[i]); ws.toast(qsTr("Copied the line")) }
-            else if (id === "ws:delete") ws.remove(i)
-        }
+    // A line's command (its right-click menu, or the window's list for the last line: Main.qml run())
+    function lineAction(id, i) {
+        if (i < 0 || i >= lines.length) return
+        const r = resultAt(i)
+        if (id === "ws:edit") edit(i)
+        else if (id === "ws:copy" && r && r.result) { Clipboard.copy(r.result); toast(qsTr("Copied %1").arg(r.result)) }
+        else if (id === "ws:copyLine") { Clipboard.copy(lines[i]); toast(qsTr("Copied the line")) }
+        else if (id === "ws:delete") remove(i)
     }
+    function pasteIn() { focusInput(); input.paste() }
 
     // A function's colour and line style, as on the graph
     component Swatch: Row {

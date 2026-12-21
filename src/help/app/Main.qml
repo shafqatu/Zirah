@@ -88,9 +88,59 @@ Window {
     function say(text) { message = text; messageTimer.restart() }
     Timer { id: messageTimer; interval: 6000; onTriggered: win.message = "" }
 
+    // ---- every command in one list (src/ui/CommandList.qml): the menu button and F10,
+    // the top bar's menus, search and the check ----
+    readonly property var shownPage: here.view === "page" ? Pages.byId(here.id) : null
+    function run(id) {
+        if (id.startsWith("topic.")) {
+            const tp = Pages.topic(id.slice(6))
+            if (tp) go({ view: "topic", id: tp.id, name: tp.name })
+            return
+        }
+        if (id.startsWith("step.")) { if (pageView.item) pageView.item.step = Number(id.slice(5)) - 1; return }
+        switch (id) {
+        case "find": goHome(); break
+        case "clearSearch": home.query = ""; home.focusField(); break
+        case "back": back(); break
+        case "home": goHome(); break
+        case "showMe": if (shownPage && pageView.item) showMe(shownPage.id, pageView.item.step); break
+        case "tour": tour(); break
+        case "ask": ask(here.view === "home" ? home.query : ""); break
+        }
+    }
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Zirah Help")
+        helpAbout: "app:org.zirah.Help"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("edit"), commands.stdMenu("go"), commands.stdMenu("tools")]
+        entries: () => {
+            const noPage = qsTr("Open a question first")
+            const steps = win.shownPage ? win.shownPage.steps : []
+            const at = pageView.item ? pageView.item.step : 0
+            return [
+                commands.std("find", { label: qsTr("Search Help"), words: qsTr("find look for question") }),
+                { id: "clearSearch", menu: "edit", label: qsTr("Clear the Search"), enabled: win.here.view === "home" && home.query !== "", reason: qsTr("Nothing typed") },
+                { id: "back", menu: "go", label: qsTr("Back"), shortcut: "Alt+Left", enabled: win.way.length > 1 || home.query !== "", reason: qsTr("Nothing to go back to") },
+                { id: "home", menu: "go", label: qsTr("All Topics"), words: qsTr("home start first page") },
+                { id: "steps", menu: "go", label: qsTr("Step"), enabled: steps.length > 0, reason: noPage, words: qsTr("next previous"),
+                  submenu: steps.map((s, i) => ({ id: "step." + (i + 1), label: qsTr("Step %1").arg(i + 1), shortcut: i < 9 ? String(i + 1) : "", checked: i === at })) },
+                { separator: true, menu: "go" },
+                ...Pages.topics.map(tp => ({ id: "topic." + tp.id, menu: "go", label: tp.name, words: tp.line,
+                                             checked: win.here.view === "topic" && win.here.id === tp.id })),
+                { id: "showMe", menu: "tools", label: qsTr("Show Me on My Screen"), enabled: !!pageView.item && pageView.item.canShow,
+                  reason: win.shownPage ? qsTr("This question has nothing to show on the screen") : noPage, words: qsTr("point ring where") },
+                { id: "tour", menu: "tools", label: qsTr("Take the Tour"), words: qsTr("start beginner new") },
+                { id: "ask", menu: "tools", label: qsTr("Ask Professor"), words: qsTr("ai question chat") }
+            ]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequences: ["Alt+Left", "Escape"]; onActivated: win.back() }
-    Shortcut { sequences: ["Ctrl+F", "Ctrl+L"]; onActivated: win.goHome() }
+    Shortcut { sequences: ["Alt+Left", "Escape"]; onActivated: win.run("back") }
+    Shortcut { sequences: ["Ctrl+F", "Ctrl+L"]; onActivated: win.run("find") }
 
     Item {
         id: frame
@@ -110,6 +160,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
 
         Panel {
@@ -130,6 +181,7 @@ Window {
                 sourceComponent: QuestionList { host: win; what: win.here }
             }
             Loader {
+                id: pageView
                 anchors.fill: parent
                 active: win.here.view === "page"
                 sourceComponent: PageView { host: win; page: Pages.byId(win.here.id) }

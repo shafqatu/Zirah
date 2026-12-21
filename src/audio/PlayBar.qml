@@ -38,17 +38,19 @@ Rectangle {
         IconButton {
             visible: !bar.tight || bar.stage
             anchors.verticalCenter: parent.verticalCenter
-            icon: Icons.shuffle; tip: qsTr("Shuffle"); on: bar.queue.shuffle
+            icon: Icons.shuffle; tip: qsTr("Shuffle"); command: "shuffleQueue"; on: bar.queue.shuffle
             size: 32; iconSize: 17
             onClicked: bar.queue.shuffle = !bar.queue.shuffle
         }
         IconButton {
             anchors.verticalCenter: parent.verticalCenter
-            icon: Icons.prev; tip: qsTr("Previous"); size: 32; iconSize: 17
+            icon: Icons.prev; tip: qsTr("Previous"); command: "previousTrack"; size: 32; iconSize: 17
             enabled: bar.queue.count > 0
             onClicked: AudioApp.previous()
         }
         Rectangle {
+            id: playButton
+            readonly property string command: "playPause"
             anchors.verticalCenter: parent.verticalCenter
             width: 38; height: 38; radius: Tokens.square ? 0 : 19
             color: Tokens.playBg
@@ -62,11 +64,12 @@ Rectangle {
                 path: AudioApp.playing ? Icons.pause : Icons.play
                 color: Tokens.playInk
             }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: AudioApp.togglePause() }
+            MouseArea { id: playMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: AudioApp.togglePause() }
+            HoverTip { target: playButton; hovered: playMouse.containsMouse; command: playButton.command; text: playButton.Accessible.name }
         }
         IconButton {
             anchors.verticalCenter: parent.verticalCenter
-            icon: Icons.next; tip: qsTr("Next"); size: 32; iconSize: 17
+            icon: Icons.next; tip: qsTr("Next"); command: "nextTrack"; size: 32; iconSize: 17
             enabled: bar.queue.canGoNext
             onClicked: AudioApp.next()
         }
@@ -83,19 +86,20 @@ Rectangle {
 
     component Tools: Row {
         spacing: 2
-        IconButton { visible: !bar.tight || bar.stage; anchors.verticalCenter: parent.verticalCenter; icon: Icons.lyrics; tip: qsTr("Words", "song"); on: bar.lyricsOn; size: 30; iconSize: 17; onClicked: bar.lyricsClicked() }
-        IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.queue; tip: qsTr("Up next"); on: bar.pane === "queue"; size: 30; iconSize: 17; onClicked: bar.paneClicked("queue") }
-        IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.eq; tip: qsTr("Sound"); on: bar.pane === "sound"; size: 30; iconSize: 17; onClicked: bar.paneClicked("sound") }
+        IconButton { visible: !bar.tight || bar.stage; anchors.verticalCenter: parent.verticalCenter; icon: Icons.lyrics; tip: qsTr("Words", "song"); command: "nowPlaying"; on: bar.lyricsOn; size: 30; iconSize: 17; onClicked: bar.lyricsClicked() }
+        IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.queue; tip: qsTr("Up next"); command: "queuePane"; on: bar.pane === "queue"; size: 30; iconSize: 17; onClicked: bar.paneClicked("queue") }
+        IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.eq; tip: qsTr("Sound"); command: "soundPane"; on: bar.pane === "sound"; size: 30; iconSize: 17; onClicked: bar.paneClicked("sound") }
         IconButton {
             id: outputButton
             anchors.verticalCenter: parent.verticalCenter
             icon: AudioApp.casting ? Icons.cast : Icons.headphones
             on: AudioApp.casting
             tip: qsTr("Plays on")
+            command: "output"
             size: 30; iconSize: 17
             onClicked: bar.outputClicked(outputButton)
         }
-        IconButton { visible: !bar.tight || bar.stage; anchors.verticalCenter: parent.verticalCenter; icon: Icons.mini; tip: qsTr("Mini player"); size: 30; iconSize: 17; onClicked: bar.miniClicked() }
+        IconButton { visible: !bar.tight || bar.stage; anchors.verticalCenter: parent.verticalCenter; icon: Icons.mini; tip: qsTr("Mini player"); command: "mini"; size: 30; iconSize: 17; onClicked: bar.miniClicked() }
     }
 
     // ---- in the library: the song on the left, the transport in the middle ----

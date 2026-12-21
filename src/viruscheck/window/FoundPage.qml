@@ -158,9 +158,10 @@ PageBody {
         Accessible.name: text
     }
     buttons: [
-        PushButton { height: 32; visible: page.one; text: qsTr("Show in Files"); onClicked: Check.showInFiles() },
+        PushButton { height: 32; visible: page.one; text: qsTr("Show in Files"); property string command: "showInFiles"; onClicked: Check.showInFiles() },
         PushButton {
             height: 32; primary: true; enabled: !Check.busy
+            property string command: ({ lock: "lockAway", delete: "deleteFound", leave: "leaveThere" })[page.pick] || ""
             text: Check.busy ? qsTr("One moment…") : page.pick === "lock" ? (page.one ? qsTr("Lock it away") : qsTr("Lock them away")) : page.pick === "delete" ? (page.one ? qsTr("Delete it") : qsTr("Delete them"))
                 : (page.one ? qsTr("Leave it there") : qsTr("Leave them there"))
             onClicked: Check.decide(page.pick)

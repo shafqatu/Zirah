@@ -26,8 +26,8 @@ Item {
         Row {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            FButton { text: qsTr("Clear the list"); visible: page.received.length > 0; onClicked: Nearby.clearHistory() }
-            FButton { text: qsTr("Open folder"); onClicked: Nearby.showInFiles(win.st.saveDir || "") }
+            FButton { property string command: "clearHistory"; text: qsTr("Clear the list"); visible: page.received.length > 0; onClicked: win.run(command) }
+            FButton { property string command: "openFolder"; text: qsTr("Open folder"); onClicked: win.run(command) }
         }
     }
 

@@ -133,17 +133,134 @@ Window {
         }
     }
 
+    // ---- commands: one list (src/ui/CommandList.qml) for the menu button, F10,
+    // the top bar's card and the check; every key and button runs run(id) ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Jobs")
+        helpAbout: "app:org.zirah.Jobs"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"),
+                { id: "job", title: qsTr("Job"), icon: Look.icons.jobs }, commands.stdMenu("tools")]
+        entries: () => {
+            const open = win.page === "job" && win.jobKey !== ""
+            const j = open ? (Jobs.job(win.jobKey) || {}) : {}
+            const busy = (Jobs.busy || []).includes(win.jobKey)
+            const editing = win.page === "edit"
+            const shown = pageLoader.item
+            const lines = open && shown && shown.lines ? shown.lines : []
+            const sched = open ? win.scheduleLines(j) : []
+            const noJob = qsTr("Open a job first")
+            const why = (own) => open ? own : noJob
+            const side = win.sideCurrent
+            return [
+                { id: "newJob", menu: "file", label: qsTr("New Job"), shortcut: "Ctrl+N", words: qsTr("add schedule cron timer") },
+                { id: "newSystemJob", menu: "file", label: qsTr("New System Job"), words: qsTr("add schedule administrator root") },
+                { id: "importCrontab", menu: "file", label: qsTr("Import a Crontab…"), words: qsTr("cron file") },
+                { separator: true, menu: "file" },
+                { id: "save", menu: "file", label: qsTr("Save Job"), enabled: editing && !(Jobs.busy || []).length,
+                  reason: editing ? qsTr("Wait for the last change to finish") : qsTr("Only while editing a job") },
+                { id: "cancelEdit", menu: "file", label: qsTr("Cancel Editing"), shortcut: "Esc", enabled: editing,
+                  reason: qsTr("Only while editing a job"), words: qsTr("discard") },
+
+                { id: "copySchedule", menu: "edit", label: qsTr("Copy a Schedule Line"), enabled: open && sched.length > 0,
+                  reason: why(qsTr("This job has no schedule line")), words: qsTr("cron calendar systemd"),
+                  submenu: sched.slice(0, 60).map((l, i) => ({ id: "copySchedule:" + i, label: l.text })) },
+                { id: "copyLog", menu: "edit", label: qsTr("Copy Log"), enabled: lines.length > 0, reason: why(qsTr("Nothing in its log yet")) },
+
+                { id: "showOwn", menu: "view", label: qsTr("Show Zirah’s Own"), checked: win.page === "week" && !!shown && shown.showOwn === true,
+                  enabled: win.page === "week", reason: qsTr("Open Week first"), words: qsTr("system built-in") },
+                { separator: true, menu: "view" },
+                { id: "refresh", menu: "view", label: qsTr("Refresh"), shortcut: "F5", words: qsTr("reload update again") },
+
+                { id: "back", menu: "go", label: qsTr("Back"), shortcut: "Alt+Left", enabled: open || editing, reason: qsTr("Nothing to go back to") },
+                { separator: true, menu: "go" },
+                { id: "goNext", menu: "go", label: qsTr("Next 24 Hours"), checked: side === "next", words: qsTr("today coming") },
+                { id: "goWeek", menu: "go", label: qsTr("Week"), checked: side === "week" },
+                { id: "goYours", menu: "go", label: qsTr("Your Jobs"), checked: side === "yours" },
+                { id: "goSystem", menu: "go", label: qsTr("System Jobs"), checked: side === "system" },
+                { id: "goFailed", menu: "go", label: qsTr("Didn’t Finish"), checked: side === "failed", words: qsTr("failed errors") },
+                { id: "goPaused", menu: "go", label: qsTr("Paused"), checked: side === "paused" },
+
+                { id: "runNow", menu: "job", label: qsTr("Run Now"), enabled: open && !j.running && j.canRun !== false && !busy,
+                  reason: why(j.running ? qsTr("It’s running") : busy ? qsTr("Wait for the last change to finish") : qsTr("This job can’t be run from here")),
+                  words: qsTr("start again") },
+                { id: "stop", menu: "job", label: qsTr("Stop"), enabled: open && j.running === true, reason: why(qsTr("It isn’t running")) },
+                { id: "pause", menu: "job", label: j.paused ? qsTr("Resume") : qsTr("Pause"), enabled: open && j.canPause === true,
+                  reason: why(qsTr("This job can’t be paused")) },
+                { separator: true, menu: "job" },
+                { id: "edit", menu: "job", label: qsTr("Edit"), enabled: open && j.editable === true, reason: why(qsTr("Zirah’s own jobs can’t be changed")),
+                  words: qsTr("change") },
+                { id: "delete", menu: "job", label: qsTr("Delete…"), enabled: open && j.canDelete === true, reason: why(qsTr("Zirah’s own jobs can’t be deleted")),
+                  words: qsTr("remove") },
+                { separator: true, menu: "job" },
+                { id: "openWorkflow", menu: "job", label: qsTr("Open in Zirah Workflows"), enabled: open && (j.workflowId || "") !== "",
+                  reason: why(qsTr("Not made by a workflow")) },
+                { id: "openConsole", menu: "job", label: qsTr("Open in Console"), enabled: open, reason: noJob, words: qsTr("log journal") },
+                { id: "openLockersCopies", menu: "job", label: qsTr("Open in Lockers"), enabled: open && !!shown && shown.lockerRows !== undefined && shown.lockerRows.length > 0 && !Jobs.sample,
+                  reason: why(qsTr("Only for a job that backs up lockers")), words: qsTr("copies backup") },
+
+                { id: "runLoggedOut", menu: "tools", label: qsTr("Run While Logged Out"), checked: Jobs.linger === true, words: qsTr("linger start-up") }
+            ]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    readonly property var goIds: ({ next: "goNext", week: "goWeek", yours: "goYours", system: "goSystem", failed: "goFailed", paused: "goPaused" })
+    function run(id) {
+        const key = jobKey
+        const shown = pageLoader.item
+        switch (id) {
+        case "newJob": newJob("yours"); break
+        case "newSystemJob": newJob("system"); break
+        case "importCrontab": go("yours"); openImport(); break
+        case "save": if (shown && typeof shown.save === "function") shown.save(); break
+        case "cancelEdit": case "back": back(); break
+        case "copyLog": if (shown && shown.lines) { Jobs.copy(shown.lines.map(l => l.t + "  " + l.text).join("\n")); toast(qsTr("Copied.")) } break
+        case "showOwn": if (shown && shown.showOwn !== undefined) shown.showOwn = !shown.showOwn; break
+        case "refresh": Jobs.refresh(); break
+        case "goNext": go("next"); break
+        case "goWeek": go("week"); break
+        case "goYours": go("yours"); break
+        case "goSystem": go("system"); break
+        case "goFailed": go("failed"); break
+        case "goPaused": go("paused"); break
+        case "runNow": Jobs.runNow(key); break
+        case "stop": Jobs.stop(key); break
+        case "pause": { const j = Jobs.job(key) || {}; Jobs.pause(key, !j.paused) } break
+        case "edit": editJob(key); break
+        case "delete": askDelete(key); break
+        case "openWorkflow": { const j = Jobs.job(key) || {}; Jobs.openWorkflow(j.workflowId) } break
+        case "openConsole": Jobs.openConsole(); break
+        case "openLockersCopies": Jobs.openLockersCopies(); break
+        case "runLoggedOut": Jobs.setLinger(!Jobs.linger); break
+        default:
+            if (id.startsWith("copySchedule:")) {
+                const l = scheduleLines(Jobs.job(key) || {})[Number(id.slice(13))]
+                if (l) { Jobs.copy(l.text); toast(qsTr("Copied.")) }
+            }
+        }
+    }
+    // A job's schedule as its page shows it: the cron line, then systemd's
+    function scheduleLines(j) {
+        const out = []
+        if (j.cron) out.push({ kind: "cron", text: j.cron })
+        const cal = j.calendar || []
+        cal.forEach((c, i) => out.push({ kind: i === 0 ? "systemd" : "", text: c }))
+        return out
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.newJob("yours") }
-    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: Jobs.refresh() }
-    Shortcut { sequences: ["Alt+Left"]; enabled: win.page === "job" || win.page === "edit"; onActivated: win.back() }
+    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newJob") }
+    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: win.run("refresh") }
+    Shortcut { sequences: ["Alt+Left"]; enabled: win.page === "job" || win.page === "edit"; onActivated: win.run("back") }
 
     Item {
         id: frame
         anchors.fill: parent
         focus: true
         readonly property real gap: win.t.panelGap
-        Keys.onEscapePressed: if (win.page === "job" || win.page === "edit") win.back()
+        Keys.onEscapePressed: if (win.page === "job" || win.page === "edit") win.run("back")
 
         WindowBackdrop { anchors.fill: parent; radius: win.radius }
 
@@ -159,6 +276,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
 
         Panel {
@@ -170,8 +288,8 @@ Window {
             Sidebar {
                 anchors.fill: parent
                 current: win.sideCurrent
-                onPicked: (p) => win.go(p)
-                onNewJob: win.newJob(win.sideCurrent === "system" ? "system" : "yours")
+                onPicked: (p) => win.run(win.goIds[p] || "")
+                onNewJob: win.run(win.sideCurrent === "system" ? "newSystemJob" : "newJob")
             }
         }
 
@@ -188,6 +306,7 @@ Window {
                 color: Theme.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(14)
             }
             Loader {
+                id: pageLoader
                 anchors.fill: parent
                 active: Jobs.loaded
                 sourceComponent: ({ next: nextPage, week: weekPage, job: jobPage, edit: editPage })[win.page] || listPage

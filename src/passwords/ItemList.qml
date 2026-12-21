@@ -9,6 +9,7 @@ import "Icons.js" as Icons
 Item {
     id: list
     signal newClicked()
+    property var commands: null        // the window's CommandList (the + button's tip)
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     // As in Files: a solid band in the theme's selection colour, or the
@@ -81,8 +82,11 @@ Item {
             implicitWidth: 30; implicitHeight: 30
             padding: 0
             Accessible.name: list.group === "notes" ? qsTr("New note") : qsTr("New password")
+            property string command: "newItem"
             onClicked: list.newClicked()
             PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2.2; path: Icons.plus; color: list.c.sText }
+            HoverHandler { id: addHover }
+            HoverTip { target: addButton; hovered: addHover.hovered; commands: list.commands; command: addButton.command; text: addButton.Accessible.name }
         }
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: list.c.divider }
     }

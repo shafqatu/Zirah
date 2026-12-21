@@ -17,7 +17,8 @@ Item {
         // (a question is too long a name for a button)
         text: "‹  " + (bar.host.before && bar.host.before.view === "page" ? qsTr("Back") : bar.host.backName)
         Accessible.name: qsTr("Back to %1").arg(bar.host.backName)
-        onClicked: bar.host.back()
+        property string command: "back"
+        onClicked: bar.host.run("back")
     }
     Text {
         anchors.left: backButton.right; anchors.leftMargin: 14
@@ -32,7 +33,8 @@ Item {
         anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
         height: 32; fontSize: 13.5; padding: 14
         text: qsTr("All topics")
-        onClicked: bar.host.goHome()
+        property string command: "home"
+        onClicked: bar.host.run("home")
     }
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: bar.c.divider }
 }

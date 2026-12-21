@@ -9,7 +9,7 @@ import "PicIcons.js" as Icons
 Item {
     id: fb
     required property PictureView view
-    signal saveFrame()
+    signal action(string id)             // a command of the window's list
     height: 92
     Rectangle {
         anchors.fill: parent
@@ -20,9 +20,10 @@ Item {
     Row {
         x: 10; y: 8
         spacing: 4
-        PillButton { path: Icons.ic.frameBack; label: qsTr("Back one frame (,)"); onClicked: fb.view.stepFrame(-1) }
-        PillButton { path: fb.view.playing ? Icons.ic.pause : Icons.ic.play; label: fb.view.playing ? qsTr("Pause (Space)") : qsTr("Play (Space)"); on: fb.view.playing; onClicked: fb.view.playing = !fb.view.playing }
-        PillButton { path: Icons.ic.frameFwd; label: qsTr("On one frame (.)"); onClicked: fb.view.stepFrame(1) }
+        PillButton { path: Icons.ic.frameBack; label: qsTr("Back one frame (,)"); command: "previousFrame"; onClicked: fb.action(command) }
+        // (Space goes to the next picture: no key here)
+        PillButton { path: fb.view.playing ? Icons.ic.pause : Icons.ic.play; label: fb.view.playing ? qsTr("Pause") : qsTr("Play"); command: "playFrames"; on: fb.view.playing; onClicked: fb.action(command) }
+        PillButton { path: Icons.ic.frameFwd; label: qsTr("On one frame (.)"); command: "nextFrame"; onClicked: fb.action(command) }
         Item { width: 8; height: 1 }
         Text {
             anchors.verticalCenter: parent.verticalCenter
@@ -44,12 +45,13 @@ Item {
             delegate: PillButton {
                 required property var modelData
                 text: modelData.t
+                command: "speed:" + modelData.v
                 on: Math.abs(fb.view.speed - modelData.v) < 0.01
-                onClicked: fb.view.speed = modelData.v
+                onClicked: fb.action(command)
             }
         }
         PillSep {}
-        PillButton { text: qsTr("Save this frame…"); onClicked: fb.saveFrame() }
+        PillButton { text: qsTr("Save this frame…"); command: "saveFrame"; onClicked: fb.action(command) }
     }
     ListView {
         id: list

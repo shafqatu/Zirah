@@ -12,11 +12,12 @@ StepPage {
     leastHeight: 520
     note: qsTr("Passkeys count as passwords here.")
     buttons: [
-        PushButton { height: 32; text: qsTr("Back"); onClicked: page.win.go("pack") },
-        PushButton { height: 32; primary: true; enabled: Travel.passwordsRead; text: qsTr("Next: where it waits"); onClicked: page.win.go("where") }
+        PushButton { height: 32; text: qsTr("Back"); property string command: "back"; onClicked: page.win.run(command) },
+        PushButton { height: 32; primary: true; enabled: Travel.passwordsRead; text: qsTr("Next: where it waits"); property string command: "next"; onClicked: page.win.run(command) }
     ]
     Component.onCompleted: { if (Travel.passwordsRead) plan.suggest(); else Travel.readPasswords() }
     Connections { target: Travel; function onPasswordsChanged() { page.plan.suggest() } }
+    function bringAnother() { picker.open() }
     function toggle(id) {
         const c = Object.assign({}, plan.come)
         if (c[id]) delete c[id]
@@ -38,8 +39,8 @@ StepPage {
         Item { Layout.fillHeight: true }
         PathIcon { Layout.alignment: Qt.AlignHCenter; size: 46; lineWidth: 1.6; path: VirusLook.icons.lock; color: TravelLook.homeInk }
         Line { Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: 460; horizontalAlignment: Text.AlignHCenter; size: 14; text: Travel.passwordsProblem || qsTr("Your passwords are locked. Open them to choose which ones come along.") }
-        PushButton { Layout.alignment: Qt.AlignHCenter; height: 32; primary: true; text: qsTr("Open them…"); onClicked: Travel.readPasswords() }
-        LinkText { Layout.alignment: Qt.AlignHCenter; text: qsTr("Bring them all instead"); onClicked: { page.plan.keysStay = false; page.win.go("where") } }
+        PushButton { Layout.alignment: Qt.AlignHCenter; height: 32; primary: true; text: qsTr("Open them…"); property string command: "openPasswords"; onClicked: page.win.run(command) }
+        LinkText { Layout.alignment: Qt.AlignHCenter; text: qsTr("Bring them all instead"); property string command: "bringAll"; onClicked: page.win.run(command) }
         Item { Layout.fillHeight: true }
     }
     RowLayout {
@@ -81,7 +82,7 @@ StepPage {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
-                PushButton { height: 32; icon: TravelLook.icons.plus; text: qsTr("Bring another…"); enabled: page.plan.keysHome > 0; onClicked: picker.open() }
+                PushButton { height: 32; icon: TravelLook.icons.plus; text: qsTr("Bring another…"); enabled: page.plan.keysHome > 0; property string command: "bringAnother"; onClicked: page.win.run(command) }
                 Line { Layout.fillWidth: true; opacity: page.here.length > 0 ? 1 : 0; size: 12; soft: true; text: qsTr("Tickets, hotels and cards you used lately are here already.") }
             }
         }

@@ -11,6 +11,7 @@ Item {
     property bool toggle: false
     property bool ready: true
     property bool compact: false
+    property string command: ""          // its command in the window's list (GiveMain.qml)
     signal clicked()
     readonly property real wide: label.implicitWidth + 53           // with its word
     implicitWidth: compact ? 44 : wide

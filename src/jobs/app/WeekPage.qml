@@ -208,7 +208,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: page.showOwn ? qsTr("Hide Zirah’s own") : qsTr("Show Zirah’s own")
                 color: Look.accent; font.family: page.t.font; font.pixelSize: Theme.fs(11.5); font.weight: Font.DemiBold
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.showOwn = !page.showOwn }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("showOwn") }
             }
         }
     }

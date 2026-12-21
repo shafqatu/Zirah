@@ -9,6 +9,9 @@ import "PaintIcons.js" as Icons
 Item {
     id: panel
     signal blendClicked(Item from)
+    signal action(string id)                      // a command of the window's list
+    // Layer › Rename Layer…: the chosen layer's name, ready to type over
+    function renameCurrent() { const i = list.findIndex((l) => l.current); if (i >= 0) renaming = i }
     readonly property var list: PaintApp.layers
     readonly property int count: list.length
     readonly property real pitch: 49              // a row and the gap below it
@@ -28,10 +31,10 @@ Item {
             color: Tokens.sideMuted; font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
             Accessible.role: Accessible.Heading
         }
-        IconButton { width: 24; height: 24; iconSize: 15; lineWidth: 2; color: Tokens.sideText; path: Icons.plus; label: qsTr("New layer"); onClicked: PaintApp.addLayer() }
-        IconButton { width: 24; height: 24; iconSize: 15; lineWidth: 2; color: Tokens.sideText; path: Icons.copy; label: qsTr("Copy the layer"); onClicked: PaintApp.copyLayer() }
-        IconButton { width: 24; height: 24; iconSize: 15; lineWidth: 2; color: Tokens.sideText; path: Icons.join; label: qsTr("Join with the layer below"); enabled: PaintApp.currentLayer > 0; onClicked: PaintApp.joinDown() }
-        IconButton { width: 24; height: 24; iconSize: 15; lineWidth: 2; color: Tokens.sideText; path: Icons.trash; label: qsTr("Delete the layer"); enabled: panel.count > 1; onClicked: PaintApp.deleteLayer() }
+        IconButton { width: 24; height: 24; iconSize: 15; lineWidth: 2; color: Tokens.sideText; path: Icons.plus; label: qsTr("New layer"); command: "newLayer"; onClicked: panel.action(command) }
+        IconButton { width: 24; height: 24; iconSize: 15; lineWidth: 2; color: Tokens.sideText; path: Icons.copy; label: qsTr("Copy the layer"); command: "copyLayer"; onClicked: panel.action(command) }
+        IconButton { width: 24; height: 24; iconSize: 15; lineWidth: 2; color: Tokens.sideText; path: Icons.join; label: qsTr("Join with the layer below"); command: "joinDown"; enabled: PaintApp.currentLayer > 0; onClicked: panel.action(command) }
+        IconButton { width: 24; height: 24; iconSize: 15; lineWidth: 2; color: Tokens.sideText; path: Icons.trash; label: qsTr("Delete the layer"); command: "deleteLayer"; enabled: panel.count > 1; onClicked: panel.action(command) }
     }
 
     ListView {
@@ -53,6 +56,8 @@ Item {
             required property int index
             width: rows.width; height: 43
             opacity: panel.dragFrom === index ? 0.5 : 1
+            readonly property bool editing: panel.renaming === index
+            onEditingChanged: if (editing) { nameInput.text = modelData.name; nameInput.forceActiveFocus(); nameInput.selectAll() }
             Accessible.role: Accessible.ListItem
             Accessible.name: modelData.name + ", " + modelData.sub + (modelData.locked ? ", " + qsTr("locked") : "")
             Accessible.selected: modelData.current
@@ -162,12 +167,7 @@ Item {
                     panel.dragFrom = -1; panel.dragTo = -1
                 }
                 onCanceled: { panel.dragFrom = -1; panel.dragTo = -1 }
-                onDoubleClicked: {
-                    panel.renaming = row.index
-                    nameInput.text = row.modelData.name
-                    nameInput.forceActiveFocus()
-                    nameInput.selectAll()
-                }
+                onDoubleClicked: panel.renaming = row.index
             }
         }
         // Where a dragged layer will go
@@ -197,6 +197,7 @@ Item {
                 Text { text: panel.current ? panel.current.blendName : ""; color: Tokens.fieldText; font.family: Tokens.font; font.pixelSize: Theme.fs(12) }
                 PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 11; lineWidth: 2.4; path: Icons.down; color: Tokens.fieldText }
             }
+            property string command: "blend"
             MouseArea { id: blendMouse; anchors.fill: parent; hoverEnabled: true; onClicked: panel.blendClicked(blendButton) }
             Accessible.role: Accessible.ButtonMenu
             Accessible.name: qsTr("Blend mode: %1").arg(panel.current ? panel.current.blendName : "")

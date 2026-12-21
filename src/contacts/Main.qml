@@ -151,15 +151,121 @@ Window {
     function toast(text) { if (!text) return; message = text; toastTimer.restart() }
     Timer { id: toastTimer; interval: 5000; onTriggered: win.message = "" }
 
+    // ---- commands: one list (src/ui/CommandList.qml) for the menu button, F10,
+    // the top bar's card and the check; every key and button runs run(id) ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Contacts")
+        helpAbout: "app:org.zirah.Contacts"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("insert"), commands.stdMenu("go"),
+                { id: "contact", title: qsTr("Contact"), icon: Look.icons.person }, commands.stdMenu("tools")]
+        entries: () => {
+            const shown = win.mode === "view" && !!win.card.uid
+            const canChange = shown && win.card.readOnly !== true
+            const pick = qsTr("Pick someone first")
+            const fixed = qsTr("This card can’t be changed here")
+            const ed = editor.item
+            const editing = !!ed
+            const notEditing = qsTr("Edit a card first")
+            const email = (win.card.emails && win.card.emails.length) ? win.card.emails[0].value : ""
+            const out = [
+                { id: "newContact", menu: "file", label: qsTr("New Contact"), shortcut: "Ctrl+N", words: qsTr("add person card") },
+                { separator: true, menu: "file" },
+                { id: "import", menu: "file", label: qsTr("Import…"), shortcut: "Ctrl+I", words: qsTr("vcf vcard csv phone google outlook") },
+                { id: "export", menu: "file", label: qsTr("Export…"), words: qsTr("vcf vcard save") },
+                { id: "exportCard", menu: "file", label: qsTr("Export This Card…"), enabled: shown, reason: pick, words: qsTr("vcf vcard share") },
+
+                { id: "edit", menu: "edit", label: qsTr("Edit Card"), shortcut: "Ctrl+E", enabled: canChange, reason: shown ? fixed : pick, words: qsTr("change") },
+                { id: "delete", menu: "edit", label: qsTr("Delete…"), shortcut: "Del", enabled: canChange && !win.sheetOpen,
+                  reason: !shown ? pick : win.card.readOnly === true ? fixed : qsTr("Close the open sheet first"), words: qsTr("remove") },
+                { id: "favourite", menu: "edit", label: qsTr("Favourite"), checked: shown && win.card.favourite === true, enabled: shown, reason: pick,
+                  words: qsTr("star favorite") },
+                { separator: true, menu: "edit" },
+                { id: "save", menu: "edit", label: editing && ed.saving ? qsTr("Saving…") : qsTr("Save Card"), shortcut: "Ctrl+S",
+                  enabled: editing && !ed.saving, reason: qsTr("Only while editing a card") },
+                { id: "cancelEdit", menu: "edit", label: qsTr("Cancel Editing"), shortcut: "Esc", enabled: editing, reason: qsTr("Only while editing a card") },
+                { separator: true, menu: "edit" },
+                commands.std("find", { label: qsTr("Search People"), words: qsTr("find look for") }),
+
+                { id: "insertPhone", menu: "insert", label: qsTr("Phone Number"), enabled: editing, reason: notEditing, words: qsTr("add mobile") },
+                { id: "insertEmail", menu: "insert", label: qsTr("Email Address"), enabled: editing, reason: notEditing, words: qsTr("add mail") },
+                { id: "insertAddress", menu: "insert", label: qsTr("Address"), enabled: editing, reason: notEditing, words: qsTr("add street home") },
+                { id: "insertBirthday", menu: "insert", label: qsTr("Birthday"), enabled: editing && !ed.showBirthday,
+                  reason: editing ? qsTr("The card has one already") : notEditing },
+                { id: "insertNickname", menu: "insert", label: qsTr("Nickname"), enabled: editing && !ed.showNickname,
+                  reason: editing ? qsTr("The card has one already") : notEditing },
+                { id: "insertUrl", menu: "insert", label: qsTr("Web Page"), enabled: editing, reason: notEditing, words: qsTr("website link url") },
+                { id: "insertNote", menu: "insert", label: qsTr("Notes"), enabled: editing && !ed.showNote,
+                  reason: editing ? qsTr("The card has one already") : notEditing },
+                { separator: true, menu: "insert" },
+                { id: "choosePicture", menu: "insert", label: qsTr("Choose a Picture…"), enabled: editing, reason: notEditing, words: qsTr("photo face") },
+                { id: "takePicture", menu: "insert", label: qsTr("Take a Picture…"), enabled: editing, reason: notEditing, words: qsTr("photo camera") },
+                { id: "removePicture", menu: "insert",
+                  label: editing && ed.photoState === "remove" && ed.photoData !== "" ? qsTr("Put the Picture Back") : qsTr("Remove Picture"),
+                  enabled: editing && (ed.hasPicture || (ed.photoState === "remove" && ed.photoData !== "")),
+                  reason: editing ? qsTr("No picture to remove") : notEditing, words: qsTr("photo") }
+            ]
+            // Go: the sidebar's places, in its order (a heading is a line)
+            for (const it of sidebar.items) {
+                if (it.head !== undefined) { out.push({ separator: true, menu: "go" }); continue }
+                const i = win.books.findIndex(b => b.id === it.book)
+                out.push({ id: i >= 0 ? "book:" + i : it.book, menu: "go", label: it.label, checked: win.book === it.book })
+            }
+            out.push({ separator: true, menu: "go" },
+                { id: "previousPerson", menu: "go", label: qsTr("Previous Person"), shortcut: "Up", enabled: win.mode === "view" && win.people.length > 0,
+                  reason: win.mode === "view" ? qsTr("No one here") : qsTr("Only while not editing") },
+                { id: "nextPerson", menu: "go", label: qsTr("Next Person"), shortcut: "Down", enabled: win.mode === "view" && win.people.length > 0,
+                  reason: win.mode === "view" ? qsTr("No one here") : qsTr("Only while not editing") },
+
+                { id: "write", menu: "contact", label: qsTr("Write an Email"), enabled: shown && email !== "",
+                  reason: shown ? qsTr("No email address for this person") : pick, words: qsTr("mail send message") },
+                { id: "sendFiles", menu: "contact", label: qsTr("Send Files…"), enabled: shown, reason: pick, words: qsTr("nearby share") },
+                { id: "invite", menu: "contact", label: qsTr("Invite…"), enabled: shown && email !== "",
+                  reason: shown ? qsTr("No email address for this person") : pick, words: qsTr("calendar event meeting") },
+
+                { id: "duplicates", menu: "tools", label: qsTr("Find Duplicates…"), enabled: win.pairs.length > 0,
+                  reason: qsTr("No one is listed twice"), words: qsTr("same person twice merge link") })
+            return out
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    function run(id) {
+        switch (id) {
+        case "newContact": newCard(); break
+        case "import": chooseImport(); break
+        case "export": case "exportCard": chooseExport(); break
+        case "edit": mode = "edit"; break
+        case "delete": askDelete(); break
+        case "favourite": Pim.ask("favourite", { uid: card.uid, on: card.favourite !== true }, () => { win.reload() }); break
+        case "find": sidebar.focusSearch(); break
+        case "previousPerson": peopleList.moveBy(-1); break
+        case "nextPerson": peopleList.moveBy(1); break
+        case "write": case "sendFiles": case "invite": cardView.act(id); break
+        case "duplicates": dupSheet.books = books; dupSheet.openWith(pairs); break
+        default:
+            if (id.startsWith("book:")) { const b = books[Number(id.slice(5))]; if (b) pick(b.id) }
+            else if (["all", "favourites", "birthdays", "encrypted", "noemail"].includes(id)) pick(id)
+            // the editor's own: save, cancelEdit, insert…, the picture
+            else if (editor.item) editor.item.act(id)
+        }
+    }
+    function pick(b) {
+        book = b; selected = ""; card = ({})
+        if (mode !== "view") mode = "view"
+        reload()
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.newCard() }
-    Shortcut { sequence: "Ctrl+F"; onActivated: sidebar.focusSearch() }
-    Shortcut { sequence: "Ctrl+I"; onActivated: win.chooseImport() }
-    Shortcut { sequence: "Ctrl+E"; enabled: win.mode === "view" && !!win.card.uid; onActivated: win.mode = "edit" }
-    Shortcut { sequences: ["Delete"]; enabled: win.mode === "view" && !!win.card.uid && !win.sheetOpen; onActivated: win.askDelete() }
+    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newContact") }
+    Shortcut { sequence: "Ctrl+F"; onActivated: win.run("find") }
+    Shortcut { sequence: "Ctrl+I"; onActivated: win.run("import") }
+    Shortcut { sequence: "Ctrl+E"; enabled: win.mode === "view" && !!win.card.uid; onActivated: win.run("edit") }
+    Shortcut { sequences: ["Delete"]; enabled: win.mode === "view" && !!win.card.uid && !win.sheetOpen; onActivated: win.run("delete") }
     readonly property bool sheetOpen: importSheet.visible || exportSheet.visible || dupSheet.visible || fileDlg.visible || confirm.visible
-    Shortcut { sequences: ["Up"]; enabled: win.mode === "view" && !win.sheetOpen; onActivated: peopleList.moveBy(-1) }
-    Shortcut { sequences: ["Down"]; enabled: win.mode === "view" && !win.sheetOpen; onActivated: peopleList.moveBy(1) }
+    Shortcut { sequences: ["Up"]; enabled: win.mode === "view" && !win.sheetOpen; onActivated: win.run("previousPerson") }
+    Shortcut { sequences: ["Down"]; enabled: win.mode === "view" && !win.sheetOpen; onActivated: win.run("nextPerson") }
 
     function chooseImport() {
         fileDlg.openIn("open", Contacts.lastFolder, "", (path) => win.importFile(path), ["vcf", "vcard", "csv"], qsTr("Choose a .vcf or .csv file"))
@@ -188,6 +294,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
 
         Panel {
@@ -205,10 +312,10 @@ Window {
                 counts: win.counts
                 status: win.status
                 pairs: win.pairs.length
-                onPicked: (b) => { win.book = b; win.selected = ""; win.card = ({}); if (win.mode !== "view") win.mode = "view"; win.reload() }
-                onNewContact: win.newCard()
+                onPicked: (b) => win.pick(b)
+                onNewContact: win.run("newContact")
                 onSearched: (text) => { win.search = text; win.reload() }
-                onDuplicates: { dupSheet.books = win.books; dupSheet.openWith(win.pairs) }
+                onDuplicates: win.run("duplicates")
             }
         }
 
@@ -229,8 +336,9 @@ Window {
                 searching: win.search
                 version: win.photoVersion
                 onChosen: (uid) => win.openCard(uid)
-                onImportAsked: win.chooseImport()
-                onExportAsked: win.chooseExport()
+                commands: commands
+                onImportAsked: win.run("import")
+                onExportAsked: win.run("export")
             }
             Rectangle { id: split; x: peopleList.width; width: 1; height: parent.height; color: Look.line }
 
@@ -240,16 +348,15 @@ Window {
                 anchors.top: parent.top; anchors.bottom: parent.bottom
 
                 CardView {
+                    id: cardView
                     anchors.fill: parent
                     visible: win.mode === "view" && !!win.card.uid
                     card: win.card
                     books: win.books
                     version: win.photoVersion
-                    onEdit: win.mode = "edit"
-                    onRemove: win.askDelete()
-                    onExportCard: win.chooseExport()
+                    commands: commands
+                    onCommand: (id) => win.run(id)
                     onToast: (text) => win.toast(text)
-                    onFavourite: (on) => Pim.ask("favourite", { uid: win.card.uid, on: on }, () => { win.reload() })
                 }
                 Loader {
                     id: editor
@@ -262,6 +369,7 @@ Window {
                             startBook: ["all", "favourites", "birthdays", "encrypted", "noemail"].includes(win.book) ? "" : win.book
                             menu: ctxMenu
                             fileDialog: fileDlg
+                            onCommand: (id) => win.run(id)
                             onCancelled: win.mode = "view"
                             onToast: (text) => win.toast(text)
                             onDone: (uid) => {
@@ -292,8 +400,8 @@ Window {
                         visible: win.loaded && !win.people.length
                         anchors.horizontalCenter: parent.horizontalCenter
                         spacing: 8
-                        IconBtn { primary: true; icon: "plus"; text: qsTr("New contact"); onClicked: win.newCard() }
-                        IconBtn { icon: "imp"; text: qsTr("Import…"); onClicked: win.chooseImport() }
+                        IconBtn { primary: true; icon: "plus"; command: "newContact"; text: qsTr("New contact"); onClicked: win.run(command) }
+                        IconBtn { icon: "imp"; command: "import"; text: qsTr("Import…"); onClicked: win.run(command) }
                     }
                 }
             }

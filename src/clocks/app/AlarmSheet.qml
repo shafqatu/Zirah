@@ -48,6 +48,13 @@ Item {
         hourIn.forceActiveFocus()
     }
     function fill(o) { for (const k in o) sheet[k] = o[k] }
+    // Delete (the sheet's button, and Alarm › Delete Alarm)
+    function remove() {
+        if (!editing) return
+        Clocks.send("deleteAlarm", { alarmId: editing.id })
+        saved(qsTr("The alarm was deleted."))
+        close()
+    }
     function close() { stopSound(); visible = false }
     function stopSound() { if (playing) { Clocks.send("previewStop"); playing = false } }
     function toggleDay(d) {
@@ -479,7 +486,7 @@ Item {
                     IconBtn {
                         visible: !!sheet.editing
                         danger: true; icon: "trash"; text: qsTr("Delete")
-                        onClicked: { Clocks.send("deleteAlarm", { alarmId: sheet.editing.id }); sheet.saved(qsTr("The alarm was deleted.")); sheet.close() }
+                        onClicked: sheet.remove()
                     }
                 }
                 Row {

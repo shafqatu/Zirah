@@ -74,6 +74,8 @@ inline QJsonObject sanitize(const QVariantMap &in, QSet<QString> *runnable = nul
         if (!validId(id) || id == QLatin1String("window") || title.isEmpty() || menuIds.contains(id)) continue;
         QJsonObject o{{QStringLiteral("id"), id}, {QStringLiteral("title"), title}};
         if (const QString icon = iconPath(m.value(QStringLiteral("icon")).toString()); !icon.isEmpty()) o.insert(QStringLiteral("icon"), icon);
+        // (its icon keeps its way in right-to-left: a play triangle)
+        if (const QVariant u = m.value(QStringLiteral("upright")); u.metaType().id() == QMetaType::Bool && u.toBool()) o.insert(QStringLiteral("upright"), true);
         menus.append(o);
         menuIds.insert(id);
     }
@@ -98,6 +100,7 @@ inline QJsonObject sanitize(const QVariantMap &in, QSet<QString> *runnable = nul
         if (const QString s = plain(e.value(QStringLiteral("reason")).toString(), kReason); !s.isEmpty()) o.insert(QStringLiteral("reason"), s);
         if (const QString s = plain(e.value(QStringLiteral("words")).toString(), kWords); !s.isEmpty()) o.insert(QStringLiteral("words"), s);
         if (const QString s = iconPath(e.value(QStringLiteral("icon")).toString()); !s.isEmpty()) o.insert(QStringLiteral("icon"), s);
+        if (flag(e, "upright", false)) o.insert(QStringLiteral("upright"), true);
         if (!flag(e, "enabled", true)) o.insert(QStringLiteral("enabled"), false);
         if (e.contains(QStringLiteral("checked")) && e.value(QStringLiteral("checked")).isValid() && !e.value(QStringLiteral("checked")).isNull())
             o.insert(QStringLiteral("checked"), flag(e, "checked", false));

@@ -53,7 +53,32 @@ Window {
         form.reset(text, linkTitle)   // again, now that it's shown: the text takes the keyboard
     }
 
-    Shortcut { sequence: "Escape"; onActivated: win.close() }
+    // ---- commands: its own short list (CommandList.qml) for its menu button, F10 and the top bar ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Nearby Share")
+        helpAbout: "app:org.zirah.Nearby"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file")]
+        entries: () => [
+            { id: "send", menu: "file",
+              label: form.chosen.length > 1 ? win.plural(form.chosen.length, qsTr("Send to %1 Device"), qsTr("Send to %1 Devices")) : qsTr("Send"),
+              enabled: form.canSend, reason: form.chosen.length === 0 ? qsTr("Choose a device") : qsTr("Type a message or a link first"),
+              words: qsTr("share phone link") },
+            { id: "cancel", menu: "file", label: qsTr("Cancel"), shortcut: "Esc", words: qsTr("close discard") }
+        ]
+        onTriggered: (id) => win.run(id)
+    }
+    function run(id) {
+        switch (id) {
+        case "send": form.send(); break
+        case "cancel": win.close(); break
+        }
+    }
+
+    // (Esc with the menu card open closes the card, not the window)
+    Shortcut { sequence: "Escape"; enabled: !commands.shown; onActivated: win.run("cancel") }
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
 
     Item {
@@ -66,6 +91,7 @@ Window {
             id: titleBar
             width: parent.width
             title: win.title
+            commands: commands
             clear: true
             active: win.active
             radius: win.radius

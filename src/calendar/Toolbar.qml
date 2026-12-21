@@ -17,6 +17,7 @@ Item {
     signal pickView(string v)
     signal zoneClicked()
     signal searched(string text)
+    property var commands: null        // the window's CommandList (the icons' tips)
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     height: 54
@@ -26,9 +27,9 @@ Item {
         id: left
         x: 14; anchors.verticalCenter: parent.verticalCenter
         spacing: 6
-        IconBtn { icon: "left"; tip: qsTr("Back"); width: 28; height: 28; onClicked: bar.step(-1) }
-        IconBtn { icon: "right"; tip: qsTr("Forward"); width: 28; height: 28; onClicked: bar.step(1) }
-        IconBtn { text: qsTr("Today"); height: 28; fontSize: 12; onClicked: bar.today() }
+        IconBtn { icon: "left"; tip: qsTr("Back"); command: "back"; commands: bar.commands; width: 28; height: 28; onClicked: bar.step(-1) }
+        IconBtn { icon: "right"; tip: qsTr("Forward"); command: "forward"; commands: bar.commands; width: 28; height: 28; onClicked: bar.step(1) }
+        IconBtn { text: qsTr("Today"); command: "today"; height: 28; fontSize: 12; onClicked: bar.today() }
         Column {
             anchors.verticalCenter: parent.verticalCenter
             leftPadding: 8
@@ -68,6 +69,7 @@ Item {
             visible: bar.zone === "" && bar.view !== "month" && bar.view !== "agenda"
             anchors.verticalCenter: parent.verticalCenter
             icon: "globe"; tip: qsTr("Show another time zone"); width: 28; height: 28
+            command: "zones"; commands: bar.commands
             onClicked: bar.zoneClicked()
         }
         Segmented {

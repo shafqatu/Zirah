@@ -2,11 +2,14 @@ import QtQuick
 import Zirah.Ui
 
 // A flat icon button for Files' toolbar: lit on hover, tinted when on
-// (checked), greyed when it can't be used.
+// (checked), greyed when it can't be used. Its name (and keys) after a short
+// hover: the window's command's (`command`, an id of its CommandList, through
+// the window's tipOf), else `label`.
 Item {
     id: tb
     property string icon: ""
     property string label: ""
+    property string command: ""
     property bool enabled: true
     property bool checked: false
     property bool checkable: false
@@ -52,4 +55,5 @@ Item {
         enabled: tb.enabled
         onClicked: tb.clicked()
     }
+    HoverTip { target: tb; hovered: mouse.containsMouse; command: tb.command; text: tb.label }
 }

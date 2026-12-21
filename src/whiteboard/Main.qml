@@ -252,11 +252,20 @@ Window {
     function followPage() {
         if (share.following && share.leaderView.width > 0 && board.page !== share.leaderPage) board.page = share.leaderPage
     }
+    // Everything the window does goes through here: the menu card (F10) and the
+    // top bar's menus (commands below), the toolbar, the right-click menus, the
+    // keys, the Mac app's menu bar (~/work/whiteboard/mac/MacMenus.qml) and
+    // uitest.cpp. The ids are theirs too: never change one.
     function run(id) {
         textEditor.finish()
+        if (id.startsWith("tool:")) { pickTool(id.slice(5)); return }
+        if (alignments[id]) { canvas.align(alignments[id]); return }
+        if (presenting.indexOf(id) >= 0) { if (presenter.active) presenter.item.act(id); return }
         switch (id) {
         case "new": newSheet.sketchy = canvas.defaults.style !== "normal"; newSheet.hand = canvas.defaults.text !== "normal"; newSheet.open(); break
         case "open": openSheet.open(); break
+        case "save": WhiteboardApp.saveNow(); win.toast(qsTr("Saved in %1").arg(board.path ? qsTr("Documents › Boards") : ""), ""); break
+        case "close": win.close(); break
         case "rename": renaming = true; nameField.text = board.name; nameField.input.forceActiveFocus(); nameField.input.selectAll(); break
         case "showInFiles": WhiteboardApp.showInFiles(board.path || WhiteboardApp.boardsFolder); break
         case "olderVersions": WhiteboardApp.olderVersions(board.path); break
@@ -266,26 +275,51 @@ Window {
         case "share": if (onShared) share.leave(); else shareSheet.open(); break
         case "join": joinSheet.openWith(""); break
         case "connectAI": aiSheet.open(); break
+        case "stopAI": ai.stop(); break
+        case "allowAI": ai.allow(); break
         case "lead": if (share.leading) share.stopLeading(); else share.lead(); break
+        case "follow": share.following = !share.following; break
         case "frames": framesOpen = !framesOpen; break
         case "pages": openSide("pages", true); break
         case "shapes": openSide("shapes", true); break
+        case "detectShapes": canvas.detectShapes = !canvas.detectShapes; break
+        case "mermaid": pickTool("mermaid"); break
+        case "newDiagram": mermaidChosen("new"); break
+        case "diagramTemplate": mermaidChosen("template"); break
+        case "openMermaidFile": mermaidChosen("file"); break
+        case "pasteMermaid": mermaidChosen("paste"); break
+        case "pasteAsText": canvas.pasteAsTextInstead(); pastedDiagram = 0; break
+        case "editDiagram": openEditor(canvas.diagramId); break
+        case "diagramSketchy": canvas.setDiagramStyle(canvas.diagramId, true); break
+        case "diagramNormal": canvas.setDiagramStyle(canvas.diagramId, false); break
+        case "makePlain": canvas.makeDiagramPlain(canvas.diagramId); break
+        case "copyMermaid": canvas.copyDiagramText(canvas.diagramId); break
+        case "editorSide": WhiteboardApp.set("mermaidPlace", "side"); break
+        case "editorBelow": WhiteboardApp.set("mermaidPlace", "below"); break
+        case "closeEditor": closeEditor(); break
+        case "suggest": editorPanel.suggest(); break
+        case "finishText": canvas.forceActiveFocus(); break
+        case "quickAdd": quickAdd.openAt(canvas.width / 2, canvas.height / 2); break
+        case "addIdea": canvas.addMindIdea(false); break
+        case "editText": canvas.editText(); break
+        case "deselect": canvas.clearSelection(); break
+        case "keepAsDrawn": canvas.keepAsDrawn(); detected = ""; break
+        case "crop": if (canvas.cropping) canvas.endCrop(); else canvas.startCrop(); break
+        case "drawOnPicture": canvas.drawOnPicture(); break
         case "rotate": canvas.rotateSelection(90); break
         case "rotateBack": canvas.rotateSelection(-90); break
         case "flipH": canvas.flipSelection(true); break
         case "flipV": canvas.flipSelection(false); break
-        case "tool:highlighter": pickTool("highlighter"); break
-        case "tool:hand": pickTool("hand"); break
         case "undo": canvas.undo(); break
         case "redo": canvas.redo(); break
-        case "tool:picture": pickTool("picture"); break
-        case "tool:frame": pickTool("frame"); break
         case "newPage": newPage(-1); break
         case "nextPage": goToPageAt(board.pageIndex + 1); break
         case "previousPage": goToPageAt(board.pageIndex - 1); break
         case "renamePage": renamePage(board.page); break
         case "duplicatePage": board.duplicatePage(board.page); break
         case "deletePage": deletePage(board.page); break
+        case "movePageUp": board.movePage(board.page, board.pageIndex - 1); break
+        case "movePageDown": board.movePage(board.page, board.pageIndex + 1); break
         case "pageRename": renamePage(menuPage); break
         case "pageDuplicate": board.duplicatePage(menuPage); break
         case "pageUp": board.movePage(menuPage, board.pages.findIndex((p) => p.key === menuPage) - 1); break
@@ -303,12 +337,222 @@ Window {
         case "delete": canvas.deleteSelected(); break
         case "front": canvas.bringToFront(); break
         case "back": canvas.sendToBack(); break
+        case "bringForward": canvas.bringForward(); break
+        case "sendBackward": canvas.sendBackward(); break
         case "group": canvas.selectionGrouped ? canvas.ungroup() : canvas.group(); break
+        case "ungroup": canvas.ungroup(); break
         case "lock": canvas.toggleLock(); break
         case "picture": canvas.copyAsPicture(); break
         case "selectAll": canvas.selectAll(); break
         case "frameIt": canvas.addFrame(); break
         }
+    }
+    readonly property var alignments: ({ alignLeft: "left", alignCentre: "hcentre", alignRight: "right", alignTop: "top",
+                                         alignMiddle: "vcentre", alignBottom: "bottom", spreadH: "hspread", spreadV: "vspread" })
+    // The present window's own (it has no title bar: they're here, under View › Presenting)
+    readonly property var presenting: ["nextFrame", "previousFrame", "firstFrame", "lastFrame", "laser", "presentPen", "clearInk", "endShow"]
+
+    // ---- the window's commands, in one list (src/ui/CommandList.qml) -------------------------
+    // Keys the board handles itself (canvas.cpp keyPressEvent) are written here too,
+    // but stay the board's: they're no Shortcuts, so typing and the board keep them.
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Whiteboard")
+        helpAbout: "app:org.zirah.Whiteboard"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("insert"),
+                commands.stdMenu("tools"),
+                { id: "arrange", title: qsTr("Arrange"), icon: Icons.icons.front },
+                { id: "diagram", title: qsTr("Diagram"), icon: Icons.icons.mermaid },
+                { id: "page", title: qsTr("Page"), icon: Icons.icons.pages }]
+        entries: () => win.commandEntries()
+        onTriggered: (id) => win.run(id)
+    }
+    function commandEntries() {
+        const sel = canvas.selectionCount > 0
+        const locked = canvas.selectionLocked
+        const loose = sel && !locked
+        const pick = qsTr("Select something first")
+        const whyNot = !sel ? pick : qsTr("It's locked")
+        const viewWhy = qsTr("View only: %1 is sharing this board").arg(share.hostName)
+        const notSaved = qsTr("The board isn't saved yet")
+        const noKeep = qsTr("The host doesn't let guests keep this board")
+        const picture = canvas.selectionType === "picture" && canvas.selectionCount === 1 && !locked
+        const diagram = canvas.diagramWhole && canvas.diagramId !== 0
+        const noDiagram = qsTr("Select a diagram first")
+        const noEditor = qsTr("Open a diagram's text first")
+        const two = canvas.selectionCount > 1 && !locked
+        const i = board.pageIndex, last = board.pageCount - 1
+        const inMenu = (menu, list) => list.map((e) => Object.assign({}, e, { menu: menu }))
+        const tool = (id, name, key, path) => ({ id: "tool:" + id, label: name, shortcut: key, icon: path, checked: canvas.tool === id,
+                                                 enabled: id === "hand" || !viewOnly, reason: viewWhy })
+        const tools = []
+        for (const t of Icons.tools) {
+            if (t.id === "shapes" || t.id === "picture" || t.id === "mermaid") continue
+            tools.push(tool(t.id, t.id === "sticky" ? qsTr("Sticky Note") : qsTranslate("Whiteboard", t.name), t.key, t.path))
+            // The diamond has a key (D) and no button
+            if (t.id === "ellipse") tools.push(tool("diamond", qsTr("Diamond"), "D", "M12 3l9 9-9 9-9-9z"))
+        }
+        const lineUp = [["alignLeft", qsTr("Line up left edges")], ["alignCentre", qsTr("Line up centres")],
+                        ["alignRight", qsTr("Line up right edges")], ["alignTop", qsTr("Line up tops")],
+                        ["alignMiddle", qsTr("Line up middles")], ["alignBottom", qsTr("Line up bottoms")],
+                        ["spreadH", qsTr("Space evenly across")], ["spreadV", qsTr("Space evenly down")]]
+            .map(([id, label]) => {
+                const three = id.startsWith("spread")
+                const ok = three ? canvas.selectionCount > 2 && !locked : two
+                return { id: id, label: label, icon: Icons.icons[id], enabled: ok,
+                         reason: three ? qsTr("Select three or more things") : qsTr("Select two or more things") }
+            })
+        const slides = [["nextFrame", qsTr("Next frame"), "Right"], ["previousFrame", qsTr("Previous frame"), "Left"],
+                        ["firstFrame", qsTr("First frame"), "Home"], ["lastFrame", qsTr("Last frame"), "End"],
+                        ["laser", qsTr("Laser"), "L"], ["presentPen", qsTr("Pen"), "P"],
+                        ["clearInk", qsTr("Clear the ink"), "C"], ["endShow", qsTr("End", "verb"), "Esc"]]
+            .map(([id, label, key]) => ({ id: id, label: label, shortcut: key, enabled: presenter.active, reason: qsTr("Present first"),
+                                          checked: id === "laser" || id === "presentPen"
+                                                   ? presenter.active && presenter.item.mode === (id === "laser" ? "laser" : "pen") : undefined }))
+        return [].concat(
+            inMenu("file", [
+                { id: "new", label: qsTr("New Board…"), shortcut: "Ctrl+N" },
+                { id: "open", label: qsTr("Open a Board…"), shortcut: "Ctrl+O" },
+                { separator: true },
+                commands.std("save"),
+                { id: "rename", label: qsTr("Rename…") },
+                { id: "showInFiles", label: Tokens.showInFiles, enabled: board.path !== "", reason: notSaved },
+                { id: "olderVersions", label: qsTr("Older Versions…"), enabled: board.path !== "", reason: notSaved },
+                { separator: true },
+                { id: "export", label: qsTr("Export…"), shortcut: "Ctrl+E", enabled: mayKeep, reason: noKeep },
+                commands.std("print", { enabled: mayKeep, reason: noKeep }),
+                { separator: true },
+                { id: "share", label: onShared ? qsTr("Leave This Board") : share.state === "hosting" ? qsTr("Sharing…") : qsTr("Share…") },
+                { id: "lead", label: share.leading ? qsTr("Stop Leading") : qsTr("Follow Me"),
+                  enabled: share.leading || (together && share.mayLead && share.leader < 0),
+                  reason: !together ? qsTr("Share the board first") : share.leader >= 0 ? qsTr("%1 is leading").arg(share.leaderName) : "" },
+                { id: "join", label: qsTr("Join a Board…"), enabled: !share.active, reason: qsTr("Leave the shared board first") }
+            ]),
+            inMenu("edit", [
+                commands.std("undo", { enabled: board.canUndo, reason: qsTr("Nothing to undo") }),
+                commands.std("redo", { enabled: board.canRedo, reason: qsTr("Nothing to redo") }),
+                { separator: true },
+                commands.std("cut", { enabled: loose, reason: whyNot }),
+                commands.std("copy", { enabled: sel, reason: pick }),
+                { id: "picture", label: qsTr("Copy as Picture"), shortcut: "Ctrl+Shift+C" },
+                commands.std("paste"),
+                { id: "pasteMermaid", label: qsTr("Paste Mermaid Text"), shortcut: "Ctrl+Shift+V", enabled: !viewOnly, reason: viewWhy },
+                { id: "pasteAsText", label: qsTr("Paste as Text Instead"), enabled: pastedDiagram !== 0,
+                  reason: qsTr("Only just after pasting Mermaid text") },
+                { id: "duplicate", label: qsTr("Duplicate"), shortcut: "Ctrl+D", enabled: loose, reason: whyNot },
+                commands.std("delete", { enabled: loose, reason: whyNot }),
+                { separator: true },
+                commands.std("selectAll"),
+                { id: "deselect", label: qsTr("Select Nothing"), shortcut: "Esc", enabled: sel, reason: qsTr("Nothing is selected") },
+                { separator: true },
+                { id: "editText", label: qsTr("Edit Text"), shortcut: "F2", enabled: canvas.selectionCount === 1 && !locked,
+                  reason: qsTr("Select one shape or note first"), words: qsTr("type words label") },
+                { id: "finishText", label: qsTr("Finish Typing"), shortcut: "Ctrl+Return", enabled: canvas.editingId !== 0,
+                  reason: qsTr("Nothing is being typed") },
+                { id: "keepAsDrawn", label: qsTr("Keep as Drawn"), enabled: detected !== "",
+                  reason: qsTr("Only just after a shape was tidied"), words: qsTr("detect shapes tidy") }
+            ]),
+            inMenu("view", [
+                commands.std("zoomIn"),
+                commands.std("zoomOut"),
+                commands.std("actualSize", { id: "zoom100" }),
+                { id: "everything", label: qsTr("Show Everything"), shortcut: "Shift+1", words: qsTr("fit zoom") },
+                { separator: true },
+                { id: "pages", label: qsTr("Pages"), checked: pagesShown },
+                { id: "shapes", label: qsTr("Shapes"), shortcut: "S", checked: shapesShown, words: qsTr("library parts") },
+                { id: "frames", label: qsTr("Frames"), checked: framesOpen, words: qsTr("slides") },
+                { id: "grid", label: qsTr("Dot Grid"), checked: canvas.grid },
+                { separator: true },
+                { id: "editorMenu", label: qsTr("Mermaid Editor"), icon: Icons.icons.side, submenu: [
+                    { id: "editorSide", label: qsTr("Beside the board"), checked: editorPlace === "side", enabled: editorOpen, reason: noEditor },
+                    { id: "editorBelow", label: qsTr("Below the board"), checked: editorPlace === "below", enabled: editorOpen, reason: noEditor },
+                    { separator: true },
+                    { id: "closeEditor", label: qsTr("Close the editor"), enabled: editorOpen, reason: noEditor }] },
+                { separator: true },
+                { id: "follow", label: share.following ? qsTr("Stop Following") : qsTr("Follow"),
+                  enabled: share.leader >= 0 && !share.leading, reason: qsTr("No one is leading now.") },
+                { separator: true },
+                { id: "present", label: qsTr("Present"), shortcut: "F5", words: qsTr("slides slideshow") },
+                { id: "presentingMenu", label: qsTr("Presenting"), submenu: slides }
+            ]),
+            inMenu("insert", [
+                { id: "tool:picture", label: qsTr("Picture…"), icon: Icons.icons.folder, enabled: !viewOnly, reason: viewWhy,
+                  words: qsTr("image photo") },
+                { id: "mermaid", label: qsTr("Mermaid Diagram…"), shortcut: "M", icon: Icons.icons.mermaid, enabled: !viewOnly, reason: viewWhy },
+                { id: "quickAdd", label: qsTr("Add a Part…"), shortcut: "Ctrl+K", enabled: !viewOnly, reason: viewWhy,
+                  words: qsTr("Quick add") },
+                { id: "addIdea", label: qsTr("Add an Idea"), shortcut: "Tab", enabled: canvas.selectionCount === 1 && !viewOnly,
+                  reason: qsTr("Select an idea first"), words: qsTr("Mind map") },
+            ]),
+            inMenu("tools", tools.concat([
+                { separator: true },
+                { id: "detectShapes", label: qsTr("Detect Shapes"), checked: canvas.detectShapes, enabled: !viewOnly, reason: viewWhy,
+                  words: qsTr("tidy") },
+                { separator: true },
+                { id: "connectAI", label: qsTr("Connect to AI…"), enabled: WhiteboardApp.policy.allowAI,
+                  reason: qsTr("Your organization turned this off") },
+                { id: "stopAI", label: qsTr("Stop AI Changes"), enabled: ai.editing, reason: qsTr("No AI app is changing the board") },
+                { id: "allowAI", label: qsTr("Allow AI Changes"), enabled: ai.stopped, reason: qsTr("AI apps may change the board") }
+            ])),
+            inMenu("arrange", [
+                { id: "front", label: qsTr("Bring to Front"), shortcut: "Ctrl+Shift+]", icon: Icons.icons.front, enabled: loose, reason: whyNot },
+                { id: "bringForward", label: qsTr("Bring Forward"), shortcut: "Ctrl+]", enabled: loose, reason: whyNot },
+                { id: "sendBackward", label: qsTr("Send Backward"), shortcut: "Ctrl+[", enabled: loose, reason: whyNot },
+                { id: "back", label: qsTr("Send to Back"), shortcut: "Ctrl+Shift+[", icon: Icons.icons.back, enabled: loose, reason: whyNot },
+                { separator: true },
+                { id: "group", label: qsTr("Group", "verb"), shortcut: "Ctrl+G", icon: Icons.icons.group,
+                  enabled: two && !canvas.selectionGrouped, reason: canvas.selectionGrouped ? qsTr("It's a group already") : qsTr("Select two or more things") },
+                { id: "ungroup", label: qsTr("Ungroup"), shortcut: "Ctrl+Shift+G", enabled: canvas.selectionGrouped && !locked,
+                  reason: qsTr("Select a group first") },
+                { id: "lock", label: locked ? qsTr("Unlock") : qsTr("Lock"), shortcut: "Ctrl+Shift+L", icon: locked ? Icons.icons.unlock : Icons.icons.lock,
+                  enabled: sel, reason: pick },
+                { id: "frameIt", label: qsTr("Put in a Frame"), enabled: !viewOnly, reason: viewWhy, words: qsTr("slide") },
+                { separator: true },
+                { id: "rotate", label: qsTr("Turn a Quarter"), shortcut: "Ctrl+R", icon: Icons.icons.rotate, enabled: loose, reason: whyNot,
+                  words: qsTr("rotate") },
+                { id: "rotateBack", label: qsTr("Turn Back a Quarter"), shortcut: "Ctrl+Shift+R", enabled: loose, reason: whyNot,
+                  words: qsTr("rotate") },
+                { id: "flipH", label: qsTr("Flip Across"), shortcut: "Shift+H", icon: Icons.icons.flipH, enabled: loose, reason: whyNot,
+                  words: qsTr("mirror") },
+                { id: "flipV", label: qsTr("Flip Up and Down"), shortcut: "Shift+V", icon: Icons.icons.flipV, enabled: loose, reason: whyNot,
+                  words: qsTr("mirror") },
+                { id: "lineUpMenu", label: qsTr("Line Up"), icon: Icons.icons.alignLeft, words: qsTr("align space evenly"), submenu: lineUp },
+                { separator: true },
+                { id: "crop", label: canvas.cropping ? qsTr("Done") : qsTr("Crop"), icon: Icons.icons.crop, enabled: picture,
+                  reason: qsTr("Select a picture first") },
+                { id: "drawOnPicture", label: qsTr("Draw on It"), icon: Icons.icons.draw, enabled: picture, reason: qsTr("Select a picture first") }
+            ]),
+            inMenu("diagram", [
+                { id: "newDiagram", label: qsTr("New Diagram"), icon: Icons.icons.plus, enabled: !viewOnly, reason: viewWhy, words: qsTr("Mermaid") },
+                { id: "diagramTemplate", label: qsTr("From a Template…"), icon: Icons.icons.templates, enabled: !viewOnly, reason: viewWhy,
+                  words: qsTr("Mermaid") },
+                { id: "openMermaidFile", label: qsTr("Open a .mmd File…"), icon: Icons.icons.openFile, enabled: !viewOnly, reason: viewWhy,
+                  words: qsTr("Mermaid Markdown") },
+                { separator: true },
+                { id: "editDiagram", label: qsTr("Edit Mermaid Text"), icon: Icons.icons.code, enabled: diagram, reason: noDiagram },
+                { id: "diagramSketchy", label: qsTr("Sketchy"), checked: diagram && canvas.diagramSketchy, enabled: diagram, reason: noDiagram },
+                { id: "diagramNormal", label: qsTr("Normal"), checked: diagram && !canvas.diagramSketchy, enabled: diagram, reason: noDiagram },
+                { id: "makePlain", label: qsTr("Make Plain Shapes"), icon: Icons.icons.plain, enabled: diagram, reason: noDiagram },
+                { id: "copyMermaid", label: qsTr("Copy as Mermaid"), icon: Icons.icons.copy, enabled: diagram, reason: noDiagram },
+                { separator: true },
+                { id: "suggest", label: qsTr("Suggest Words"), shortcut: "Ctrl+Space", enabled: editorOpen, reason: noEditor,
+                  words: qsTr("complete Mermaid editor") }
+            ]),
+            inMenu("page", [
+                { id: "newPage", label: qsTr("New Page"), shortcut: "Ctrl+Shift+N", enabled: !viewOnly, reason: viewWhy },
+                { id: "duplicatePage", label: qsTr("Duplicate Page"), enabled: !viewOnly, reason: viewWhy },
+                { id: "renamePage", label: qsTr("Rename Page…"), enabled: !viewOnly, reason: viewWhy },
+                { id: "deletePage", label: qsTr("Delete Page…"), enabled: !viewOnly && last > 0,
+                  reason: viewOnly ? viewWhy : qsTr("The only page can't go") },
+                { separator: true },
+                { id: "movePageUp", label: qsTr("Move Page Up"), enabled: !viewOnly && i > 0, reason: viewOnly ? viewWhy : qsTr("It's the first page") },
+                { id: "movePageDown", label: qsTr("Move Page Down"), enabled: !viewOnly && i < last, reason: viewOnly ? viewWhy : qsTr("It's the last page") },
+                { separator: true },
+                { id: "nextPage", label: qsTr("Next Page"), shortcut: "Ctrl+PgDown", enabled: i < last, reason: qsTr("It's the last page") },
+                { id: "previousPage", label: qsTr("Previous Page"), shortcut: "Ctrl+PgUp", enabled: i > 0, reason: qsTr("It's the first page") }
+            ]))
     }
     // A menu as this computer has it: the Mac's own key signs, and none of Zirah's own entries
     function forHere(entries) {
@@ -316,30 +560,13 @@ Window {
         const keys = (k) => k === "F5" ? "⌥⌘P" : Tokens.keys(k)
         return entries.filter((e) => e.id !== "olderVersions").map((e) => e.shortcut ? Object.assign({}, e, { shortcut: keys(e.shortcut) }) : e)
     }
-    readonly property var boardMenu: [
-        { id: "new", label: qsTr("New Board…"), shortcut: "Ctrl+N" },
-        { id: "open", label: qsTr("Open a Board…"), shortcut: "Ctrl+O" },
-        { separator: true },
-        { id: "rename", label: qsTr("Rename…") },
-        { id: "showInFiles", label: Tokens.showInFiles, enabled: board.path !== "" },
-        { id: "olderVersions", label: qsTr("Older Versions…"), enabled: board.path !== "" },
-        { separator: true },
-        { id: "pages", label: qsTr("Pages"), checked: pagesShown },
-        { id: "shapes", label: qsTr("Shapes"), checked: shapesShown },
-        { id: "newPage", label: qsTr("New Page"), shortcut: "Ctrl+Shift+N", enabled: !viewOnly },
-        { id: "frames", label: qsTr("Frames"), checked: framesOpen },
-        { id: "grid", label: qsTr("Dot Grid"), checked: canvas.grid },
-        { separator: true },
-        { id: "export", label: qsTr("Export…"), shortcut: "Ctrl+E", enabled: mayKeep },
-        { id: "print", label: qsTr("Print…"), shortcut: "Ctrl+P", enabled: mayKeep },
-        { id: "present", label: qsTr("Present"), shortcut: "F5" },
-        { separator: true },
-        { id: "share", label: onShared ? qsTr("Leave This Board") : share.state === "hosting" ? qsTr("Sharing…") : qsTr("Share…") },
-        { id: "lead", label: share.leading ? qsTr("Stop Leading") : qsTr("Follow Me"), enabled: share.leading || (together && share.mayLead && share.leader < 0) },
-        { id: "join", label: qsTr("Join a Board…"), enabled: !share.active },
-        { separator: true },
-        { id: "connectAI", label: qsTr("Connect to AI…"), enabled: WhiteboardApp.policy.allowAI }
-    ]
+    // The board's menu (under its name) and the zoom menu: entries of the list, as they are now
+    readonly property var boardMenuIds: ["new", "open", "", "rename", "showInFiles", "olderVersions", "", "pages", "shapes", "newPage", "frames",
+                                         "grid", "", "export", "print", "present", "", "share", "lead", "join", "", "connectAI"]
+    function listed(ids) {
+        const all = commands.collect(true).entries
+        return ids.map((id) => id === "" ? { separator: true } : Object.assign({}, all.find((e) => e && e.id === id) || { id: id, label: id }))
+    }
     function contextEntries(onSelection) {
         if (!onSelection) return [
             { id: "paste", label: qsTr("Paste"), shortcut: "Ctrl+V" },
@@ -372,8 +599,8 @@ Window {
     Key { sequence: "Ctrl+E"; onActivated: win.run("export") }
     Key { sequence: StandardKey.Print; onActivated: win.run("print") }
     Key { sequence: "F5"; onActivated: win.run("present") }
-    Key { sequence: StandardKey.Save; onActivated: { WhiteboardApp.saveNow(); win.toast(qsTr("Saved in %1").arg(board.path ? qsTr("Documents › Boards") : ""), "") } }
-    Key { sequence: "Ctrl+W"; onActivated: win.close() }
+    Key { sequence: StandardKey.Save; onActivated: win.run("save") }
+    Key { sequence: "Ctrl+W"; onActivated: win.run("close") }
     Key { sequence: "Ctrl+Shift+N"; enabled: !win.nativeFrame && !win.sheetOpen && canvas.editingId === 0 && !win.viewOnly; onActivated: win.run("newPage") }
     Key { sequence: "Ctrl+PgDown"; onActivated: win.run("nextPage") }
     Key { sequence: "Ctrl+PgUp"; onActivated: win.run("previousPage") }
@@ -398,6 +625,8 @@ Window {
             maximized: win.maximized
             radius: win.radius
             windowButtons: !win.nativeFrame
+            // The menu button and F10 (the Mac app has its own menu bar instead)
+            commands: win.nativeFrame ? null : commands
             onCloseClicked: win.close()
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
@@ -445,7 +674,7 @@ Window {
                 id: titleMouse
                 anchors.fill: parent
                 hoverEnabled: true
-                onClicked: menu.openAt(titleArea.x, titleArea.y + titleArea.height + 4, win.forHere(win.boardMenu), false)
+                onClicked: menu.openAt(titleArea.x, titleArea.y + titleArea.height + 4, win.forHere(win.listed(win.boardMenuIds)), false)
                 onDoubleClicked: win.run("rename")
             }
             Accessible.role: Accessible.ButtonMenu
@@ -475,6 +704,7 @@ Window {
                 objectName: "pagesToggle"
                 x: 10; anchors.verticalCenter: parent.verticalCenter
                 icon: Icons.icons.pages
+                property string command: "pages"
                 tip: qsTr("Pages")
                 checked: win.pagesShown
                 onClicked: win.run("pages")
@@ -505,6 +735,8 @@ Window {
                         }
                         ToolButton {
                             id: toolBtn
+                            readonly property string tool: toolSlot.modelData.id
+                            property string command: tool === "mermaid" || tool === "shapes" ? tool : "tool:" + tool
                             icon: toolSlot.modelData.path
                             tip: qsTranslate("Whiteboard", toolSlot.modelData.name)
                             key: toolSlot.modelData.key
@@ -528,18 +760,8 @@ Window {
                     checked: canvas.tool === "highlighter" || canvas.tool === "frame" || picker.visible
                     onClicked: {
                         const p = mapToItem(win.contentItem, 0, height + 4)
-                        const lesser = [
-                            { id: "tool:highlighter", label: qsTranslate("Whiteboard", "Highlighter"), checked: canvas.tool === "highlighter" },
-                            { id: "tool:picture", label: qsTranslate("Whiteboard", "Picture") },
-                            { id: "tool:frame", label: qsTranslate("Whiteboard", "Frame"), shortcut: "F", checked: canvas.tool === "frame" || win.framesOpen }
-                        ]
-                        const more = win.tight ? [
-                            { id: "tool:hand", label: qsTranslate("Whiteboard", "Hand"), shortcut: "H", checked: canvas.tool === "hand" },
-                            { separator: true },
-                            { id: "undo", label: qsTr("Undo"), shortcut: "Ctrl+Z", enabled: board.canUndo },
-                            { id: "redo", label: qsTr("Redo"), shortcut: "Ctrl+Shift+Z", enabled: board.canRedo },
-                            { separator: true }] : []
-                        menu.openAt(p.x, p.y, win.forHere(more.concat(lesser)), false)
+                        const more = (win.tight ? ["tool:hand", "", "undo", "redo", ""] : []).concat(["tool:highlighter", "tool:picture", "tool:frame"])
+                        menu.openAt(p.x, p.y, win.forHere(win.listed(more)), false)
                     }
                 }
                 // Detect shapes: lit while on; its card has the switch and what it finds
@@ -556,20 +778,22 @@ Window {
                 anchors.right: parent.right; anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
-                ToolButton { visible: !win.tight; width: 32; height: 30; iconSize: 16; icon: Icons.icons.undo; tip: qsTr("Undo"); key: "Ctrl+Z"; enabled: board.canUndo; onClicked: canvas.undo() }
-                ToolButton { visible: !win.tight; width: 32; height: 30; iconSize: 16; icon: Icons.icons.redo; tip: qsTr("Redo"); key: "Ctrl+Shift+Z"; enabled: board.canRedo; onClicked: canvas.redo() }
+                ToolButton { property string command: "undo"; visible: !win.tight; width: 32; height: 30; iconSize: 16; icon: Icons.icons.undo; tip: qsTr("Undo"); key: "Ctrl+Z"; enabled: board.canUndo; onClicked: win.run("undo") }
+                ToolButton { property string command: "redo"; visible: !win.tight; width: 32; height: 30; iconSize: 16; icon: Icons.icons.redo; tip: qsTr("Redo"); key: "Ctrl+Shift+Z"; enabled: board.canRedo; onClicked: win.run("redo") }
                 Item { width: 6; height: 1 }
                 ToolButton {
                     objectName: "presentButton"
+                    property string command: "present"
                     anchors.verticalCenter: parent.verticalCenter
                     icon: Icons.icons.present
                     tip: qsTr("Present")
                     key: Tokens.mac ? "Ctrl+Alt+P" : "F5"
                     tipLeft: true
-                    onClicked: win.present()
+                    onClicked: win.run("present")
                 }
                 ToolButton {
                     objectName: "shareButton"
+                    property string command: "share"
                     anchors.verticalCenter: parent.verticalCenter
                     icon: win.onShared ? Icons.icons.leave : Icons.icons.share
                     tip: win.onShared ? qsTr("Leave this board")
@@ -584,6 +808,7 @@ Window {
                 }
                 Item { width: 6; height: 1; visible: win.mayKeep }
                 PushButton {
+                    property string command: "export"
                     anchors.verticalCenter: parent.verticalCenter
                     visible: win.mayKeep
                     primary: true
@@ -872,6 +1097,7 @@ Window {
             // The bar over a selected picture
             PictureBar {
                 canvas: canvas
+                onAct: (id) => win.run(id)
                 visible: canvas.selectionType === "picture" && canvas.selectionCount === 1 && !canvas.selectionLocked && canvas.editingId === 0
                 x: Math.max(8, Math.min(canvas.selectionBox.x, boardArea.width - width - 8))
                 y: canvas.selectionBox.y - height - 14 > 8 ? canvas.selectionBox.y - height - 14 : canvas.selectionBox.y + canvas.selectionBox.height + 14
@@ -885,6 +1111,7 @@ Window {
             StylePanel {
                 id: stylePanel
                 canvas: canvas
+                onAct: (id) => win.run(id)
                 visible: canvas.editingId === 0 && !win.sheetOpen && !canvas.diagramWhole
                          && ((canvas.selectionCount > 0 && canvas.selectionType !== "picture" && canvas.selectionType !== "frame")
                              || (canvas.selectionCount === 0 && toolType !== ""))
@@ -901,7 +1128,7 @@ Window {
                 visible: canvas.tool === "frame" || win.framesOpen
                 x: 12; y: 12
                 height: boardArea.height - 24 - 52
-                onPresent: win.present()
+                onPresent: win.run("present")
             }
             // The shape from the library, where it would land (at the board's size)
             Item {
@@ -1059,7 +1286,7 @@ Window {
                     id: zoomRow
                     x: 3; anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
-                    ToolButton { width: 28; height: 26; iconSize: 14; icon: "M5 12h14"; tip: qsTr("Zoom out"); onClicked: canvas.zoomOut() }
+                    ToolButton { property string command: "zoomOut"; width: 28; height: 26; iconSize: 14; icon: "M5 12h14"; tip: qsTr("Zoom out"); key: commands.std("zoomOut").shortcut; onClicked: win.run("zoomOut") }
                     // How much; a click: Zoom In, Zoom Out, Actual Size, Show Everything
                     Item {
                         objectName: "zoomFigure"
@@ -1073,20 +1300,17 @@ Window {
                         }
                         function openMenu() {
                             const at = mapToItem(frame, 0, 0)
-                            menu.openAt(at.x - 40, at.y, win.forHere([
-                                { id: "zoomIn", label: qsTr("Zoom In"), shortcut: "Ctrl++" },
-                                { id: "zoomOut", label: qsTr("Zoom Out"), shortcut: "Ctrl+−" },
-                                { id: "zoom100", label: qsTr("Actual Size"), shortcut: "Ctrl+0" },
-                                { id: "everything", label: qsTr("Show Everything"), shortcut: "Shift+1" }]), false)
+                            menu.openAt(at.x - 40, at.y, win.forHere(win.listed(["zoomIn", "zoomOut", "zoom100", "everything"])), false)
                         }
                         MouseArea { id: zoomMouse; anchors.fill: parent; hoverEnabled: true; onClicked: parent.openMenu() }
                         Accessible.role: Accessible.ButtonMenu
                         Accessible.name: qsTr("Zoom %1%").arg(canvas.zoomPercent)
                         Accessible.onPressAction: openMenu()
                     }
-                    ToolButton { width: 28; height: 26; iconSize: 14; icon: Icons.icons.plus; tip: qsTr("Zoom in"); onClicked: canvas.zoomIn() }
+                    ToolButton { property string command: "zoomIn"; width: 28; height: 26; iconSize: 14; icon: Icons.icons.plus; tip: qsTr("Zoom in"); key: commands.std("zoomIn").shortcut; onClicked: win.run("zoomIn") }
                     Rectangle { width: 1; height: 18; anchors.verticalCenter: parent.verticalCenter; color: Tokens.line }
                     Item {
+                        property string command: "everything"
                         width: everyText.implicitWidth + 20; height: 26
                         Rectangle { anchors.fill: parent; radius: Tokens.btnRadius; color: everyMouse.containsMouse ? Tokens.hover : "transparent" }
                         Text {
@@ -1095,7 +1319,7 @@ Window {
                             text: qsTr("Show everything")
                             color: Tokens.text; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                         }
-                        MouseArea { id: everyMouse; anchors.fill: parent; hoverEnabled: true; onClicked: canvas.showEverything() }
+                        MouseArea { id: everyMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.run("everything") }
                         Accessible.role: Accessible.Button
                         Accessible.name: everyText.text
                     }
@@ -1118,6 +1342,7 @@ Window {
                 id: diagramBar
                 objectName: "diagramBar"
                 canvas: canvas
+                onAct: (id) => win.run(id)
                 visible: canvas.diagramWhole && canvas.editingId === 0 && !win.sheetOpen && canvas.diagramBox.width > 0
                 x: Math.max(8, Math.min(canvas.diagramBox.x + canvas.diagramBox.width + 14 - width, canvas.width - width - 8))
                 // Above the block's name tab; else below the block; else at the top of the board

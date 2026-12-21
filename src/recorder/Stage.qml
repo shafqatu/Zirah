@@ -179,12 +179,12 @@ Item {
             y: 16
             spacing: 6
             IconButton {
-                icon: Icons.info; tip: qsTr("Details & share"); size: 30; iconSize: 16
+                icon: Icons.info; tip: qsTr("Details & share"); command: "details"; size: 30; iconSize: 16
                 ink: Tokens.stageInk; on: stage.pane === "details"
                 onClicked: stage.detailsClicked()
             }
             IconButton {
-                icon: Icons.mic; tip: qsTr("New recording"); size: 30; iconSize: 16
+                icon: Icons.mic; tip: qsTr("New recording"); command: "newRecording"; size: 30; iconSize: 16
                 ink: Tokens.stageInk
                 onClicked: stage.newRecordingClicked()
             }

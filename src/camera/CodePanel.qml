@@ -141,15 +141,8 @@ Item {
                 width: parent.width
                 spacing: 6
                 Repeater {
-                    model: ({
-                        wifi: [{ a: "join", l: qsTr("Join…"), p: true }],
-                        url: [{ a: "open", l: qsTr("Open in Firefox"), p: true }, { a: "copyAddress", l: qsTr("Copy the address") }],
-                        contact: [{ a: "contact", l: qsTr("Add to Contacts…"), p: true }, { a: "copy", l: qsTr("Copy as text") }],
-                        event: [{ a: "event", l: qsTr("Add to Calendar…"), p: true }, { a: "copy", l: qsTr("Copy as text") }],
-                        email: [{ a: "mail", l: qsTr("Write in Mail…"), p: true }, { a: "copy", l: qsTr("Copy the address") }],
-                        place: [{ a: "map", l: qsTr("Show on a map in Firefox"), p: true }, { a: "copy", l: qsTr("Copy the place") }],
-                        secret: [{ a: "copy", l: qsTr("Copy the secret"), p: true }]
-                    })[cp.kind] || [{ a: "copy", l: qsTr("Copy"), p: true }]
+                    // (the window's list: Main.qml's codeActions, also Edit's entries)
+                    model: cp.Window.window && typeof cp.Window.window.codeActions === "function" ? cp.Window.window.codeActions(cp.kind) : []
                     delegate: FButton {
                         required property var modelData
                         width: col.width

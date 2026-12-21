@@ -11,6 +11,8 @@ Item {
     readonly property var t: win.t
     readonly property var c: win.c
     property string renaming: ""
+    // Device › Rename Device › a device: its name becomes a field
+    function startRename(fingerprint) { renaming = fingerprint }
 
     Item {
         id: header
@@ -116,14 +118,18 @@ Item {
                         Rectangle { x: 14; y: 114; width: parent.width - 28; height: 1; color: page.c.divider }
                         Row {
                             x: 14; y: 120; height: 24; spacing: 10
-                            Toggle { anchors.verticalCenter: parent.verticalCenter; checked: !!dev.d.autoAccept; onToggled: (on) => Nearby.setAutoAccept(dev.d.fingerprint, on) }
+                            Toggle {
+                                readonly property string command: "auto:" + dev.d.fingerprint
+                                anchors.verticalCenter: parent.verticalCenter; checked: !!dev.d.autoAccept
+                                onToggled: (on) => { if (on !== !!dev.d.autoAccept) win.run(command) }
+                            }
                             Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Accept without asking"); color: page.c.text; font.family: page.t.font; font.pixelSize: Theme.fs(12) }
                         }
                         Row {
                             anchors.right: parent.right; anchors.rightMargin: 10; y: 118
                             spacing: 2
                             FButton { text: qsTr("Rename"); padding: 8; onClicked: page.renaming = page.renaming === dev.d.fingerprint ? "" : dev.d.fingerprint }
-                            FButton { text: qsTr("Forget"); padding: 8; onClicked: Nearby.forget(dev.d.fingerprint) }
+                            FButton { property string command: "forget:" + dev.d.fingerprint; text: qsTr("Forget"); padding: 8; onClicked: win.run(command) }
                         }
                     }
                 }
@@ -143,7 +149,8 @@ Item {
                         Text { width: parent.width; elide: Text.ElideRight; text: qsTr("Sent you something with a code, %1. Forgotten after 30 days unless you keep it.").arg(win.ago(modelData.lastSeen))
                                color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                     }
-                    FButton { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Keep"); onClicked: Nearby.keep(modelData.fingerprint) }
+                    FButton { property string command: "keep:" + modelData.fingerprint
+                              anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Keep"); onClicked: win.run(command) }
                 }
             }
             // Why the key, not the name

@@ -83,6 +83,88 @@ Window {
         before = phase
     }
 
+    // ---- every command in one list (src/ui/CommandList.qml): the menu button and F10,
+    // the top bar's menus, search and the check. A step's own state is its page's.
+    function run(id) {
+        const p = pages.item
+        switch (id) {
+        case "back":
+            if (page === "keys") go("pack")
+            else if (page === "where") { Travel.clearProblem(); go(plan.keysStay ? "keys" : "pack") }
+            else if (page === "inside") go("ready")
+            break
+        case "next":
+            if (page === "pack" && plan.something) go(plan.keysStay ? "keys" : "where")
+            else if (page === "keys" && Travel.passwordsRead) go("where")
+            break
+        case "tripName": askBack(); break
+        case "openPasswords": Travel.readPasswords(); break
+        case "bringAll": plan.keysStay = false; go("where"); break
+        case "bringAnother": if (page === "keys" && p) p.bringAnother(); break
+        case "seal": askPaper(); break
+        case "stopSealing": if (page === "seal" && p) p.stopNow(); break
+        case "giveUp": Travel.giveUp(); break
+        case "goOn": goOn(); break
+        case "takeOut": Travel.eject(); break
+        case "fetchFile": go("inside"); break
+        case "turnOff": Travel.turnOff(); break
+        case "imHome": go("home"); break
+        case "unpack": if (page === "home" && p) p.go(); break
+        case "emptyCopy": askEmpty(); break
+        }
+    }
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Travel")
+        helpAbout: "app:org.zirah.Travel"
+        menus: [commands.stdMenu("go"), { id: "trip", title: qsTr("Trip"), icon: "M4 8h16v12H4z M9 8V5h6v3 M8 8v12 M16 8v12" }]
+        entries: () => {
+            const p = pages.item
+            const at = (name) => win.page === name && !!p
+            const notStep = qsTr("Not at this step")
+            const sealing = at("seal") ? p : null
+            const ready = at("ready") ? p : null
+            return [
+                { id: "back", menu: "go", label: qsTr("Back"), enabled: ["keys", "where", "inside"].includes(win.page), reason: notStep },
+                { id: "next", menu: "go", label: win.page === "pack" && plan.keysStay ? qsTr("Next: Passwords") : qsTr("Next: Where It Waits"),
+                  enabled: win.page === "pack" ? plan.something : win.page === "keys" && Travel.passwordsRead,
+                  reason: win.page === "pack" ? qsTr("Pick something to leave at home first") : win.page === "keys" ? qsTr("Open your passwords first") : notStep },
+                { id: "tripName", menu: "trip", label: qsTr("Trip Name and Day Back…"), enabled: win.page === "pack", reason: notStep, words: qsTr("return date when") },
+                { separator: true, menu: "trip" },
+                { id: "openPasswords", menu: "trip", label: qsTr("Open Your Passwords…"), enabled: win.page === "keys" && !Travel.passwordsRead,
+                  reason: win.page === "keys" ? qsTr("They’re open") : notStep, words: qsTr("keys unlock") },
+                { id: "bringAll", menu: "trip", label: qsTr("Bring All Passwords"), enabled: win.page === "keys" && !Travel.passwordsRead,
+                  reason: win.page === "keys" ? qsTr("Pick them in the list") : notStep, words: qsTr("keys") },
+                { id: "bringAnother", menu: "trip", label: qsTr("Bring Another Password…"), enabled: at("keys") && Travel.passwordsRead && plan.keysHome > 0,
+                  reason: win.page !== "keys" ? notStep : !Travel.passwordsRead ? qsTr("Open your passwords first") : qsTr("They all come along"), words: qsTr("keys add") },
+                { separator: true, menu: "trip" },
+                { id: "seal", menu: "trip", label: qsTr("Seal and Take It Off…"), enabled: at("where") && plan.placed && p.strength >= 2,
+                  reason: win.page === "where" ? qsTr("Pick where it waits and a strong password") : notStep, words: qsTr("pack encrypt leave") },
+                { id: "stopSealing", menu: "trip", label: qsTr("Stop. Nothing Has Left Yet"), enabled: !!sealing && sealing.working && sealing.stage <= 2 && !sealing.stopping,
+                  reason: qsTr("Nothing to stop now") },
+                { id: "giveUp", menu: "trip", label: qsTr("Give Up. Everything Stays Here"),
+                  enabled: !!sealing && !sealing.working && sealing.stage <= 2 && sealing.live.phase === "packing", reason: qsTr("Only after stopping") },
+                { id: "goOn", menu: "trip", label: qsTr("Go On"), enabled: !!sealing && !sealing.working && sealing.live.phase !== undefined && sealing.live.phase !== "",
+                  reason: qsTr("Only after stopping") },
+                { separator: true, menu: "trip" },
+                { id: "takeOut", menu: "trip", label: ready && ready.second ? qsTr("Take the Drives Out") : qsTr("Take the Drive Out"),
+                  enabled: !!ready && ready.drive && ready.just && !ready.out, reason: qsTr("Only right after packing onto a drive"), words: qsTr("eject unplug") },
+                { id: "fetchFile", menu: "trip", label: qsTr("Fetch a File…"), enabled: !!ready && !ready.drive,
+                  reason: ready ? qsTr("Not from a drive left at home") : notStep, words: qsTr("get one file") },
+                { id: "turnOff", menu: "trip", label: qsTr("Turn Off Now…"), enabled: !!ready && ready.just, reason: qsTr("Only right after packing"),
+                  words: qsTr("shut down power") },
+                { id: "imHome", menu: "trip", label: qsTr("I’m Home…"), enabled: !!ready && !ready.just,
+                  reason: ready ? qsTr("Only once you’re away") : notStep, words: qsTr("back unpack return") },
+                { id: "unpack", menu: "trip", label: at("home") && p.live.phase === "arriving" ? qsTr("Go On Unpacking") : qsTr("Unpack"),
+                  enabled: at("home") && p.canUnpack, reason: win.page === "home" ? qsTr("Type the trip’s password first") : notStep, words: qsTr("home back return") },
+                { id: "emptyCopy", menu: "trip", label: at("done") && !p.drive ? qsTr("Forget the Copy…") : at("done") && p.second ? qsTr("Empty the Drives’ Copies…") : qsTr("Empty the Drive’s Copy…"),
+                  enabled: at("done") && p.trip.phase === "home", reason: notStep, words: qsTr("delete erase") }
+            ]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+
     // The desktop's look, live
     Binding { target: Theme; property: "name"; value: Appearance.theme }
     Binding { target: Theme; property: "night"; value: Appearance.dark }
@@ -119,6 +201,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
         Panel {
             id: panel

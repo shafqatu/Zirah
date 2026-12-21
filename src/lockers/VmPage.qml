@@ -12,6 +12,8 @@ Item {
     property var snaps: []
     property string picked: ""                 // a snapshot to go back to
     property string label: ""
+    // Machine › Take a Snapshot (and the button): named with what's typed beside it
+    function takeSnapshot() { Machines.takeSnapshot(page.name, labelField.text); labelField.text = "" }
     readonly property var hero: Look.heroOf("#0E7490")
     function readSnaps() { snaps = Machines.snapshots(name); if (!snaps.find(s => s.tag === picked)) picked = "" }
     Component.onCompleted: readSnaps()
@@ -24,12 +26,13 @@ Item {
         title: page.name
         sub: (page.v.os || "") + " · " + (page.v.running ? qsTr("running for %1").arg(Machines.since(page.v.since)) : page.v.starting ? qsTr("starting…") : qsTr("stopped"))
              + " · " + ((page.v.cores || 0) === 1 ? qsTr("1 core") : qsTr("%1 cores").arg(page.v.cores || 0)) + " · " + Machines.niceSize(page.v.mem || 0)
-        PushButton { visible: !!page.v.running; text: qsTr("Open window"); onClicked: Machines.openWindow(page.name) }
+        PushButton { visible: !!page.v.running; text: qsTr("Open window"); readonly property string command: "machineWindow"; onClicked: win.run(command) }
         PushButton {
             text: page.v.running ? qsTr("Shut down") : qsTr("Start")
             primary: !page.v.running
             enabled: !page.v.starting && Machines.qemu
-            onClicked: page.v.running ? Machines.shutDown(page.name) : win.startVm(page.name)
+            readonly property string command: page.v.running ? "machineShutDown" : "machineStart"
+            onClicked: win.run(command)
         }
         IconButton {
             anchors.verticalCenter: parent.verticalCenter
@@ -51,6 +54,7 @@ Item {
                 delegate: Item {
                     required property var modelData
                     readonly property bool on: win.tab === modelData[0] || (modelData[0] === "overview" && !["snapshots", "walls", "copies"].includes(win.tab))
+                    readonly property string command: win.tabIds[modelData[0]]
                     width: tabText.implicitWidth + 24; height: parent.height
                     Text {
                         id: tabText
@@ -60,7 +64,7 @@ Item {
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: parent.on ? Font.DemiBold : Font.Normal
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: parent.on ? Look.accent : "transparent" }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.tab = modelData[0] }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run(parent.command) }
                     Accessible.role: Accessible.PageTab; Accessible.name: modelData[1]
                 }
             }
@@ -213,13 +217,10 @@ Item {
                                 color: Look.accent; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.Medium
                                 Accessible.role: Accessible.Button
                                 Accessible.name: text
+                                readonly property string command: fact.index === 4 ? "machineFiles" : fact.index === 6 ? "machineEject" : "machineNetwork"
                                 MouseArea {
                                     anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (fact.index === 4) Machines.openFolder(page.name)
-                                        else if (fact.index === 6) Machines.setDisc(page.name, "")
-                                        else { Machines.setNetwork(page.name, page.v.network === "none" ? "online" : "none"); win.toast(qsTr("From its next start.")) }
-                                    }
+                                    onClicked: win.run(parent.command)
                                 }
                             }
                         }
@@ -314,9 +315,9 @@ Item {
                         spacing: 8
                         topPadding: 6
                         PushButton { text: qsTr("Cancel"); onClicked: page.picked = "" }
-                        PushButton { text: qsTr("Take one of now first"); onClicked: Machines.takeSnapshot(page.name, qsTr("Before going back")) }
-                        PushButton { text: qsTr("Go back"); danger: true; onClicked: { Machines.goBack(page.name, page.picked); page.picked = "" } }
-                        PushButton { text: qsTr("Delete this snapshot"); onClicked: { Machines.deleteSnapshot(page.name, page.picked); page.picked = "" } }
+                        PushButton { text: qsTr("Take one of now first"); readonly property string command: "snapshotNowFirst"; onClicked: win.run(command) }
+                        PushButton { text: qsTr("Go back"); danger: true; readonly property string command: "snapshotGoBack"; onClicked: win.run(command) }
+                        PushButton { text: qsTr("Delete this snapshot"); readonly property string command: "snapshotDelete"; onClicked: win.run(command) }
                     }
                 }
             }
@@ -325,7 +326,7 @@ Item {
                 width: parent.width
                 spacing: 10
                 Field { id: labelField; width: 240; placeholder: qsTr("What it’s before (e.g. the big update)"); anchors.verticalCenter: parent.verticalCenter }
-                PushButton { text: qsTr("Take a snapshot"); primary: true; anchors.verticalCenter: parent.verticalCenter; onClicked: { Machines.takeSnapshot(page.name, labelField.text); labelField.text = "" } }
+                PushButton { text: qsTr("Take a snapshot"); primary: true; anchors.verticalCenter: parent.verticalCenter; readonly property string command: "takeSnapshot"; onClicked: win.run(command) }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: (page.snaps.length === 1 ? qsTr("1 snapshot") : qsTr("%1 snapshots").arg(page.snaps.length)) + " · " + qsTr("%1, inside %2’s disk").arg(Machines.niceSize(page.v.diskUsed || 0)).arg(page.name)

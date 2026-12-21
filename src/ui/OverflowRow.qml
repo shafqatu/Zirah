@@ -82,7 +82,7 @@ Item {
                 k.widthChanged.connect(row.soon)
                 k.visibleChanged.connect(row.soon)
                 // In More, a child is hidden here; its own `visible` comes back when it fits again
-                if (row.foldable(k)) hide.createObject(row, { target: k })
+                if (row.foldable(k)) hide.createObject(row, { item: k })
             }
             row.soon()
         }
@@ -90,9 +90,12 @@ Item {
     Component {
         id: hide
         Binding {
+            // (its own `item`: Binding.target has no change signal to bind `when` to)
+            property Item item: null
+            target: item
             property: "visible"
             value: false
-            when: row.folded.indexOf(target) >= 0
+            when: row.folded.indexOf(item) >= 0
             restoreMode: Binding.RestoreBindingOrValue
         }
     }

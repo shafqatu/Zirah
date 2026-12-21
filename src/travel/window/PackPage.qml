@@ -10,12 +10,12 @@ StepPage {
     leastHeight: 560
     noteItems: [
         Line { text: qsTr("Back on %1").arg(Travel.dayText(page.plan.back)) + " ·"; size: 12; soft: true },
-        LinkText { text: qsTr("Change…"); font.pixelSize: Theme.fs(12); onClicked: page.win.askBack() }
+        LinkText { text: qsTr("Change…"); font.pixelSize: Theme.fs(12); property string command: "tripName"; onClicked: page.win.run(command) }
     ]
     note: page.plan.homeAccounts.indexOf("clouds") >= 0 && page.plan.kind === "cloud" ? qsTr("Your cloud drive stays home, so the rest can’t wait in it.") : ""
     buttons: [
         PushButton { height: 32; text: qsTr("Cancel"); onClicked: page.win.close() },
-        PushButton { height: 32; primary: true; enabled: page.plan.something; text: page.plan.keysStay ? qsTr("Next: passwords") : qsTr("Next: where it waits"); onClicked: page.win.go(page.plan.keysStay ? "keys" : "where") }
+        PushButton { height: 32; primary: true; enabled: page.plan.something; text: page.plan.keysStay ? qsTr("Next: passwords") : qsTr("Next: where it waits"); property string command: "next"; onClicked: page.win.run(command) }
     ]
     StepHead { step: 1; title: qsTr("What can stay at home?"); text: qsTr("Drag it to the house. It leaves this computer until you’re back.") }
     Item {

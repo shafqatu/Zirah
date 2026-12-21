@@ -163,5 +163,7 @@ Item {
             hoverEnabled: true
             onClicked: Downloads.act(row.id, row.action)
         }
+        // What it does, after a short hover ("Pause ubuntu.iso"): it acts on its own row
+        HoverTip { target: button; hovered: buttonMouse.containsMouse; text: row.actionLabel }
     }
 }

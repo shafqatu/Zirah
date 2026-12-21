@@ -16,6 +16,8 @@ Item {
     signal print(string path)
     signal closed()
     signal openCopy(string path)
+    signal savePdf()                 // Save as PDF, Save a copy without it: the window's commands (Main.qml run())
+    signal strip()
     readonly property var t: Theme.t
     property var facts: ({})
     property int serial: 0
@@ -76,9 +78,9 @@ Item {
         Row {
             anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            IconBtn { icon: "print"; text: qsTr("Print"); enabled: !viewer.loading && viewer.problem === ""; onClicked: viewer.print(viewer.file.path) }
-            IconBtn { icon: "pdf"; text: qsTr("Save as PDF"); enabled: !viewer.loading && viewer.problem === ""; onClicked: Office.saveAsPdf(viewer.file.path) }
-            IconBtn { icon: "edit"; text: qsTr("Edit anyway"); primary: true; onClicked: viewer.edit(viewer.file.path) }
+            IconBtn { property string command: "print"; icon: "print"; text: qsTr("Print"); enabled: !viewer.loading && viewer.problem === ""; onClicked: viewer.print(viewer.file.path) }
+            IconBtn { property string command: "saveAsPdf"; icon: "pdf"; text: qsTr("Save as PDF"); enabled: !viewer.loading && viewer.problem === ""; onClicked: viewer.savePdf() }
+            IconBtn { property string command: "editAnyway"; icon: "edit"; text: qsTr("Edit anyway"); primary: true; onClicked: viewer.edit(viewer.file.path) }
         }
     }
 
@@ -129,7 +131,7 @@ Item {
             tone: "bad"; icon: "code"
             text: qsTr("<b>This file wants to run code (%1).</b> Zirah never runs code from documents, here or in the editor.").arg((viewer.facts.macros || 0) === 1 ? qsTr("macros") : qsTr("%1 macros").arg(viewer.facts.macros))
             action: viewer.facts.canStrip ? qsTr("Save a copy without it") : ""
-            onActed: { const p = Office.stripCopy(viewer.file.path); if (p !== "") viewer.openCopy(p) }
+            onActed: viewer.strip()
         }
         Bar {
             visible: (viewer.facts.outsidePictures || []).length > 0

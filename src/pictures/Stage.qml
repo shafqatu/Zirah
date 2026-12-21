@@ -87,6 +87,7 @@ Item {
         id: rb
         property string path: ""
         property string label: ""
+        property string command: ""
         signal clicked()
         width: 38; height: 38
         radius: Tokens.round ? 19 : 0
@@ -104,13 +105,15 @@ Item {
         visible: PicturesApp.folder.count > 1 && opacity > 0
         x: 14; anchors.verticalCenter: parent.verticalCenter
         path: Icons.ic.prev; label: qsTr("Previous picture")
-        onClicked: PicturesApp.previous()
+        command: "previous"
+        onClicked: stage.action(command)
     }
     RoundButton {
         visible: PicturesApp.folder.count > 1 && opacity > 0
         anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
         path: Icons.ic.next; label: qsTr("Next picture")
-        onClicked: PicturesApp.next()
+        command: "next"
+        onClicked: stage.action(command)
     }
 
     // ---- how big, and its own size ----
@@ -141,12 +144,44 @@ Item {
         visible: pv.pages > 1 && stage.chrome
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
         spacing: 6
-        PillButton { path: Icons.ic.prev; label: qsTr("Page before"); enabled: pv.page > 0; onClicked: pv.page = pv.page - 1 }
+        PillButton { path: Icons.ic.prev; label: qsTr("Page before"); command: "previousPage"; enabled: pv.page > 0; onClicked: stage.action(command) }
         Hud { text: qsTr("Page %1 of %2").arg(pv.page + 1).arg(pv.pages) }
-        PillButton { path: Icons.ic.next; label: qsTr("Page after"); enabled: pv.page < pv.pages - 1; onClicked: pv.page = pv.page + 1 }
+        PillButton { path: Icons.ic.next; label: qsTr("Page after"); command: "nextPage"; enabled: pv.page < pv.pages - 1; onClicked: stage.action(command) }
     }
 
     // ---- the floating tool bar ----
+    // In a narrow window whole groups make room, the last ones first; More lists
+    // what they hold at the top of its menu
+    readonly property real barRoom: width - 28
+    property int folds: 0                     // how many groups are folded into More
+    readonly property var groups: [navGroup, zoomGroup, doGroup]
+    readonly property var foldedCommands: {
+        const out = []
+        for (let g = 0; g < folds; ++g) {
+            const row = groups[groups.length - 1 - g]
+            for (const k of row.children) if (k.command) out.push(k.command)
+        }
+        return out
+    }
+    function rowWidth(row) {
+        let w = 0, n = 0
+        for (const k of row.children) { w += k.implicitWidth; ++n }
+        return w + Math.max(0, n - 1) * row.spacing
+    }
+    function refold() {
+        // (each group's row ends with its line; the bar's row puts 2 between them)
+        let total = rowWidth(lastGroup) + 10
+        for (const g of groups) total += rowWidth(g) + 2
+        let n = 0
+        while (n < groups.length && total > barRoom) {
+            total -= rowWidth(groups[groups.length - 1 - n]) + 2
+            ++n
+        }
+        folds = n
+    }
+    onBarRoomChanged: Qt.callLater(refold)
+    onVisibleChanged: if (visible) Qt.callLater(refold)
+    Component.onCompleted: Qt.callLater(refold)
     PillBar {
         id: bar
         property bool hovered: barHover.hovered
@@ -156,23 +191,42 @@ Item {
         visible: opacity > 0
         Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.dur } }
         HoverHandler { id: barHover }
-        PillButton { path: Icons.ic.prev; label: qsTr("Previous (←)"); enabled: PicturesApp.folder.count > 1; onClicked: PicturesApp.previous() }
-        PillButton { path: Icons.ic.next; label: qsTr("Next (→)"); enabled: PicturesApp.folder.count > 1; onClicked: PicturesApp.next() }
-        PillSep {}
-        PillButton { path: Icons.ic.zoomOut; label: qsTr("Zoom out (−)"); onClicked: pv.zoomOut() }
-        PillButton { text: qsTr("Fit"); label: qsTr("Fit to the window (F)"); on: pv.fitted; onClicked: pv.fit() }
-        PillButton { path: Icons.ic.zoomIn; label: qsTr("Zoom in (+)"); onClicked: pv.zoomIn() }
-        PillButton { text: "1:1"; label: qsTr("Real size (1)"); on: !pv.fitted && Math.abs(pv.zoom - 1) < 0.001; onClicked: pv.realSize(Qt.point(-1, -1)) }
-        PillSep {}
-        PillButton { property bool upright: true; path: Icons.ic.rotL; label: PicturesApp.canTurn ? qsTr("Turn left ([), lossless for JPEG") : qsTr("Turn left (Edit saves a turned copy)"); onClicked: stage.action("turnLeft") }
-        PillButton { path: Icons.ic.compare; label: qsTr("Compare (C)"); on: stage.compareOn; onClicked: stage.action("compare") }
-        PillButton { path: Icons.ic.play; label: qsTr("Slideshow (F5)"); onClicked: stage.action("slideshow") }
-        PillButton { path: Icons.ic.grid; label: qsTr("All in the folder (G)"); on: stage.gridOn; onClicked: stage.action("grid") }
-        PillButton { path: Icons.ic.find; label: qsTr("Find by what’s in it (Ctrl+F)"); onClicked: stage.action("find") }
-        PillSep {}
-        PillButton { path: Icons.ic.info; label: qsTr("Info (I)"); on: stage.infoOn; onClicked: stage.action("info") }
-        PillButton { primary: true; path: Icons.ic.sliders; text: qsTr("Edit"); label: qsTr("Edit (E)"); enabled: PicturesApp.canEdit; onClicked: stage.action("edit") }
-        PillButton { id: moreButton; path: Icons.ic.more; label: qsTr("More"); on: stage.menuOpen; onClicked: stage.moreClicked(moreButton) }
+        Row {
+            id: navGroup
+            visible: stage.folds < 3
+            spacing: 2
+            PillButton { path: Icons.ic.prev; label: qsTr("Previous (←)"); command: "previous"; enabled: PicturesApp.folder.count > 1; onClicked: stage.action(command) }
+            PillButton { path: Icons.ic.next; label: qsTr("Next (→)"); command: "next"; enabled: PicturesApp.folder.count > 1; onClicked: stage.action(command) }
+            PillSep {}
+        }
+        Row {
+            id: zoomGroup
+            visible: stage.folds < 2
+            spacing: 2
+            PillButton { path: Icons.ic.zoomOut; label: qsTr("Zoom out (−)"); command: "zoomOut"; onClicked: stage.action(command) }
+            PillButton { text: qsTr("Fit"); label: qsTr("Fit to the window (F)"); command: "fit"; on: pv.fitted; onClicked: stage.action(command) }
+            PillButton { path: Icons.ic.zoomIn; label: qsTr("Zoom in (+)"); command: "zoomIn"; onClicked: stage.action(command) }
+            PillButton { text: "1:1"; label: qsTr("Real size (1)"); command: "actualSize"; on: !pv.fitted && Math.abs(pv.zoom - 1) < 0.001; onClicked: stage.action(command) }
+            PillSep {}
+        }
+        Row {
+            id: doGroup
+            visible: stage.folds < 1
+            spacing: 2
+            PillButton { property bool upright: true; path: Icons.ic.rotL; label: PicturesApp.canTurn ? qsTr("Turn left ([), lossless for JPEG") : qsTr("Turn left (Edit saves a turned copy)"); command: "turnLeft"; onClicked: stage.action(command) }
+            PillButton { path: Icons.ic.compare; label: qsTr("Compare (C)"); command: "compare"; on: stage.compareOn; onClicked: stage.action(command) }
+            PillButton { path: Icons.ic.play; label: qsTr("Slideshow (F5)"); command: "slideshow"; onClicked: stage.action(command) }
+            PillButton { path: Icons.ic.grid; label: qsTr("All in the folder (G)"); command: "grid"; on: stage.gridOn; onClicked: stage.action(command) }
+            PillButton { path: Icons.ic.find; label: qsTr("Find by what’s in it (Ctrl+F)"); command: "find"; onClicked: stage.action(command) }
+            PillSep {}
+        }
+        Row {
+            id: lastGroup
+            spacing: 2
+            PillButton { path: Icons.ic.info; label: qsTr("Info (I)"); command: "info"; on: stage.infoOn; onClicked: stage.action(command) }
+            PillButton { primary: true; path: Icons.ic.sliders; text: qsTr("Edit"); label: qsTr("Edit (E)"); command: "edit"; enabled: PicturesApp.canEdit; onClicked: stage.action(command) }
+            PillButton { id: moreButton; path: Icons.ic.more; label: qsTr("More"); on: stage.menuOpen; onClicked: stage.moreClicked(moreButton) }
+        }
     }
 
     // ---- moving pictures: frame by frame ----
@@ -182,6 +236,6 @@ Item {
         view: pv
         anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
         anchors.margins: 14
-        onSaveFrame: stage.action("saveFrame")
+        onAction: (id) => stage.action(id)
     }
 }

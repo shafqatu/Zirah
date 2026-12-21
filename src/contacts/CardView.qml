@@ -13,11 +13,15 @@ Item {
     property var card: ({})
     property var books: []
     property int version: 0
-    signal edit()
-    signal remove()
-    signal favourite(bool on)
-    signal exportCard()
+    signal command(string id)          // edit, delete, favourite, exportCard, write, sendFiles, invite (Main.qml's run)
     signal toast(string text)
+    property var commands: null        // the window's CommandList (the icons' tips)
+    // Main.qml's run comes back here for what the card starts itself
+    function act(id) {
+        if (id === "write") Qt.openUrlExternally("mailto:" + view.firstEmail)
+        else if (id === "sendFiles") { if (!Contacts.launch("zirah-nearby", ["--page", "send"])) view.toast(qsTr("Nearby Share isn’t here.")) }
+        else if (id === "invite") { if (!Contacts.launch("zirah-calendar", ["--new", "--with", view.firstEmail])) view.toast(qsTr("Calendar isn’t here.")) }
+    }
     readonly property var t: Theme.t
     readonly property color hue: card.tint || "#0EA5E9"
     readonly property var wash: Look.heroOf(hue)
@@ -164,7 +168,7 @@ Item {
                                     ctx.stroke()
                                 }
                             }
-                            MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: view.favourite(!starCanvas.on) }
+                            MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: view.command("favourite") }
                             Accessible.role: Accessible.CheckBox
                             Accessible.name: qsTr("Favourite")
                             Accessible.checked: starCanvas.on
@@ -206,16 +210,19 @@ Item {
                         IconBtn {
                             visible: view.firstEmail !== ""
                             primary: true; icon: "mail"; text: qsTr("Write", "email"); height: 28
-                            onClicked: Qt.openUrlExternally("mailto:" + view.firstEmail)
+                            command: "write"
+                            onClicked: view.command(command)
                         }
                         IconBtn {
                             icon: "nearby"; text: qsTr("Send files"); height: 28
-                            onClicked: if (!Contacts.launch("zirah-nearby", ["--page", "send"])) view.toast(qsTr("Nearby Share isn’t here."))
+                            command: "sendFiles"
+                            onClicked: view.command(command)
                         }
                         IconBtn {
                             visible: view.firstEmail !== ""
                             icon: "calendar"; text: qsTr("Invite"); height: 28
-                            onClicked: if (!Contacts.launch("zirah-calendar", ["--new", "--with", view.firstEmail])) view.toast(qsTr("Calendar isn’t here."))
+                            command: "invite"
+                            onClicked: view.command(command)
                         }
                     }
                 }
@@ -224,9 +231,9 @@ Item {
                     anchors.right: parent.right; anchors.rightMargin: 10
                     anchors.top: parent.top; anchors.topMargin: 10
                     spacing: 4
-                    IconBtn { icon: "pen"; tip: qsTr("Edit"); enabled: view.card.readOnly !== true; onClicked: view.edit() }
-                    IconBtn { icon: "exp"; tip: qsTr("Export this card…"); onClicked: view.exportCard() }
-                    IconBtn { icon: "trash"; tip: qsTr("Delete"); enabled: view.card.readOnly !== true; onClicked: view.remove() }
+                    IconBtn { icon: "pen"; tip: qsTr("Edit"); command: "edit"; commands: view.commands; enabled: view.card.readOnly !== true; onClicked: view.command(command) }
+                    IconBtn { icon: "exp"; tip: qsTr("Export this card…"); command: "exportCard"; commands: view.commands; onClicked: view.command(command) }
+                    IconBtn { icon: "trash"; tip: qsTr("Delete"); command: "delete"; commands: view.commands; enabled: view.card.readOnly !== true; onClicked: view.command(command) }
                 }
             }
 

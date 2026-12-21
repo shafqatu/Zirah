@@ -67,6 +67,7 @@ Glass {
                     Text { anchors.centerIn: parent; text: panel.picking ? qsTr("Which folder?") : qsTr("+ Share a folder…"); color: Look.accent; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.Medium }
                     Accessible.role: Accessible.Button; Accessible.name: panel.picking ? qsTr("Which folder?") : qsTr("Share a folder…")
                     MouseArea { id: addMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: panel.picking = !panel.picking }
+                    readonly property string command: panel.picking ? "" : "shareFolder"
                 }
                 // Folders in your home: share read and write, or read only
                 Flow {

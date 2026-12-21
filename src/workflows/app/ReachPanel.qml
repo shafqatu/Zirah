@@ -12,6 +12,19 @@ Item {
     readonly property var c: Theme.c
     readonly property var editor: Workflows.editor
     property bool confirmAll: false
+    // "Allow as it is…": asks first (the button says "Yes, allow it as it is"), then allows
+    function allowAll() {
+        if (!confirmAll) { confirmAll = true; return }
+        const p = editor.allow()
+        confirmAll = false
+        app.under = "runs"
+        app.toast(p !== "" ? p : qsTr("Allowed. It can run now."))
+    }
+    function allowIt() {
+        const p = editor.hasCommands ? editor.removeCommandsAndAllow() : editor.allow()
+        app.under = "runs"
+        app.toast(p !== "" ? p : qsTr("Allowed. It can run now."))
+    }
 
     Row {
         id: head
@@ -73,26 +86,18 @@ Item {
         anchors.right: parent.right; anchors.rightMargin: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
         spacing: 8
         visible: reach.editor.viewOnly
-        PushButton { text: qsTr("Delete it"); danger: true; onClicked: Workflows.remove(reach.editor.id) }
+        PushButton { text: qsTr("Delete it"); danger: true; property string command: "deleteIt"; onClicked: Workflows.remove(reach.editor.id) }
         PushButton {
             text: reach.confirmAll ? qsTr("Yes, allow it as it is") : qsTr("Allow as it is…")
             danger: reach.confirmAll
-            onClicked: {
-                if (!reach.confirmAll) { reach.confirmAll = true; return }
-                const p = reach.editor.allow()
-                reach.confirmAll = false
-                reach.app.under = "runs"
-                reach.app.toast(p !== "" ? p : qsTr("Allowed. It can run now."))
-            }
+            property string command: "allowAsIs"
+            onClicked: reach.allowAll()
         }
         PushButton {
             primary: true
             text: reach.editor.hasCommands ? qsTr("Take out the command, then allow") : qsTr("Allow it")
-            onClicked: {
-                const p = reach.editor.hasCommands ? reach.editor.removeCommandsAndAllow() : reach.editor.allow()
-                reach.app.under = "runs"
-                reach.app.toast(p !== "" ? p : qsTr("Allowed. It can run now."))
-            }
+            property string command: "allow"
+            onClicked: reach.allowIt()
         }
     }
     Text {

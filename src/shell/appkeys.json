@@ -229,6 +229,15 @@
       ["Ctrl+A", "Select all"]
     ]
   },
+  "org.zirah.Scan": {
+    "in": "In Zirah Scan",
+    "keys": [
+      ["Ctrl+Return", "Scan a page", "Scan", "scanner paper"],
+      ["Ctrl+S", "Save, or put the pages into the PDF open in Reader", "Save", "put in"],
+      ["Delete", "Delete the chosen page", "", "remove"],
+      ["Ctrl+W", "Close the window", "Close"]
+    ]
+  },
   "org.zirah.Paint": {
     "in": "In Paint",
     "keys": [

@@ -13,6 +13,8 @@ Item {
     property bool danger: false
     property bool enabled: true
     property bool filled: false        // the play triangle reads better filled
+    property string command: ""        // the command it runs (Main.qml's list): its tip, and the check
+    property var commands: null        // that list (CommandList), for the tip's words
     property real fontSize: 12.5
     property int padding: text === "" ? 0 : 12
     signal clicked()
@@ -69,4 +71,6 @@ Item {
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: button.enabled; cursorShape: Qt.PointingHandCursor; onClicked: button.clicked() }
+    // Only an icon: its name (and keys) on hover
+    HoverTip { target: button; hovered: button.text === "" && mouse.containsMouse; commands: button.commands; command: button.command; text: button.tip }
 }

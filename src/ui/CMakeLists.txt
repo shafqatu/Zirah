@@ -59,6 +59,7 @@ qt_add_qml_module(zirahui
         MenuCard.qml
         MenuButton.qml
         OverflowRow.qml
+        HoverTip.qml
         inkmark.js
         barmodel.js
     SOURCES

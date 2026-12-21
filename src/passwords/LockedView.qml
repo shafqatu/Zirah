@@ -10,6 +10,7 @@ Item {
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property bool missing: Passwords.ready && !Passwords.available
+    signal command(string id)          // unlock (Main.qml's run)
 
     Column {
         anchors.centerIn: parent
@@ -70,7 +71,8 @@ Item {
             primary: true
             enabled: !Passwords.asking && Passwords.ready
             text: Passwords.asking ? qsTr("Waiting for your password…") : qsTr("Unlock…")
-            onClicked: Passwords.unlock()
+            property string command: "unlock"
+            onClicked: view.command(command)
         }
         PushButton {
             visible: view.missing

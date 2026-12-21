@@ -49,6 +49,68 @@ Window {
     Timer { id: toastTimer; interval: 6000; onTriggered: win.message = "" }
     Connections { target: Machines; function onDone(what, ok, text) { if (text !== "") win.toast(text) } }
 
+    // ---- commands: one list (src/ui/CommandList.qml) for the menu button and
+    // the top bar's card. The screen takes every key while it has the
+    // keyboard, so F10 is off here (menuKey); the menu button works ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Lockers")
+        helpAbout: "app:org.zirah.Lockers"
+        menuKey: false
+        menus: [{ id: "machine", title: qsTr("Machine"), icon: Look.icons.vm }, commands.stdMenu("view"),
+                { id: "devices", title: qsTr("Devices"), icon: Look.icons.usb }]
+        entries: () => {
+            const on = win.v.running === true
+            const startFirst = qsTr("Start it first")
+            return [
+                { id: "machineStart", menu: "machine", label: qsTr("Start"), enabled: !on && !win.v.starting,
+                  reason: win.v.starting ? qsTr("It’s starting") : qsTr("It’s running") },
+                { id: "machinePause", menu: "machine", label: win.v.paused ? qsTr("Carry On") : qsTr("Pause"), enabled: on, reason: startFirst,
+                  words: qsTr("resume suspend") },
+                { id: "takeSnapshot", menu: "machine", label: qsTr("Take a Snapshot"), enabled: on, reason: startFirst, words: qsTr("save state") },
+                { separator: true, menu: "machine" },
+                { id: "sendCtrlAltDel", menu: "machine", label: qsTr("Send Ctrl+Alt+Delete"), enabled: on, reason: startFirst, words: qsTr("keys sign in task manager") },
+                { id: "releaseKeyboard", menu: "machine", label: qsTr("Let the Keyboard Go"), shortcut: "Ctrl+Alt", enabled: vmScreen.grabbed,
+                  reason: qsTr("The keyboard isn’t in it"), words: qsTr("release grab") },
+                { id: "machineEject", menu: "machine", label: qsTr("Take the Disc Out"), enabled: !!win.v.disc, reason: qsTr("No disc in it"), words: qsTr("eject iso") },
+                { separator: true, menu: "machine" },
+                { id: "machineShutDown", menu: "machine", label: qsTr("Shut Down, as With Its Power Button"), enabled: on, reason: startFirst,
+                  words: qsTr("power off stop") },
+                { id: "machineForceStop", menu: "machine", label: qsTr("Turn Off Now…"), enabled: on, reason: startFirst, words: qsTr("force stop kill plug") },
+
+                { id: "fullScreen", menu: "view", label: qsTr("Full Screen"), checked: win.full },
+                { id: "followWindow", menu: "view", label: qsTr("Screen Follows the Window"), checked: vmScreen.followWindow, words: qsTr("resize size") },
+
+                { id: "sharedFolders", menu: "devices", label: qsTr("Shared Folders"), checked: win.panel, enabled: on, reason: startFirst, words: qsTr("share folder") },
+                { id: "usbDevices", menu: "devices", label: qsTr("USB Devices"), enabled: on, reason: startFirst, words: qsTr("usb give take back") },
+                { id: "shareFolder", menu: "devices", label: qsTr("Share a Folder…"), enabled: on, reason: startFirst }
+            ]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    property alias commandList: commands
+    function run(id) {
+        switch (id) {
+        case "machineStart": Machines.start(vmName); break
+        case "machinePause": if (v.paused) Machines.resume(vmName); else Machines.pause(vmName); break
+        case "takeSnapshot": Machines.takeSnapshot(vmName, ""); break
+        case "sendCtrlAltDel": vmScreen.sendCtrlAltDel(); break
+        case "releaseKeyboard": vmScreen.letGo(); break
+        case "machineEject": Machines.setDisc(vmName, ""); break
+        case "machineShutDown": Machines.shutDown(vmName); break
+        case "machineForceStop":
+            confirmDialog.ask(qsTr("Turn %1 off now?").arg(vmName), qsTr("Like pulling the plug: what wasn’t saved inside is lost."), qsTr("Turn off"), () => Machines.forceStop(vmName))
+            break
+        case "fullScreen": if (full) showNormal(); else showFullScreen(); vmScreen.forceActiveFocus(); break
+        case "followWindow": vmScreen.followWindow = !vmScreen.followWindow; break
+        // (USB keeps the panel open: it is the same panel)
+        case "sharedFolders": panel = !panel; sharePanel.show("share"); break
+        case "usbDevices": panel = true; sharePanel.show("usb"); break
+        case "shareFolder": if (!panel) { panel = true; sharePanel.show("share") } sharePanel.picking = true; break
+        }
+    }
+
     Item {
         id: frame
         anchors.fill: parent
@@ -70,6 +132,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
 
         // ---- the bar ----
@@ -112,17 +175,19 @@ Window {
                 spacing: 2
                 Repeater {
                     model: [
-                        { id: "share", label: qsTr("Shared folders"), icon: Look.icons.folder, on: win.panel },
-                        { id: "usb", label: qsTr("USB"), icon: Look.icons.usb, on: false },
-                        { id: "snap", label: qsTr("Snapshot"), icon: "M4 7h3l2-3h6l2 3h3v12H4z M12 10a3 3 0 1 0 0 6a3 3 0 1 0 0-6z", on: false },
-                        { id: "full", label: win.full ? qsTr("Leave full screen") : qsTr("Full screen"), icon: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5", on: false },
-                        { id: "pause", label: win.v.paused ? qsTr("Carry on") : qsTr("Pause"), icon: win.v.paused ? Look.icons.play : "M8 5h3v14H8z M13 5h3v14h-3z", on: !!win.v.paused },
+                        { id: "sharedFolders", label: qsTr("Shared folders"), icon: Look.icons.folder, on: win.panel },
+                        { id: "usbDevices", label: qsTr("USB"), icon: Look.icons.usb, on: false },
+                        { id: "takeSnapshot", label: qsTr("Snapshot"), icon: "M4 7h3l2-3h6l2 3h3v12H4z M12 10a3 3 0 1 0 0 6a3 3 0 1 0 0-6z", on: false },
+                        { id: "fullScreen", label: win.full ? qsTr("Leave full screen") : qsTr("Full screen"), icon: "M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5", on: false },
+                        { id: "machinePause", label: win.v.paused ? qsTr("Carry on") : qsTr("Pause"), icon: win.v.paused ? Look.icons.play : "M8 5h3v14H8z M13 5h3v14h-3z", on: !!win.v.paused },
                         { id: "power", label: qsTr("Shut down"), icon: "M12 3v9 M6.3 6.3a8 8 0 1 0 11.4 0", on: false }
                     ]
                     delegate: Rectangle {
                         id: tool
                         required property var modelData
-                        readonly property bool usable: modelData.id === "full" || !!win.v.running
+                        readonly property bool usable: modelData.id === "fullScreen" || !!win.v.running
+                        // The window's command (Shut down only opens its menu)
+                        readonly property string command: modelData.id === "power" ? "" : modelData.id
                         width: toolRow.implicitWidth + 18; height: 30
                         radius: Look.square ? 0 : 6
                         color: modelData.on ? Look.accentSoft : (toolMouse.containsMouse && usable ? Theme.c.hover : "transparent")
@@ -188,7 +253,8 @@ Window {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: !win.v.running && !win.v.starting
                     text: qsTr("Start %1").arg(win.vmName); primary: true
-                    onClicked: Machines.start(win.vmName)
+                    readonly property string command: "machineStart"
+                    onClicked: win.run(command)
                 }
             }
             // Paused
@@ -270,30 +336,20 @@ Window {
     }
     Connections {
         target: menu
-        function onChosen(id) {
-            if (id === "powerdown") Machines.shutDown(win.vmName)
-            else if (id === "force") confirmDialog.ask(qsTr("Turn %1 off now?").arg(win.vmName), qsTr("Like pulling the plug: what wasn’t saved inside is lost."), qsTr("Turn off"), () => Machines.forceStop(win.vmName))
-            else if (id === "cad") vmScreen.sendCtrlAltDel()
-            else if (id === "follow") vmScreen.followWindow = !vmScreen.followWindow
-            else if (id === "eject") Machines.setDisc(win.vmName, "")
-        }
+        function onChosen(id) { win.run(id) }
     }
 
+    // The bar's tools: the window's commands, and Shut down's menu (its entries are commands too)
     function tool(id, item) {
-        if (id === "share" || id === "usb") { panel = !panel || id === "usb"; sharePanel.show(id) }
-        else if (id === "snap") Machines.takeSnapshot(vmName, "")
-        else if (id === "full") { if (full) showNormal(); else showFullScreen(); vmScreen.forceActiveFocus() }
-        else if (id === "pause") v.paused ? Machines.resume(vmName) : Machines.pause(vmName)
-        else if (id === "power") {
-            const p = item.mapToItem(frame, 0, item.height + 4)
-            menu.openAt(Math.min(p.x, frame.width - menu.menuWidth - 10), p.y, [
-                { id: "powerdown", label: qsTr("Shut down, as with its power button") },
-                { id: "cad", label: qsTr("Send Ctrl+Alt+Delete") },
-                { id: "follow", label: vmScreen.followWindow ? qsTr("Keep its screen size") : qsTr("Screen follows the window") },
-                { id: "eject", label: qsTr("Take the disc out"), enabled: !!v.disc },
-                { separator: true },
-                { id: "force", label: qsTr("Turn off now…"), danger: true }])
-        }
+        if (id !== "power") { run(id); return }
+        const p = item.mapToItem(frame, 0, item.height + 4)
+        menu.openAt(Math.min(p.x, frame.width - menu.menuWidth - 10), p.y, [
+            { id: "machineShutDown", label: qsTr("Shut down, as with its power button") },
+            { id: "sendCtrlAltDel", label: qsTr("Send Ctrl+Alt+Delete") },
+            { id: "followWindow", label: vmScreen.followWindow ? qsTr("Keep its screen size") : qsTr("Screen follows the window") },
+            { id: "machineEject", label: qsTr("Take the disc out"), enabled: !!v.disc },
+            { separator: true },
+            { id: "machineForceStop", label: qsTr("Turn off now…"), danger: true }])
     }
     Component.onCompleted: vmScreen.forceActiveFocus()
 }

@@ -45,6 +45,8 @@ Item {
     property bool menuKey: true
     // Window › New Window (id "newWindow"), when the app's own menus don't have one
     property bool canNewWindow: false
+    // Window › Close Window shows the app's own key for closing the whole window (Ctrl+W), else Super+Q
+    property string closeKey: ""
     signal triggered(string id)
     readonly property bool zirahCommands: true   // what the app base and the check look for
 
@@ -107,19 +109,26 @@ Item {
             out.push({ id: "newWindow", menu: "window", label: qsTr("New Window"), shortcut: "Ctrl+Shift+N" }, { separator: true, menu: "window" })
         const maximized = !!window && window.visibility === Window.Maximized
         out.push({ id: "window.minimize", menu: "window", label: qsTr("Minimize"), shortcut: "Super+H" },
-                 { id: "window.maximize", menu: "window", label: maximized ? qsTr("Restore") : qsTr("Maximize"), shortcut: "Super+M" },
+                 { id: "window.maximize", menu: "window", label: maximized ? qsTr("Restore") : qsTr("Maximize"), shortcut: "Super+M",
+                   enabled: !oneSize, reason: qsTr("This window has one size") },
                  { separator: true, menu: "window" },
-                 { id: "window.close", menu: "window", label: qsTr("Close Window"), shortcut: "Super+Q" })
+                 { id: "window.close", menu: "window", label: qsTr("Close Window"), shortcut: closeKey !== "" ? closeKey : "Super+Q" })
         return out
     }
+    // (a window that can't change size: Maximize does nothing there)
+    readonly property bool oneSize: !!window && window.minimumWidth > 0 && window.minimumWidth === window.maximumWidth
+                                    && window.minimumHeight === window.maximumHeight
     function helpEntries(given) {
-        const out = [{ id: "help.app", menu: "help", label: appName !== "" ? qsTr("%1 Help").arg(appName) : qsTr("Help"),
+        // (Zirah Help itself has no "Zirah Help Help" and no "Search Help…": both would only open it again)
+        const out = helpAbout === "app:org.zirah.Help" ? []
+                  : [{ id: "help.app", menu: "help", label: appName !== "" ? qsTr("%1 Help").arg(appName) : qsTr("Help"),
                        shortcut: helpKey ? "F1" : "", words: qsTr("manual how to") },
                      { id: "help.find", menu: "help", label: qsTr("Search Help…"), words: qsTr("manual how to") }]
         const own = given.filter(e => e && e.menu === "help")
         if (own.length > 0) out.push({ separator: true, menu: "help" }, ...own)
-        if (CommandHub.canReport) out.push({ separator: true, menu: "help" },
+        if (CommandHub.canReport && helpAbout !== "app:org.zirah.Problems") out.push({ separator: true, menu: "help" },
                                            { id: "help.report", menu: "help", label: qsTr("Report a Problem…"), words: qsTr("bug crash fault") })
+        while (out.length > 0 && out[0].separator) out.shift()
         return out
     }
     // { app, menus, entries }: everything, as it is now. withWindow false: the
@@ -144,8 +153,8 @@ Item {
         const out = given.filter(e => e.menu !== "help")
                          .map(e => e.words || !e.id || !stdTable[e.id] ? e : Object.assign({}, e, { words: stdTable[e.id].words }))
         if (withWindow !== false) { shown.push(stdMenu("window")); out.push(...windowEntries(given)) }
-        shown.push(stdMenu("help"))
-        out.push(...helpEntries(given))
+        const help = helpEntries(given)
+        if (help.length > 0) { shown.push(stdMenu("help")); out.push(...help) }
         return { app: appName, menus: shown, entries: out }
     }
     function find(all, id) {
@@ -154,6 +163,14 @@ Item {
             for (const s of (e.submenu || [])) if (s && s.id === id) return s
         }
         return null
+    }
+
+    // An icon button's tip: the command's name and its key ("Rotate Left (Ctrl+[)"); "" when it isn't in the list
+    function tipOf(id) {
+        const e = find(collect(true), id)
+        if (!e || e.separator) return ""
+        const name = String(e.label).replace(/…$/, "")       // (no "…" in a tip)
+        return e.shortcut ? qsTr("%1 (%2)").arg(name).arg(e.shortcut) : name
     }
 
     // Runs a command of the list (a click, the top bar, the check): only one

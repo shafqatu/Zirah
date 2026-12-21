@@ -10,6 +10,8 @@ import "WbIcons.js" as Icons
 Popover {
     id: panel
     property BoardCanvas canvas
+    // A command of the window's list (Main.qml run()): turning, lining up, order, group, lock
+    signal act(string id)
     // What the card is about: the selection's kind, or the tool's
     readonly property string toolType: ({ rect: "rect", ellipse: "ellipse", diamond: "diamond", triangle: "triangle",
                                           line: "line", arrow: "arrow", text: "text", sticky: "sticky" })[canvas.tool] || ""
@@ -182,11 +184,12 @@ Popover {
                         ["flipV", "flipV", qsTr("Flip up and down"), "Shift+V"]]
                 delegate: ToolButton {
                     required property var modelData
+                    property string command: modelData[1]
                     width: 34; height: 28; iconSize: 16
                     icon: Icons.icons[modelData[0]]
                     tip: modelData[2]
                     key: modelData[3]
-                    onClicked: modelData[1] === "rotate" ? panel.canvas.rotateSelection(90) : panel.canvas.flipSelection(modelData[1] === "flipH")
+                    onClicked: panel.act(command)
                 }
             }
         }
@@ -390,12 +393,13 @@ Popover {
                     ["spreadH", "hspread", qsTr("Space evenly across")], ["spreadV", "vspread", qsTr("Space evenly down")]]
             ToolButton {
                 required property var modelData
+                property string command: modelData[0]
                 width: (panel.width - 2 * panel.padding - 14) / 8; height: 28
                 iconSize: 16
                 icon: Icons.icons[modelData[0]]
                 tip: modelData[2]
                 enabled: modelData[1].indexOf("spread") < 0 || panel.canvas.selectionCount > 2
-                onClicked: panel.canvas.align(modelData[1])
+                onClicked: panel.act(command)
             }
         }
     }
@@ -417,6 +421,7 @@ Popover {
             delegate: Item {
                 id: lb
                 required property var modelData
+                property string command: modelData.act
                 width: (panel.width - 2 * panel.padding - 18) / 4; height: 28
                 opacity: modelData.off ? 0.4 : 1
                 Rectangle {
@@ -437,13 +442,7 @@ Popover {
                     anchors.fill: parent
                     hoverEnabled: true
                     enabled: !lb.modelData.off && (!panel.locked || lb.modelData.act === "lock")
-                    onClicked: {
-                        const c = panel.canvas
-                        if (lb.modelData.act === "back") c.sendToBack()
-                        else if (lb.modelData.act === "front") c.bringToFront()
-                        else if (lb.modelData.act === "group") c.selectionGrouped ? c.ungroup() : c.group()
-                        else c.toggleLock()
-                    }
+                    onClicked: panel.act(lb.command)
                 }
                 Accessible.role: Accessible.Button
                 Accessible.name: modelData.tip

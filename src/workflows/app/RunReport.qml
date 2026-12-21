@@ -36,10 +36,10 @@ Item {
         Row {
             anchors.right: parent.right; anchors.verticalCenter: head.verticalCenter
             spacing: 4
-            PushButton { fontSize: 12; text: "‹"; enabled: rep.runIndex >= 0 && rep.runIndex < rep.editor.runs.length - 1; onClicked: rep.app.showRun(rep.editor.runs[rep.runIndex + 1]) }
+            PushButton { fontSize: 12; text: "‹"; enabled: rep.runIndex >= 0 && rep.runIndex < rep.editor.runs.length - 1; property string command: "olderRun"; onClicked: rep.app.showRun(rep.editor.runs[rep.runIndex + 1]) }
             Text { anchors.verticalCenter: parent.verticalCenter; text: rep.run.when || ""; color: rep.c.text; font.pixelSize: Theme.fs(12); font.family: rep.t.font }
-            PushButton { fontSize: 12; text: "›"; enabled: rep.runIndex > 0; onClicked: rep.app.showRun(rep.editor.runs[rep.runIndex - 1]) }
-            PushButton { fontSize: 12; text: qsTr("All runs"); onClicked: rep.app.showRun(null) }
+            PushButton { fontSize: 12; text: "›"; enabled: rep.runIndex > 0; property string command: "newerRun"; onClicked: rep.app.showRun(rep.editor.runs[rep.runIndex - 1]) }
+            PushButton { fontSize: 12; text: qsTr("All runs"); property string command: "allRuns"; onClicked: rep.app.showRun(null) }
         }
         ListView {
             y: head.height + 12
@@ -102,6 +102,7 @@ Item {
             PushButton {
                 visible: rep.run.ok === false && rep.run.kept === true
                 text: qsTr("Run again from here")
+                property string command: "runAgain"
                 primary: true
                 enabled: !rep.editor.running
                 onClicked: rep.editor.runAgain(rep.run.run)
@@ -109,11 +110,13 @@ Item {
             PushButton {
                 visible: rep.run.ok === false && rep.run.stoppedAt !== undefined
                 text: qsTr("Change that box")
+                property string command: "changeBox"
                 onClicked: { rep.editor.selected = rep.run.stoppedAt; rep.app.sideTab = "box" }
             }
             PushButton {
                 visible: rep.run.ok === true && (rep.run.outputs || []).length > 0
                 text: qsTr("Show in Files")
+                property string command: "showInFiles"
                 onClicked: Workflows.openFolderOf(rep.run.outputs[0])
             }
         }

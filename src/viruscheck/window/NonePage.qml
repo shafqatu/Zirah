@@ -68,13 +68,13 @@ PageBody {
         implicitHeight: Math.max(74, onceWords.implicitHeight + 30)
         IconBox { id: glass; x: 20; anchors.verticalCenter: parent.verticalCenter; size: 44; path: VirusLook.icons.hourglass; hue: VirusLook.blue }
         TwoLines { id: onceWords; anchors { left: glass.right; leftMargin: 16; right: onceButton.left; rightMargin: 16; verticalCenter: parent.verticalCenter } titleSize: 14.5; textSize: 13; title: page.r.onceTitle || ""; text: qsTr("Open it just this once: no internet, none of your files, thrown away when it closes.") }
-        PushButton { id: onceButton; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } height: 32; text: page.r.onceButton || ""; onClicked: Check.openOnce() }
+        PushButton { id: onceButton; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } height: 32; text: page.r.onceButton || ""; property string command: "openOnce"; onClicked: Check.openOnce() }
     }
     UnlockSheet { id: unlockSheet; parent: page; anchors.fill: parent }
     buttons: [
-        PushButton { height: 32; visible: !!page.r.again; text: qsTr("Check again"); onClicked: Check.again() },
-        PushButton { height: 32; visible: !!page.r.away; text: qsTr("Security Center"); onClicked: Check.openSettings() },
-        PushButton { height: 32; visible: !!page.r.eject; enabled: !Check.busy; text: page.r.eject || ""; onClicked: Check.eject() },
+        PushButton { height: 32; visible: !!page.r.again; text: qsTr("Check again"); property string command: "again"; onClicked: Check.again() },
+        PushButton { height: 32; visible: !!page.r.away; text: qsTr("Security Center"); property string command: "securityCenter"; onClicked: Check.openSettings() },
+        PushButton { height: 32; visible: !!page.r.eject; enabled: !Check.busy; text: page.r.eject || ""; property string command: "eject"; onClicked: Check.eject() },
         PushButton { height: 32; primary: true; text: qsTr("Done"); onClicked: Check.close() }
     ]
 }

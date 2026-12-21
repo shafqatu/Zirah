@@ -10,6 +10,7 @@ Item {
     id: bar
     property BoardCanvas canvas
     signal editRequested(int id)
+    signal act(string id)          // a command of the window's list (Main.qml run())
     implicitWidth: row.implicitWidth + 8
     implicitHeight: 34
     Accessible.role: Accessible.ToolBar
@@ -44,16 +45,16 @@ Item {
         Row {
             id: row
             spacing: 2
-            BarButton { icon: Icons.icons.code; label: qsTr("Edit text"); onClicked: bar.editRequested(bar.canvas.diagramId) }
+            BarButton { property string command: "editDiagram"; icon: Icons.icons.code; label: qsTr("Edit text"); onClicked: bar.editRequested(bar.canvas.diagramId) }
             Choice {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 140
                 options: [{ label: qsTr("Sketchy"), value: true }, { label: qsTr("Normal"), value: false }]
                 current: bar.canvas.diagramSketchy
-                onPicked: (v) => bar.canvas.setDiagramStyle(bar.canvas.diagramId, v)
+                onPicked: (v) => bar.act(v ? "diagramSketchy" : "diagramNormal")
             }
-            BarButton { icon: Icons.icons.plain; label: qsTr("Make plain shapes"); onClicked: bar.canvas.makeDiagramPlain(bar.canvas.diagramId) }
-            BarButton { icon: Icons.icons.copy; label: qsTr("Copy as Mermaid"); onClicked: bar.canvas.copyDiagramText(bar.canvas.diagramId) }
+            BarButton { property string command: "makePlain"; icon: Icons.icons.plain; label: qsTr("Make plain shapes"); onClicked: bar.act(command) }
+            BarButton { property string command: "copyMermaid"; icon: Icons.icons.copy; label: qsTr("Copy as Mermaid"); onClicked: bar.act(command) }
         }
     }
 }

@@ -55,7 +55,8 @@ Item {
                     visible: page.mode === "yours"
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     icon: "imp"; text: qsTr("Import a crontab…")
-                    onClicked: win.openImport()
+                    command: "importCrontab"
+                    onClicked: win.run(command)
                 }
             }
 
@@ -163,7 +164,7 @@ Item {
                 Text {
                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("Import a crontab…"); color: Look.accent; font.family: page.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.openImport() }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("importCrontab") }
                 }
             }
 

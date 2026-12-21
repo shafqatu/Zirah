@@ -48,8 +48,8 @@ Window {
     // ---- tools --------------------------------------------------------------------------------
     readonly property string tool: PaintApp.settings.tool || "brush"
     readonly property bool selecting: tool === "rect" || tool === "lasso" || tool === "wand" || tool === "samecolour"
-    property string panelOverride: ""          // "tidy" or "save" while open
-    readonly property string rightMode: panelOverride === "save" ? "save"
+    property string panelOverride: ""          // "tidy", "save" or "layers" (Layer › Rename) while open
+    readonly property string rightMode: panelOverride === "save" ? "save" : panelOverride === "layers" ? "main"
                                       : selecting ? "select" : tool === "adjust" ? "adjust" : tool === "filters" ? "filters"
                                       : panelOverride === "tidy" ? "tidy" : "main"
     property string pickReturn: ""             // the tool to go back to after picking a colour
@@ -61,7 +61,7 @@ Window {
         if (tool === "adjust") PaintApp.endAdjust()
         if (tool === "filters") PaintApp.cancelFilter()
         if (panelOverride === "tidy" && id !== "brush" && id !== "pencil") panelOverride = ""
-        if (panelOverride === "save") panelOverride = ""
+        if (panelOverride === "save" || panelOverride === "layers") panelOverride = ""
         if (id !== "picker") pickReturn = ""
         if (id === "wand" || id === "samecolour") PaintApp.set("select.touching", id === "wand")
         PaintApp.set("tool", id)
@@ -77,6 +77,11 @@ Window {
         brushPopup.visible = false
         blendPopup.visible = false
     }
+    // The tool chip's and the zoom chip's menus: those commands of the list
+    function itemsOf(ids) {
+        const all = commands.collect(true)
+        return ids.map((id) => id === "" ? { separator: true } : commands.find(all, id)).filter((e) => !!e)
+    }
     function chipClicked(chip) {
         const p = chip.mapToItem(frame, 0, chip.height + 4)
         if (tool === "brush" || tool === "pencil" || tool === "spray" || tool === "eraser") {
@@ -85,44 +90,143 @@ Window {
             return
         }
         closePopups()
-        if (tool === "shapes") {
-            const names = { rectangle: qsTr("Rectangle"), ellipse: qsTr("Ellipse"), line: qsTr("Line"), arrow: qsTr("Arrow"), triangle: qsTr("Triangle"), diamond: qsTr("Diamond") }
-            menu.openAt(p.x, p.y, Icons.shapeKinds.map((k) => ({ id: "shape:" + k.id, label: names[k.id], checked: PaintApp.settings["shape.kind"] === k.id })))
-        } else if (selecting) {
-            menu.openAt(p.x, p.y, [
-                { id: "tool:rect", label: qsTr("Rectangle"), checked: tool === "rect" },
-                { id: "tool:lasso", label: qsTr("Lasso"), checked: tool === "lasso" },
-                { id: "tool:wand", label: qsTr("Magic wand"), checked: tool === "wand" },
-                { id: "tool:samecolour", label: qsTr("Same colour"), checked: tool === "samecolour" },
-                { separator: true },
-                { id: "selectAll", label: qsTr("Select everything"), shortcut: "Ctrl+A" },
-                { id: "deselect", label: qsTr("Select nothing"), shortcut: "Ctrl+Shift+A", enabled: PaintApp.hasSelection },
-                { id: "invert", label: qsTr("Everything else"), shortcut: "Ctrl+Shift+I" }
-            ])
-        } else if (tool === "filters") {
-            const f = PaintApp.settings["filter.kind"]
-            menu.openAt(p.x, p.y, [
-                { id: "filter:blur", label: qsTr("Blur"), checked: f === "blur" }, { id: "filter:sharpen", label: qsTr("Sharpen"), checked: f === "sharpen" },
-                { id: "filter:pixelate", label: qsTr("Pixelate"), checked: f === "pixelate" }, { id: "filter:grain", label: qsTr("Grain"), checked: f === "grain" }
-            ])
-        } else if (tool === "adjust") {
-            menu.openAt(p.x, p.y, [
-                { id: "adjust:keep", label: qsTr("Keep it"), enabled: PaintApp.adjustPending },
-                { id: "adjust:reset", label: qsTr("Back to how it was"), enabled: PaintApp.adjustPending },
-                { separator: true },
-                { id: "adjust:split", label: qsTr("Before and after"), checked: PaintApp.settings["adjust.split"] === true }
-            ])
-        }
+        if (tool === "shapes") menu.openAt(p.x, p.y, itemsOf(Icons.shapeKinds.map((k) => "shape:" + k.id)))
+        else if (selecting) menu.openAt(p.x, p.y, itemsOf(["tool:rect", "tool:lasso", "tool:wand", "tool:samecolour", "", "selectAll", "deselect", "invert"]))
+        else if (tool === "filters") menu.openAt(p.x, p.y, itemsOf(["filter:blur", "filter:sharpen", "filter:pixelate", "filter:grain"]))
+        else if (tool === "adjust") menu.openAt(p.x, p.y, itemsOf(["adjust:keep", "adjust:reset", "", "adjust:split"]))
     }
     function zoomMenu(chip) {
         const p = chip.mapToItem(frame, 0, -4)
-        menu.menuWidth = 180
-        menu.openAt(p.x, p.y - 190, [
-            { id: "fit", label: qsTr("Fit the window"), shortcut: "Ctrl+0" },
-            { id: "zoom:50", label: "50%" }, { id: "zoom:100", label: "100%", shortcut: "Ctrl+1" }, { id: "zoom:200", label: "200%" },
-            { separator: true },
-            { id: "zoomIn", label: qsTr("Zoom in"), shortcut: "Ctrl++" }, { id: "zoomOut", label: qsTr("Zoom out"), shortcut: "Ctrl+−" }
-        ])
+        menu.menuWidth = 200
+        menu.openAt(p.x, p.y - 190, itemsOf(["fit", "zoom:50", "actualSize", "zoom:200", "", "zoomIn", "zoomOut"]))
+    }
+
+    // ---- the commands: one list for the menu button, the top bar, the tool bar's tips and the keys ----
+    CommandList {
+        id: commands
+        window: root
+        appName: qsTr("Paint")
+        helpAbout: "app:org.zirah.Paint"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("tools"),
+                { id: "select", title: qsTr("Select"), icon: Icons.rect }, { id: "image", title: qsTr("Image"), icon: Icons.image },
+                { id: "layer", title: qsTr("Layer"), icon: Icons.layers }]
+        entries: () => root.commandEntries()
+        onTriggered: (id) => root.run(id)
+    }
+    function tipOf(id) { return commands.tipOf(id) }        // the icon buttons' tips (HoverTip)
+    // The keys, once: the list and the shortcuts below read them (the rail's letters are in PaintIcons.js)
+    readonly property var keys: ({ new: "Ctrl+N", open: "Ctrl+O", save: "Ctrl+S", saveAs: "Ctrl+Shift+S", undo: "Ctrl+Z", redo: "Ctrl+Shift+Z",
+                                   cut: "Ctrl+X", copy: "Ctrl+C", paste: "Ctrl+V", clear: "Del", selectAll: "Ctrl+A", deselect: "Ctrl+Shift+A",
+                                   invert: "Ctrl+Shift+I", transform: "Ctrl+T", newLayer: "Ctrl+Shift+N", zoomIn: "Ctrl++", zoomOut: "Ctrl+-",
+                                   fit: "Ctrl+0", actualSize: "Ctrl+1", swap: "X", biggerBrush: "]", smallerBrush: "[" })
+    readonly property var toolLabels: ({
+        brush: qsTr("Brush"), pencil: qsTr("Pencil"), spray: qsTr("Spray"), eraser: qsTr("Eraser"), fill: qsTr("Fill"),
+        shapes: qsTr("Shapes"), text: qsTr("Text"), picker: qsTr("Pick a Colour"), rect: qsTr("Select a Rectangle"), lasso: qsTr("Lasso"),
+        wand: qsTr("Magic Wand"), samecolour: qsTr("Same Colour"), move: qsTr("Move"), crop: qsTr("Crop"), adjust: qsTr("Adjust"), filters: qsTr("Filters") })
+    readonly property var toolMenus: ({ rect: "select", lasso: "select", wand: "select", adjust: "image", filters: "image" })
+    function commandEntries() {
+        const sel = PaintApp.hasSelection
+        const pickFirst = qsTr("Select part of the picture first")
+        const painting = ["brush", "pencil", "spray", "eraser", "shapes"].indexOf(tool) >= 0
+        const transforming = canvas.transforming
+        const cropping = canvas.cropping
+        const layer = PaintApp.layers.find((l) => l.current) || null
+        const toolEntry = (r) => ({ id: "tool:" + r.id, menu: toolMenus[r.id] || "tools", label: toolLabels[r.id], shortcut: r.key || "",
+                                    checked: tool === r.id, words: r.id === "rect" || r.id === "lasso" || r.id === "wand" ? qsTr("select marquee") : "" })
+        const list = [
+            { id: "new", menu: "file", label: qsTr("New Picture…"), shortcut: keys.new, words: qsTr("blank canvas size") },
+            commands.std("open", { shortcut: keys.open }),
+            { separator: true, menu: "file" },
+            commands.std("save", { shortcut: keys.save }),
+            commands.std("saveAs", { shortcut: keys.saveAs, words: qsTr("copy rename png jpeg webp export") }),
+
+            commands.std("undo", { shortcut: keys.undo, enabled: PaintApp.canUndo || transforming, reason: qsTr("Nothing to undo") }),
+            commands.std("redo", { shortcut: keys.redo, enabled: PaintApp.canRedo, reason: qsTr("Nothing to redo") }),
+            { separator: true, menu: "edit" },
+            commands.std("cut", { shortcut: keys.cut, enabled: sel, reason: pickFirst }),
+            commands.std("copy", { shortcut: keys.copy, words: qsTr("clipboard the layer") }),
+            commands.std("paste", { shortcut: keys.paste }),
+            { id: "clear", menu: "edit", label: qsTr("Clear"), shortcut: keys.clear, enabled: sel, reason: pickFirst, words: qsTr("delete erase remove") },
+            { id: "fill", menu: "edit", label: qsTr("Fill with the Colour"), enabled: sel, reason: pickFirst, words: qsTr("paint bucket") },
+            { separator: true, menu: "edit" },
+            { id: "transform", menu: "edit", label: qsTr("Turn or Resize"), shortcut: keys.transform, enabled: !transforming,
+              reason: qsTr("Turning or resizing already"), words: qsTr("rotate scale transform") },
+            { id: "transformDone", menu: "edit", label: qsTr("Finish Turning or Resizing"), shortcut: "Return", enabled: transforming,
+              reason: qsTr("Choose Turn or Resize first"), words: qsTr("done apply") },
+            { id: "transformCancel", menu: "edit", label: qsTr("Cancel Turning or Resizing"), shortcut: "Esc", enabled: transforming,
+              reason: qsTr("Choose Turn or Resize first") },
+
+            commands.std("zoomIn", { shortcut: keys.zoomIn }),
+            commands.std("zoomOut", { shortcut: keys.zoomOut }),
+            { separator: true, menu: "view" },
+            { id: "fit", menu: "view", label: qsTr("Fit to Window"), shortcut: keys.fit, words: qsTr("zoom whole picture") },
+            commands.std("actualSize", { shortcut: keys.actualSize, words: qsTr("zoom 100% real pixels") }),
+            { id: "zoom:50", menu: "view", label: qsTr("Zoom to %1%").arg(50) },
+            { id: "zoom:200", menu: "view", label: qsTr("Zoom to %1%").arg(200) },
+            { separator: true, menu: "view" },
+            { id: "adjust:split", menu: "view", label: qsTr("Before and After"), checked: PaintApp.settings["adjust.split"] === true,
+              enabled: tool === "adjust", reason: qsTr("Choose Adjust first"), words: qsTr("compare split") }
+        ]
+        // The tools, as on the rail (selecting in Select, Adjust and Filters in Image)
+        for (const r of Icons.rail) {
+            if (!r) { list.push({ separator: true, menu: "tools" }); continue }
+            list.push(toolEntry(r))
+            if (r.id === "wand") list.push({ id: "tool:samecolour", menu: "select", label: toolLabels.samecolour, checked: tool === "samecolour",
+                                             words: qsTr("select magic wand everywhere") })
+        }
+        const shapeNames = { rectangle: qsTr("Rectangle"), ellipse: qsTr("Ellipse"), line: qsTr("Line"), arrow: qsTr("Arrow"), triangle: qsTr("Triangle"), diamond: qsTr("Diamond") }
+        const filterNames = { blur: qsTr("Blur"), sharpen: qsTr("Sharpen"), pixelate: qsTr("Pixelate"), grain: qsTr("Grain") }
+        const filtering = tool === "filters", adjusting = tool === "adjust"
+        list.push(
+            { id: "shape", menu: "tools", label: qsTr("Shape"), enabled: tool === "shapes", reason: qsTr("Choose Shapes first"),
+              submenu: Icons.shapeKinds.map((k) => ({ id: "shape:" + k.id, label: shapeNames[k.id], checked: PaintApp.settings["shape.kind"] === k.id })) },
+            { id: "pickFromPicture", menu: "tools", label: qsTr("Pick a Colour Once"), words: qsTr("eyedropper sample from the picture then back") },
+            { id: "swap", menu: "tools", label: qsTr("Swap Colours"), shortcut: keys.swap, words: qsTr("second colour background") },
+            { separator: true, menu: "tools" },
+            { id: "biggerBrush", menu: "tools", label: qsTr("Bigger Brush"), shortcut: keys.biggerBrush, enabled: painting,
+              reason: qsTr("Choose a painting tool first"), words: qsTr("size larger") },
+            { id: "smallerBrush", menu: "tools", label: qsTr("Smaller Brush"), shortcut: keys.smallerBrush, enabled: painting,
+              reason: qsTr("Choose a painting tool first"), words: qsTr("size") },
+            { id: "tidy", menu: "tools", label: qsTr("Tidy Shapes"), checked: rightMode === "tidy", enabled: tool === "brush" || tool === "pencil",
+              reason: qsTr("Choose the brush or the pencil first"), words: qsTr("neat straighten recognise") },
+
+            { id: "selectAll", menu: "select", label: qsTr("Select Everything"), shortcut: keys.selectAll, words: qsTr("all") },
+            { id: "deselect", menu: "select", label: qsTr("Select Nothing"), shortcut: keys.deselect, enabled: sel, reason: qsTr("Nothing is selected"),
+              words: qsTr("deselect none") },
+            { id: "invert", menu: "select", label: qsTr("Select Everything Else"), shortcut: keys.invert, words: qsTr("invert inverse") },
+
+            { separator: true, menu: "image" },
+            { id: "adjust:keep", menu: "image", label: qsTr("Keep the Adjustments"), enabled: adjusting && PaintApp.adjustPending,
+              reason: adjusting ? qsTr("Change something first") : qsTr("Choose Adjust first"), words: qsTr("apply") },
+            { id: "adjust:reset", menu: "image", label: qsTr("Back to How It Was"), enabled: adjusting && PaintApp.adjustPending,
+              reason: adjusting ? qsTr("Change something first") : qsTr("Choose Adjust first"), words: qsTr("reset undo adjustments") },
+            { separator: true, menu: "image" },
+            { id: "filter", menu: "image", label: qsTr("Filter"), enabled: filtering, reason: qsTr("Choose Filters first"),
+              submenu: ["blur", "sharpen", "pixelate", "grain"].map((k) => ({ id: "filter:" + k, label: filterNames[k], checked: PaintApp.settings["filter.kind"] === k })) },
+            { id: "applyFilter", menu: "image", label: qsTr("Apply the Filter"), enabled: filtering, reason: qsTr("Choose Filters first") },
+            { id: "cancelFilter", menu: "image", label: qsTr("Cancel the Filter"), enabled: filtering && PaintApp.filterPending,
+              reason: filtering ? qsTr("Nothing to cancel") : qsTr("Choose Filters first") },
+            { separator: true, menu: "image" },
+            { id: "applyCrop", menu: "image", label: qsTr("Apply the Crop"), shortcut: "Return", enabled: cropping,
+              reason: tool === "crop" ? qsTr("Drag over the part to keep first") : qsTr("Choose Crop first"), words: qsTr("trim cut") },
+            { id: "cancelCrop", menu: "image", label: qsTr("Cancel the Crop"), shortcut: "Esc", enabled: cropping,
+              reason: tool === "crop" ? qsTr("Drag over the part to keep first") : qsTr("Choose Crop first") },
+
+            { id: "newLayer", menu: "layer", label: qsTr("New Layer"), shortcut: keys.newLayer, words: qsTr("add") },
+            { id: "copyLayer", menu: "layer", label: qsTr("Duplicate Layer"), words: qsTr("copy the layer") },
+            { id: "joinDown", menu: "layer", label: qsTr("Join with the Layer Below"), enabled: PaintApp.currentLayer > 0,
+              reason: qsTr("It's the bottom layer"), words: qsTr("merge down flatten") },
+            { id: "deleteLayer", menu: "layer", label: qsTr("Delete Layer"), enabled: PaintApp.layers.length > 1,
+              reason: qsTr("A picture keeps at least one layer"), words: qsTr("remove") },
+            { separator: true, menu: "layer" },
+            { id: "renameLayer", menu: "layer", label: qsTr("Rename Layer…"), enabled: !!layer, reason: qsTr("There's no layer") },
+            { id: "layerVisible", menu: "layer", label: qsTr("Show Layer"), checked: !!layer && layer.visible, enabled: !!layer,
+              reason: qsTr("There's no layer"), words: qsTr("hide hidden eye") },
+            { id: "layerLocked", menu: "layer", label: qsTr("Lock Layer"), checked: !!layer && layer.locked, enabled: !!layer,
+              reason: qsTr("There's no layer"), words: qsTr("unlock protect") },
+            { id: "blend", menu: "layer", label: qsTr("Blend Mode…"), enabled: !!layer, reason: qsTr("There's no layer"),
+              words: qsTr("multiply screen overlay mix opacity") })
+        return list
     }
 
     // ---- files ------------------------------------------------------------------------------------
@@ -203,11 +307,37 @@ Window {
         case "fill": PaintApp.fillSelection(); break
         case "clear": PaintApp.clearSelection(); break
         case "transform": canvas.startTransform(); break
+        case "transformDone": canvas.finishTransform(true); break
+        case "transformCancel": canvas.finishTransform(false); break
         case "newLayer": PaintApp.addLayer(); break
+        case "copyLayer": PaintApp.copyLayer(); break
+        case "joinDown": PaintApp.joinDown(); break
+        case "deleteLayer": PaintApp.deleteLayer(); break
+        case "renameLayer":
+            // (the Layers panel shows, whatever is beside the picture now)
+            closePopups()
+            if (rightMode !== "main") panelOverride = "layers"
+            Qt.callLater(layersPanel.renameCurrent)
+            break
+        case "layerVisible": case "layerLocked": {
+            const l = PaintApp.layers.find((x) => x.current)
+            if (!l) break
+            if (id === "layerVisible") PaintApp.setLayerVisible(l.index, !l.visible)
+            else PaintApp.setLayerLocked(l.index, !l.locked)
+            break
+        }
+        case "blend": closePopups(); blendPopup.visible = true; break
         case "swap": PaintApp.swapColours(); break
+        case "pickFromPicture": { const back = tool === "picker" ? "" : tool; chooseTool("picker"); pickReturn = back; break }
+        case "tidy": toggleTidyPanel(); break
         case "zoomIn": canvas.zoomIn(); break
         case "zoomOut": canvas.zoomOut(); break
         case "fit": canvas.fit(); break
+        case "actualSize": canvas.zoomTo(100); break
+        case "applyCrop": canvas.applyCrop(); break
+        case "cancelCrop": canvas.cancelCrop(); break
+        case "applyFilter": PaintApp.applyFilter(); break
+        case "cancelFilter": PaintApp.cancelFilter(); break
         case "adjust:keep": PaintApp.keepAdjust(); break
         case "adjust:reset": PaintApp.resetAdjust(); break
         case "adjust:split": PaintApp.set("adjust.split", PaintApp.settings["adjust.split"] !== true); break
@@ -260,35 +390,35 @@ Window {
 
     // ---- keys ---------------------------------------------------------------------------------------------------
     component Key: Shortcut { enabled: !root.modal }
-    Key { sequence: StandardKey.New; onActivated: root.run("new") }
-    Key { sequence: StandardKey.Open; onActivated: root.run("open") }
-    Key { sequence: StandardKey.Save; onActivated: root.run("save") }
-    Key { sequence: "Ctrl+Shift+S"; onActivated: root.run("saveAs") }
-    Key { sequences: [StandardKey.Undo]; onActivated: root.run("undo") }
-    Key { sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]; onActivated: root.run("redo") }
-    Key { sequences: [StandardKey.Copy]; onActivated: root.run("copy") }
-    Key { sequences: [StandardKey.Cut]; onActivated: root.run("cut") }
-    Key { sequences: [StandardKey.Paste]; onActivated: root.run("paste") }
-    Key { sequence: StandardKey.SelectAll; onActivated: root.run("selectAll") }
-    Key { sequences: ["Ctrl+Shift+A", "Ctrl+D"]; onActivated: root.run("deselect") }
-    Key { sequence: "Ctrl+Shift+I"; onActivated: root.run("invert") }
-    Key { sequences: [StandardKey.Delete, "Backspace"]; enabled: !root.modal && PaintApp.hasSelection; onActivated: root.run("clear") }
-    Key { sequence: "Ctrl+T"; onActivated: root.run("transform") }
-    Key { sequence: "Ctrl+Shift+N"; onActivated: root.run("newLayer") }
-    Key { sequences: ["Ctrl+=", "Ctrl++", StandardKey.ZoomIn]; onActivated: root.run("zoomIn") }
-    Key { sequences: ["Ctrl+-", StandardKey.ZoomOut]; onActivated: root.run("zoomOut") }
-    Key { sequence: "Ctrl+0"; onActivated: root.run("fit") }
-    Key { sequence: "Ctrl+1"; onActivated: canvas.zoomTo(100) }
+    Key { sequence: root.keys.new; onActivated: root.run("new") }
+    Key { sequence: root.keys.open; onActivated: root.run("open") }
+    Key { sequence: root.keys.save; onActivated: root.run("save") }
+    Key { sequence: root.keys.saveAs; onActivated: root.run("saveAs") }
+    Key { sequence: root.keys.undo; onActivated: root.run("undo") }
+    Key { sequences: [root.keys.redo, "Ctrl+Y"]; onActivated: root.run("redo") }
+    Key { sequence: root.keys.copy; onActivated: root.run("copy") }
+    Key { sequence: root.keys.cut; onActivated: root.run("cut") }
+    Key { sequence: root.keys.paste; onActivated: root.run("paste") }
+    Key { sequence: root.keys.selectAll; onActivated: root.run("selectAll") }
+    Key { sequences: [root.keys.deselect, "Ctrl+D"]; onActivated: root.run("deselect") }
+    Key { sequence: root.keys.invert; onActivated: root.run("invert") }
+    Key { sequences: [root.keys.clear, "Backspace"]; enabled: !root.modal && PaintApp.hasSelection; onActivated: root.run("clear") }
+    Key { sequence: root.keys.transform; onActivated: root.run("transform") }
+    Key { sequence: root.keys.newLayer; onActivated: root.run("newLayer") }
+    Key { sequences: [root.keys.zoomIn, "Ctrl+="]; onActivated: root.run("zoomIn") }
+    Key { sequence: root.keys.zoomOut; onActivated: root.run("zoomOut") }
+    Key { sequence: root.keys.fit; onActivated: root.run("fit") }
+    Key { sequence: root.keys.actualSize; onActivated: root.run("actualSize") }
     Key { sequence: "Escape"; onActivated: root.run("escape") }
-    Key { sequence: "X"; onActivated: root.run("swap") }
-    Key { sequence: "]"; onActivated: root.run("biggerBrush") }
-    Key { sequence: "["; onActivated: root.run("smallerBrush") }
+    Key { sequence: root.keys.swap; onActivated: root.run("swap") }
+    Key { sequence: root.keys.biggerBrush; onActivated: root.run("biggerBrush") }
+    Key { sequence: root.keys.smallerBrush; onActivated: root.run("smallerBrush") }
     Repeater {
         model: Icons.rail.filter((r) => r && r.key)
         delegate: Item {
             id: keyItem
             required property var modelData
-            Shortcut { sequence: keyItem.modelData.key; enabled: !root.modal; onActivated: root.chooseTool(keyItem.modelData.id) }
+            Shortcut { sequence: keyItem.modelData.key; enabled: !root.modal; onActivated: root.run("tool:" + keyItem.modelData.id) }
         }
     }
 
@@ -307,6 +437,7 @@ Window {
             active: root.active || root.demoMode
             maximized: root.maximized
             radius: root.radius
+            commands: commands
             onCloseClicked: root.close()
             onMinimizeClicked: WindowControl.minimize(root)
             onMaximizeClicked: WindowControl.toggleMaximize(root)
@@ -326,7 +457,8 @@ Window {
                 ToolRail {
                     anchors.fill: parent
                     tool: root.tool
-                    onChosen: (id) => root.chooseTool(id)
+                    onChosen: (id) => root.run("tool:" + id)
+                    onSwapClicked: root.run("swap")
                     onColourClicked: { if (root.panelOverride === "tidy") root.panelOverride = ""; root.closePopups() }
                 }
             }
@@ -346,10 +478,12 @@ Window {
                         ColourPanel {
                             id: colourPanel
                             width: parent.width
-                            onPickFromPicture: { const back = root.tool === "picker" ? "" : root.tool; root.chooseTool("picker"); root.pickReturn = back }
+                            onPickFromPicture: root.run("pickFromPicture")
                         }
                         LayersPanel {
+                            id: layersPanel
                             width: parent.width
+                            onAction: (id) => root.run(id)
                             height: parent.height - colourPanel.height - 14
                             onBlendClicked: { root.closePopups(); blendPopup.visible = true }
                         }
@@ -359,10 +493,10 @@ Window {
                         visible: root.rightMode === "select"
                         width: parent.width
                         tool: root.tool
-                        onChosen: (id) => root.chooseTool(id)
+                        onChosen: (id) => root.run("tool:" + id)
                     }
-                    AdjustPanel { visible: root.rightMode === "adjust"; width: parent.width }
-                    FiltersPanel { visible: root.rightMode === "filters"; width: parent.width }
+                    AdjustPanel { visible: root.rightMode === "adjust"; width: parent.width; onAction: (id) => root.run(id) }
+                    FiltersPanel { visible: root.rightMode === "filters"; width: parent.width; onAction: (id) => root.run(id) }
                     SavePanel {
                         id: savePanel
                         visible: root.rightMode === "save"

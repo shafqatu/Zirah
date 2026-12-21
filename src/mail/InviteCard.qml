@@ -32,6 +32,21 @@ Rectangle {
     border.width: c.mono ? 2 : 1
     border.color: c.mono ? "#000000" : Qt.rgba(hue.r, hue.g, hue.b, 0.3)
 
+    // For the window's commands (Message › Accept Invitation …): the answer row is open
+    readonly property bool answerOpen: !!ev.uid && !cancelled && !reply && state_ !== "stale" && method === "REQUEST"
+    readonly property bool canKeep: cancelled && !!inv.removed
+    signal command(string id)
+    function act(id) {
+        switch (id) {
+        case "acceptInvite": Mail.answerInvitation("ACCEPTED", note.text, false, card.inv.calendar || ""); return true
+        case "maybeInvite": Mail.answerInvitation("TENTATIVE", note.text, false, card.inv.calendar || ""); return true
+        case "declineInvite": Mail.answerInvitation("DECLINED", note.text, false, card.inv.calendar || ""); return true
+        case "declineQuietly": Mail.answerInvitation("DECLINED", "", true, ""); return true
+        case "addAnyway": Mail.answerInvitation("ACCEPTED", "", false, card.inv.calendar || ""); return true
+        case "keepCancelled": Mail.keepCancelled(); return true
+        }
+        return false
+    }
     function hm(s) { return Qt.formatTime(new Date(s * 1000), "HH:mm") }
     function dayWords(s) { return Qt.formatDate(new Date(s * 1000), "dddd d MMMM") }
     function whenText() {
@@ -262,21 +277,24 @@ Rectangle {
                 text: card.myStatus === "ACCEPTED" ? qsTr("Still going") : qsTr("Accept")
                 implicitHeight: 28; fontSize: 12.5; padding: 14
                 enabled: !card.inv.answering
-                onClicked: Mail.answerInvitation("ACCEPTED", note.text, false, card.inv.calendar || "")
+                readonly property string command: "acceptInvite"
+                onClicked: card.command(command)
             }
             PushButton {
                 visible: !card.stranger
                 text: qsTr("Maybe")
                 implicitHeight: 28; fontSize: 12.5; padding: 14
                 enabled: !card.inv.answering
-                onClicked: Mail.answerInvitation("TENTATIVE", note.text, false, card.inv.calendar || "")
+                readonly property string command: "maybeInvite"
+                onClicked: card.command(command)
             }
             PushButton {
                 visible: !card.stranger
                 text: qsTr("Decline")
                 implicitHeight: 28; fontSize: 12.5; padding: 14
                 enabled: !card.inv.answering
-                onClicked: Mail.answerInvitation("DECLINED", note.text, false, card.inv.calendar || "")
+                readonly property string command: "declineInvite"
+                onClicked: card.command(command)
             }
             // A stranger: declining quietly tells them nothing (not even that the address works)
             PushButton {
@@ -284,13 +302,15 @@ Rectangle {
                 primary: true
                 text: qsTr("Decline quietly")
                 implicitHeight: 28; fontSize: 12.5; padding: 14
-                onClicked: Mail.answerInvitation("DECLINED", "", true, "")
+                readonly property string command: "declineQuietly"
+                onClicked: card.command(command)
             }
             PushButton {
                 visible: card.stranger
                 text: qsTr("Add anyway…")
                 implicitHeight: 28; fontSize: 12.5; padding: 14
-                onClicked: Mail.answerInvitation("ACCEPTED", "", false, card.inv.calendar || "")
+                readonly property string command: "addAnyway"
+                onClicked: card.command(command)
             }
             Rectangle {
                 visible: !card.stranger
@@ -312,7 +332,8 @@ Rectangle {
             visible: card.cancelled && !!card.inv.removed
             text: qsTr("Keep it anyway")
             implicitHeight: 28; fontSize: 12.5; padding: 14
-            onClicked: Mail.keepCancelled()
+            readonly property string command: "keepCancelled"
+            onClicked: card.command(command)
         }
         Text {
             visible: !!card.ev.uid && card.method === "REQUEST" && !card.stranger && card.state_ !== "stale"

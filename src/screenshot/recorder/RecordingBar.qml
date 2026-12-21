@@ -172,7 +172,7 @@ Window {
             }
             Separator {}
             BarButton {
-                label: win.ui.drawing ? qsTr("Stop drawing") : qsTr("Draw on the screen")
+                label: win.ui.drawing ? qsTr("Stop drawing (Esc)") : qsTr("Draw on the screen")
                 path: "M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4"
                 on: win.ui.drawing
                 onClicked: { win.ui.drawing = !win.ui.drawing; win.paletteOpen = false }

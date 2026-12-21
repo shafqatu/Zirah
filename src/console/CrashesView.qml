@@ -12,6 +12,9 @@ Item {
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property var d: Crashes.details
+    // A report is shown with its buttons (the window's Copy Report, Remove from List, Reopen)
+    readonly property bool ready: Crashes.list.length > 0 && selected !== "" && !d.loading && !!d.title
+    readonly property var row: Crashes.list.find(x => x.key === view.selected) || ({})
 
     function pick(key) { selected = key; Crashes.open(key) }
     Connections {
@@ -115,19 +118,21 @@ Item {
                 width: parent.width
                 spacing: 8
                 PushButton {
-                    readonly property var row: Crashes.list.find(x => x.key === view.selected) || ({})
-                    visible: !!row.appId
-                    text: qsTr("Reopen %1").arg(row.app || "")
+                    property string command: "reopen"
+                    visible: !!view.row.appId
+                    text: qsTr("Reopen %1").arg(view.row.app || "")
                     primary: true
-                    onClicked: { const why = Crashes.reopen(view.selected); if (why) view.host.toast(why) }
+                    onClicked: view.host.run(command)
                 }
                 PushButton {
+                    property string command: "copyReport"
                     text: qsTr("Copy report")
-                    onClicked: { Clipboard.copy(Crashes.reportText()); view.host.toast(qsTr("Copied. Paste it into a bug report for the app's developers.")) }
+                    onClicked: view.host.run(command)
                 }
                 PushButton {
+                    property string command: "removeReport"
                     text: qsTr("Remove from list")
-                    onClicked: Crashes.dismiss(view.selected)
+                    onClicked: view.host.run(command)
                 }
             }
             Grid {

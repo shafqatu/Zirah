@@ -150,6 +150,71 @@ Item {
         smaller = null
         dirty = true
     }
+    // The window's Compose menu (Main.qml, ComposeWindow.qml): greyed while no message is being written
+    function commandEntries(open) {
+        const why = qsTr("Write a new message first")
+        const m = open ? compose.missing : []
+        const pics = open && !!compose.smaller && compose.smaller.pictures > 0
+        return [
+            { id: "send", menu: "compose", label: qsTr("Send"),
+              enabled: open && !compose.sending && compose.addressesOk && m.length === 0 && compose.accountId !== "",
+              reason: !open ? why : compose.sending ? qsTr("Sending already")
+                    : compose.accountId === "" ? qsTr("Add a mail account first")
+                    : !compose.addressesOk ? qsTr("Add who it goes to first")
+                    : qsTr("Choose what to do for those Mail can’t encrypt to first"), words: qsTr("send email") },
+            { id: "saveDraft", menu: "compose", label: compose.noAccount ? qsTr("Keep as Draft") : qsTr("Save Draft"), enabled: open, reason: why },
+            { id: "discard", menu: "compose", label: qsTr("Discard"), enabled: open, reason: why, words: qsTr("throw away delete draft") },
+            { separator: true, menu: "compose" },
+            { id: "attach", menu: "compose", label: qsTr("Attach…"), enabled: open, reason: why, words: qsTr("attachment file add") },
+            { id: "shrinkPictures", menu: "compose", label: qsTr("Make Pictures Smaller for Mail"), checked: pics && compose.shrink, enabled: pics,
+              reason: open ? qsTr("No pictures attached") : why, words: qsTr("resize photos") },
+            { separator: true, menu: "compose" },
+            { id: "showCc", menu: "compose", label: qsTr("Show Cc"), enabled: open && !compose.showCc, reason: open ? qsTr("Shown already") : why, words: qsTr("copy") },
+            { id: "showBcc", menu: "compose", label: qsTr("Show Bcc"), enabled: open && !compose.showBcc, reason: open ? qsTr("Shown already") : why,
+              words: qsTr("hidden copy blind") },
+            { id: "removeAppBcc", menu: "compose", label: qsTr("Remove the App’s Hidden Copy"), enabled: open && compose.appBcc.length > 0,
+              reason: open ? qsTr("No app added a hidden copy") : why, words: qsTr("bcc") },
+            { separator: true, menu: "compose" },
+            { id: "sign", menu: "compose", label: qsTr("Sign"), checked: open && compose.sign, enabled: open && !!compose.identity.canSign,
+              reason: open ? (compose.identity.problem || qsTr("No certificate for signing on this account")) : why, words: qsTr("signature s/mime") },
+            { id: "encrypt", menu: "compose", label: qsTr("Encrypt"), checked: open && compose.encrypt, enabled: open && !!compose.identity.canEncrypt,
+              reason: open ? (compose.identity.problem || qsTr("No certificate for encrypting on this account")) : why, words: qsTr("s/mime secret") },
+            { id: "removeMissing", menu: "compose", label: qsTr("Remove Who Can’t Get It Encrypted"), enabled: m.length > 0,
+              reason: open ? qsTr("Mail can encrypt to everyone") : why, words: qsTr("certificate"),
+              submenu: m.slice(0, 60).map((x, i) => ({ id: "removeMissing:" + i, label: x.email })) },
+            { id: "plainForOne", menu: "compose", label: qsTr("Send Unencrypted To"), enabled: m.length > 0,
+              reason: open ? qsTr("Mail can encrypt to everyone") : why, words: qsTr("certificate plain"),
+              submenu: m.slice(0, 60).map((x, i) => ({ id: "plainFor:" + i, label: x.email })) },
+            { id: "encryptForAll", menu: "compose", label: qsTr("Encrypt for Everyone Again"), enabled: open && compose.encrypt && compose.plainFor.length > 0,
+              reason: open ? qsTr("It’s encrypted for everyone it can be") : why }
+        ]
+    }
+    function act(id) {
+        switch (id) {
+        case "send": compose.send(); return true
+        case "saveDraft": compose.keepAsDraft(false); compose.host.closeCompose(); return true
+        case "discard": compose.discard(); return true
+        case "attach": compose.host.picker.open((paths) => compose.addFiles(paths)); return true
+        case "shrinkPictures": compose.setShrink(!compose.shrink); return true
+        case "showCc": compose.showCc = true; return true
+        case "showBcc": compose.showBcc = true; return true
+        case "removeAppBcc": compose.removeAppBcc(); return true
+        case "sign": compose.sign = !compose.sign; compose.dirty = true; return true
+        case "encrypt": compose.encrypt = !compose.encrypt; compose.dirty = true; return true
+        case "encryptForAll": compose.plainFor = []; return true
+        }
+        if (id.startsWith("removeMissing:")) {
+            const x = compose.missing[Number(id.slice(14))]
+            if (x) compose.removeEverywhere(x.email)
+            return true
+        }
+        if (id.startsWith("plainFor:")) {
+            const x = compose.missing[Number(id.slice(9))]
+            if (x) { compose.plainFor = compose.plainFor.concat([String(x.email).toLowerCase()]); compose.dirty = true }
+            return true
+        }
+        return false
+    }
     function removeEverywhere(email) {
         const e = email.toLowerCase()
         const keep = (list) => list.filter(a => String(Mail.recipientInfo(a).email || "").toLowerCase() !== e)
@@ -359,6 +424,7 @@ Item {
                                 model: [{ id: "cc", label: qsTr("Cc"), on: compose.showCc }, { id: "bcc", label: qsTr("Bcc"), on: compose.showBcc }]
                                 delegate: Text {
                                     required property var modelData
+                                    readonly property string command: modelData.id === "cc" ? "showCc" : "showBcc"
                                     visible: !modelData.on
                                     text: modelData.label
                                     color: compose.c.accent
@@ -366,7 +432,7 @@ Item {
                                     MouseArea {
                                         anchors.fill: parent; anchors.margins: -4
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: { if (parent.modelData.id === "cc") compose.showCc = true; else compose.showBcc = true }
+                                        onClicked: compose.host.run(parent.command)
                                     }
                                 }
                             }
@@ -422,7 +488,7 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
                                     Accessible.role: Accessible.Button
                                     Accessible.name: qsTr("Remove the hidden copy %1 added").arg(compose.fromApp.name || "")
-                                    onClicked: compose.removeAppBcc()
+                                    onClicked: compose.host.run("removeAppBcc")
                                 }
                             }
                         }
@@ -536,7 +602,7 @@ Item {
                                 spacing: 8
                                 Row {
                                     spacing: 8
-                                    Toggle { anchors.verticalCenter: parent.verticalCenter; checked: compose.shrink; name: qsTr("Make them smaller for mail"); onToggled: (on) => compose.setShrink(on) }
+                                    Toggle { anchors.verticalCenter: parent.verticalCenter; checked: compose.shrink; name: qsTr("Make them smaller for mail"); readonly property string command: "shrinkPictures"; onToggled: (on) => { if (on !== compose.shrink) compose.host.run(command) } }
                                     Text { anchors.verticalCenter: parent.verticalCenter; width: parent.parent.width - 46; wrapMode: Text.Wrap; text: qsTr("Make them smaller for mail"); color: compose.c.text; font.family: compose.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
                                 }
                                 Text {
@@ -605,7 +671,8 @@ Item {
                                     name: qsTr("Sign")
                                     checked: compose.sign
                                     enabled: !!compose.identity.canSign
-                                    onToggled: (on) => { compose.sign = on; compose.dirty = true }
+                                    readonly property string command: "sign"
+                                    onToggled: (on) => { if (on !== compose.sign) compose.host.run(command) }
                                 }
                                 Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Sign"); color: compose.c.text; opacity: compose.identity.canSign ? 1 : 0.5; font.family: compose.t.font; font.pixelSize: Theme.fs(13) }
                             }
@@ -616,27 +683,30 @@ Item {
                                     name: qsTr("Encrypt")
                                     checked: compose.encrypt
                                     enabled: !!compose.identity.canEncrypt
-                                    onToggled: (on) => { compose.encrypt = on; compose.dirty = true }
+                                    readonly property string command: "encrypt"
+                                    onToggled: (on) => { if (on !== compose.encrypt) compose.host.run(command) }
                                 }
                                 Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Encrypt"); color: compose.c.text; opacity: compose.identity.canEncrypt ? 1 : 0.5; font.family: compose.t.font; font.pixelSize: Theme.fs(13) }
                             }
                             PushButton {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: qsTr("Attach…")
-                                onClicked: compose.host.picker.open((paths) => compose.addFiles(paths))
+                                readonly property string command: "attach"
+                                onClicked: compose.host.run(command)
                             }
                         }
                         Row {
                             anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                             spacing: 8
-                            PushButton { text: qsTr("Discard"); onClicked: compose.discard() }
-                            PushButton { text: compose.noAccount ? qsTr("Keep as draft") : qsTr("Save draft"); onClicked: { compose.keepAsDraft(false); compose.host.closeCompose() } }
+                            PushButton { text: qsTr("Discard"); readonly property string command: "discard"; onClicked: compose.host.run(command) }
+                            PushButton { text: compose.noAccount ? qsTr("Keep as draft") : qsTr("Save draft"); readonly property string command: "saveDraft"; onClicked: compose.host.run(command) }
                             PushButton {
                                 primary: true
                                 padding: 16
                                 text: compose.sending ? qsTr("Sending…") : qsTr("Send")
                                 enabled: !compose.sending && compose.addressesOk && compose.missing.length === 0 && compose.accountId !== ""
-                                onClicked: compose.send()
+                                readonly property string command: "send"
+                                onClicked: compose.host.run(command)
                             }
                         }
                     }
@@ -654,6 +724,7 @@ Item {
                     delegate: Banner {
                         id: miss
                         required property var modelData
+                        required property int index
                         readonly property string who: modelData.name ? modelData.name.split(" ")[0] : modelData.email
                         width: extras.width
                         kind: "warn"
@@ -662,12 +733,12 @@ Item {
                         PushButton {
                             text: qsTr("Remove %1").arg(miss.who)
                             implicitHeight: 26; fontSize: 12; padding: 10
-                            onClicked: compose.removeEverywhere(miss.modelData.email)
+                            onClicked: compose.host.run("removeMissing:" + miss.index)
                         }
                         PushButton {
                             text: qsTr("Send unencrypted to %1").arg(miss.who)
                             implicitHeight: 26; fontSize: 12; padding: 10
-                            onClicked: { compose.plainFor = compose.plainFor.concat([String(miss.modelData.email).toLowerCase()]); compose.dirty = true }
+                            onClicked: compose.host.run("plainFor:" + miss.index)
                         }
                     }
                 }
@@ -679,7 +750,7 @@ Item {
                     wrapMode: Text.Wrap
                     color: compose.c.muted
                     font.family: compose.t.font; font.pixelSize: Theme.fs(12)
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: compose.plainFor = [] }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: compose.host.run("encryptForAll") }
                 }
                 Text {
                     width: parent.width

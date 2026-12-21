@@ -15,7 +15,7 @@ PageBody {
         Layout.fillWidth: true
         spacing: 16
         TwoLines { Layout.fillWidth: true; heading: true; title: qsTr("How the two of you meet"); titleSize: 22; titleWeight: Font.Bold; text: qsTr("Nothing of Zirah’s own stands in between."); textSize: 13; spacing: 2 }
-        PushButton { text: qsTr("Back"); onClicked: Asked.show("") }
+        PushButton { text: qsTr("Back"); property string command: "back"; onClicked: Asked.show("") }
     }
     HeroCard {
         id: hero

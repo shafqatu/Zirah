@@ -1,11 +1,13 @@
 import QtQuick
 import Zirah.Ui
 
-// A tool on the rail: its line icon, tinted when chosen
+// A tool on the rail: its line icon, tinted when chosen; its tip names the
+// tool and its key (`command` in the window's list)
 Item {
     id: btn
     property string path: ""
     property string label: ""
+    property string command: ""
     property bool on: false
     signal clicked()
     implicitWidth: 38; implicitHeight: 36
@@ -36,4 +38,5 @@ Item {
         color: btn.on ? (Tokens.mono ? Tokens.paper : Tokens.acc) : Tokens.sideText
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; onClicked: btn.clicked() }
+    HoverTip { target: btn; hovered: mouse.containsMouse; command: btn.command; text: btn.label }
 }

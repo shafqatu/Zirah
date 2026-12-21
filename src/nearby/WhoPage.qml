@@ -14,6 +14,8 @@ Item {
     readonly property bool onNetwork: !!(win.st.network && win.st.network.id)
     readonly property bool here: (win.st.hereUntil || 0) > win.now
     readonly property real until: win.mode === "everyone" ? (win.st.everyoneUntil || 0) : here ? win.st.hereUntil : 0
+    // Device › Your Name on Other Devices…
+    function focusName() { nameField.input.forceActiveFocus(); nameField.input.selectAll() }
 
     Item {
         id: header
@@ -109,7 +111,8 @@ Item {
                         Text { width: parent.width; wrapMode: Text.Wrap; text: choice.modelData.sub; color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11.5) }
                     }
                 }
-                MouseArea { anchors.fill: parent; onClicked: Nearby.setMode(choice.modelData.key) }
+                readonly property string command: "mode:" + modelData.key
+                MouseArea { anchors.fill: parent; onClicked: win.run(choice.command) }
             }
         }
     }
@@ -190,7 +193,7 @@ Item {
                         PathIcon { x: 9; anchors.verticalCenter: parent.verticalCenter; size: 14; path: G.folder; color: page.c.fieldText }
                         Text { x: 30; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 38; elide: Text.ElideMiddle
                                text: Nearby.homeRelative(win.st.saveDir || ""); color: page.c.fieldText; font.family: page.t.font; font.pixelSize: Theme.fs(12.5) }
-                        MouseArea { anchors.fill: parent; onClicked: Nearby.showInFiles(win.st.saveDir || "") }
+                        MouseArea { anchors.fill: parent; onClicked: win.run("openFolder") }
                     }
                 }
             }
@@ -225,9 +228,10 @@ Item {
                 }
             }
             FButton {
+                property string command: "useHere"
                 visible: page.onNetwork && !page.trusted && !page.here && win.mode !== "off"
                 text: qsTr("Use here for 10 minutes")
-                onClicked: Nearby.useHere()
+                onClicked: win.run(command)
             }
             Text {
                 width: parent.width; wrapMode: Text.Wrap

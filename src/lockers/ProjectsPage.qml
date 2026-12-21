@@ -142,14 +142,12 @@ Item {
             title: page.name
             sub: (one.p.file !== "" ? one.p.file.replace(Lockers.homePath(), "~") + " · " : "")
                  + (one.p.total === 0 ? qsTr("not started") : qsTr("%1 of %2 running").arg(one.p.running).arg(one.p.total))
-            PushButton { text: qsTr("Update images"); visible: one.p.file !== ""; onClicked: win.whenDownloading(qsTr("the newest images for %1").arg(page.name), "", () => { win.toast(qsTr("Getting newer images for %1…").arg(page.name)); Lockers.projectUpdate(page.name) }) }
+            PushButton { text: qsTr("Update images"); visible: one.p.file !== ""; readonly property string command: "projectUpdate"; onClicked: win.run(command) }
             PushButton {
                 text: one.p.running > 0 && one.p.running === one.p.total ? qsTr("Stop all") : qsTr("Start")
                 primary: !(one.p.running > 0 && one.p.running === one.p.total)
-                // A project's first start downloads its images
-                onClicked: one.p.running > 0 && one.p.running === one.p.total ? Lockers.projectStop(page.name)
-                           : one.p.total > 0 ? Lockers.projectUp(page.name)
-                           : win.whenDownloading(qsTr("the images for %1").arg(page.name), "", () => Lockers.projectUp(page.name))
+                readonly property string command: "projectStartStop"
+                onClicked: win.run(command)
             }
         }
 
@@ -305,7 +303,7 @@ Item {
                     text: qsTr("Runs with docker-compose against Podman, so compose files work as they are.")
                     color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                 }
-                PushButton { text: qsTr("Forget this project"); fontSize: 12; visible: one.p.total === 0; onClicked: { Lockers.forgetProject(page.name); win.gone("project", page.name) } }
+                PushButton { text: qsTr("Forget this project"); fontSize: 12; visible: one.p.total === 0; readonly property string command: "projectForget"; onClicked: win.run(command) }
             }
             Item {
                 anchors.left: svcList.right; anchors.leftMargin: 12
@@ -318,7 +316,8 @@ Item {
                     text: qsTr("Open its folder")
                     color: Look.accent; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Open its folder")
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("file://" + page.project.dir) }
+                    readonly property string command: "projectFolder"
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run(parent.command) }
                 }
                 Rectangle {
                     anchors.top: fileLabel.bottom; anchors.topMargin: 6
