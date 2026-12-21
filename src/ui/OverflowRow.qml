@@ -155,8 +155,8 @@ Item {
             if (folded.indexOf(k) < 0) continue
             const e = all.find(x => x && x.id === k.command)
             list.push(e ? { id: e.id, label: e.label, shortcut: e.shortcut, enabled: e.enabled, checked: e.checked,
-                            icon: e.icon || k.icon || "", submenu: e.submenu }
-                        : { id: k.command, label: k.text || k.tip || k.command, icon: k.icon || "" })
+                            icon: e.icon || k.icon || "", upright: e.icon ? e.upright === true : k.upright === true, submenu: e.submenu }
+                        : { id: k.command, label: k.text || k.tip || k.command, icon: k.icon || "", upright: k.upright === true })
         }
         return list
     }

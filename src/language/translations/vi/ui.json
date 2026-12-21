@@ -2,6 +2,7 @@
  " (click for Network Monitor)": " (nhấn để mở Giám sát mạng)",
  " (click for Task Manager)": " (nhấn để mở Trình quản lý tác vụ)",
  " (click for its panel)": " (nhấn để mở bảng của nó)",
+ "%1 Help": "Trợ giúp %1",
  "%1 in use by %2": "%1 đang được %2 dùng",
  "%1 is down.": "%1 đã ngắt.",
  "%1 recorded by %2": "%1 do %2 ghi",
@@ -45,12 +46,15 @@
  "Bluetooth: nothing connected": "Bluetooth: chưa kết nối gì",
  "Check %1": "Kiểm tra %1",
  "Exit@@a Tailscale exit node": "Nút thoát",
+ "Found by its other word “%1”": "Tìm thấy qua từ khác “%1”",
  "Graphics %1%": "Đồ họa %1%",
  "Hotspot on: %n device(s) joined": [
   "Điểm phát sóng đang bật: %n thiết bị đã tham gia"
  ],
  "Hotspot on: no devices yet": "Điểm phát sóng đang bật: chưa có thiết bị nào",
  "Memory %1": "Bộ nhớ %1",
+ "Menus": "Menu",
+ "Menus (F10)": "Menu (F10)",
  "Mic": "Micrô",
  "Mic + sound": "Micrô + âm thanh",
  "Network %1": "Mạng %1",
@@ -66,7 +70,10 @@
   "Truy cập từ xa đang bật · %n đã kết nối"
  ],
  "Remote@@remote access is on": "Từ xa",
+ "Report a Problem…": "Báo cáo sự cố…",
  "Screen shared": "Đang chia sẻ màn hình",
+ "Search Help…": "Tìm trong Trợ giúp…",
+ "Search Zirah Help for “%1”": "Tìm “%1” trong Zirah Trợ giúp",
  "Secure": "An toàn",
  "Security: %n thing(s) to check": [
   "Bảo mật: %n mục cần kiểm tra"
@@ -80,6 +87,7 @@
  "Tailscale on: %1": "Tailscale đang bật: %1",
  "Tailscale: everything goes through %1": "Tailscale: mọi thứ đi qua %1",
  "The kill switch blocks the internet until it’s back": "Công tắc ngắt chặn internet cho đến khi VPN trở lại",
+ "This window has one size": "Cửa sổ này chỉ có một kích thước",
  "Touch the fingerprint reader, or type your password": "Chạm vào đầu đọc vân tay, hoặc nhập mật khẩu",
  "Type your password": "Nhập mật khẩu",
  "VPN on": "VPN đang bật",
@@ -90,7 +98,23 @@
  "VPN: waiting for you to sign in": "VPN: đang chờ bạn đăng nhập",
  "VPN: waiting for you to sign in to %1": "VPN: đang chờ bạn đăng nhập vào %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "again": "lại",
+ "another": "khác",
+ "bigger larger magnify": "lớn hơn to hơn phóng to",
+ "bug crash fault": "lỗi sự cố hỏng",
+ "copy rename": "sao chép đổi tên",
+ "everything": "mọi thứ",
+ "keep store": "giữ lưu trữ",
+ "load file": "tải tệp",
+ "manual how to": "hướng dẫn cách làm",
  "no signal": "không có tín hiệu",
+ "preferences options": "tùy chọn thiết lập",
+ "printer paper": "máy in giấy",
+ "runs it": "để chạy",
+ "search": "tìm kiếm",
+ "search change": "tìm kiếm thay đổi",
+ "smaller": "nhỏ hơn",
  "tries on this question": "lần thử cho câu hỏi này",
- "waking up": "đang khởi động"
+ "waking up": "đang khởi động",
+ "whole screen": "toàn màn hình"
 }

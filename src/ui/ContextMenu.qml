@@ -2,7 +2,7 @@ import QtQuick
 import Zirah.Ui
 
 // A pop-up menu in the theme's style, for right clicks and menu bars.
-// Entries: { id, label, detail?, shortcut?, enabled?, checked?, danger?, separator?, icon?, submenu? },
+// Entries: { id, label, detail?, shortcut?, enabled?, checked?, danger?, separator?, icon?, upright?, submenu? },
 // or a row of colour dots: { id, swatches: [{ key, color, label, on }] } (a
 // click chooses "id:key").
 // icon: a line icon before the label (an SVG path in a 24-unit box); when an
@@ -273,6 +273,8 @@ Item {
                         readonly property color ink: entry.lit && strong ? menu.t.cSelText
                                                    : (entry.modelData.danger ? menu.t.danger : menu.t.text)
                         PathIcon {
+                            // (an icon that keeps its way in right-to-left, e.g. a play triangle: src/language/turner.h)
+                            property bool upright: entry.modelData.upright === true
                             visible: !!entry.modelData.icon
                             x: 10; anchors.verticalCenter: parent.verticalCenter
                             size: 15; lineWidth: 2
@@ -431,6 +433,7 @@ Item {
                                 }
                             }
                             PathIcon {
+                                property bool upright: sub.modelData.upright === true
                                 visible: !subRow.hasTile && !!sub.modelData.icon
                                 x: 10; anchors.verticalCenter: parent.verticalCenter
                                 size: 15; lineWidth: 2.2
