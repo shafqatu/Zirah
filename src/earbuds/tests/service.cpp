@@ -273,7 +273,12 @@ cat <<X
 X
 )SH");
     program(dir + "/pw-cli", "echo \"cli $*\" >> $T/log\n");
-    program(dir + "/mic", "echo \"name $1\" >> $T/log\nwhile [ -d $T ] && [ ! -e $T/micopen ]; do sleep 0.05; done\necho open\n(while [ -d $T ] && [ ! -e $T/micclosed ]; do sleep 0.05; done; echo closed) 2>/dev/null &\ncat > $T/micdata\n");
+    // The pretend microphone helper ends when its input does, as the real one: also when the
+    // service (this test) dies, so none is left behind waiting for a file that never comes
+    program(dir + "/mic", "echo \"name $1\" >> $T/log\n"
+                          "(while [ -d $T ] && [ ! -e $T/micopen ]; do sleep 0.05; done; echo open\n"
+                          " while [ -d $T ] && [ ! -e $T/micclosed ]; do sleep 0.05; done; echo closed) 2>/dev/null &\n"
+                          "cat > $T/micdata\nkill $! 2>/dev/null\n");
     qputenv("ZIRAH_EARBUDS_TEST_MIC", (dir + "/mic").toLocal8Bit());
     qputenv("ZIRAH_EARBUDS_TEST_AAC", "0");          // as without the "aac" add-on, at first
 
