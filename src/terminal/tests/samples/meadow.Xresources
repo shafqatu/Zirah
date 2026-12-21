@@ -1,0 +1,26 @@
+! Meadow: made-up colours for Zirah Terminal's tests (Xresources), with
+! #define names, URxvt and xterm spellings and an rgb: colour
+#define m_bg #18221a
+#define m_fg #dce6d8
+
+*.background: m_bg
+*.foreground: m_fg
+URxvt.cursorColor: #f0c860
+*highlightColor: rgb:30/44/34
+
+*.color0:  #202c22
+*color1:   #e06a5e
+*.color2:  #82c878
+*.color3:  #dcbc5c
+*.color4:  #68a0d8
+*.color5:  #bc8cd4
+*.color6:  #5cc0b0
+*.color7:  #c4d0c0
+*.color8:  #56685a
+*.color9:  #f48e84
+*.color10: #a4e09a
+*.color11: #f0d47e
+*.color12: #8cbcf0
+*.color13: #d6acec
+*.color14: #82dccc
+URxvt*color15: #f2f8f0
