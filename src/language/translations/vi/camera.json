@@ -44,8 +44,6 @@
  "Drop a picture on the window to read its code": "Thả một ảnh vào cửa sổ để đọc mã của nó",
  "Drop a picture with a code on the window.": "Thả một ảnh có mã vào cửa sổ.",
  "E": "Đ",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Lịch mở ra cùng sự kiện để kiểm tra. Không có gì được thêm cho đến khi bạn đồng ý ở đó.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Máy ảnh không thể tham gia mạng. Ứng dụng đưa mã cho thanh trên cùng, nơi sẽ hỏi bạn, và Wi-Fi giữ mật khẩu.",
  "Films": "Phim",
  "Films without sound": "Phim không có tiếng",
  "Films, as WebM": "Phim, dạng WebM",
@@ -162,5 +160,7 @@
  "Yes: https": "Có: https",
  "Yes: it hides where it goes": "Có: nó giấu nơi nó dẫn tới",
  "Your voice, as Opus": "Giọng nói của bạn, dưới dạng Opus",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Lịch mở ra cùng sự kiện để kiểm tra. Không có gì được thêm cho đến khi bạn đồng ý ở đó.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Máy ảnh không thể tham gia mạng. Ứng dụng đưa mã cho thanh trên cùng, nơi sẽ hỏi bạn, và Wi-Fi giữ mật khẩu.",
  "a contact": "một liên hệ"
 }

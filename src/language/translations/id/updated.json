@@ -2,13 +2,6 @@
  "Added %1.": "%1 ditambahkan.",
  "Added %1; it comes in at the next restart.": "%1 ditambahkan; mulai berlaku saat mulai ulang berikutnya.",
  "Downloading it stopped: %1": "Pengunduhan berhenti: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 tidak dapat disiapkan.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 tidak menunggu pengaya.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 menunggu pengayanya; hanya perbaikan keamanan yang masuk tanpa pengaya.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah tidak dapat menjangkau server pembaruannya. Zirah mencoba lagi nanti.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah tidak dapat menjangkau server pembaruannya. Coba lagi setelah komputer ini online.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah tidak memiliki pengaya bernama “%1” untuk komputer ini.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah dimulai dengan grafis aman, jadi pengaya dikeluarkan kali ini.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Tidak lagi tersedia untuk Zirah %1. Perbarui ke Zirah %2, lalu dapatkan.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Tidak ditandatangani oleh Zirah, jadi tidak dipakai.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Dikeluarkan setelah %1 kali mulai berturut-turut yang tidak sampai ke desktop.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Sistem tidak menerimanya saat dimulai.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Belum ada pengaya untuk Zirah %1. Zirah memeriksa setiap hari.",
  "This driver doesn’t support this card.": "Driver ini tidak mendukung kartu ini.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Masuk tanpa pengayanya, dengan grafis sederhana sampai pengaya siap."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Masuk tanpa pengayanya, dengan grafis sederhana sampai pengaya siap.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 tidak dapat disiapkan.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 tidak menunggu pengaya.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 menunggu pengayanya; hanya perbaikan keamanan yang masuk tanpa pengaya.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah tidak dapat menjangkau server pembaruannya. Zirah mencoba lagi nanti.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah tidak dapat menjangkau server pembaruannya. Coba lagi setelah komputer ini online.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah tidak memiliki pengaya bernama “%1” untuk komputer ini.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah dimulai dengan grafis aman, jadi pengaya dikeluarkan kali ini."
 }

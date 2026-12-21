@@ -146,18 +146,6 @@
  "Disk health and crashes": "Skyfgesondheid en omvalle",
  "Earlier weeks": "Vroeëre weke",
  "Every week": "Elke week",
- "Zirah Backup isn’t set up": "Zirah Rugsteun is nie opgestel nie",
- "Zirah Backup isn’t set up.": "Zirah Rugsteun is nie opgestel nie.",
- "Zirah and %Ln apps": [
-  "Zirah en %Ln program",
-  "Zirah en %Ln programme"
- ],
- "Zirah and 1 app": "Zirah en 1 program",
- "Zirah doesn’t know whose it is.@@a site": "Zirah weet nie wie s’n dit is nie.",
- "Zirah had nothing to install": "Zirah het niks gehad om te installeer nie",
- "Zirah updated itself.": "Zirah het homself opgedateer.",
- "Zirah’s firewall didn’t answer.": "Zirah se brandmuur het nie geantwoord nie.",
- "Zirah’s firewall didn’t take it.": "Zirah se brandmuur het dit nie aanvaar nie.",
  "Find what’s big…": "Vind wat groot is…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Reg so. Hy sal nie weer daaroor praat nie.",
  "Firewall log": "Brandmuurlogboek",
@@ -378,6 +366,18 @@
  "You said these are fine": "Jy het gesê hierdie is reg",
  "Your cloud drive": "Jou wolkskyf",
  "Your mail server": "Jou posbediener",
+ "Zirah Backup isn’t set up": "Zirah Rugsteun is nie opgestel nie",
+ "Zirah Backup isn’t set up.": "Zirah Rugsteun is nie opgestel nie.",
+ "Zirah and %Ln apps": [
+  "Zirah en %Ln program",
+  "Zirah en %Ln programme"
+ ],
+ "Zirah and 1 app": "Zirah en 1 program",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah weet nie wie s’n dit is nie.",
+ "Zirah had nothing to install": "Zirah het niks gehad om te installeer nie",
+ "Zirah updated itself.": "Zirah het homself opgedateer.",
+ "Zirah’s firewall didn’t answer.": "Zirah se brandmuur het nie geantwoord nie.",
+ "Zirah’s firewall didn’t take it.": "Zirah se brandmuur het dit nie aanvaar nie.",
  "a call on %1@@what the camera was on for": "’n oproep op %1",
  "about as many as ever": "omtrent soveel soos altyd",
  "and %Ln more apps": [

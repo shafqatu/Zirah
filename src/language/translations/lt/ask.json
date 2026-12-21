@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Jis ištrinamas visam laikui iš šio kompiuterio. Nieko iš jo nelieka.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Jis skaito tik tai, ką dabar nuvilkote. Saugos žurnale įrašomas dydis, bet ne žodžiai.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Jis dabar skaito tik šį failą ir nieko kito aplanke. Tekstas, Markdown ar kodas, iki 1 MB. Saugos žurnale įrašomas failo pavadinimas ir dydis.",
+ "Made by AI": "Sukurta DI",
  "New question (Ctrl+N)": "Naujas klausimas (Ctrl+N)",
  "No answers with “%1”.": "Atsakymų su „%1“ nėra.",
  "No model on this computer yet": "Šiame kompiuteryje dar nėra modelio",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "saugoma istorijoje: %1 d.",
  "kept in your history for a day": "saugoma istorijoje parą",
  "kept in your history for a week": "saugoma istorijoje savaitę",
- "not kept: your keyring is locked": "neišsaugota: jūsų raktinė užrakinta",
- "Made by AI": "Sukurta DI"
+ "not kept: your keyring is locked": "neišsaugota: jūsų raktinė užrakinta"
 }

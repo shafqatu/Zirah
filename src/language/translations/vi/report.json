@@ -124,17 +124,6 @@
  "Disk health and crashes": "Tình trạng đĩa và sự cố",
  "Earlier weeks": "Các tuần trước",
  "Every week": "Mỗi tuần",
- "Zirah Backup isn’t set up": "Zirah Sao lưu chưa được thiết lập",
- "Zirah Backup isn’t set up.": "Zirah Sao lưu chưa được thiết lập.",
- "Zirah and %Ln apps": [
-  "Zirah và %Ln ứng dụng"
- ],
- "Zirah and 1 app": "Zirah và 1 ứng dụng",
- "Zirah doesn’t know whose it is.@@a site": "Zirah không biết nó của ai.",
- "Zirah had nothing to install": "Zirah không có gì để cài đặt",
- "Zirah updated itself.": "Zirah đã tự cập nhật.",
- "Zirah’s firewall didn’t answer.": "Tường lửa của Zirah không trả lời.",
- "Zirah’s firewall didn’t take it.": "Tường lửa của Zirah không nhận.",
  "Find what’s big…": "Tìm những gì lớn…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Được. Ông ấy sẽ không nhắc lại nữa.",
  "Firewall log": "Nhật ký tường lửa",
@@ -342,6 +331,17 @@
  "You said these are fine": "Bạn đã nói những thứ này không sao",
  "Your cloud drive": "Ổ đám mây của bạn",
  "Your mail server": "Máy chủ thư của bạn",
+ "Zirah Backup isn’t set up": "Zirah Sao lưu chưa được thiết lập",
+ "Zirah Backup isn’t set up.": "Zirah Sao lưu chưa được thiết lập.",
+ "Zirah and %Ln apps": [
+  "Zirah và %Ln ứng dụng"
+ ],
+ "Zirah and 1 app": "Zirah và 1 ứng dụng",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah không biết nó của ai.",
+ "Zirah had nothing to install": "Zirah không có gì để cài đặt",
+ "Zirah updated itself.": "Zirah đã tự cập nhật.",
+ "Zirah’s firewall didn’t answer.": "Tường lửa của Zirah không trả lời.",
+ "Zirah’s firewall didn’t take it.": "Tường lửa của Zirah không nhận.",
  "a call on %1@@what the camera was on for": "một cuộc gọi trên %1",
  "about as many as ever": "nhiều như mọi khi",
  "and %Ln more apps": [

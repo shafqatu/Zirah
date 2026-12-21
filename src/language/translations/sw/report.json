@@ -146,18 +146,6 @@
  "Disk health and crashes": "Afya ya diski na ajali",
  "Earlier weeks": "Wiki za awali",
  "Every week": "Kila wiki",
- "Zirah Backup isn’t set up": "Zirah Nakala Rudufu haijasanidiwa",
- "Zirah Backup isn’t set up.": "Zirah Nakala Rudufu haijasanidiwa.",
- "Zirah and %Ln apps": [
-  "Zirah na programu %Ln",
-  "Zirah na programu %Ln"
- ],
- "Zirah and 1 app": "Zirah na programu 1",
- "Zirah doesn’t know whose it is.@@a site": "Zirah haijui ni ya nani.",
- "Zirah had nothing to install": "Zirah haikuwa na cha kusakinisha",
- "Zirah updated itself.": "Zirah ilijisasisha yenyewe.",
- "Zirah’s firewall didn’t answer.": "Ngome ya Zirah haikujibu.",
- "Zirah’s firewall didn’t take it.": "Ngome ya Zirah haikukubali.",
  "Find what’s big…": "Tafuta vilivyo vikubwa…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Sawa. Hataliibua tena.",
  "Firewall log": "Kumbukumbu ya ngome",
@@ -378,6 +366,18 @@
  "You said these are fine": "Ulisema hivi ni sawa",
  "Your cloud drive": "Hifadhi yako ya wingu",
  "Your mail server": "Seva yako ya barua pepe",
+ "Zirah Backup isn’t set up": "Zirah Nakala Rudufu haijasanidiwa",
+ "Zirah Backup isn’t set up.": "Zirah Nakala Rudufu haijasanidiwa.",
+ "Zirah and %Ln apps": [
+  "Zirah na programu %Ln",
+  "Zirah na programu %Ln"
+ ],
+ "Zirah and 1 app": "Zirah na programu 1",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah haijui ni ya nani.",
+ "Zirah had nothing to install": "Zirah haikuwa na cha kusakinisha",
+ "Zirah updated itself.": "Zirah ilijisasisha yenyewe.",
+ "Zirah’s firewall didn’t answer.": "Ngome ya Zirah haikujibu.",
+ "Zirah’s firewall didn’t take it.": "Ngome ya Zirah haikukubali.",
  "a call on %1@@what the camera was on for": "simu kwenye %1",
  "about as many as ever": "karibu nyingi kama kawaida",
  "and %Ln more apps": [

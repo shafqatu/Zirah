@@ -2,13 +2,6 @@
  "Added %1.": "Přidáno: %1.",
  "Added %1; it comes in at the next restart.": "Přidáno: %1; projeví se po dalším restartu.",
  "Downloading it stopped: %1": "Stahování se zastavilo: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 se nepodařilo připravit.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 na doplňky nečeká.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 čeká na své doplňky; bez nich se instaluje jen bezpečnostní oprava.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah se nemohl spojit se svým aktualizačním serverem. Zkusí to později.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah se nespojil se svým aktualizačním serverem. Zkuste to znovu, až bude počítač online.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah nemá pro tento počítač doplněk „%1“.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah byl spuštěn v bezpečném grafickém režimu, a proto byl doplněk tentokrát vynechán.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Pro Zirah %1 už není k dispozici. Aktualizujte na Zirah %2 a pak ho získejte.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Není podepsán Zirahem, a proto nebyl použit.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Byl vynechán po %1 po sobě jdoucích spuštěních, která nedosáhla plochy.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Systém ho při spuštění nepřijal.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Pro Zirah %1 zatím doplněk není. Zirah kontroluje každý den.",
  "This driver doesn’t support this card.": "Tento ovladač tuto kartu nepodporuje.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Nainstalováno bez doplňků, s jednoduchou grafikou, dokud nebudou připraveny."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Nainstalováno bez doplňků, s jednoduchou grafikou, dokud nebudou připraveny.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 se nepodařilo připravit.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 na doplňky nečeká.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 čeká na své doplňky; bez nich se instaluje jen bezpečnostní oprava.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah se nemohl spojit se svým aktualizačním serverem. Zkusí to později.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah se nespojil se svým aktualizačním serverem. Zkuste to znovu, až bude počítač online.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah nemá pro tento počítač doplněk „%1“.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah byl spuštěn v bezpečném grafickém režimu, a proto byl doplněk tentokrát vynechán."
 }

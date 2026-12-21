@@ -46,8 +46,6 @@
  "Drop a picture on the window to read its code": "Dondosha picha kwenye dirisha ili kusoma msimbo wake",
  "Drop a picture with a code on the window.": "Dondosha picha yenye msimbo kwenye dirisha.",
  "E": "M",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalenda hufunguka na tukio la kukagua. Hakuna kinachoongezwa hadi useme hivyo humo.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera haiwezi kujiunga na mitandao. Huukabidhi msimbo kwa upau wa juu, ambao hukuuliza, na Wi-Fi hutunza nenosiri.",
  "Films": "Video",
  "Films without sound": "Video zisizo na sauti",
  "Films, as WebM": "Video, kama WebM",
@@ -164,5 +162,7 @@
  "Yes: https": "Ndiyo: https",
  "Yes: it hides where it goes": "Ndiyo: huficha unakoenda",
  "Your voice, as Opus": "Sauti yako, kama Opus",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalenda hufunguka na tukio la kukagua. Hakuna kinachoongezwa hadi useme hivyo humo.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera haiwezi kujiunga na mitandao. Huukabidhi msimbo kwa upau wa juu, ambao hukuuliza, na Wi-Fi hutunza nenosiri.",
  "a contact": "anwani"
 }

@@ -146,18 +146,6 @@
  "Disk health and crashes": "Kalusugan ng disk at mga crash",
  "Earlier weeks": "Mga naunang linggo",
  "Every week": "Bawat linggo",
- "Zirah Backup isn’t set up": "Hindi pa na-set up ang Zirah Backup",
- "Zirah Backup isn’t set up.": "Hindi pa na-set up ang Zirah Backup.",
- "Zirah and %Ln apps": [
-  "Zirah at %Ln app",
-  "Zirah at %Ln app"
- ],
- "Zirah and 1 app": "Zirah at 1 app",
- "Zirah doesn’t know whose it is.@@a site": "Hindi alam ng Zirah kung kanino ito.",
- "Zirah had nothing to install": "Walang kailangang i-install ang Zirah",
- "Zirah updated itself.": "Nag-update nang kusa ang Zirah.",
- "Zirah’s firewall didn’t answer.": "Hindi sumagot ang firewall ng Zirah.",
- "Zirah’s firewall didn’t take it.": "Hindi tinanggap ng firewall ng Zirah.",
  "Find what’s big…": "Hanapin ang malalaki…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Okay. Hindi na niya ito babanggitin ulit.",
  "Firewall log": "Log ng firewall",
@@ -378,6 +366,18 @@
  "You said these are fine": "Sinabi mong okay lang ang mga ito",
  "Your cloud drive": "Ang cloud drive mo",
  "Your mail server": "Ang mail server mo",
+ "Zirah Backup isn’t set up": "Hindi pa na-set up ang Zirah Backup",
+ "Zirah Backup isn’t set up.": "Hindi pa na-set up ang Zirah Backup.",
+ "Zirah and %Ln apps": [
+  "Zirah at %Ln app",
+  "Zirah at %Ln app"
+ ],
+ "Zirah and 1 app": "Zirah at 1 app",
+ "Zirah doesn’t know whose it is.@@a site": "Hindi alam ng Zirah kung kanino ito.",
+ "Zirah had nothing to install": "Walang kailangang i-install ang Zirah",
+ "Zirah updated itself.": "Nag-update nang kusa ang Zirah.",
+ "Zirah’s firewall didn’t answer.": "Hindi sumagot ang firewall ng Zirah.",
+ "Zirah’s firewall didn’t take it.": "Hindi tinanggap ng firewall ng Zirah.",
  "a call on %1@@what the camera was on for": "isang tawag sa %1",
  "about as many as ever": "kasindami ng dati",
  "and %Ln more apps": [

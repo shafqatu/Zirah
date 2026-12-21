@@ -48,8 +48,6 @@
  "Drop a picture on the window to read its code": "Ievelciet logā attēlu, lai nolasītu tā kodu",
  "Drop a picture with a code on the window.": "Ievelciet logā attēlu ar kodu.",
  "E": "A",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalendārs atveras ar pārbaudāmo notikumu. Nekas netiek pievienots, kamēr tur to neapstiprināt.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera nevar pievienoties tīkliem. Tā nodod kodu augšējai joslai, kas jums pajautā, un parole paliek pie Wi-Fi.",
  "Films": "Filmas",
  "Films without sound": "Filmas bez skaņas",
  "Films, as WebM": "Filmas kā WebM",
@@ -166,5 +164,7 @@
  "Yes: https": "Jā: https",
  "Yes: it hides where it goes": "Jā: tā slēpj, uz kurieni ved",
  "Your voice, as Opus": "Jūsu balss kā Opus",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalendārs atveras ar pārbaudāmo notikumu. Nekas netiek pievienots, kamēr tur to neapstiprināt.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera nevar pievienoties tīkliem. Tā nodod kodu augšējai joslai, kas jums pajautā, un parole paliek pie Wi-Fi.",
  "a contact": "kontaktpersona"
 }

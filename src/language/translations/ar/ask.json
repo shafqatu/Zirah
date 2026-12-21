@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "ستُحذف نهائيا من هذا الكمبيوتر. لا يبقى منها شيء.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "يقرأ فقط ما أسقطته الآن. يسجل سجل الأمان حجمه، ولا يسجل كلماته أبدا.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "يقرأ هذا الملف وحده الآن، ولا شيء غيره في المجلد. نص أو Markdown أو شيفرة، حتى 1 م.ب. يسجل سجل الأمان اسم الملف وحجمه.",
+ "Made by AI": "من صنع الذكاء الاصطناعي",
  "New question (Ctrl+N)": "سؤال جديد (Ctrl+N)",
  "No answers with “%1”.": "لا إجابات فيها «%1».",
  "No model on this computer yet": "لا نموذج على هذا الكمبيوتر بعد",
@@ -82,8 +83,8 @@
  "Take back %1": "استرجاع %1",
  "Text in a file can try to give the assistant orders. That can’t do harm here: its answers are words and suggestions, and you decide what to click.": "قد يحاول نص داخل ملف أن يعطي المساعد أوامر. لا ضرر في ذلك هنا: إجاباته كلمات واقتراحات، وأنت من يقرر ما تنقر عليه.",
  "That couldn’t be opened.": "تعذّر فتح ذلك.",
- "That isn’t one of Zirah’s themes.": "ذلك ليس أحد مظاهر زرہ.",
- "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "سطح مكتب زرہ لا يعمل هنا، لذا لا يمكن تغيير الإعداد الآن. لوحة التحكم تتيحه أيضا.",
+ "That isn’t one of Zirah’s themes.": "ذلك ليس أحد مظاهر زره.",
+ "The Zirah desktop isn’t running here, so the setting can’t change now. Control Panel has it too.": "سطح مكتب زره لا يعمل هنا، لذا لا يمكن تغيير الإعداد الآن. لوحة التحكم تتيحه أيضا.",
  "The answer is on the clipboard.": "الإجابة في الحافظة.",
  "The app the selected text comes from": "التطبيق الذي جاء منه النص المحدد",
  "The assistant answers here on this computer. Nothing you ask leaves it.": "يجيب المساعد هنا على هذا الكمبيوتر. لا يغادره شيء مما تسأل عنه.",
@@ -102,7 +103,7 @@
  "There’s no room for more. Take something back first.": "لا مكان للمزيد. استرجع شيئا أولا.",
  "There’s no room for more: the assistant can read about %1 characters at once. Take something back first.": "لا مكان للمزيد: يستطيع المساعد قراءة نحو %1 حرف دفعة واحدة. استرجع شيئا أولا.",
  "Things people ask": "ما يسأل عنه الناس",
- "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "جاءت هذه النسخة من زرہ دون خدمة الذكاء الاصطناعي، فلا شيء يمكن أن تسأله. تبقى الإجابات السابقة مقروءة في السجل.",
+ "This copy of Zirah came without the AI service, so there’s nothing to ask. Past answers stay readable in History.": "جاءت هذه النسخة من زره دون خدمة الذكاء الاصطناعي، فلا شيء يمكن أن تسأله. تبقى الإجابات السابقة مقروءة في السجل.",
  "What to ask": "ما الذي تسأل عنه",
  "What would you like to know?": "ماذا تريد أن تعرف؟",
  "What you type, select or drop here. Nothing else.": "ما تكتبه أو تحدده أو تسقطه هنا. لا شيء غير ذلك.",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "محفوظ في السجل لمدة %1 يوما",
  "kept in your history for a day": "محفوظ في السجل ليوم واحد",
  "kept in your history for a week": "محفوظ في السجل لأسبوع",
- "not kept: your keyring is locked": "غير محفوظ: سلسلة المفاتيح مقفلة",
- "Made by AI": "من صنع الذكاء الاصطناعي"
+ "not kept: your keyring is locked": "غير محفوظ: سلسلة المفاتيح مقفلة"
 }

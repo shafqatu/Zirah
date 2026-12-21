@@ -47,8 +47,6 @@
  "Drop a picture on the window to read its code": "تصویر کا کوڈ پڑھنے کے لیے اسے ونڈو پر لا کر چھوڑیں",
  "Drop a picture with a code on the window.": "کوڈ والی تصویر ونڈو پر لا کر چھوڑیں۔",
  "E": "مشرق",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "زرہ کیلنڈر ایونٹ کے ساتھ کھلتا ہے تاکہ آپ اسے دیکھ لیں۔ جب تک آپ وہاں نہ کہیں، کچھ شامل نہیں ہوتا۔",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "زرہ کیمرا نیٹ ورکس سے نہیں جڑ سکتا۔ یہ کوڈ اوپر کی پٹی کو دے دیتا ہے، جو آپ سے پوچھتی ہے، اور پاس ورڈ وائی فائی کے پاس رہتا ہے۔",
  "Films": "ویڈیوز",
  "Films without sound": "آواز کے بغیر ویڈیو",
  "Films, as WebM": "ویڈیوز، WebM میں",
@@ -166,5 +164,7 @@
  "Yes: https": "ہاں: https",
  "Yes: it hides where it goes": "ہاں: یہ چھپاتا ہے کہ کہاں لے جاتا ہے",
  "Your voice, as Opus": "آپ کی آواز، Opus میں",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "زرہ کیلنڈر ایونٹ کے ساتھ کھلتا ہے تاکہ آپ اسے دیکھ لیں۔ جب تک آپ وہاں نہ کہیں، کچھ شامل نہیں ہوتا۔",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "زرہ کیمرا نیٹ ورکس سے نہیں جڑ سکتا۔ یہ کوڈ اوپر کی پٹی کو دے دیتا ہے، جو آپ سے پوچھتی ہے، اور پاس ورڈ وائی فائی کے پاس رہتا ہے۔",
  "a contact": "ایک رابطے"
 }

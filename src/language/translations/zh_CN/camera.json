@@ -44,8 +44,6 @@
  "Drop a picture on the window to read its code": "将图片拖到窗口上以读取其二维码",
  "Drop a picture with a code on the window.": "将带有二维码的图片拖到窗口上。",
  "E": "东",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah 日历会打开并显示待核对的日程。在那里确认之前不会添加任何内容。",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah 相机无法加入网络。它会把二维码交给顶栏，由顶栏询问你，密码由 Wi-Fi 保管。",
  "Films": "视频",
  "Films without sound": "无声视频",
  "Films, as WebM": "视频，WebM 格式",
@@ -162,5 +160,7 @@
  "Yes: https": "是：https",
  "Yes: it hides where it goes": "是：它会隐藏真实目的地",
  "Your voice, as Opus": "你的声音，Opus 格式",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah 日历会打开并显示待核对的日程。在那里确认之前不会添加任何内容。",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah 相机无法加入网络。它会把二维码交给顶栏，由顶栏询问你，密码由 Wi-Fi 保管。",
  "a contact": "一位联系人"
 }

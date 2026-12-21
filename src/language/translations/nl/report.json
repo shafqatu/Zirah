@@ -146,18 +146,6 @@
  "Disk health and crashes": "Schijfgezondheid en crashes",
  "Earlier weeks": "Eerdere weken",
  "Every week": "Elke week",
- "Zirah Backup isn’t set up": "Zirah Back-up is niet ingesteld",
- "Zirah Backup isn’t set up.": "Zirah Back-up is niet ingesteld.",
- "Zirah and %Ln apps": [
-  "Zirah en %Ln app",
-  "Zirah en %Ln apps"
- ],
- "Zirah and 1 app": "Zirah en 1 app",
- "Zirah doesn’t know whose it is.@@a site": "Zirah weet niet van wie het is.",
- "Zirah had nothing to install": "Zirah had niets te installeren",
- "Zirah updated itself.": "Zirah heeft zichzelf bijgewerkt.",
- "Zirah’s firewall didn’t answer.": "De firewall van Zirah antwoordde niet.",
- "Zirah’s firewall didn’t take it.": "De firewall van Zirah nam het niet aan.",
  "Find what’s big…": "Zoeken wat groot is…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Prima. Hij begint er niet meer over.",
  "Firewall log": "Firewalllogboek",
@@ -378,6 +366,18 @@
  "You said these are fine": "Je zei dat deze prima zijn",
  "Your cloud drive": "Je cloudschijf",
  "Your mail server": "Je mailserver",
+ "Zirah Backup isn’t set up": "Zirah Back-up is niet ingesteld",
+ "Zirah Backup isn’t set up.": "Zirah Back-up is niet ingesteld.",
+ "Zirah and %Ln apps": [
+  "Zirah en %Ln app",
+  "Zirah en %Ln apps"
+ ],
+ "Zirah and 1 app": "Zirah en 1 app",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah weet niet van wie het is.",
+ "Zirah had nothing to install": "Zirah had niets te installeren",
+ "Zirah updated itself.": "Zirah heeft zichzelf bijgewerkt.",
+ "Zirah’s firewall didn’t answer.": "De firewall van Zirah antwoordde niet.",
+ "Zirah’s firewall didn’t take it.": "De firewall van Zirah nam het niet aan.",
  "a call on %1@@what the camera was on for": "een gesprek in %1",
  "about as many as ever": "ongeveer evenveel als altijd",
  "and %Ln more apps": [

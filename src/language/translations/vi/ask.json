@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Câu trả lời sẽ bị xóa vĩnh viễn khỏi máy tính này. Không còn gì của nó được giữ lại.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Trợ lý chỉ đọc những gì bạn vừa thả, ngay bây giờ. Nhật ký bảo mật ghi lại dung lượng, không bao giờ ghi nội dung.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Trợ lý chỉ đọc đúng tệp này, ngay bây giờ, và không đọc gì khác trong thư mục. Văn bản, Markdown hoặc mã, tối đa 1 MB. Nhật ký bảo mật ghi lại tên và dung lượng của tệp.",
+ "Made by AI": "Do AI tạo",
  "New question (Ctrl+N)": "Câu hỏi mới (Ctrl+N)",
  "No answers with “%1”.": "Không có câu trả lời nào chứa “%1”.",
  "No model on this computer yet": "Máy tính này chưa có mô hình",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "được giữ trong lịch sử của bạn %1 ngày",
  "kept in your history for a day": "được giữ trong lịch sử của bạn một ngày",
  "kept in your history for a week": "được giữ trong lịch sử của bạn một tuần",
- "not kept: your keyring is locked": "không lưu: chuỗi khóa của bạn đang bị khóa",
- "Made by AI": "Do AI tạo"
+ "not kept: your keyring is locked": "không lưu: chuỗi khóa của bạn đang bị khóa"
 }

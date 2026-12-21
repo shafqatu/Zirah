@@ -2,13 +2,6 @@
  "Added %1.": "已添加 %1。",
  "Added %1; it comes in at the next restart.": "已添加 %1；将在下次重启时生效。",
  "Downloading it stopped: %1": "下载已停止：%1",
- "Zirah %1 couldn’t be made ready.": "无法让 Zirah %1 准备就绪。",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 没有在等待附加组件。",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 在等待其附加组件；只有安全修复会不等它们直接安装。",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah 无法连接更新服务器，稍后会重试。",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah 无法连接到更新服务器。请在这台电脑联网后重试。",
- "Zirah has no add-on called “%1” for this computer.": "Zirah 没有适用于这台电脑的“%1”附加组件。",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah 以安全图形模式启动，因此这次没有加载该附加组件。",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Zirah %1 已不再提供它。请更新到 Zirah %2，然后再获取。",
  "It isn’t signed by Zirah, so it wasn’t used.": "它不是由 Zirah 签名的，因此未被使用。",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "连续 %1 次启动都没有进入桌面，因此它被排除在外。",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "系统在启动时没有接受它。",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Zirah %1 暂时还没有附加组件。Zirah 每天都会检查。",
  "This driver doesn’t support this card.": "此驱动程序不支持这张显卡。",
- "Went in without its add-ons, with simple graphics until they’re ready.": "已在没有附加组件的情况下安装，在它们就绪前使用简易图形。"
+ "Went in without its add-ons, with simple graphics until they’re ready.": "已在没有附加组件的情况下安装，在它们就绪前使用简易图形。",
+ "Zirah %1 couldn’t be made ready.": "无法让 Zirah %1 准备就绪。",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 没有在等待附加组件。",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 在等待其附加组件；只有安全修复会不等它们直接安装。",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah 无法连接更新服务器，稍后会重试。",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah 无法连接到更新服务器。请在这台电脑联网后重试。",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah 没有适用于这台电脑的“%1”附加组件。",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah 以安全图形模式启动，因此这次没有加载该附加组件。"
 }

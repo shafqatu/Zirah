@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Odstraní se natrvalo z tohoto počítače. Nic dalšího se z ní neuchová.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Přečte jen to, co jste právě přetáhli. Protokol zabezpečení si zapíše velikost, nikdy ne slova.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Přečte právě tento jeden soubor a nic jiného ve složce. Text, Markdown nebo kód do 1 MB. Protokol zabezpečení si zapíše název a velikost souboru.",
+ "Made by AI": "Vytvořila AI",
  "New question (Ctrl+N)": "Nová otázka (Ctrl+N)",
  "No answers with “%1”.": "Žádné odpovědi s výrazem „%1“.",
  "No model on this computer yet": "V tomto počítači zatím není žádný model",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "uchováno v historii %1 dní",
  "kept in your history for a day": "uchováno v historii jeden den",
  "kept in your history for a week": "uchováno v historii týden",
- "not kept: your keyring is locked": "neuchováno: vaše klíčenka je zamčená",
- "Made by AI": "Vytvořila AI"
+ "not kept: your keyring is locked": "neuchováno: vaše klíčenka je zamčená"
 }

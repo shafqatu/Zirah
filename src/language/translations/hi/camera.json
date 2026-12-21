@@ -46,8 +46,6 @@
  "Drop a picture on the window to read its code": "कोड पढ़ने के लिए विंडो पर कोई तस्वीर छोड़ें",
  "Drop a picture with a code on the window.": "विंडो पर कोड वाली कोई तस्वीर छोड़ें।",
  "E": "पू",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah कैलेंडर जाँचने के लिए इवेंट के साथ खुलता है। वहाँ आपके कहे बिना कुछ जोड़ा नहीं जाता।",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah कैमरा नेटवर्क से नहीं जुड़ सकता। वह कोड ऊपरी बार को देता है, जो आपसे पूछता है, और पासवर्ड वाई-फ़ाई के पास ही रहता है।",
  "Films": "फ़िल्में",
  "Films without sound": "बिना आवाज़ की फ़िल्में",
  "Films, as WebM": "फ़िल्में, WebM में",
@@ -164,5 +162,7 @@
  "Yes: https": "हाँ: https",
  "Yes: it hides where it goes": "हाँ: यह छिपाता है कि कहाँ जाता है",
  "Your voice, as Opus": "आपकी आवाज़, Opus में",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah कैलेंडर जाँचने के लिए इवेंट के साथ खुलता है। वहाँ आपके कहे बिना कुछ जोड़ा नहीं जाता।",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah कैमरा नेटवर्क से नहीं जुड़ सकता। वह कोड ऊपरी बार को देता है, जो आपसे पूछता है, और पासवर्ड वाई-फ़ाई के पास ही रहता है।",
  "a contact": "एक संपर्क"
 }

@@ -48,8 +48,6 @@
  "Drop a picture on the window to read its code": "Nuvilkite paveikslėlį ant lango, kad perskaitytumėte jo kodą",
  "Drop a picture with a code on the window.": "Nuvilkite ant lango paveikslėlį su kodu.",
  "E": "R",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalendorius atsidaro su įvykiu patikrinti. Nieko nepridedama, kol to ten nepasakote.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera negali jungtis prie tinklų. Ji perduoda kodą viršutinei juostai, kuri jūsų paklausia, o slaptažodį saugo Wi-Fi.",
  "Films": "Filmai",
  "Films without sound": "Filmai be garso",
  "Films, as WebM": "Filmai, WebM formatu",
@@ -166,5 +164,7 @@
  "Yes: https": "Taip: https",
  "Yes: it hides where it goes": "Taip: ji slepia, kur veda",
  "Your voice, as Opus": "Jūsų balsas, Opus formatu",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalendorius atsidaro su įvykiu patikrinti. Nieko nepridedama, kol to ten nepasakote.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera negali jungtis prie tinklų. Ji perduoda kodą viršutinei juostai, kuri jūsų paklausia, o slaptažodį saugo Wi-Fi.",
  "a contact": "kontaktas"
 }

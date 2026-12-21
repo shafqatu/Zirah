@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Het verdwijnt definitief van deze computer. Er blijft niets van over.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Hij leest alleen wat je hebt neergezet, nu. Het beveiligingslogboek noteert de grootte, nooit de woorden.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Hij leest nu alleen dit ene bestand en verder niets in de map. Tekst, Markdown of code, tot 1 MB. Het beveiligingslogboek noteert de naam en grootte van het bestand.",
+ "Made by AI": "Gemaakt door AI",
  "New question (Ctrl+N)": "Nieuwe vraag (Ctrl+N)",
  "No answers with “%1”.": "Geen antwoorden met “%1”.",
  "No model on this computer yet": "Nog geen model op deze computer",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "%1 dagen bewaard in je geschiedenis",
  "kept in your history for a day": "een dag bewaard in je geschiedenis",
  "kept in your history for a week": "een week bewaard in je geschiedenis",
- "not kept: your keyring is locked": "niet bewaard: je sleutelhanger is vergrendeld",
- "Made by AI": "Gemaakt door AI"
+ "not kept: your keyring is locked": "niet bewaard: je sleutelhanger is vergrendeld"
 }

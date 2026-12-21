@@ -146,18 +146,6 @@
  "Disk health and crashes": "डिस्क की सेहत और क्रैश",
  "Earlier weeks": "पिछले हफ़्ते",
  "Every week": "हर हफ़्ते",
- "Zirah Backup isn’t set up": "Zirah बैकअप सेट नहीं है",
- "Zirah Backup isn’t set up.": "Zirah बैकअप सेट नहीं है।",
- "Zirah and %Ln apps": [
-  "Zirah और %Ln ऐप",
-  "Zirah और %Ln ऐप"
- ],
- "Zirah and 1 app": "Zirah और 1 ऐप",
- "Zirah doesn’t know whose it is.@@a site": "Zirah नहीं जानता कि यह किसकी है।",
- "Zirah had nothing to install": "Zirah को कुछ इंस्टॉल नहीं करना था",
- "Zirah updated itself.": "Zirah ने खुद को अपडेट किया।",
- "Zirah’s firewall didn’t answer.": "Zirah के फ़ायरवॉल ने जवाब नहीं दिया।",
- "Zirah’s firewall didn’t take it.": "Zirah के फ़ायरवॉल ने इसे नहीं लिया।",
  "Find what’s big…": "देखें कि क्या बड़ा है…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "ठीक है। वे इसे फिर नहीं उठाएँगे।",
  "Firewall log": "फ़ायरवॉल लॉग",
@@ -378,6 +366,18 @@
  "You said these are fine": "आपने कहा ये ठीक हैं",
  "Your cloud drive": "आपका क्लाउड ड्राइव",
  "Your mail server": "आपका मेल सर्वर",
+ "Zirah Backup isn’t set up": "Zirah बैकअप सेट नहीं है",
+ "Zirah Backup isn’t set up.": "Zirah बैकअप सेट नहीं है।",
+ "Zirah and %Ln apps": [
+  "Zirah और %Ln ऐप",
+  "Zirah और %Ln ऐप"
+ ],
+ "Zirah and 1 app": "Zirah और 1 ऐप",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah नहीं जानता कि यह किसकी है।",
+ "Zirah had nothing to install": "Zirah को कुछ इंस्टॉल नहीं करना था",
+ "Zirah updated itself.": "Zirah ने खुद को अपडेट किया।",
+ "Zirah’s firewall didn’t answer.": "Zirah के फ़ायरवॉल ने जवाब नहीं दिया।",
+ "Zirah’s firewall didn’t take it.": "Zirah के फ़ायरवॉल ने इसे नहीं लिया।",
  "a call on %1@@what the camera was on for": "%1 पर कॉल",
  "about as many as ever": "पहले जितनी ही",
  "and %Ln more apps": [

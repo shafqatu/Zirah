@@ -48,8 +48,6 @@
  "Drop a picture on the window to read its code": "Přetáhněte na okno obrázek a přečte se jeho kód",
  "Drop a picture with a code on the window.": "Přetáhněte na okno obrázek s kódem.",
  "E": "V",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalendář se otevře s událostí ke kontrole. Nic se nepřidá, dokud to tam nepotvrdíte.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera se nemůže připojovat k sítím. Předá kód horní liště, která se vás zeptá, a heslo si uchová Wi-Fi.",
  "Films": "Filmy",
  "Films without sound": "Filmy bez zvuku",
  "Films, as WebM": "Filmy ve formátu WebM",
@@ -166,5 +164,7 @@
  "Yes: https": "Ano: https",
  "Yes: it hides where it goes": "Ano: skrývá, kam vede",
  "Your voice, as Opus": "Váš hlas ve formátu Opus",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalendář se otevře s událostí ke kontrole. Nic se nepřidá, dokud to tam nepotvrdíte.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera se nemůže připojovat k sítím. Předá kód horní liště, která se vás zeptá, a heslo si uchová Wi-Fi.",
  "a contact": "kontakt"
 }

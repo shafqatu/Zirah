@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Litaondoka kabisa kwenye kompyuta hii. Hakuna kinachobaki chake.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Husoma tu ulichoburuta, sasa. Kumbukumbu ya usalama huandika ukubwa wake, kamwe si maneno.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Husoma faili hii moja, sasa, na hakuna kingine kwenye folda. Maandishi, Markdown au msimbo, hadi MB 1. Kumbukumbu ya usalama huandika jina na ukubwa wa faili.",
+ "Made by AI": "Imetengenezwa na AI",
  "New question (Ctrl+N)": "Swali jipya (Ctrl+N)",
  "No answers with “%1”.": "Hakuna majibu yenye “%1”.",
  "No model on this computer yet": "Hakuna modeli kwenye kompyuta hii bado",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "inahifadhiwa kwenye historia yako kwa siku %1",
  "kept in your history for a day": "inahifadhiwa kwenye historia yako kwa siku moja",
  "kept in your history for a week": "inahifadhiwa kwenye historia yako kwa wiki moja",
- "not kept: your keyring is locked": "haikuhifadhiwa: mfuko wako wa funguo umefungwa",
- "Made by AI": "Imetengenezwa na AI"
+ "not kept: your keyring is locked": "haikuhifadhiwa: mfuko wako wa funguo umefungwa"
 }
