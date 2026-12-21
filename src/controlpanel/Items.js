@@ -13,6 +13,7 @@ var items = [
     { id: "wallpaper", group: "Personal", label: "Wallpaper", desc: "Pictures and colours", long: "The picture behind your windows, for each theme.", bg: "#E0F2FE", fg: "#0369A1", page: true, d: "M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M15.5 8.5h.01" },
     { id: "fonts", group: "Personal", label: "Fonts", desc: "Install and choose fonts", long: "Install fonts and choose the ones Zirah uses.", bg: "#FEF3C7", fg: "#B45309", page: true, d: "M4 20L10 4h1l6 16 M6.5 14h8 M17 20h4" },
     { id: "desktop", group: "Personal", label: "Desktop & Dock", desc: "Dock, desktop icons", long: "The dock, the desktop's icons and hot corners.", bg: "#E0E7FF", fg: "#4338CA", page: true, d: "M3 5h18v10H3z M6 18h12a1 1 0 0 1 1 1v1H5v-1a1 1 0 0 1 1-1z" },
+    { id: "widgets", group: "Personal", label: "Widgets & plugins", desc: "Desktop widgets, bar plugins, scripts", long: "What you added, what each reads and where it may go online. Each runs walled off from Zirah’s shell.", bg: "#EDE9FE", fg: "#6D28D9", page: true, isNew: true, d: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M16.5 13v7 M13 16.5h7" },
     { id: "notifications", group: "Personal", label: "Notifications", desc: "Alerts, Do Not Disturb", long: "Which apps may notify you, and when to keep quiet.", bg: "#FFE4E6", fg: "#BE123C", page: true, d: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0" },
     { id: "search", group: "Personal", label: "Search", desc: "Apps, settings, files and what's in them", long: "One box for apps, settings, files and what’s in them. On this computer only.", bg: "#DBEAFE", fg: "#1D4ED8", page: true, d: "M14 3H6v18h5 M14 3l4 4v3 M14 3v4h4 M16 12a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M19 19l2.5 2.5" },
     { id: "browser", group: "Personal", label: "Browser", desc: "Where links and web apps open", long: "The browser links open in, and your web apps too: Firefox, built in, or another one from Flathub.", bg: "#DBEAFE", fg: "#1D4ED8", page: true, isNew: true, d: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M3.6 9h16.8 M3.6 15h16.8 M12 3c2.3 2.4 3.5 5.4 3.5 9s-1.2 6.6-3.5 9 M12 3c-2.3 2.4-3.5 5.4-3.5 9s1.2 6.6 3.5 9" },
@@ -80,6 +81,7 @@ var keywords = {
     accounts: "account google microsoft outlook icloud fastmail nextcloud caldav carddav calendar contacts mail sync",
     about: "version computer name licence license",
     search: "find spotlight index indexing everything files locate recent tracker baloo super space ocr places",
+    widgets: "widget widgets plugin plugins plug-in add-on gadget gadgets desktop clock weather calendar pomodoro timer bar script scripts zwidget make your own code qml share",
     ai: "artificial intelligence llm chat chatbot assistant model ask professor zirah history local offline qwen granite",
     netmonitor: "traffic bandwidth connections internet data usage sites countries map firewall block blocklist trackers ads malware phishing quiet"
 }

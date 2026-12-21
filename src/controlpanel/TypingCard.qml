@@ -8,7 +8,9 @@ import "Paint.js" as Paint
 // Region"): each way to type is a card with what you press and what you
 // get ("nihao → 你好"), in the order Ctrl+Space steps through them; the one
 // in use is outlined. "Add a way to type" opens the sheet (AddTypingSheet).
-// Below: candidates across or down, and Shift typing English for a moment.
+// Below: what the top bar shows for it, its flag or letters (canvas board
+// "KeyboardFlag", step "Letters instead"), candidates across or down, and
+// Shift typing English for a moment.
 // Fcitx 5 runs on this computer and nothing you type is sent (no cloud
 // pinyin, no Fcitx D-Bus doors: docs/design.md "Typing").
 PageHero {
@@ -21,6 +23,7 @@ PageHero {
     readonly property var h: Paint.hue("#22C55E", t, c)
     readonly property var prefs: Appearance.prefs
     function set(key, value) { const why = ControlPanel.setPref(key, value); if (why && host) host.toast(why) }
+    readonly property bool letters: (Appearance.topBar || {}).keyboard === "letters"
     // Samples for the cards: what you press, what you get. A language's own
     // keyboard (Urdu, Arabic) has them from the list it was added from
     readonly property var offers: { const o = {}; for (const x of TypingSettings.offers) o[x.id] = x; return o }
@@ -99,11 +102,28 @@ PageHero {
                     Row {
                         spacing: 8
                         Rectangle {
+                            visible: !wayFlag.shown
                             width: 30; height: 26; radius: card.c.square ? 0 : 6
                             color: way.inUse ? (card.c.mono ? card.c.text : card.c.accent) : (card.c.mono ? card.c.bg : card.c.fieldBg)
                             border.width: card.c.mono || !way.inUse ? 1 : 0; border.color: card.c.mono ? card.c.text : card.c.cardBorder
                             Text { anchors.centerIn: parent; text: way.modelData.short; color: way.inUse ? (card.c.mono ? card.c.bg : "#FFFFFF") : card.c.text
                                    font.family: card.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold }
+                        }
+                        // Its flag, as the top bar shows it (with the tag two from one country get)
+                        FlagPicture {
+                            id: wayFlag
+                            readonly property bool shown: (way.modelData.flag || "") !== "" && ready && !card.letters
+                            visible: shown
+                            anchors.verticalCenter: parent.verticalCenter
+                            code: way.modelData.flag || ""
+                            mono: card.c.mono
+                            height: 20; width: shown ? Math.round(height * aspect) : 0
+                            Text {
+                                visible: (way.modelData.tag || "") !== ""
+                                anchors { left: parent.right; leftMargin: 2; bottom: parent.bottom; bottomMargin: -2 }
+                                text: way.modelData.tag || ""; color: card.c.text
+                                font.family: card.t.font; font.pixelSize: Theme.fs(9.5); font.weight: Font.Bold
+                            }
                         }
                         Column {
                             width: way.width - 24 - 38 - 18
@@ -175,6 +195,80 @@ PageHero {
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Add a way to type")
                 onClicked: addSheet.open = true
+            }
+        }
+    }
+
+    // What the top bar shows for the way in use: its flag, or letters as before
+    // (the same choice as in Appearance › Top bar)
+    Rectangle {
+        width: parent.width
+        height: Math.max(showHead.implicitHeight, showTiles.height) + 24
+        radius: card.c.itemRadius
+        color: card.c.mono ? card.c.bg : Paint.alpha(card.h.mid, card.t.dark ? 0.10 : 0.05)
+        border.width: 1
+        border.color: card.c.mono ? card.c.text : Paint.alpha(card.h.mid, 0.3)
+        Column {
+            id: showHead
+            x: 14; anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 28 - showTiles.width - 16
+            spacing: 3
+            Text { text: qsTr("On the top bar, show"); color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+            Text { width: parent.width; wrapMode: Text.Wrap
+                   text: qsTr("Letters suit people who know the codes, and screens where colour is off. The same choice is in Appearance › Top bar.")
+                   color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11.5) }
+        }
+        Row {
+            id: showTiles
+            anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+            Repeater {
+                model: [{ value: "flag", label: qsTr("Its flag") }, { value: "letters", label: qsTr("Letters") }]
+                delegate: Rectangle {
+                    id: tile
+                    required property var modelData
+                    readonly property bool on: card.letters === (modelData.value === "letters")
+                    readonly property var way: { for (const m of TypingSettings.methods) if (m.id === TypingSettings.current) return m; return null }
+                    width: 104; height: 62
+                    radius: card.c.itemRadius
+                    color: on ? (card.c.mono ? card.c.bg : Paint.alpha(card.c.accent, card.t.dark ? 0.16 : 0.07)) : (tileMouse.containsMouse ? Paint.mix(card.c.card, card.c.text, 0.04) : (card.c.mono ? card.c.bg : card.c.card))
+                    border.width: on ? 2 : 1
+                    border.color: on ? (card.c.mono ? card.c.text : card.c.accent) : card.c.cardBorder
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: modelData.label
+                    Accessible.checked: on
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: 8
+                        width: Math.max(36, (tileFlag.visible ? tileFlag.width : tileLetters.width) + 14); height: 26
+                        radius: card.c.square ? 0 : 5
+                        color: card.t.barSolid
+                        border.width: 1; border.color: Paint.alpha(card.t.barText, card.c.mono ? 1 : 0.25)
+                        FlagPicture {
+                            id: tileFlag
+                            visible: tile.modelData.value === "flag" && ready
+                            anchors.centerIn: parent
+                            code: tile.way && (tile.way.flag || "") !== "" ? tile.way.flag : "here"
+                            mono: card.c.mono
+                            height: 15; width: Math.round(height * aspect)
+                        }
+                        Rectangle {
+                            id: tileLetters
+                            visible: !tileFlag.visible
+                            anchors.centerIn: parent
+                            width: tileText.implicitWidth + 10; height: 18
+                            radius: card.c.square ? 0 : 4
+                            color: "transparent"
+                            border.width: 1; border.color: Paint.alpha(card.t.barText, card.c.mono ? 1 : 0.45)
+                            Text { id: tileText; anchors.centerIn: parent; text: tile.way ? tile.way.short : "EN"; color: card.t.barText
+                                   font.family: card.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold }
+                        }
+                    }
+                    Text { anchors.horizontalCenter: parent.horizontalCenter; y: 40; text: tile.modelData.label; color: card.c.text
+                           font.family: card.t.font; font.pixelSize: Theme.fs(12); font.weight: tile.on ? Font.DemiBold : Font.Medium }
+                    MouseArea { id: tileMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: ControlPanel.setTopBar("keyboard", tile.modelData.value) }
+                }
             }
         }
     }

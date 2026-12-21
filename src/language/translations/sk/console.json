@@ -49,6 +49,7 @@
  "Logged just before": "Zaznamenané tesne predtým",
  "Login and power": "Prihlásenie a napájanie",
  "Logs and crash reports": "Záznamy a hlásenia o zlyhaniach",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Záznamy zostávajú na tomto počítači. Hlásenie o probléme sa odošle len tak, ako ste zvolili v Ovládacom paneli › Súkromie.",
  "Looking for crash reports…": "Hľadajú sa hlásenia o zlyhaniach…",
  "No messages match “%1”.": "Žiadne správy nezodpovedajú „%1“.",
  "No stack was recorded. Programs built without debugging information leave none.": "Nezaznamenal sa žiadny zásobník. Programy zostavené bez ladiacich informácií žiadny nezanechajú.",

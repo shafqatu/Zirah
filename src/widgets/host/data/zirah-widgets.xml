@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A Zirah widget file (src/widgets/CONTRACT.md): JSON; opening one shows what it may do before anything is added -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-zirah-widget">
+    <comment>Zirah widget</comment>
+    <sub-class-of type="application/json"/>
+    <generic-icon name="application-x-executable"/>
+    <glob pattern="*.zwidget"/>
+  </mime-type>
+</mime-info>

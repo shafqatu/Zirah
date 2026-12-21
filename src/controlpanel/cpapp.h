@@ -61,6 +61,8 @@ class ControlPanelApp : public QObject
     Q_INVOKABLE void setSlideshow(const QString &interval, const QString &source);
     /** The top bar: style, activity, size, meter.NAME (on/off), item.NAME (symbol/reading/hidden). */
     Q_INVOKABLE void setTopBar(const QString &key, const QString &value);
+    // Arrange the top bar on the bar itself (the shell's ArrangeTopBar); false without a shell
+    Q_INVOKABLE bool arrangeTopBar();
     /** Desktop & Dock, Accessibility, Language & Region (Appearance.prefs): "" or why not */
     Q_INVOKABLE QString setPref(const QString &key, const QVariant &value);
     /** The apps kept in the dock, in order: [{id, icon}] (for Desktop & Dock's picture) */

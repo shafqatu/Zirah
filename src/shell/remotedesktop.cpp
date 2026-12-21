@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QHostAddress>
+#include <QCoreApplication>
 #include <QQmlEngine>
 #include <QSaveFile>
 #include <QStandardPaths>
@@ -51,7 +52,8 @@ RemoteDesktop *RemoteDesktop::instance() { return s_instance; }
 
 RemoteDesktop *RemoteDesktop::create(QQmlEngine *, QJSEngine *)
 {
-    if (!s_instance) new RemoteDesktop;
+    // The program's child, so its destructor still turns the door and the servers off at the end
+    if (!s_instance) new RemoteDesktop(QCoreApplication::instance());
     QQmlEngine::setObjectOwnership(s_instance, QQmlEngine::CppOwnership);
     return s_instance;
 }

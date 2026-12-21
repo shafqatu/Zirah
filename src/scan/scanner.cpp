@@ -308,7 +308,7 @@ void Scanner::findUsbScanners()
             disconnect(*conn);
             m_usb.clear();
             for (const QVariant &v : found) m_usb << qMakePair(v.toMap().value("port").toInt(), v.toMap().value("model").toString());
-            writeUsbConfig();
+            writeSaneConfig();
             listDevices();
         });
         m_helper->probeUsb();
@@ -332,27 +332,32 @@ void Scanner::findUsbScanners()
                 m_usb << qMakePair(port, m.hasMatch() ? m.captured(1) : tr("Scanner"));
             }
             if (--m_probes == 0) {
-                writeUsbConfig();
+                writeSaneConfig();
                 listDevices();
             }
         });
     }
 }
 
-void Scanner::writeUsbConfig()
+// sane-airscan's settings for Zirah Scan's own scanimage, read before
+// /etc/sane.d's (SANE_CONFIG_DIR). WS-Discovery is off: the answers to its
+// question come back to a port of their own, which the firewall drops (they
+// don't answer a connection this computer made), so all it did was ask, on
+// the first search, whether scanimage may accept connections on UDP 3702.
+// Network scanners are found by eSCL over mDNS, as Control Panel finds them.
+// Scanners plugged in by USB, which ipp-usb serves on this computer but
+// can't announce, are listed by their port.
+void Scanner::writeSaneConfig()
 {
     // In the helper's own folder when it runs scanimage (the only place it reads from)
     const QString dir = useHelper() ? QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + QStringLiteral("/zirah-scan/sane")
                                     : QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/zirah/scan-sane");
     const QString file = dir + QStringLiteral("/airscan.conf");
     m_saneDir.clear();
-    if (m_usb.isEmpty()) {
-        QFile::remove(file);
-        return;
-    }
     std::sort(m_usb.begin(), m_usb.end());
-    QString text = QStringLiteral("# Zirah Scan, for its own scanning: scanners plugged in by USB,\n"
-                                  "# which ipp-usb serves on this computer but can't announce.\n[devices]\n");
+    QString text = QStringLiteral("# Zirah Scan, for its own scanning (src/scan/scanner.cpp)\n"
+                                  "[options]\nws-discovery = off\n");
+    if (!m_usb.isEmpty()) text += QStringLiteral("[devices]\n");
     for (const auto &[port, model] : std::as_const(m_usb))
         text += QStringLiteral("\"%1 (USB)\" = http://localhost:%2/eSCL, eSCL\n").arg(QString(model).remove(u'"'), QString::number(port));
     QDir().mkpath(dir);
@@ -808,8 +813,10 @@ QList<QImage> Scanner::finish(const QImage &scan, const QVariantMap &how, const 
         }
         if (const std::optional<ScanImaging::Item> paper = ScanImaging::findPaper(preview)) return {inLook(ScanImaging::cutOut(scan, *paper, scale))};
     }
-    // Pages from the feeder, or the whole glass: straightened by their lines
-    if (blanks && how.value("skipBlank").toBool() && ScanImaging::isBlank(scan)) {
+    // Pages from the feeder, or the whole glass: straightened by their lines.
+    // Blank backs are left out of the feeder's pages only: a page put on the
+    // glass is scanned because it's wanted, however plain it is
+    if (blanks && how.value("feeder").toBool() && how.value("skipBlank").toBool() && ScanImaging::isBlank(scan)) {
         ++*blanks;
         return out;
     }

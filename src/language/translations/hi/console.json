@@ -49,6 +49,7 @@
  "Logged just before": "ठीक पहले लॉग किया गया",
  "Login and power": "लॉगिन और पावर",
  "Logs and crash reports": "लॉग और क्रैश रिपोर्ट",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "लॉग इसी कंप्यूटर पर रहते हैं। समस्या रिपोर्ट सिर्फ़ उसी तरह भेजी जाती है जैसा आपने कंट्रोल पैनल › निजता में चुना है।",
  "Looking for crash reports…": "क्रैश रिपोर्ट ढूँढी जा रही हैं…",
  "No messages match “%1”.": "“%1” से कोई मैसेज मेल नहीं खाता।",
  "No stack was recorded. Programs built without debugging information leave none.": "कोई स्टैक दर्ज नहीं हुआ। डीबगिंग जानकारी के बिना बने प्रोग्राम कोई स्टैक नहीं छोड़ते।",

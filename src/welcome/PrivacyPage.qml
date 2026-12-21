@@ -84,11 +84,12 @@ Item {
                 delegate: Rectangle {
                     id: counter
                     required property string modelData
-                    width: 88; height: page.reports ? 70 : 76
+                    width: 88; height: Math.max(page.reports ? 70 : 76, nums.implicitHeight + 12)   // Mono's wider letters wrap to three lines
                     radius: page.k.ir
                     color: page.hh.chip
                     border.width: 1; border.color: page.hh.chipBorder
                     Column {
+                        id: nums
                         anchors.centerIn: parent
                         width: parent.width - 10
                         Text { anchors.horizontalCenter: parent.horizontalCenter; text: "0"; color: page.hh.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(26); font.weight: Font.Bold }

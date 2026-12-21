@@ -46,7 +46,8 @@ class GiveApp : public QObject
     Q_PROPERTY(QVariantMap sending READ sending NOTIFY sendingChanged)   // {} or {name, state: asking|going|done|no, part: 0…1}
 
 public:
-    explicit GiveApp(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit GiveApp(QObject *parent);
     static GiveApp *create(QQmlEngine *, QJSEngine *);
     static GiveApp *instance();
     static void setSample(const QString &sample) { s_sample = sample; }

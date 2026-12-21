@@ -31,7 +31,8 @@ class TravelGuard : public QObject
     Q_PROPERTY(QRectF pill READ pill WRITE setPill NOTIFY pillChanged)
 
   public:
-    explicit TravelGuard(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit TravelGuard(QObject *parent);
     static TravelGuard *instance();
     static TravelGuard *create(QQmlEngine *, QJSEngine *);
     QRectF pill() const { return m_pill; }

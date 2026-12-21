@@ -96,7 +96,7 @@ CameraGuard *CameraGuard::instance() { return s_instance; }
 
 CameraGuard *CameraGuard::create(QQmlEngine *, QJSEngine *)
 {
-    if (!s_instance) new CameraGuard;
+    if (!s_instance) new CameraGuard(nullptr);
     QQmlEngine::setObjectOwnership(s_instance, QQmlEngine::CppOwnership);
     return s_instance;
 }

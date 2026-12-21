@@ -6,6 +6,7 @@
 
 #include <QClipboard>
 #include <QCoreApplication>
+#include <QJSEngine>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
@@ -156,11 +157,16 @@ DictApp::DictApp(QObject *parent) : QObject(parent)
 
 DictApp *DictApp::instance()
 {
-    static DictApp *app = new DictApp;
+    static DictApp *app = new DictApp(nullptr);
     return app;
 }
 
-DictApp *DictApp::create(QQmlEngine *, QJSEngine *) { return instance(); }
+DictApp *DictApp::create(QQmlEngine *, QJSEngine *)
+{
+    DictApp *app = instance();
+    QJSEngine::setObjectOwnership(app, QJSEngine::CppOwnership);
+    return app;
+}
 
 void DictApp::save() const
 {

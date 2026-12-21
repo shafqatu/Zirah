@@ -321,6 +321,12 @@ Item {
                             color: Theme.c.fieldBg
                             border.width: ins.activeFocus ? 1.5 : 1
                             border.color: ins.activeFocus ? Look.primary : Theme.c.fieldBorder
+                            // the frame's edge too: a click anywhere in it starts typing at the end
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.IBeamCursor
+                                onPressed: { ins.forceActiveFocus(); ins.cursorPosition = ins.length }
+                            }
                             TextEdit {
                                 id: ins
                                 objectName: "projectInstructions"
