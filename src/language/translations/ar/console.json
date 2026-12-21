@@ -61,6 +61,7 @@
  "Login and Power": "تسجيل الدخول والطاقة",
  "Login and power": "تسجيل الدخول والطاقة",
  "Logs and crash reports": "السجلات وتقارير الأعطال",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "تبقى السجلات على هذا الكمبيوتر. لا يُرسل تقرير المشكلة إلا بالطريقة التي اخترتها في لوحة التحكم › الخصوصية.",
  "Looking for crash reports…": "جارٍ البحث عن تقارير الأعطال…",
  "No messages match “%1”.": "لا رسائل تطابق «%1».",
  "No stack was recorded. Programs built without debugging information leave none.": "لم تُسجَّل أي مكدسة. البرامج المبنية دون معلومات تصحيح لا تترك شيئا.",

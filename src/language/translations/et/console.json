@@ -61,6 +61,7 @@
  "Login and Power": "Sisselogimine ja toide",
  "Login and power": "Sisselogimine ja toide",
  "Logs and crash reports": "Logid ja kokkujooksmisaruanded",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Logid jäävad selles arvutis. Probleemiaruanne saadetakse ainult nii, nagu valisid jaotises Juhtpaneel › Privaatsus.",
  "Looking for crash reports…": "Kokkujooksmisaruannete otsimine…",
  "No messages match “%1”.": "Päringule „%1” ei vasta ükski teade.",
  "No stack was recorded. Programs built without debugging information leave none.": "Pinu ei salvestatud. Programmid, mis on ehitatud ilma silumisinfota, ei jäta seda.",

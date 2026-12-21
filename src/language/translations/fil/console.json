@@ -61,6 +61,7 @@
  "Login and Power": "Login at power",
  "Login and power": "Login at power",
  "Logs and crash reports": "Mga log at crash report",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Nananatili sa computer na ito ang mga log. Ipinapadala lang ang problem report sa paraang pinili mo sa Control Panel › Privacy.",
  "Looking for crash reports…": "Naghahanap ng mga crash report…",
  "No messages match “%1”.": "Walang mensaheng tugma sa “%1”.",
  "No stack was recorded. Programs built without debugging information leave none.": "Walang stack na naitala. Walang iniiwan ang mga program na ginawa nang walang debugging information.",

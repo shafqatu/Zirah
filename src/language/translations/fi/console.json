@@ -61,6 +61,7 @@
  "Login and Power": "Kirjautuminen ja virta",
  "Login and power": "Kirjautuminen ja virta",
  "Logs and crash reports": "Lokit ja kaatumisraportit",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Lokit pysyvät tässä tietokoneessa. Ongelmaraportti lähtee vain niin kuin valitsit kohdassa Ohjauspaneeli › Tietosuoja.",
  "Looking for crash reports…": "Etsitään kaatumisraportteja…",
  "No messages match “%1”.": "Mikään viesti ei täsmää hakuun ”%1”.",
  "No stack was recorded. Programs built without debugging information leave none.": "Pinoa ei tallennettu. Ohjelmat, jotka on tehty ilman virheenjäljitystietoja, eivät jätä sitä.",

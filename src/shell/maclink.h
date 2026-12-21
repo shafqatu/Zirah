@@ -34,7 +34,8 @@ class MacLink : public QObject
     /** The Mac window fills its screen */
     Q_PROPERTY(bool fullScreen READ fullScreen NOTIFY changed)
 public:
-    explicit MacLink(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit MacLink(QObject *parent);
     /** The one link, made at the shell's start (main.cpp) */
     static MacLink *instance();
     static MacLink *create(QQmlEngine *, QJSEngine *);

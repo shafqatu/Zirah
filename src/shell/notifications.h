@@ -64,7 +64,8 @@ class NotificationServer : public QObject
     Q_PROPERTY(bool showApps READ showApps WRITE setShowApps NOTIFY changed)
 
 public:
-    explicit NotificationServer(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit NotificationServer(QObject *parent);
     static NotificationServer *instance();
     static NotificationServer *create(QQmlEngine *, QJSEngine *);
     // Take org.freedesktop.Notifications on the session bus

@@ -240,7 +240,7 @@
  "Switch to Space first": "Előbb váltson a Hely nézetre",
  "Telling the computer to start from the stick next": "A számítógép utasítása, hogy legközelebb a meghajtóról induljon",
  "That drive is too small to erase into a place for files.": "Ez a meghajtó túl kicsi ahhoz, hogy fájloknak szánt hellyé törölhető legyen.",
- "The USB stick’s own Zirah. Disks doesn’t change it; erase the whole stick instead.": "Az USB-meghajtó saját Zirahe. A Lemezek nem módosítja; inkább törölje az egész meghajtót.",
+ "The USB stick’s own Zirah. Disks doesn’t change it; erase the whole stick instead.": "Az USB-meghajtó saját Zirah-rendszere. A Lemezek nem módosítja; inkább törölje az egész meghajtót.",
  "The computer starts from here": "A számítógép innen indul",
  "The computer’s firmware starts Windows and Zirah from here. A change could stop both from starting.": "A számítógép belső szoftvere innen indítja a Windowst és a Zirahot. Egy módosítás mindkettő indulását megakadályozhatja.",
  "The computer’s firmware starts the system from here. A change could stop it from starting.": "A számítógép belső szoftvere innen indítja a rendszert. Egy módosítás megakadályozhatja az indulását.",

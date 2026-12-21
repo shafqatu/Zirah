@@ -61,6 +61,7 @@
  "Login and Power": "Logowanie i zasilanie",
  "Login and power": "Logowanie i zasilanie",
  "Logs and crash reports": "Dzienniki i raporty o awariach",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Dzienniki zostają na tym komputerze. Zgłoszenie problemu jest wysyłane tylko w sposób wybrany w Panelu sterowania › Prywatność.",
  "Looking for crash reports…": "Szukanie raportów o awariach…",
  "No messages match “%1”.": "Żadne wiadomości nie pasują do „%1”.",
  "No stack was recorded. Programs built without debugging information leave none.": "Nie zapisano stosu. Programy zbudowane bez informacji do debugowania go nie zostawiają.",

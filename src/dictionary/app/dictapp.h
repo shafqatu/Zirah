@@ -54,7 +54,8 @@ class DictApp : public QObject
     Q_PROPERTY(QString saying READ saying NOTIFY sayingChanged)
 
   public:
-    explicit DictApp(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit DictApp(QObject *parent);
     static DictApp *instance();
     static DictApp *create(QQmlEngine *, QJSEngine *);
 

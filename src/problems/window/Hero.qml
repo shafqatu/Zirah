@@ -15,22 +15,24 @@ HeroCard {
     property string moveText: ""
     property alias extra: extraRow.data    // something under the words (a picker)
     readonly property var p: Look.hue(hue)
+    // Zirah's desktop (the bar, the dock, the shell) is no app with an icon: a screen stands for it
+    readonly property string line: icon !== "" ? icon : appId === "org.zirah.Desktop" ? Look.more.computer : ""
     implicitHeight: Math.max(108, words.implicitHeight + 30)
 
     AppIcon {
         id: appTile
-        visible: hero.icon === ""
+        visible: hero.line === ""
         x: 20; anchors.verticalCenter: parent.verticalCenter
         appId: hero.appId
         icon: "application-x-executable"
         size: 52
     }
     IconBox {
-        visible: hero.icon !== ""
+        visible: hero.line !== ""
         x: 20; anchors.verticalCenter: parent.verticalCenter
         size: 52
         hue: hero.hue
-        path: hero.icon
+        path: hero.line
     }
     Column {
         id: words

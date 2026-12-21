@@ -61,6 +61,7 @@
  "Login and Power": "登录和电源",
  "Login and power": "登录和电源",
  "Logs and crash reports": "日志和崩溃报告",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "日志保留在这台电脑上。问题报告只会按你在“控制面板 › 隐私”中选择的方式发送。",
  "Looking for crash reports…": "正在查找崩溃报告…",
  "No messages match “%1”.": "没有与“%1”匹配的消息。",
  "No stack was recorded. Programs built without debugging information leave none.": "没有记录调用栈。没有调试信息的程序不会留下调用栈。",

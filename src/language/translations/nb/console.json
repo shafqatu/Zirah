@@ -61,6 +61,7 @@
  "Login and Power": "Pålogging og strøm",
  "Login and power": "Pålogging og strøm",
  "Logs and crash reports": "Logger og krasjrapporter",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Logger blir på denne datamaskinen. En problemrapport sendes bare på den måten du har valgt i Kontrollpanel › Personvern.",
  "Looking for crash reports…": "Leter etter krasjrapporter …",
  "No messages match “%1”.": "Ingen meldinger samsvarer med «%1».",
  "No stack was recorded. Programs built without debugging information leave none.": "Ingen stakk ble registrert. Programmer bygd uten feilsøkingsinformasjon etterlater ingen.",

@@ -40,7 +40,8 @@ PageBody {
                     required property int index
                     width: parent.width; height: 54
                     Rectangle { visible: index > 0; width: parent.width; height: 1; color: Look.line }
-                    AppIcon { x: 0; anchors.verticalCenter: parent.verticalCenter; appId: modelData.appId; icon: "application-x-executable"; size: 32 }
+                    AppIcon { visible: modelData.appId !== "org.zirah.Desktop"; x: 0; anchors.verticalCenter: parent.verticalCenter; appId: modelData.appId; icon: "application-x-executable"; size: 32 }
+                    IconBox { visible: modelData.appId === "org.zirah.Desktop"; x: 0; anchors.verticalCenter: parent.verticalCenter; size: 32; path: Look.more.computer }
                     TwoLines { x: 44; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 230; title: modelData.title; text: modelData.line; one: true }
                     Rectangle {
                         anchors.right: dont.left; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter

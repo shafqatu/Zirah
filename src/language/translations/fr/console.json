@@ -61,6 +61,7 @@
  "Login and Power": "Connexion et alimentation",
  "Login and power": "Connexion et alimentation",
  "Logs and crash reports": "Journaux et rapports de plantage",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Les journaux restent sur cet ordinateur. Un rapport de problème n’est envoyé que de la manière que vous avez choisie dans Panneau de configuration › Confidentialité.",
  "Looking for crash reports…": "Recherche de rapports de plantage…",
  "No messages match “%1”.": "Aucun message ne correspond à « %1 ».",
  "No stack was recorded. Programs built without debugging information leave none.": "Aucune pile n’a été enregistrée. Les programmes compilés sans informations de débogage n’en laissent aucune.",

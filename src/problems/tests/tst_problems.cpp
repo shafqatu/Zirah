@@ -54,6 +54,11 @@ class TestProblems : public QObject
         // Standard folders stay readable; the person's own names don't, even with spaces cut at the first one
         QCOMPARE(out, QStringLiteral("can't open ‹home›/Documents/‹file›/‹file›: denied"));
         QCOMPARE(n.value("home"), 1);
+        // A file's ending ends its name: the person's words after it stay
+        QCOMPARE(amina().clean(QStringLiteral("it vanished after I opened /home/amina/Documents/Tax 2026/receipt.pdf from the dock")),
+                 QStringLiteral("it vanished after I opened ‹home›/Documents/‹file›/‹file› from the dock"));
+        // …but a version number doesn't: no part of the name is left behind
+        QCOMPARE(amina().clean(QStringLiteral("/home/amina/Report v1.2 final/plan")), QStringLiteral("‹home›/‹file›/‹file›"));
         QCOMPARE(n.value("file"), 2);
         // A folder of Zirah's own stays
         QCOMPARE(amina().clean(QStringLiteral("/home/amina/.config/zirah/shell.json")), QStringLiteral("‹home›/.config/zirah/‹file›"));

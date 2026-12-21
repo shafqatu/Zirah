@@ -61,6 +61,7 @@
  "Login and Power": "Prisijungimas ir maitinimas",
  "Login and power": "Prisijungimas ir maitinimas",
  "Logs and crash reports": "Žurnalai ir strigčių ataskaitos",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Žurnalai lieka šiame kompiuteryje. Problemos ataskaita siunčiama tik taip, kaip pasirinkote Valdymo skydas › Privatumas.",
  "Looking for crash reports…": "Ieškoma strigčių ataskaitų…",
  "No messages match “%1”.": "Nėra žinučių, atitinkančių „%1“.",
  "No stack was recorded. Programs built without debugging information leave none.": "Dėklas neįrašytas. Be derinimo informacijos sukurtos programos jo nepalieka.",

@@ -47,6 +47,10 @@ QStringList logLines(const QString &json, int maxLines)
         const QJsonObject o = QJsonDocument::fromJson(line.toUtf8()).object();
         const QJsonValue msg = o.value(QLatin1String("MESSAGE"));
         if (!msg.isString()) continue;        // not text (journald keeps bytes as numbers)
+        // The app's own words only: the kernel's and the audit's lines about it
+        // (ANOM_ABEND, with its user and session numbers) aren't what it wrote
+        const QString transport = o.value(QLatin1String("_TRANSPORT")).toString();
+        if (transport == QLatin1String("kernel") || transport == QLatin1String("audit")) continue;
         const qint64 us = o.value(QLatin1String("__REALTIME_TIMESTAMP")).toString().toLongLong();
         const QString time = QDateTime::fromMSecsSinceEpoch(us / 1000).toString(QStringLiteral("HH:mm:ss"));
         QString m = msg.toString().simplified();
@@ -162,7 +166,7 @@ Crash readCrash(qint64 pid)
     c.exe = newest.value(QLatin1String("exe")).toString();
     c.frames = parseFrames(run(QStringLiteral("coredumpctl"), {QStringLiteral("info"), QStringLiteral("--no-pager"), QStringLiteral("-q"), QString::number(pid)}, 20000));
     c.log = logLines(run(QStringLiteral("journalctl"), {QStringLiteral("--no-pager"), QStringLiteral("-q"), QStringLiteral("-o"), QStringLiteral("json"),
-                                                         QStringLiteral("_PID=") + QString::number(pid), QStringLiteral("-n"), QStringLiteral("10"),
+                                                         QStringLiteral("_PID=") + QString::number(pid), QStringLiteral("-n"), QStringLiteral("20"),
                                                          QStringLiteral("--until"), QStringLiteral("@") + QString::number(c.when.toSecsSinceEpoch() + 1)}), 10);
     return c;
 }
@@ -243,10 +247,28 @@ QString signature(const Draft &d)
     return parts.join(u'|');
 }
 
+// The app's name in the report itself: plain English, as its desktop file
+// says it before any translation (the report is read by Zirah's developers,
+// and a name in another script turns the report's line around)
+static QString reportName(const Draft &d)
+{
+    if (d.appId == QLatin1String("org.zirah.Desktop")) return QStringLiteral("Zirah’s desktop");
+    QFile f(QStringLiteral("/usr/share/applications/%1.desktop").arg(d.appId));
+    if (!d.appId.isEmpty() && !d.appId.contains(u'/') && f.open(QIODevice::ReadOnly)) {
+        bool entry = false;
+        for (const QByteArray &raw : f.readAll().split('\n')) {
+            const QByteArray line = raw.trimmed();
+            if (line.startsWith('[')) { entry = line == "[Desktop Entry]"; continue; }
+            if (entry && line.startsWith("Name=")) return QString::fromUtf8(line.mid(5)).left(80);
+        }
+    }
+    return d.appName.isEmpty() ? d.crash.exe.section(u'/', -1) : d.appName;
+}
+
 QString text(const Draft &d, const Scrubber &scrubber, QMap<QString, int> *counts)
 {
     const bool crash = d.kind == QLatin1String("crash");
-    const QString name = d.appName.isEmpty() ? d.crash.exe.section(u'/', -1) : d.appName;
+    const QString name = reportName(d);
     const QLocale en(QLocale::English);
     QString t = QStringLiteral("Zirah problem report · format 1\n");
     QString app = name;
@@ -289,7 +311,8 @@ QString text(const Draft &d, const Scrubber &scrubber, QMap<QString, int> *count
     // What the app wrote (never in one that goes by itself)
     const QStringList log = crash ? d.crash.log : d.log;
     if (d.withLog && d.sentBy == QLatin1String("person") && !log.isEmpty()) {
-        t += crash ? QStringLiteral("\nWhat %1 wrote just before · the last %2 lines\n").arg(name).arg(log.size())
+        t += crash ? (log.size() == 1 ? QStringLiteral("\nWhat %1 wrote just before · the last line\n").arg(name)
+                                      : QStringLiteral("\nWhat %1 wrote just before · the last %2 lines\n").arg(name).arg(log.size()))
                    : QStringLiteral("\nWhat %1 wrote in the last %2 minutes\n").arg(name).arg(d.logMinutes);
         t += log.join(u'\n') + u'\n';
     }
@@ -306,7 +329,7 @@ QString text(const Draft &d, const Scrubber &scrubber, QMap<QString, int> *count
 QJsonObject body(const Draft &d, const QString &text, const Scrubber &scrubber)
 {
     QJsonObject app{{"id", d.appId.isEmpty() ? d.crash.exe.section(u'/', -1) : d.appId},
-                    {"name", d.appName.isEmpty() ? d.crash.exe.section(u'/', -1) : d.appName},
+                    {"name", reportName(d)},
                     {"version", d.appVersion}};
     QJsonObject b{{"format", 1}, {"kind", d.kind}, {"sentBy", d.sentBy}, {"app", app},
                   {"zirah", d.facts.zirah}, {"arch", d.facts.arch}, {"text", text}};

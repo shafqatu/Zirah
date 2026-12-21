@@ -41,7 +41,9 @@ class ShotSettings : public QObject
 
   public:
     /** path: the settings file; empty = ~/.config/zirah/screenshot.json. */
-    explicit ShotSettings(const QString &path = QString(), QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create(),
+    // and edit a second copy instead of main.cpp's)
+    explicit ShotSettings(const QString &path, QObject *parent = nullptr);
     static ShotSettings *instance();
     static ShotSettings *create(QQmlEngine *, QJSEngine *);
 

@@ -61,6 +61,7 @@
  "Login and Power": "Conectare și alimentare",
  "Login and power": "Conectare și alimentare",
  "Logs and crash reports": "Jurnale și rapoarte de eroare",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Jurnalele rămân pe acest computer. Un raport de problemă se trimite doar în felul ales de tine în Panou de control › Confidențialitate.",
  "Looking for crash reports…": "Se caută rapoarte de eroare…",
  "No messages match “%1”.": "Niciun mesaj nu se potrivește cu „%1”.",
  "No stack was recorded. Programs built without debugging information leave none.": "Nu s-a înregistrat nicio stivă. Programele construite fără informații de depanare nu lasă niciuna.",

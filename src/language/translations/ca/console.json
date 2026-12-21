@@ -61,6 +61,7 @@
  "Login and Power": "Inici de sessió i energia",
  "Login and power": "Inici de sessió i energia",
  "Logs and crash reports": "Registres i informes de fallades",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Els registres es queden en aquest ordinador. Un informe de problema només s’envia de la manera que has triat a Tauler de control › Privadesa.",
  "Looking for crash reports…": "Cercant informes de fallades…",
  "No messages match “%1”.": "Cap missatge no coincideix amb «%1».",
  "No stack was recorded. Programs built without debugging information leave none.": "No s’ha registrat cap pila. Els programes creats sense informació de depuració no en deixen.",

@@ -48,7 +48,8 @@ class Warnings : public QObject
     Q_PROPERTY(int unseen READ unseen NOTIFY changed)
 
 public:
-    explicit Warnings(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit Warnings(QObject *parent);
     static Warnings *instance();
     static Warnings *create(QQmlEngine *, QJSEngine *);
 

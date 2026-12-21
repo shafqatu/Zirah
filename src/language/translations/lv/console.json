@@ -61,6 +61,7 @@
  "Login and Power": "Pierakstīšanās un barošana",
  "Login and power": "Pierakstīšanās un barošana",
  "Logs and crash reports": "Žurnāli un avāriju pārskati",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Žurnāli paliek šajā datorā. Problēmas pārskats tiek sūtīts tikai tā, kā izvēlējāties sadaļā Vadības panelis › Konfidencialitāte.",
  "Looking for crash reports…": "Meklē avāriju pārskatus…",
  "No messages match “%1”.": "Nav ziņojumu, kas atbilstu „%1“.",
  "No stack was recorded. Programs built without debugging information leave none.": "Steks netika ierakstīts. Programmas, kas veidotas bez atkļūdošanas informācijas, tādu neatstāj.",

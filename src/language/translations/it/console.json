@@ -61,6 +61,7 @@
  "Login and Power": "Accesso e alimentazione",
  "Login and power": "Accesso e alimentazione",
  "Logs and crash reports": "Registri e rapporti sugli arresti anomali",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "I registri restano su questo computer. Una segnalazione di problema viene inviata solo nel modo che hai scelto in Pannello di controllo › Privacy.",
  "Looking for crash reports…": "Ricerca dei rapporti sugli arresti anomali…",
  "No messages match “%1”.": "Nessun messaggio corrisponde a “%1”.",
  "No stack was recorded. Programs built without debugging information leave none.": "Nessuno stack è stato registrato. I programmi creati senza informazioni di debug non ne lasciano.",

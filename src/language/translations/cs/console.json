@@ -61,6 +61,7 @@
  "Login and Power": "Přihlášení a napájení",
  "Login and power": "Přihlášení a napájení",
  "Logs and crash reports": "Protokoly a zprávy o pádech",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Protokoly zůstávají v tomto počítači. Zpráva o problému se odešle jen tak, jak jste zvolili v Ovládacích panelech › Soukromí.",
  "Looking for crash reports…": "Hledají se zprávy o pádech…",
  "No messages match “%1”.": "Žádné zprávy neodpovídají výrazu „%1“.",
  "No stack was recorded. Programs built without debugging information leave none.": "Nebyl zaznamenán žádný zásobník. Programy sestavené bez ladicích informací žádný nezanechají.",

@@ -24,7 +24,8 @@ class BtAgent : public QObject, protected QDBusContext
     Q_PROPERTY(QVariantMap request READ request NOTIFY requestChanged)
 
 public:
-    explicit BtAgent(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit BtAgent(QObject *parent);
     static BtAgent *instance();
     static BtAgent *create(QQmlEngine *, QJSEngine *);
     QVariantMap request() const { return m_request; }

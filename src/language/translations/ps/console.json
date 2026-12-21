@@ -61,6 +61,7 @@
  "Login and Power": "لاګ اِن او بجلي",
  "Login and power": "لاګ اِن او بجلي",
  "Logs and crash reports": "لاګونه او د کرېش رپورټونه",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "لاګونه په دې کمپيوټر کښې پاتې کېږي. د مسئلې رپورټ يوازې هغه ډول لېږلے کېږي چې تا په کنټرول پېنل › رازداري کښې غوره کړے دے.",
  "Looking for crash reports…": "د کرېش رپورټونه لټولے کېږي…",
  "No messages match “%1”.": "هيڅ مېسج د “%1” سره برابر نۀ دے.",
  "No stack was recorded. Programs built without debugging information leave none.": "هيڅ سټېک ريکارډ نۀ شو. هغه پروګرامونه چې بغېر د ډيبګ معلوماتو جوړ شوي وي، سټېک نۀ پرېږدي.",

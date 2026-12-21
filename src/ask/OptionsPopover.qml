@@ -20,6 +20,12 @@ Pop {
         if (editingOwn && ownField.text !== AiHistory.ownStyle) AiHistory.setProfile(AiHistory.about, ownField.text)
     }
     onClosed: { saveOwn(); editingOwn = false }
+    // A style card: Your own opens its words to edit; another closes them (saved)
+    function pickStyle(v) {
+        view.setOption("style", v)
+        if (v === "own") { editingOwn = true; ownField.text = AiHistory.ownStyle; ownField.forceActiveFocus() }
+        else if (editingOwn) { saveOwn(); editingOwn = false }
+    }
     Component.onDestruction: saveOwn()
     Timer { id: ownTimer; interval: 600; onTriggered: opts.saveOwn() }
 
@@ -93,10 +99,7 @@ Pop {
                     MouseArea {
                         id: styleMouse
                         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            opts.view.setOption("style", styleCard.modelData.v)
-                            if (styleCard.modelData.v === "own") { opts.editingOwn = true; ownField.text = AiHistory.ownStyle; ownField.forceActiveFocus() }
-                        }
+                        onClicked: opts.pickStyle(styleCard.modelData.v)
                     }
                 }
             }
@@ -110,6 +113,12 @@ Pop {
             color: Theme.c.fieldBg
             border.width: ownField.activeFocus ? 1.5 : 1
             border.color: ownField.activeFocus ? Look.primary : Theme.c.fieldBorder
+            // the frame's edge too: a click anywhere in it starts typing at the end
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.IBeamCursor
+                onPressed: { ownField.forceActiveFocus(); ownField.cursorPosition = ownField.length }
+            }
             Flickable {
                 id: ownFlick
                 x: 10; y: 8
