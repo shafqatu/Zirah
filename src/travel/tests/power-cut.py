@@ -354,7 +354,7 @@ def name_of(c):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--trial", default="/var/tmp/zirah-dev/travel/zirah-travel-trial")
+    a.add_argument("--trial", default="/var/tmp/ferrix-dev/travel/zirah-travel-trial")
     a.add_argument("--only", default="")
     a.add_argument("--jobs", type=int, default=8)
     a.add_argument("--list", action="store_true")

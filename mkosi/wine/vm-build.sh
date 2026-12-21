@@ -6,9 +6,9 @@
 #
 #   vm-build.sh ARCH REPO [prepare|build|package|all]
 #
-# Work folder: /var/tmp/zirah-wine/ARCH (kept between runs: the second build
+# Work folder: /var/tmp/ferrix-wine/ARCH (kept between runs: the second build
 # after a patch recompiles only what the patch touched). Downloads are shared
-# in /var/tmp/zirah-wine/dl. The finished package goes to
+# in /var/tmp/ferrix-wine/dl. The finished package goes to
 # REPO/out/prebuilt/zirah-windows-runtime_<version>_<arm64|amd64>.deb.
 #
 # The compile runs in a throwaway Debian 13 root made by mmdebstrap (on
@@ -19,7 +19,7 @@ set -Eeuo pipefail
 ARCH="$1"; REPO="$2"; WHAT="${3:-all}"
 HERE="$REPO/mkosi/wine"
 . "$HERE/sources.sh"
-W=/var/tmp/zirah-wine
+W=/var/tmp/ferrix-wine
 A="$W/$ARCH"
 mkdir -p "$W/dl" "$A"
 exec >> "$A/build.log" 2>&1

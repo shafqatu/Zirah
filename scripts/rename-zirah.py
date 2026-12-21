@@ -51,6 +51,7 @@ KEEP = [
     (r'was called Ferrix|every Ferrix to|computers on Ferrix 0\.9\.x|keep "Ferrix"', r"^docs/design\.md$", None),
     # The build machine and its work folders (caches of many GB)
     (r"\bferrix-build\b", None, None),
+    (r"/var/tmp/ferrix-(?:dev|wine)[\w.-]*", None, None),
     (r"/var/tmp/ferrix[\w.-]*", r"^(scripts/|Makefile$|mkosi/[^/]*\.conf$)", None),
 ]
 KEEP = [(re.compile(t, re.M), re.compile(i) if i else None, re.compile(x) if x else None) for t, i, x in KEEP]

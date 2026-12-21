@@ -4,7 +4,7 @@
 # link-window (Firefox's link in the small window) link-sheet (in the window's own sheet)
 set -u
 T="$1"; O="$2"; shift 2
-B=${NEARBY_BUILD:-/var/tmp/zirah-dev-nearby}
+B=${NEARBY_BUILD:-/var/tmp/ferrix-dev-nearby}
 S=$(cd "$(dirname "$0")/../../.." && pwd)
 H=/tmp/nb-home-${T// /}
 rm -rf "$H"; mkdir -p "$H/.config/zirah" "$H/Downloads/Nearby/Trip" "$H/Pictures" "$H/Documents" "$O"

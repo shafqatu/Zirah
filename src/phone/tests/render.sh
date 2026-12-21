@@ -6,7 +6,7 @@
 #       messages group iphone-messages iphone-away new notifications calls phone ringing
 set -u
 T="$1"; O="$2"; shift 2
-B=${PHONE_BUILD:-/var/tmp/zirah-dev-nx-ph/build}
+B=${PHONE_BUILD:-/var/tmp/ferrix-dev-nx-ph/build}
 S=$(cd "$(dirname "$0")/../../.." && pwd)
 H=/tmp/ph-home-${T// /}
 rm -rf "$H"; mkdir -p "$H/.config/zirah" "$O"

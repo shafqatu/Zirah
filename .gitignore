@@ -13,7 +13,7 @@ mkosi.builddir/
 *.fd
 
 # Compiled programs and build folders (CMake builds live outside the repo,
-# in the build VM's /var/tmp/zirah-dev; these catch one made here by
+# in the build VM's /var/tmp/ferrix-dev; these catch one made here by
 # mistake. The top-level build/ is the build VM's own settings, kept.)
 /src/build/
 /src/build-*/

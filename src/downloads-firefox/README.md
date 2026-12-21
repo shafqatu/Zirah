@@ -233,8 +233,8 @@ and the file just isn't marked. Chrome-type browsers write
 ## Building and testing
 
 ```
-cmake -S src -B /var/tmp/zirah-dev-dlff -G Ninja -DZIRAH_ONLY="downloads-firefox"
-src/downloads-firefox/tests/run-bridge-tests.sh /var/tmp/zirah-dev-dlff
+cmake -S src -B /var/tmp/ferrix-dev-dlff -G Ninja -DZIRAH_ONLY="downloads-firefox"
+src/downloads-firefox/tests/run-bridge-tests.sh /var/tmp/ferrix-dev-dlff
 node src/downloads-firefox/tests/background-test.mjs
 ```
 

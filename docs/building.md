@@ -68,7 +68,7 @@ The shell, the greeter and the apps live in `src/` and are compiled into the ima
 make compile APP="shell notes"
 ```
 
-It builds in the VM's `/var/tmp/zirah-dev` with the image's settings but no debugging information, two jobs at a time (`JOBS=`), and never alongside an image build: while one runs it says so and stops, as the VM's memory isn't enough for both (`scripts/dev.sh`). `make tests` builds and runs the test programs offscreen (`APP=clocks` for one), and `make check` runs those, the compile and the QML check (`qmllint`, `scripts/lint.sh`) together.
+It builds in the VM's `/var/tmp/ferrix-dev` with the image's settings but no debugging information, two jobs at a time (`JOBS=`), and never alongside an image build: while one runs it says so and stops, as the VM's memory isn't enough for both (`scripts/dev.sh`). `make tests` builds and runs the test programs offscreen (`APP=clocks` for one), and `make check` runs those, the compile and the QML check (`qmllint`, `scripts/lint.sh`) together.
 
 Those run as ARM programs, and that hides what only an Intel or AMD PC shows. Until 0.9.3 saved passwords didn't come back after a restart and no 32-bit Windows program ran on such a PC, and every ARM test passed. So before a release, after its x86-64 image:
 

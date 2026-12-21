@@ -1,11 +1,11 @@
 #!/bin/bash
 # run-tests.sh [BUILD] : Zirah Phone's tests in the build VM, from a test build
-# (cmake -DZIRAH_PHONE_TESTING=ON; default /var/tmp/zirah-dev-nx-ph/build):
+# (cmake -DZIRAH_PHONE_TESTING=ON; default /var/tmp/ferrix-dev-nx-ph/build):
 #   1. zirah-phone-unit: ANCS, bMessages and vCards, the pairing key, the vault
 #   2. test_phone.py: the bridge and the engine on a private session bus against
 #      peer.py, a pretend Android phone (KDE Connect protocol 8)
 set -u
-B=${1:-/var/tmp/zirah-dev-nx-ph/build}/phone
+B=${1:-/var/tmp/ferrix-dev-nx-ph/build}/phone
 T=$(mktemp -d /tmp/zirah-phone-test.XXXXXX)
 trap 'pkill -x zirah-phone-br 2>/dev/null; pkill -x zirah-phone-en 2>/dev/null; rm -rf "$T"' EXIT
 echo "== unit"

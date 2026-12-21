@@ -50,7 +50,7 @@ from pathlib import Path
 HOME = Path(__file__).resolve().parent / "translations"
 ROOT = HOME.parent.parent.parent
 OUT = ROOT / "out/translations"
-DEV = os.environ.get("ZIRAH_DEV_DIR", "/var/tmp/zirah-dev")
+DEV = os.environ.get("ZIRAH_DEV_DIR", "/var/tmp/ferrix-dev")
 # Each language: its folder in translations/ (and file name zirah_<code>.qm),
 # the locale Qt knows it by, how many forms a text that counts has (in Qt's
 # order, FORMS), Qt's own plural rules for it (as lrelease writes them, asked

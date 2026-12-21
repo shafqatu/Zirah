@@ -256,8 +256,8 @@ higher one).
 In the build tree, next to the keyring (it links `zirah-keyring-client`):
 
 ```
-cmake -S src -B /var/tmp/zirah-dev-pwfx -G Ninja -DZIRAH_ONLY="keyring;passwords-firefox" -DZIRAH_KEYRING_PAM=OFF
-src/passwords-firefox/tests/run-bridge-tests.sh /var/tmp/zirah-dev-pwfx
+cmake -S src -B /var/tmp/ferrix-dev-pwfx -G Ninja -DZIRAH_ONLY="keyring;passwords-firefox" -DZIRAH_KEYRING_PAM=OFF
+src/passwords-firefox/tests/run-bridge-tests.sh /var/tmp/ferrix-dev-pwfx
 ```
 
 * `tests/bridge_test.py` (via `run-bridge-tests.sh`): the bridge against the
