@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "यह अब भी चल रहा है: एडमिन का पासवर्ड नहीं दिया गया।",
  "It’s your own job, so no password is needed.": "यह आपका अपना कार्य है, इसलिए पासवर्ड की ज़रूरत नहीं।",
  "Job": "कार्य",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "कार्य",
  "Jobs": "कार्य",
  "Jobs that run for the whole computer": "पूरे कंप्यूटर के लिए चलने वाले कार्य",
  "Jobs whose last run didn’t finish": "वे कार्य जिनका पिछला रन पूरा नहीं हुआ",

@@ -62,6 +62,7 @@
  "Compiles for small ARM chips": "يترجم لرقاقات ARM الصغيرة",
  "Compiles for small AVR chips": "يترجم لرقاقات AVR الصغيرة",
  "Converts video and sound": "يحول الفيديو والصوت",
+ "Copies@@Lockers: the saved copies (backups) of a locker": "النسخ",
  "Delete the Picked Snapshot": "حذف اللقطة المختارة",
  "Devices": "الأجهزة",
  "Disc Images": "صور الأقراص",

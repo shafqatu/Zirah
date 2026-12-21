@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "لا چلېږي: د اېډمن پاس ورډ ورنۀ کړے شو.",
  "It’s your own job, so no password is needed.": "دا ستاسو خپل جاب دے، نو پاس ورډ نۀ دے پکار.",
  "Job": "جاب",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "جاب",
  "Jobs": "جابز",
  "Jobs that run for the whole computer": "هغه جابونه چې د ټول کمپيوټر دپاره چلېږي",
  "Jobs whose last run didn’t finish": "هغه جابونه چې آخري ځل ئې پوره نۀ شو",

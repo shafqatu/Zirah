@@ -159,6 +159,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "یہ ابھی بھی چل رہی ہے: منتظم کا پاس ورڈ نہیں دیا گیا۔",
  "It’s your own job, so no password is needed.": "یہ آپ کی اپنی جاب ہے، اس لیے پاس ورڈ کی ضرورت نہیں۔",
  "Job": "جاب",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "جاب",
  "Jobs": "جابز",
  "Jobs that run for the whole computer": "پورے کمپیوٹر کے لیے چلنے والی جابز",
  "Jobs whose last run didn’t finish": "وہ جابز جو پچھلی بار مکمل نہیں ہوئیں",
