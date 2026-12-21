@@ -61,7 +61,7 @@ def main():
         cmd.append("--offline")
     if a.target:
         cmd += ["--filter-platform", a.target]
-    meta = json.loads(subprocess.run(cmd, check=True, capture_output=True, text=True).stdout)
+    meta = json.loads(subprocess.run(cmd, check=True, capture_output=True, encoding="utf-8").stdout)
     pkgs = {p["id"]: p for p in meta["packages"]}
     members = set(meta["workspace_members"])
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}

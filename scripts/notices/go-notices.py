@@ -17,7 +17,7 @@ NAMES = re.compile(r"^(licen[cs]e|copying|notice|copyright|patents|unlicense)", 
 
 def modules(program):
     try:
-        text = subprocess.run(["go", "version", "-m", program], check=True, capture_output=True, text=True).stdout
+        text = subprocess.run(["go", "version", "-m", program], check=True, capture_output=True, encoding="utf-8", errors="replace").stdout
         lines = [l.strip().split("\t") for l in text.splitlines()]
     except (OSError, subprocess.CalledProcessError):
         # no Go at hand: the module list is plain text inside the program
