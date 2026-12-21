@@ -254,7 +254,10 @@ Item {
                         : [qsTr("Made room: a start-up part, and two places for Zirah."),
                            qsTr("Copying Zirah into the first place; the second stays free for updates."),
                            qsTr("Checking the copy against Zirah’s signature."),
-                           page.host && page.host.mode === "beside" ? qsTr("Setting up start-up: the menu that starts Zirah or Windows.") : qsTr("Setting up start-up: the menu that starts either copy.")]
+                           page.host && page.host.mode === "beside" ? qsTr("Setting up start-up: the menu that starts Zirah or Windows.")
+                           : page.host && page.host.mode === "own" && (page.host.own.systemsKept().length > 0 || (!!page.host.own.win && !page.host.own.windowsGoes))
+                           ? qsTr("Setting up start-up: the menu that starts Zirah or the other systems.")
+                           : qsTr("Setting up start-up: the menu that starts either copy.")]
                     delegate: Row {
                         id: line
                         required property string modelData

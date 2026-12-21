@@ -12,6 +12,28 @@
 //   install DISK erase|beside BYTES_FOR_ZIRAH MOKCODE [carry]
 //       {"stage":"prepare|copy|check|bootsetup|done","pct":N,"stagePct":N,"message":"…"} lines,
 //       then {"ok":true} or {"error":"…"}
+//   install DISK own 0 MOKCODE [carry]
+//       "Choose my own" (0.9.6): the same lines, with the parts as the
+//       person chose them, on standard input ("key=value" lines, before
+//       any carry lines):
+//         remove=N               partition N goes (with Windows go its
+//                                reserved part and Recovery; a start-up
+//                                partition only when nothing else stays)
+//         shrink=N BYTES         Windows' partition N made BYTES big
+//         room=BYTES             Zirah's room: the empty piece, after the
+//                                above, that holds this byte of the disk
+//         format=ext4|btrfs|xfs  Your files' kind
+//         files=BYTES            its size (0, or none: all the room left)
+//         place=zirah|shared BYTES NAME
+//                                an extra place at the room's end: shared
+//                                (exFAT, made now) or Zirah only (blank
+//                                now; encrypted once the first account
+//                                exists, zirah-parts-helper open-places)
+//       Zirah's parts are laid out in the room in order (its start-up
+//       partition when it needs one, copy A, copy B), Your files after them
+//       (made at the first start, as the mark says: see installOwn), the
+//       places at the room's end. A disk with no partitions gets a GPT.
+
 //       "carry": what was picked on the stick goes to the computer, so its
 //       first start doesn't ask again (Welcome's "Starting from the USB
 //       stick", Try Zirah). Standard input, "key=value" lines: language=de_DE,
@@ -81,6 +103,7 @@
 #include <dirent.h>
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <linux/btrfs.h>
 #include <linux/fs.h>
 #include <poll.h>
 #include <sched.h>
@@ -145,6 +168,22 @@ constexpr const char *kKeyboardFile = "loader/zirah/keyboard";
 constexpr const char *kEsp = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b";
 constexpr const char *kXbootldr = "bc13c2ff-59e6-4262-a352-b275fd6f7172";
 constexpr const char *kMsData = "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7";
+constexpr const char *kMsr = "e3c9e316-0b5c-4db8-817d-f92df00215ae";
+constexpr const char *kWinRe = "de94bba4-06d1-4d40-a16a-bfd50179d6ac";
+constexpr const char *kLinux = "0fc63daf-8483-4772-8e79-3d69d8477de4";
+constexpr const char *kSwap = "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f";
+// What systemd-gpt-auto-generator would mount from Zirah's disk whatever the
+// architecture: /home, /srv, /var and /tmp
+constexpr const char *kHome = "933ac7e1-2eb4-4f13-b844-0e14e2aef915";
+constexpr const char *kSrv = "3b8f8425-20e0-4f3b-907f-1a25a76f98e8";
+constexpr const char *kVar = "4d21b016-b534-45c2-a9fb-5c16e091fd2d";
+constexpr const char *kTmp = "7ec6f557-3bc5-4aca-b293-16ef5df639d1";
+// "Choose my own": Your files is at least this big (the app's slider starts here)
+constexpr u64 kFilesMinBytes = 30'000'000'000ull;
+// ... and gets its room at the first start with this much to spare (see installOwn)
+constexpr u64 kFilesSlack = 16 * MiB;
+// At most this many extra places at install (each a line in the mark)
+constexpr size_t kMaxPlaces = 4;
 struct ArchTypes { const char *usr, *verity, *sig, *root, *efi; };
 const ArchTypes kArm64{"b0e01050-ee5f-4390-949a-9101b17104e9", "6e11a4e7-fbca-4ded-b9e9-e1a512bb664e",
                        "c23ce4ff-44bd-4b00-b2d4-b41b3419e02a", "b921b045-1df0-41c3-af44-4c6f280d3fae", "aa64"};
@@ -541,8 +580,9 @@ struct Part
     int number = 0;
     u64 start = 0, size = 0;       // bytes
     std::string type, label, uuid, attrs;   // GPT: type GUID, name, PARTUUID (lower case)
-    std::string fs, fsLabel;
+    std::string fs, fsLabel, fsUuid;
     long long used = -1, free = -1;   // bytes, when it was mounted to look (-1: not looked)
+    std::string system;               // the system on it, from its os-release ("Ubuntu 22.04")
 };
 struct Disk
 {
@@ -611,6 +651,7 @@ void probe(Part &p)
         pos = nl + 1;
         if (line.rfind("TYPE=", 0) == 0) p.fs = line.substr(5);
         else if (line.rfind("LABEL=", 0) == 0) p.fsLabel = unshell(line.substr(6));
+        else if (line.rfind("UUID=", 0) == 0) p.fsUuid = lower(line.substr(5));
     }
 }
 
@@ -793,6 +834,7 @@ Windows inspectWindows(Disk &d)
         struct statvfs sv{};
         if (statvfs(dir.c_str(), &sv) == 0) {
             p.used = (long long)((sv.f_blocks - sv.f_bfree) * sv.f_frsize);
+            p.free = (long long)(u64(sv.f_bavail) * sv.f_frsize);
             if (w.esp.empty() || !findPathCi(dir, {"EFI", "Microsoft", "Boot", "bootmgfw.efi"}).empty()) {
                 w.espSize = p.size;
                 w.espFree = u64(sv.f_bavail) * sv.f_frsize;
@@ -1129,14 +1171,14 @@ std::string carryWifi(const std::string &ssid)
     return {};
 }
 
-// Standard input's choices, checked, into g_carry (install's "carry")
-void readCarry()
+// Standard input's "key=value" lines, in order (install's carry, and its own parts)
+std::vector<std::pair<std::string, std::string>> g_input;
+void readInput()
 {
     std::string in;
     char buf[1024];
     ssize_t n;
-    while (in.size() < 4096 && (n = read(STDIN_FILENO, buf, sizeof buf)) > 0) in.append(buf, size_t(n));
-    std::map<std::string, std::string> v;
+    while (in.size() < 16384 && (n = read(STDIN_FILENO, buf, sizeof buf)) > 0) in.append(buf, size_t(n));
     size_t pos = 0;
     while (pos < in.size()) {
         size_t nl = in.find('\n', pos);
@@ -1144,8 +1186,17 @@ void readCarry()
         const std::string line = in.substr(pos, nl - pos);
         pos = nl + 1;
         const size_t eq = line.find('=');
-        if (eq != std::string::npos) v[line.substr(0, eq)] = line.substr(eq + 1);
+        if (eq != std::string::npos) g_input.emplace_back(line.substr(0, eq), line.substr(eq + 1));
     }
+    std::fill(in.begin(), in.end(), '\0');
+}
+
+// Standard input's choices, checked, into g_carry (install's "carry")
+void readCarry()
+{
+    std::map<std::string, std::string> v;
+    for (const auto &[key, value] : g_input)
+        if (key == "language" || key == "keyboard" || key == "variant" || key == "timezone" || key == "wifi") v[key] = value;
     std::string out;
     if (carryLocale(v["language"])) { out += "language=" + v["language"] + "\n"; g_carried.push_back("language"); }
     if (carryKeyboard(v["keyboard"], v["variant"])) {
@@ -1157,7 +1208,6 @@ void readCarry()
     if (carryZone(v["timezone"])) { out += "timezone=" + v["timezone"] + "\n"; g_carried.push_back("timezone"); }
     const std::string wifi = carryWifi(v["wifi"]);
     if (!wifi.empty() && out.size() + wifi.size() <= 512) { out += wifi; g_carriedWifi = v["wifi"]; g_carried.push_back("wifi"); }
-    std::fill(in.begin(), in.end(), '\0');
     if (out.size() <= 512) g_carry = out;
 }
 
@@ -1358,10 +1408,40 @@ void queueMokKey(const std::string &code)
     g_mok = "queued";
 }
 
+// What "Choose my own" adds to the start-up
+struct StartExtras
+{
+    std::string mark;                              // more lines for the mark (Your files' kind and size, places)
+    bool windowsGone = false;                      // Windows was removed: its start files leave the start-up partition that stays
+    std::map<std::string, std::string> others;     // other Linux systems that stay: file system UUID → name (menu entries)
+};
+
+// Another Linux's loader on the start-up partition (EFI/<its folder>), for
+// the menu: only when its grub.cfg looks for a partition that stays. "" or
+// the menu entry's text.
+std::string otherEntry(const std::string &folder, const std::map<std::string, std::string> &others, std::string &loader)
+{
+    const std::string efi = arch().efi;
+    for (const std::string &name : {"shim" + efi + ".efi", "grub" + efi + ".efi"}) {
+        loader = findCi(folder, name);
+        if (!loader.empty()) break;
+    }
+    if (loader.empty()) return {};
+    const std::string cfg = lower(readFile(findCi(folder, "grub.cfg"), 65536));
+    for (const auto &[uuid, title] : others) {
+        if (uuid.empty() || cfg.find(uuid) == std::string::npos) continue;
+        if (!title.empty()) return title;
+        std::string name = baseName(folder);   // "ubuntu" → "Ubuntu"
+        name[0] = char(std::toupper((unsigned char)name[0]));
+        return name;
+    }
+    return {};
+}
+
 // The start-up: Zirah's start file, systemd-boot, the menu's settings, the
 // firmware's boot entry, and Zirah's key queued for MokManager
 void setUpStart(const Disk &disk, const Source &src, const Part &esp, const Part *xbootldr, bool besideWindows, const std::string &code,
-                int from, int to)
+                int from, int to, const StartExtras &extra = {})
 {
     progress("bootsetup", from, 0, "Setting up start-up");
     const std::string espDir = newDir("esp");
@@ -1387,8 +1467,9 @@ void setUpStart(const Disk &disk, const Source &src, const Part &esp, const Part
     // chip's "nothing added at start". Repair writes it again (and removes
     // the credential an older Zirah left); nothing else removes it.
     run({"/bin/mkdir", "-p", ukiHome + "/loader/zirah"});
+    // "Choose my own" adds Your files' kind and size, and the places, a line each
     if (!writeText(ukiHome + "/" + kInstalledMark,
-                   "Zirah was installed on this disk by Install Zirah: its data partition is encrypted.\n"))
+                   "Zirah was installed on this disk by Install Zirah: its data partition is encrypted.\n" + extra.mark))
         fail("The start-up partition couldn’t be written to. Is it full?");
     unlink((ukiHome + "/" + kOldMark).c_str());
     // What the stick carries to the computer (install's "carry"), beside the mark
@@ -1404,7 +1485,17 @@ void setUpStart(const Disk &disk, const Source &src, const Part &esp, const Part
     if (besideWindows && !fallback.empty() && readFile(fallback, 8 << 20).find("#### LoaderInfo: systemd-boot") == std::string::npos) {
         keep = g_work + "/fallback.efi";
         run({"/bin/cp", "--", fallback, keep});
+        // Windows' own copy, when Windows is gone, gets Zirah's chain instead
+        const std::string bootmgfw = findPathCi(espDir, {"EFI", "Microsoft", "Boot", "bootmgfw.efi"});
+        if (extra.windowsGone && !bootmgfw.empty() && readFile(fallback, 8 << 20) == readFile(bootmgfw, 8 << 20)) {
+            unlink(keep.c_str());
+            keep.clear();
+        }
     }
+    // Windows removed ("Choose my own"): its start files go too, so the menu
+    // doesn't offer a Windows that isn't there
+    if (extra.windowsGone)
+        if (const std::string ms = findPathCi(espDir, {"EFI", "Microsoft"}); !ms.empty()) run({"/bin/rm", "-rf", "--one-file-system", "--", ms});
     std::vector<std::string> args{need("bootctl", "systemd-boot"), "install", "--esp-path=" + espDir, "--no-variables",
                                   "--make-entry-directory=no", "--graceful"};
     if (xbootldr) args.push_back("--boot-path=" + bootDir);
@@ -1442,9 +1533,26 @@ void setUpStart(const Disk &disk, const Source &src, const Part &esp, const Part
     // Beside Windows it shows for 5 seconds, with Windows in it.
     run({"/bin/mkdir", "-p", espDir + "/loader"});
     const std::string conf = std::string("# Zirah's start menu (Install Zirah). The newest Zirah starts")
-                             + (besideWindows ? " after 5 seconds;\n# Windows is in the menu.\ntimeout 5\n" : ";\n# hold Space while the computer starts for the menu.\ntimeout 0\n")
+                             + (besideWindows ? " after 5 seconds;\n# the other systems on the disk are in the menu.\ntimeout 5\n" : ";\n# hold Space while the computer starts for the menu.\ntimeout 0\n")
                              + "default zirah_*\neditor no\n";
     if (!writeText(espDir + "/loader/loader.conf", conf)) fail("The start menu’s settings couldn’t be written.");
+    // Other Linux systems that stay: systemd-boot finds Windows by itself, not them
+    if (!extra.others.empty())
+        if (const std::string efiDir = findCi(espDir, "EFI"); !efiDir.empty())
+            if (DIR *dd = opendir(efiDir.c_str())) {
+                std::vector<std::pair<std::string, std::string>> entries;
+                while (dirent *e = readdir(dd)) {
+                    const std::string n = e->d_name, l = lower(n);
+                    if (n[0] == '.' || l == "boot" || l == "microsoft" || l == "systemd" || l == "linux" || l == "zirah") continue;
+                    if (!std::regex_match(n, std::regex("^[A-Za-z0-9._-]{1,32}$")) || !isDir(efiDir + "/" + n)) continue;
+                    std::string loader;
+                    const std::string title = otherEntry(efiDir + "/" + n, extra.others, loader);
+                    if (!title.empty()) entries.emplace_back(l, "title " + title + "\nefi /EFI/" + n + "/" + baseName(loader) + "\n");
+                }
+                closedir(dd);
+                if (!entries.empty()) run({"/bin/mkdir", "-p", espDir + "/loader/entries"});
+                for (const auto &[name, text] : entries) writeText(espDir + "/loader/entries/zirah-also-" + name + ".conf", text);
+            }
     if (xbootldr) unmount(bootDir);
     unmount(espDir);
     progress("bootsetup", from + (to - from) / 2, 50, "Adding Zirah to the computer’s start list");
@@ -1468,6 +1576,11 @@ void setUpStart(const Disk &disk, const Source &src, const Part &esp, const Part
             pos = nl + 1;
             std::smatch m;
             if (std::regex_match(line, m, entry) && lower(line).find(esp.uuid) != std::string::npos) run({eb, "-q", "-b", m[1].str(), "-B"});
+            // Windows' own, when it was removed
+            static const std::regex any("^Boot([0-9A-Fa-f]{4})\\*?\\s.*$");
+            if (extra.windowsGone && std::regex_match(line, m, any) && lower(line).find(esp.uuid) != std::string::npos &&
+                lower(line).find("\\efi\\microsoft\\boot\\bootmgfw.efi") != std::string::npos)
+                run({eb, "-q", "-b", m[1].str(), "-B"});
         }
         const std::string loader = std::string("\\EFI\\zirah\\shim") + arch().efi + ".efi";
         const Result r = run({eb, "-q", "--create", "--disk", disk.path, "--part", std::to_string(esp.number), "--label", "Zirah", "--loader", loader});
@@ -1502,6 +1615,7 @@ bool canHoldFiles(const std::string &fs)
     return ok.count(fs) > 0;
 }
 bool mountForFiles(const Part &p, const std::string &dir, bool readOnly);
+std::string osName(const std::string &root);
 
 // How full each partition is that could take a copy of a person's files,
 // looked at read-only (a drive plugged in for Repair's "Copy your files")
@@ -1518,15 +1632,94 @@ void measure(Disk &d)
             p.used = (long long)((sv.f_blocks - sv.f_bfree) * sv.f_frsize);
             p.free = (long long)(u64(sv.f_bavail) * sv.f_frsize);
         }
+        if (p.fs != "vfat" && p.fs != "exfat" && p.fs != "ntfs") p.system = osName(dir);
         unmount(dir);
     }
 }
 
+// ---- what each part is ("Choose my own") ----
+
+// Marked the way Zirah marks its own parts (the Discoverable Partitions
+// types): Zirah's first start would take it for its own (systemd-repart
+// matches parts by type), or mount it (systemd-gpt-auto-generator: /home,
+// /srv, /var, /tmp, a second start-up partition). Swap isn't here: Zirah
+// starts with systemd.swap=no.
+bool markedLikeZirah(const Part &p)
+{
+    const ArchTypes &a = arch();
+    return p.type == a.usr || p.type == a.verity || p.type == a.sig || p.type == a.root || p.type == kXbootldr || p.type == kHome ||
+           p.type == kSrv || p.type == kVar || p.type == kTmp;
+}
+// For the app: esp, msr, winre, windows, bitlocker, conflict, swap, linux, data, other
+std::string roleOf(const Part &p, const Windows &w)
+{
+    if (markedLikeZirah(p)) return "conflict";
+    if (p.type == kEsp) return "esp";
+    if (p.type == kMsr) return "msr";
+    if (p.type == kWinRe) return "winre";
+    if (p.fs == "BitLocker") return "bitlocker";
+    if (w.found && p.path == w.partition) return "windows";
+    if (p.type == kSwap || p.fs == "swap") return "swap";
+    if (!p.system.empty()) return "linux";
+    return p.fs.empty() ? "other" : "data";
+}
+// Why "Choose my own" can't be used on a disk ("" if it can)
+std::string ownWhy(const Disk &d, bool isBoot)
+{
+    if (isBoot) return "Zirah runs from this disk.";
+    if (d.readOnly) return "This disk is read-only.";
+    if (d.size < g_minBytes) return "This disk is too small: Zirah needs " + gb(g_minBytes) + ".";
+    if (d.pttype != "gpt" && !d.parts.empty()) return "This disk starts the old way (MBR): only “Erase the disk” can install Zirah on it.";
+    return {};
+}
+
 // ---- the commands ----
+
+// How big the stick's start file is (as findSource() would copy it), so the
+// app can tell whether a start-up partition that stays has room for two of
+// them; 0 if it can't be read
+u64 stickUkiBytes()
+{
+    try {
+        Disk disk;
+        if (g_test) {
+            disk.path = g_testSource;
+        } else {
+            struct stat st{};
+            if (stat("/usr", &st) != 0 || major(st.st_dev) == 0) return 0;
+            std::set<std::string> under;
+            wholeDisks("/sys/dev/block/" + std::to_string(major(st.st_dev)) + ":" + std::to_string(minor(st.st_dev)), under);
+            if (under.size() != 1) return 0;
+            disk.path = *under.begin();
+        }
+        disk.name = sysName(disk.path);
+        readTable(disk);
+        for (const Part &p : disk.parts) {
+            if (p.type != kEsp) continue;
+            const std::string dir = newDir("uki-" + p.name);
+            if (!mountFs(p.path, dir, "vfat", true)) continue;
+            u64 biggest = 0;
+            const std::string linuxDir = findPathCi(dir, {"EFI", "Linux"});
+            if (DIR *d = linuxDir.empty() ? nullptr : opendir(linuxDir.c_str())) {
+                while (dirent *e = readdir(d)) {
+                    if (lower(e->d_name).rfind("zirah_", 0) != 0) continue;
+                    struct stat st{};
+                    if (stat((linuxDir + "/" + e->d_name).c_str(), &st) == 0) biggest = std::max(biggest, u64(st.st_size));
+                }
+                closedir(d);
+            }
+            unmount(dir);
+            if (biggest) return biggest;
+        }
+    } catch (const Failure &) {
+    }
+    return 0;
+}
 
 std::string disksJson()
 {
     const std::set<std::string> boot = bootDisks();
+    const u64 ukiBytes = stickUkiBytes();
     std::string out = "[";
     bool first = true;
     for (Disk &d : listDisks()) {
@@ -1562,6 +1755,8 @@ std::string disksJson()
         else if (besideMax < kMinBytes) why = "There isn’t room for Zirah beside Windows: it needs " + gb(kMinBytes) + ", and Windows can give " + gb(besideMax) + ".";
         else if (d.readOnly) why = "This disk is read-only.";
         const bool canBeside = why.empty();
+        const std::string whyOwn = ownWhy(d, isBoot);
+        const bool winShrinks = w.found && w.readable && !w.bitlocker && !w.hibernated && w.ntfsTools && w.size > w.minKeep;
         if (!first) out += ",";
         first = false;
         out += "{\"path\":" + q(d.path) + ",\"name\":" + q(d.name) + ",\"model\":" + q(d.model.empty() ? d.name : d.model) +
@@ -1573,12 +1768,15 @@ std::string disksJson()
             out += std::string(i ? "," : "") + "{\"path\":" + q(p.path) + ",\"number\":" + std::to_string(p.number) + ",\"fs\":" + q(p.fs) +
                    ",\"label\":" + q(p.label.empty() ? p.fsLabel : p.label) + ",\"type\":" + q(p.type) + ",\"start\":" + num(p.start) +
                    ",\"size\":" + num(p.size) + ",\"used\":" + (p.used >= 0 ? num(u64(p.used)) : "null") +
-                   ",\"free\":" + (p.free >= 0 ? num(u64(p.free)) : "null") + "}";
+                   ",\"free\":" + (p.free >= 0 ? num(u64(p.free)) : "null") + ",\"role\":" + q(roleOf(p, w)) +
+                   ",\"system\":" + q(p.system) + ",\"windowsBoot\":" + flag(p.type == kEsp && p.path == w.esp) +
+                   ",\"canShrink\":" + flag(winShrinks && p.path == w.partition) + "}";
         }
         out += "],\"windows\":{\"found\":" + flag(w.found) + ",\"version\":" + q(w.found ? (w.version.empty() ? "Windows" : w.version) : "") +
                ",\"bitlocker\":" + flag(w.bitlocker) + ",\"hibernated\":" + flag(w.hibernated) + ",\"fastStartup\":" + flag(w.fastStartup) +
                ",\"partition\":" + q(w.partition) + ",\"size\":" + num(w.size) + ",\"used\":" + num(w.used) + ",\"minSize\":" + num(w.minKeep) +
-               ",\"gapAfter\":" + num(w.gap) + ",\"espSize\":" + num(w.espSize) + ",\"espFree\":" + num(w.espFree) + "}";
+               ",\"gapAfter\":" + num(w.gap) + ",\"espSize\":" + num(w.espSize) + ",\"espFree\":" + num(w.espFree) +
+               ",\"readable\":" + flag(w.readable) + ",\"ntfsTools\":" + flag(w.ntfsTools) + "}";
         out += ",\"zirah\":{\"found\":" + flag(!f.slots.empty()) + ",\"versions\":[";
         for (size_t i = 0; i < f.versions.size(); ++i) out += std::string(i ? "," : "") + q(f.versions[i]);
         out += "],\"slots\":" + std::to_string(f.slots.size()) + ",\"dataBytes\":" + num(f.hasData ? f.data.size : 0) +
@@ -1588,7 +1786,10 @@ std::string disksJson()
                    ",\"triesDone\":" + std::to_string(f.kernels[i].done) + "}";
         out += "]}";
         out += ",\"freeBytes\":" + num(freeBytes) + ",\"minBytes\":" + num(kMinBytes) + ",\"canInstall\":" + flag(canErase) +
-               ",\"canInstallBeside\":" + flag(canBeside) + ",\"besideWhy\":" + q(why) + ",\"besideMaxBytes\":" + num(canBeside ? besideMax : 0) + "}";
+               ",\"canInstallBeside\":" + flag(canBeside) + ",\"besideWhy\":" + q(why) + ",\"besideMaxBytes\":" + num(canBeside ? besideMax : 0) +
+               ",\"canInstallOwn\":" + flag(whyOwn.empty()) + ",\"ownWhy\":" + q(whyOwn) + ",\"sector\":" + num(d.sector) +
+               ",\"firstUsable\":" + num(d.firstUsable) + ",\"lastUsable\":" + num(d.lastUsable) + ",\"ukiBytes\":" + num(ukiBytes) +
+               ",\"filesMinBytes\":" + num(kFilesMinBytes) + ",\"maxPlaces\":" + num(kMaxPlaces) + "}";
     }
     return out + "]";
 }
@@ -1612,6 +1813,39 @@ const Part *byLabel(const Disk &d, const std::string &type, const std::string &l
     for (const Part &p : d.parts)
         if (p.type == type && p.label == label) return &p;
     return nullptr;
+}
+
+// Windows' partition WIN made NEWSIZE big (whole MiB): ntfsresize --check,
+// a dry run, ntfsresize (it moves the files near its end inside the
+// partition), then the partition itself, from the same start; the table
+// read again. Beside Windows and "Choose my own".
+void shrinkWindowsTo(Disk &d, const Windows &w, const Part &winRef, u64 newSize)
+{
+    const Part win = winRef;   // d.parts is read again below
+    if (newSize >= win.size || newSize < w.minKeep)
+        fail("Windows needs to keep " + gb(w.minKeep) + "; that leaves Zirah at most " + gb(w.gap + (w.size - w.minKeep)) + ".");
+    const std::string nr = need("ntfsresize", "ntfs-3g");
+    progress("prepare", 2, 10, "Checking Windows’ disk before making it smaller");
+    Result r = run({nr, "--check", "--no-progress-bar", win.path});
+    if (r.status != 0) fail("Windows’ disk needs a check first (" + lastWords(r) + "). Start Windows, let it check the disk, shut it down fully, then try again. Nothing was changed.");
+    r = run({nr, "--no-action", "--no-progress-bar", "--size", std::to_string(newSize), win.path}, "y\n");
+    if (r.status != 0) fail("Windows can’t be made that small (" + lastWords(r) + "). Nothing was changed.");
+    progress("prepare", 4, 30, "Making Windows smaller: " + gb(w.size) + " → " + gb(newSize));
+    r = run({nr, "--no-progress-bar", "--size", std::to_string(newSize), win.path}, "y\n");
+    if (r.status != 0) fail("Making Windows smaller failed: " + lastWords(r) + ". Windows checks its disk at its next start.");
+    // Then its partition, from the same start
+    r = run({need("sfdisk", "fdisk"), "--no-reread", "-N", std::to_string(win.number), d.path},
+            "," + std::to_string(newSize / d.sector) + "\n");
+    Disk after = d;
+    readTable(after);
+    const Part *now = nullptr;
+    for (const Part &p : after.parts) if (p.number == win.number) now = &p;
+    if (r.status != 0 || !now || now->start != win.start || now->size != newSize)
+        fail("Windows was made smaller, but its partition couldn’t follow (" + lastWords(r) + "). Windows still starts; nothing else was changed.");
+    run({need("partx", "util-linux"), "-u", d.path});
+    settle();
+    readTable(d);
+    for (Part &p : d.parts) probe(p);
 }
 
 int install(const std::string &diskPath, const std::string &mode, const std::string &bytesArg, const std::string &code)
@@ -1656,31 +1890,9 @@ int install(const std::string &diskPath, const std::string &mode, const std::str
         needXbootldr = !windowsEsp.empty() && w.espFree < 2 * src.ukiBytes + 32 * MiB;
         const u64 shrink = want > w.gap ? roundUp(want - w.gap, MiB) : 0;
         if (shrink > 0) {
-            const u64 newSize = (win->size - shrink) / MiB * MiB;
-            if (shrink >= win->size || newSize < w.minKeep)
+            if (shrink >= win->size)
                 fail("Windows needs to keep " + gb(w.minKeep) + "; that leaves Zirah at most " + gb(w.gap + (w.size - w.minKeep)) + ".");
-            const std::string nr = need("ntfsresize", "ntfs-3g");
-            progress("prepare", 2, 10, "Checking Windows’ disk before making it smaller");
-            Result r = run({nr, "--check", "--no-progress-bar", win->path});
-            if (r.status != 0) fail("Windows’ disk needs a check first (" + lastWords(r) + "). Start Windows, let it check the disk, shut it down fully, then try again. Nothing was changed.");
-            r = run({nr, "--no-action", "--no-progress-bar", "--size", std::to_string(newSize), win->path}, "y\n");
-            if (r.status != 0) fail("Windows can’t be made that small (" + lastWords(r) + "). Nothing was changed.");
-            progress("prepare", 4, 30, "Making Windows smaller: " + gb(w.size) + " → " + gb(newSize));
-            r = run({nr, "--no-progress-bar", "--size", std::to_string(newSize), win->path}, "y\n");
-            if (r.status != 0) fail("Making Windows smaller failed: " + lastWords(r) + ". Windows checks its disk at its next start.");
-            // Then its partition, from the same start
-            r = run({need("sfdisk", "fdisk"), "--no-reread", "-N", std::to_string(win->number), d.path},
-                    "," + std::to_string(newSize / d.sector) + "\n");
-            Disk after = d;
-            readTable(after);
-            const Part *now = nullptr;
-            for (const Part &p : after.parts) if (p.number == win->number) now = &p;
-            if (r.status != 0 || !now || now->start != win->start || now->size != newSize)
-                fail("Windows was made smaller, but its partition couldn’t follow (" + lastWords(r) + "). Windows still starts; nothing else was changed.");
-            run({need("partx", "util-linux"), "-u", d.path});
-            settle();
-            readTable(d);
-            for (Part &p : d.parts) probe(p);
+            shrinkWindowsTo(d, w, *win, (win->size - shrink) / MiB * MiB);
         }
         progress("prepare", 6, 50, "Windows has room for Zirah beside it");
     }
@@ -1737,6 +1949,375 @@ int install(const std::string &diskPath, const std::string &mode, const std::str
         for (const Part &p : d.parts) if (p.type == kEsp) { esp = &p; break; }
     if (!esp) fail("There’s no start-up partition on the disk.");
     setUpStart(d, src, *esp, xb, beside, code, 92, 99);
+    progress("done", 100, 100, "Zirah " + src.version + " is on " + (d.model.empty() ? d.path : d.model));
+    emit("{\"ok\":true,\"version\":" + q(src.version) + ",\"disk\":" + q(d.path) + ",\"mok\":" + q(g_mok) + carriedJson() + "}");
+    return 0;
+}
+
+// ---- "Choose my own" (install DISK own 0 MOKCODE [carry]) ----
+
+struct OwnPlace { std::string kind, name; u64 bytes = 0; };
+struct OwnLayout
+{
+    std::set<int> remove;
+    int shrinkPart = 0;
+    u64 shrinkTo = 0, room = 0, files = 0;   // files 0: all the room left
+    bool roomSet = false;
+    std::string format = "ext4";
+    std::vector<OwnPlace> places;
+};
+u64 bytesOf(const std::string &s, const std::string &what)
+{
+    if (!std::regex_match(s, std::regex("^[0-9]{1,16}$"))) fail(what + " isn’t a number.");
+    return std::strtoull(s.c_str(), nullptr, 10);
+}
+// The first `n` characters of UTF-8 text (exFAT's label: 15), as Disks cuts them
+std::string firstChars(const std::string &s, size_t n)
+{
+    size_t i = 0, count = 0;
+    while (i < s.size() && count < n) {
+        const unsigned char c = (unsigned char)s[i];
+        i += c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
+        ++count;
+    }
+    return s.substr(0, std::min(i, s.size()));
+}
+// A place's name, by Disks' rules (zirah-parts-helper checkName)
+std::string placeName(const std::string &raw)
+{
+    const std::string n = trim(raw);
+    if (n.empty() || n.size() > 64) fail("Give each place a name of up to 40 letters.");
+    if (n[0] == '.') fail("A place’s name can’t start with a dot.");
+    for (unsigned char c : n)
+        if (c < 0x20 || c == '/' || c == '"' || c == '\\' || c == 0x7F) fail("A place’s name can’t have / \\ or \" in it.");
+    return n;
+}
+OwnLayout readLayout()
+{
+    OwnLayout l;
+    for (const auto &[key, value] : g_input) {
+        if (key == "remove") {
+            l.remove.insert(int(bytesOf(value, "A part’s number") & 0x7fffffff));
+        } else if (key == "shrink") {
+            const size_t sp = value.find(' ');
+            if (sp == std::string::npos) fail("Making Windows smaller needs its part’s number and a size.");
+            l.shrinkPart = int(bytesOf(value.substr(0, sp), "A part’s number") & 0x7fffffff);
+            l.shrinkTo = bytesOf(value.substr(sp + 1), "Windows’ new size") / MiB * MiB;
+        } else if (key == "room") {
+            l.room = bytesOf(value, "Zirah’s room");
+            l.roomSet = true;
+        } else if (key == "format") {
+            if (value != "ext4" && value != "btrfs" && value != "xfs") fail("Your files is ext4, btrfs or XFS.");
+            l.format = value;
+        } else if (key == "files") {
+            l.files = bytesOf(value, "Your files’ size") / MiB * MiB;
+        } else if (key == "place") {
+            const size_t a = value.find(' '), b = a == std::string::npos ? a : value.find(' ', a + 1);
+            if (b == std::string::npos) fail("A place needs a kind, a size and a name.");
+            OwnPlace p{value.substr(0, a), placeName(value.substr(b + 1)), bytesOf(value.substr(a + 1, b - a - 1), "A place’s size") / MiB * MiB};
+            if (p.kind != "zirah" && p.kind != "shared") fail("A place is “zirah” (encrypted) or “shared” (exFAT).");
+            if (p.bytes < GiB) fail("A place needs at least 1 GB.");
+            for (const OwnPlace &o : l.places)
+                if (lower(o.name) == lower(p.name)) fail("Two places can’t have the same name: “" + p.name + "”.");
+            l.places.push_back(p);
+        }
+    }
+    if (!l.roomSet) fail("Which room Zirah may use wasn’t said.");
+    if (l.places.size() > kMaxPlaces) fail("At most " + std::to_string(kMaxPlaces) + " extra places can be made while installing; Disks makes more later.");
+    return l;
+}
+std::string newUuid()
+{
+    unsigned char raw[16];
+    if (getrandom(raw, sizeof raw, 0) != sizeof raw) fail("No random numbers for a new part’s ID.");
+    raw[6] = (raw[6] & 0x0F) | 0x40;
+    raw[8] = (raw[8] & 0x3F) | 0x80;
+    char s[40];
+    std::snprintf(s, sizeof s, "%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x", raw[0], raw[1], raw[2], raw[3], raw[4], raw[5],
+                  raw[6], raw[7], raw[8], raw[9], raw[10], raw[11], raw[12], raw[13], raw[14], raw[15]);
+    return s;
+}
+
+// Your files isn't made here: the installed Zirah's first start makes it
+// (encrypted, locked to the chip), as it does after Erase and beside
+// Windows. The mark tells it the kind (format=) and where it goes: its
+// systemd-repart puts a new part into the smallest empty piece of the disk
+// it fits in, so Your files asks for its whole piece (files-min, and with a
+// size of its own files-max and the rest as padding after it, files-pad),
+// less 16 MiB, and no other empty piece may be just that big. Later starts
+// keep files-max, so the empty space after it stays empty until Disks
+// grows Your files into it.
+int installOwn(const std::string &diskPath, const std::string &code)
+{
+    if (!std::regex_match(code, std::regex("^[0-9]{6}$"))) fail("The one-time code must be 6 digits.");
+    OwnLayout l = readLayout();
+    progress("prepare", 0, 0, "Looking at the disk");
+    Disk d = checkTarget(diskPath);
+    if (d.size < g_minBytes) fail(d.path + " is too small: Zirah needs " + gb(g_minBytes) + ", it has " + gb(d.size) + ".");
+    const std::string sf = need("sfdisk", "fdisk"), px = need("partx", "util-linux"), wipefs = need("wipefs", "util-linux");
+    need("bootctl", "systemd-boot");
+    const std::string mkvfat = need("mkfs.vfat", "dosfstools");
+    std::string mkexfat;
+    for (const OwnPlace &p : l.places)
+        if (p.kind == "shared") mkexfat = need("mkfs.exfat", "exfatprogs");
+    const ArchTypes &a = arch();
+    const Source src = findSource();
+    if (src.usr.size > kUsrBytes * 4) fail("The stick’s system is larger than Zirah’s place for it.");
+    const u64 usrBytes = std::max(kUsrBytes, roundUp(src.usr.size, MiB));
+    const u64 verityBytes = std::max(kVerityBytes, roundUp(src.verity.size, MiB));
+    const u64 sigBytes = std::max(kSigBytes, roundUp(src.sig.size, 4096));
+
+    // A disk without parts gets a GPT; one that starts the old way (MBR) with parts can't be shared
+    if (d.pttype != "gpt") {
+        if (!d.parts.empty()) fail("This disk starts the old way (MBR): only “Erase the disk” can install Zirah on it. Nothing was changed.");
+        const Result r = run({sf, "--no-reread", d.path}, "label: gpt\n");
+        if (r.status != 0) fail("The disk couldn’t get a partition table (" + lastWords(r) + ").");
+        settle();
+        readTable(d);
+        if (d.pttype != "gpt") fail("The disk’s new partition table didn’t read back.");
+    }
+
+    // What's there, what goes, what stays
+    Windows w = inspectWindows(d);
+    measure(d);
+    auto byNumber = [&d](int n) -> const Part * {
+        for (const Part &p : d.parts)
+            if (p.number == n) return &p;
+        return nullptr;
+    };
+    for (int n : l.remove)
+        if (!byNumber(n)) fail("Part " + std::to_string(n) + " isn’t on " + d.path + ". Nothing was changed.");
+    int winNumber = 0;
+    if (w.found && !w.partition.empty())
+        for (const Part &p : d.parts) if (p.path == w.partition) winNumber = p.number;
+    const bool windowsGoes = winNumber && l.remove.count(winNumber);
+    // With Windows go its reserved part and Recovery
+    if (windowsGoes)
+        for (const Part &p : d.parts) if (p.type == kMsr || p.type == kWinRe) l.remove.insert(p.number);
+    bool othersStay = false;
+    for (const Part &p : d.parts) if (!l.remove.count(p.number) && p.type != kEsp) othersStay = true;
+    std::map<std::string, std::string> others;   // what stays: file system UUID → its system (menu entries)
+    std::string onlySystem;
+    int systems = 0;
+    for (const Part &p : d.parts)
+        if (!l.remove.count(p.number) && !p.system.empty()) { onlySystem = p.system; ++systems; }
+    for (const Part &p : d.parts) {
+        const bool goes = l.remove.count(p.number) > 0;
+        if (goes && winNumber && !windowsGoes && (p.type == kMsr || p.type == kWinRe || p.path == w.esp))
+            fail("Windows’ own parts stay while Windows stays (" + p.path + "). Nothing was changed.");
+        if (goes && p.type == kEsp && othersStay)
+            fail("A start-up partition stays while other parts stay on the disk (" + p.path + "). Nothing was changed.");
+        if (!goes && markedLikeZirah(p))
+            fail(p.path + " is marked the way Zirah marks its own parts, so Zirah’s first start would take it for its own. Remove it, or pick another disk. Nothing was changed.");
+        if (!goes && !p.fsUuid.empty() && p.type != kEsp)
+            others[p.fsUuid] = !p.system.empty() ? p.system : systems == 1 ? onlySystem : std::string();
+    }
+    const std::string windowsEsp = w.esp;
+
+    // Windows made smaller: checked here, done once the whole plan is
+    const Part *winPart = winNumber ? byNumber(winNumber) : nullptr;
+    const bool shrinking = l.shrinkPart && winPart && l.shrinkTo < winPart->size;
+    if (l.shrinkPart) {
+        if (!winNumber || l.shrinkPart != winNumber) fail("Only Windows can be made smaller here. Nothing was changed.");
+        if (windowsGoes) fail("Windows can’t be removed and made smaller at once. Nothing was changed.");
+        if (w.bitlocker) fail("BitLocker is on. Turn it off in Windows first: Zirah can’t shrink a locked disk. Nothing was changed.");
+        if (w.hibernated) fail("Windows didn’t shut down fully (Fast Startup or hibernation). Start Windows, then hold Shift while you choose Shut down. Nothing was changed.");
+        if (!w.readable) fail("Windows’ partition couldn’t be read, so it isn’t made smaller. Nothing was changed.");
+        if (shrinking && (l.shrinkTo < w.minKeep))
+            fail("Windows needs to keep " + gb(w.minKeep) + ". Nothing was changed.");
+    }
+
+    // Zirah's start files: on a start-up partition that stays (Windows' first,
+    // as beside Windows), on one of their own when it lacks room for two, or
+    // on a new one when none stays. The same partition before and after the
+    // changes (sfdisk --delete keeps the others' numbers).
+    std::string espPath;
+    for (const Part &p : d.parts) if (p.type == kEsp && !l.remove.count(p.number) && p.path == windowsEsp) espPath = p.path;
+    if (espPath.empty())
+        for (const Part &p : d.parts) if (p.type == kEsp && !l.remove.count(p.number)) { espPath = p.path; break; }
+    bool needXb = false;
+    if (!espPath.empty()) {
+        const std::string dir = newDir("esp-room");
+        if (!mountFs(espPath, dir, "vfat", true)) fail("The start-up partition " + espPath + " couldn’t be read. Nothing was changed.");
+        struct statvfs sv{};
+        const u64 free = statvfs(dir.c_str(), &sv) == 0 ? u64(sv.f_bavail) * sv.f_frsize : 0;
+        unmount(dir);
+        needXb = free < 2 * src.ukiBytes + 32 * MiB;
+    }
+
+    // The layout, from the room's start: start-up, copy A, copy B; the places
+    // at its end; and what the first start reads (the mark's lines). Planned
+    // first on the disk as it will be, so a refusal comes before any change,
+    // then again on the real table once the parts are gone.
+    struct NewPart { u64 start = 0, size = 0; std::string type, name, uuid, attrs, role; };
+    struct Planned { std::vector<NewPart> parts; std::string mark; };
+    std::vector<std::string> placeUuids;
+    for (size_t i = 0; i < l.places.size(); ++i) placeUuids.push_back(newUuid());
+    const std::string ro = (src.usr.attrs.find("GUID:60") != std::string::npos) ? "GUID:60" : "";
+    auto planOn = [&](const Disk &dd) -> Planned {
+        Planned out;
+        // The room: the empty piece that holds the byte the app named
+        Gap room{0, 0};
+        for (const Gap &g : gaps(dd))
+            if (l.room >= g.start && l.room < g.start + g.size) room = g;
+        if (room.size == 0) fail("Zirah’s room isn’t empty space on the disk. Nothing was changed.");
+        if (room.size < g_minBytes) fail("Zirah needs " + gb(g_minBytes) + " in one piece; its room has " + gb(room.size) + ". Nothing was changed.");
+        u64 at = roundUp(room.start, MiB);
+        const u64 end = (room.start + room.size) / MiB * MiB;
+        auto add = [&](u64 size, const std::string &type, const std::string &name, const std::string &uuid, const std::string &attrs,
+                       const std::string &role) {
+            out.parts.push_back({at, size, type, name, uuid, attrs, role});
+            at = roundUp(at + size, MiB);
+        };
+        if (espPath.empty()) add(kBootBytes, kEsp, "ESP", "", "", "esp");
+        else if (needXb) add(kBootBytes, kXbootldr, "zirah-boot", "", "", "xbootldr");
+        add(usrBytes, a.usr, src.usr.label, src.usr.uuid, ro, "usr");
+        add(verityBytes, a.verity, src.verity.label, src.verity.uuid, ro, "verity");
+        add(sigBytes, a.sig, src.sig.label, src.sig.uuid, ro, "sig");
+        add(usrBytes, a.usr, "_empty", "", "", "usr-b");
+        add(verityBytes, a.verity, "_empty", "", "", "verity-b");
+        add(sigBytes, a.sig, "_empty", "", "", "sig-b");
+        const u64 sigBEnd = out.parts.back().start + out.parts.back().size;
+        u64 placesBytes = 0;
+        for (const OwnPlace &p : l.places) placesBytes += p.bytes;
+        if (placesBytes > end || end - placesBytes < at + kFilesMinBytes)
+            fail("The places leave Your files less than " + gb(kFilesMinBytes) + ". Make them smaller. Nothing was changed.");
+        const u64 placesStart = end - placesBytes;
+        out.mark = "format=" + l.format + "\n";
+        std::string placeLines;
+        u64 pat = placesStart;
+        for (size_t i = 0; i < l.places.size(); ++i) {
+            const OwnPlace &p = l.places[i];
+            out.parts.push_back({pat, p.bytes, p.kind == "zirah" ? kLinux : kMsData, p.name, placeUuids[i], "", "place-" + p.kind});
+            placeLines += "place=" + placeUuids[i] + " " + p.kind + " " + p.name + "\n";
+            pat += p.bytes;
+        }
+        const u64 area = placesStart - sigBEnd;   // the empty piece Your files gets at the first start
+        if (l.files && l.files < kFilesMinBytes) fail("Your files needs at least " + gb(kFilesMinBytes) + ". Nothing was changed.");
+        if (l.files > area - kFilesSlack) fail("Your files can be at most " + gb(area - kFilesSlack) + " here. Nothing was changed.");
+        const u64 wants = area - kFilesSlack;
+        if (l.files == 0) {
+            out.mark += "files-min=" + num(wants) + "\n";
+        } else {
+            out.mark += "files-min=" + num(l.files) + "\nfiles-max=" + num(l.files) + "\n";
+            if (wants > l.files) out.mark += "files-pad=" + num(wants - l.files) + "\n";
+        }
+        out.mark += placeLines;
+        if (out.mark.size() > 1800) fail("The places’ names are too long to note down for the first start. Make them shorter. Nothing was changed.");
+        for (const Gap &g : gaps(dd))
+            if (g.start != room.start && g.size >= wants && g.size < area + MiB)
+                fail("Another empty piece of this disk is almost as big as Your files’ room, so Zirah’s first start could put Your files there. "
+                     "Change Your files’ size, or a place’s, by a few GB. Nothing was changed.");
+        return out;
+    };
+    Disk after = d;
+    after.parts.erase(std::remove_if(after.parts.begin(), after.parts.end(), [&](const Part &p) { return l.remove.count(p.number) > 0; }),
+                      after.parts.end());
+    if (shrinking)
+        for (Part &p : after.parts) if (p.number == winNumber) p.size = l.shrinkTo;
+    const Planned first = planOn(after);
+
+    // Now the changes: Windows made smaller, the parts that go
+    if (shrinking) shrinkWindowsTo(d, w, *winPart, l.shrinkTo);
+    if (!l.remove.empty()) {
+        if (inUse(d.path)) fail("Something on " + d.path + " came into use. Nothing more was changed.");
+        progress("prepare", 6, 40, "Removing the parts you chose");
+        std::vector<std::string> args{sf, "--no-reread", "--delete", d.path};
+        for (int n : l.remove) args.push_back(std::to_string(n));
+        const Result r = run(args);
+        settle();
+        readTable(d);
+        for (int n : l.remove)
+            if (byNumber(n)) fail("The parts you chose couldn’t all be removed (" + lastWords(r) + ").");
+        run({px, "-u", d.path});
+        settle();
+    }
+    for (Part &p : d.parts) probe(p);
+    const Planned planned = planOn(d);
+    bool same = planned.parts.size() == first.parts.size();
+    for (size_t i = 0; same && i < planned.parts.size(); ++i)
+        same = planned.parts[i].start == first.parts[i].start && planned.parts[i].size == first.parts[i].size;
+    if (!same) fail("The disk didn’t come out as planned after the changes, so Zirah’s parts weren’t added. Start Install Zirah again to look at it.");
+    const std::vector<NewPart> &plan = planned.parts;
+    const std::string mark = planned.mark;
+
+    // The new parts, all at once
+    if (inUse(d.path)) fail("Something on " + d.path + " came into use. Nothing more was changed.");
+    progress("prepare", 8, 70, "Making Zirah’s parts");
+    std::string script;
+    for (const NewPart &p : plan) {
+        script += "start=" + num(p.start / d.sector) + ", size=" + num(p.size / d.sector) + ", type=" + p.type;
+        if (!p.uuid.empty()) script += ", uuid=" + p.uuid;
+        script += ", name=\"" + firstChars(p.name, 36) + "\"";   // GPT names hold 36 letters
+        if (!p.attrs.empty()) script += ", attrs=\"" + p.attrs + "\"";
+        script += "\n";
+    }
+    Result r = run({sf, "--no-reread", "--append", d.path}, script);
+    if (r.status != 0) fail("Zirah’s parts couldn’t be added to the partition table (" + lastWords(r) + ").");
+    run({px, "-a", d.path});
+    settle();
+    readTable(d);
+    std::map<std::string, Part> made;
+    std::vector<Part> placeParts;
+    for (const NewPart &np : plan) {
+        const Part *found = nullptr;
+        for (const Part &p : d.parts) if (p.start == np.start) found = &p;
+        if (!found || found->size != np.size || found->type != np.type) fail("Zirah’s parts aren’t in the partition table as written.");
+        if (!exists("/sys/class/block/" + found->name)) run({px, "-a", "--nr", std::to_string(found->number), d.path});
+        for (int i = 0; i < 40 && !exists(found->path); ++i) usleep(250 * 1000);
+        if (!exists(found->path)) fail(found->path + " didn’t appear. Start the computer from the stick again, then try again.");
+        if (np.role.rfind("place-", 0) == 0) placeParts.push_back(*found);
+        else made[np.role] = *found;
+        // Nothing old is found in a new part (copy A is written over whole)
+        if (np.role != "usr" && np.role != "verity" && np.role != "sig") run({wipefs, "-a", "-q", found->path});
+    }
+    progress("prepare", 8, 100, "Zirah’s parts are made");
+
+    // Copy A, block for block, then checked as Erase checks it
+    const u64 copyBytes = src.usr.size + src.verity.size + src.sig.size;
+    u64 copied = 0;
+    progress("copy", 8, 0, "Copying Zirah " + src.version);
+    int lastShown = -1;
+    const std::vector<std::pair<Part, std::string>> copies{{src.usr, "usr"}, {src.verity, "verity"}, {src.sig, "sig"}};
+    for (const std::pair<Part, std::string> &c : copies) {
+        const Part &from = c.first;
+        copyBlocks(from.path, made[c.second].path, from.size, [&](u64 doneHere) {
+            const int sp = copyBytes ? int(std::min<u64>(99, (copied + doneHere) * 100 / copyBytes)) : 50;
+            if (sp != lastShown) progress("copy", 8 + 64 * sp / 100, sp, "Copying Zirah " + src.version);
+            lastShown = sp;
+        });
+        copied += from.size;
+    }
+    progress("copy", 72, 100, "Copied, with room for a spare copy");
+    checkCopy(src, made["usr"], made["verity"], made["sig"], d.path, 72, 88);
+
+    // Its start-up partition, and the shared places (Windows and Macs read them from today)
+    progress("bootsetup", 88, 0, "Making the start-up part and the shared places");
+    if (made.count("esp")) {
+        r = run({mkvfat, "-F", "32", "-n", "ESP", made["esp"].path});
+        if (r.status != 0) fail("Zirah’s start-up part couldn’t be made (" + lastWords(r) + ").");
+    }
+    if (made.count("xbootldr")) {
+        r = run({mkvfat, "-F", "32", "-n", "ZIRAH-BOOT", made["xbootldr"].path});
+        if (r.status != 0) fail("Zirah’s start-up part couldn’t be made (" + lastWords(r) + ").");
+    }
+    for (size_t i = 0; i < placeParts.size(); ++i) {
+        if (l.places[i].kind != "shared") continue;
+        r = run({mkexfat, "-L", firstChars(l.places[i].name, 11), placeParts[i].path});   // exFAT labels hold 11 letters
+        if (r.status != 0) fail("The place “" + l.places[i].name + "” couldn’t be made (" + lastWords(r) + ").");
+    }
+    settle();
+
+    const Part *esp = nullptr, *xb = made.count("xbootldr") ? &made["xbootldr"] : nullptr;
+    if (made.count("esp")) esp = &made["esp"];
+    else
+        for (const Part &p : d.parts) if (p.path == espPath) esp = &p;
+    if (!esp) fail("There’s no start-up partition on the disk.");
+    StartExtras extra;
+    extra.mark = mark;
+    extra.windowsGone = windowsGoes;
+    extra.others = others;
+    setUpStart(d, src, *esp, xb, !made.count("esp"), code, 92, 99, extra);
     progress("done", 100, 100, "Zirah " + src.version + " is on " + (d.model.empty() ? d.path : d.model));
     emit("{\"ok\":true,\"version\":" + q(src.version) + ",\"disk\":" + q(d.path) + ",\"mok\":" + q(g_mok) + carriedJson() + "}");
     return 0;
@@ -1866,7 +2447,54 @@ bool mountForFiles(const Part &p, const std::string &dir, bool readOnly)
     std::string options;
     if (p.fs == "vfat") options = "utf8,shortname=mixed";
     else if (p.fs == "exfat") options = "iocharset=utf8";
-    return mountFs(p.path, dir, p.fs, readOnly, options);
+    if (mountFs(p.path, dir, p.fs, readOnly, options)) return true;
+    // Read-only, a journal that wasn't closed is left as it is (another
+    // system's that wasn't shut down cleanly)
+    if (readOnly && (p.fs == "ext4" || p.fs == "ext3")) return mountFs(p.path, dir, p.fs, true, "noload");
+    if (readOnly && p.fs == "xfs") return mountFs(p.path, dir, p.fs, true, "norecovery");
+    return false;
+}
+
+// The system a partition holds, from its os-release ("Ubuntu 22.04"): at
+// the top, or in btrfs's usual subvolumes. Only plain files: a link could
+// point anywhere on the stick.
+std::string osName(const std::string &root)
+{
+    for (const char *rel : {"usr/lib/os-release", "etc/os-release", "@/usr/lib/os-release", "@/etc/os-release", "root/usr/lib/os-release",
+                            "root/etc/os-release", "@rootfs/usr/lib/os-release"}) {
+        const std::string path = root + "/" + rel;
+        struct stat st{};
+        if (lstat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) continue;
+        // Each folder on the way must be a folder, not a link
+        bool plain = true;
+        for (size_t s = path.find('/', root.size() + 1); s != std::string::npos; s = path.find('/', s + 1)) {
+            struct stat ds{};
+            if (lstat(path.substr(0, s).c_str(), &ds) != 0 || !S_ISDIR(ds.st_mode)) { plain = false; break; }
+        }
+        if (!plain) continue;
+        const std::string text = readFile(path, 16384);
+        std::map<std::string, std::string> v;
+        size_t pos = 0;
+        while (pos < text.size()) {
+            size_t nl = text.find('\n', pos);
+            if (nl == std::string::npos) nl = text.size();
+            const std::string line = text.substr(pos, nl - pos);
+            pos = nl + 1;
+            const size_t eq = line.find('=');
+            if (eq == std::string::npos) continue;
+            std::string val = trim(line.substr(eq + 1));
+            if (val.size() >= 2 && (val[0] == '"' || val[0] == '\'') && val.back() == val[0]) val = val.substr(1, val.size() - 2);
+            v[line.substr(0, eq)] = val;
+        }
+        std::string name = v["NAME"].empty() ? v["PRETTY_NAME"] : v["NAME"];
+        if (name.empty()) continue;
+        if (!v["VERSION_ID"].empty() && name.find(v["VERSION_ID"]) == std::string::npos) name += " " + v["VERSION_ID"];
+        // Printable and short: it's shown as it is
+        std::string out;
+        for (unsigned char c : name) if (c >= 0x20 && c != 0x7f && c != '"' && c != '\\') out += char(c);
+        return out.substr(0, 48);
+    }
+    return {};
 }
 
 // The encrypted data partition, opened with libcryptsetup (which systemd
@@ -1937,6 +2565,20 @@ std::string unlockData(const Part &data, std::string &secret, bool readOnly = tr
     g_unlocked.name = name;
     settle();
     return "/dev/mapper/" + name;
+}
+
+// Your files' file system (ext4; btrfs or XFS since "Choose my own"),
+// mounted at DIR; its kind, or "" if it didn't mount. Read-only, a journal
+// that wasn't closed is left as it is.
+std::string mountData(const std::string &dev, const std::string &dir, bool readOnly)
+{
+    std::string fs;
+    if (const std::string bl = tool("blkid"); !bl.empty()) fs = trim(run({bl, "-p", "-o", "value", "-s", "TYPE", dev}).out);
+    if (fs != "btrfs" && fs != "xfs") fs = "ext4";
+    if (mountFs(dev, dir, fs, readOnly)) return fs;
+    if (readOnly && fs == "ext4" && mountFs(dev, dir, fs, true, "noload")) return fs;
+    if (readOnly && fs == "xfs" && mountFs(dev, dir, fs, true, "norecovery")) return fs;
+    return {};
 }
 
 struct CopyStats
@@ -2098,8 +2740,7 @@ int copyFiles(const std::string &diskPath, const std::string &targetPath)
     }
     progress("unlock", 5, 100, "Opened, read-only");
     const std::string from = newDir("files");
-    if (!mountFs(dev, from, "ext4", true) && !mountFs(dev, from, "ext4", true, "noload"))
-        fail("Your files couldn’t be read (the partition didn’t mount, even read-only).");
+    if (mountData(dev, from, true).empty()) fail("Your files couldn’t be read (the partition didn’t mount, even read-only).");
     const std::string home = from + "/home";
     std::vector<std::string> people;
     if (DIR *dd = opendir(home.c_str())) {
@@ -2219,10 +2860,17 @@ FilesHere filesOn(const std::string &diskPath)
     if (h.encrypted) {
         h.luks = luksFacts(h.data);
         if (!h.luks.dynamic) fail("Your files’ encryption has a fixed size, so its partition can’t get smaller.");
-    } else if (h.data.fs != "ext4") {
-        fail("Your files’ partition isn’t ext4 (" + (h.data.fs.empty() ? std::string("nothing found") : h.data.fs) + "), so it can’t get smaller here.");
+    } else if (h.data.fs == "xfs") {
+        failKind("xfs", "Your files is XFS, which can’t be made smaller.");
+    } else if (h.data.fs != "ext4" && h.data.fs != "btrfs") {
+        fail("Your files’ partition isn’t ext4 or btrfs (" + (h.data.fs.empty() ? std::string("nothing found") : h.data.fs) + "), so it can’t get smaller here.");
     }
     return h;
+}
+// ...and once it's open: XFS can only grow
+void canShrinkKind(const std::string &fs)
+{
+    if (fs == "xfs") failKind("xfs", "Your files is XFS, which can’t be made smaller. Disks can still grow it.");
 }
 // How small: what's used (the file system's own estimate, from resize2fs -P),
 // room to breathe (10% of it, at least 4 GiB), and the encryption's header
@@ -2259,13 +2907,15 @@ Room measureFiles(const FilesHere &h, const std::string &dev, const std::string 
     (void)dev;
     return r;
 }
-void finishRoom(Room &r, const FilesHere &h, const std::string &dev)
+void finishRoom(Room &r, const FilesHere &h, const std::string &dev, const std::string &fs)
 {
     u64 estimate = r.used;
-    const Result p = run({need("resize2fs", "e2fsprogs"), "-P", dev});
-    std::smatch m;
-    if (std::regex_search(p.out, m, std::regex("minimum size of the filesystem: ([0-9]+)")))
-        estimate = std::max(estimate, u64(std::strtoull(m[1].str().c_str(), nullptr, 10)) * r.block);
+    if (fs == "ext4") {
+        const Result p = run({need("resize2fs", "e2fsprogs"), "-P", dev});
+        std::smatch m;
+        if (std::regex_search(p.out, m, std::regex("minimum size of the filesystem: ([0-9]+)")))
+            estimate = std::max(estimate, u64(std::strtoull(m[1].str().c_str(), nullptr, 10)) * r.block);
+    }
     const u64 breathe = std::max<u64>(4 * GiB, r.used / 10);
     r.min = ((estimate + breathe + h.luks.offset + GiB - 1) / GiB) * GiB;
     r.max = h.data.size > GiB ? ((h.data.size - GiB) / MiB) * MiB : 0;
@@ -2291,11 +2941,12 @@ int filesRoom(const std::string &diskPath)
         wipe(secret);
     }
     const std::string dir = newDir("files");
-    if (!mountFs(dev, dir, "ext4", true) && !mountFs(dev, dir, "ext4", true, "noload"))
-        fail("Your files couldn’t be read (the partition didn’t mount, even read-only).");
+    const std::string fs = mountData(dev, dir, true);
+    if (fs.empty()) fail("Your files couldn’t be read (the partition didn’t mount, even read-only).");
+    canShrinkKind(fs);
     Room r = measureFiles(h, dev, dir);
     unmount(dir);
-    finishRoom(r, h, dev);
+    finishRoom(r, h, dev, fs);
     lockAgain();
     progress("done", 100, 100, "Measured");
     emit("{\"ok\":true," + roomJson(r) + "}");
@@ -2327,14 +2978,20 @@ int shrinkFiles(const std::string &diskPath, const std::string &bytesArg, const 
         wipe(secret);
     }
 
-    // Checked first, as resize2fs wants
-    progress("check", 8, 0, "Checking Your files");
-    const Result fsck = run({need("e2fsck", "e2fsprogs"), "-f", "-y", dev}, {}, {}, [] { progress("check", 10, 50, "Checking Your files"); });
-    if (fsck.status < 0 || fsck.status >= 4) fail("Checking Your files found something it couldn’t fix (" + lastWords(fsck) + "). Nothing was changed.");
+    std::string fs;
+    if (const std::string bl = tool("blkid"); !bl.empty()) fs = trim(run({bl, "-p", "-o", "value", "-s", "TYPE", dev}).out);
+    if (fs != "btrfs" && fs != "xfs") fs = "ext4";
+    canShrinkKind(fs);
+    // Checked first, as resize2fs wants (btrfs checks itself as it moves its files)
+    if (fs == "ext4") {
+        progress("check", 8, 0, "Checking Your files");
+        const Result fsck = run({need("e2fsck", "e2fsprogs"), "-f", "-y", dev}, {}, {}, [] { progress("check", 10, 50, "Checking Your files"); });
+        if (fsck.status < 0 || fsck.status >= 4) fail("Checking Your files found something it couldn’t fix (" + lastWords(fsck) + "). Nothing was changed.");
+    }
 
     // How small it may be, and whose it is; refused before anything is written
     const std::string dir = newDir("files");
-    if (!mountFs(dev, dir, "ext4", true)) fail("Your files couldn’t be opened after the check.");
+    if (mountData(dev, dir, true).empty()) fail("Your files couldn’t be opened after the check.");
     Room r = measureFiles(h, dev, dir);
     unmount(dir);
     // (a note of an earlier try whose partition never came is no one's)
@@ -2342,11 +2999,11 @@ int shrinkFiles(const std::string &diskPath, const std::string &bytesArg, const 
     for (const Part &p : h.disk.parts) here.insert(p.uuid);
     for (const std::string &n : r.names)
         if (lower(n) == lower(name)) fail("There’s already a place called “" + name + "”.");
-    finishRoom(r, h, dev);
+    finishRoom(r, h, dev, fs);
     if (bytes < r.min) fail("Your files needs at least " + gb(r.min) + ": what’s in it, and room to breathe.");
 
     // The note for the next start, with the new partition's ID, chosen here so the note can name it
-    if (!mountFs(dev, dir, "ext4", false)) fail("Your files couldn’t be opened to write a note in them.");
+    if (mountData(dev, dir, false).empty()) fail("Your files couldn’t be opened to write a note in them.");
     unsigned char raw[16];
     if (getrandom(raw, sizeof raw, 0) != sizeof raw) { unmount(dir); fail("No random numbers for the new part’s ID."); }
     raw[6] = (raw[6] & 0x0F) | 0x40;
@@ -2374,11 +3031,35 @@ int shrinkFiles(const std::string &diskPath, const std::string &bytesArg, const 
     progress("shrink", 15, 0, "Making Your files smaller: moving files from its end");
     const u64 fsKiB = (bytes - h.luks.offset) / 1024 / 4 * 4;
     auto started = std::chrono::steady_clock::now();
-    const Result rs = run({need("resize2fs", "e2fsprogs"), dev, std::to_string(fsKiB) + "K"}, {}, {}, [&] {
+    auto shrinkTick = [&] {
         const int secs = int(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - started).count());
         progress("shrink", 15 + std::min(60, secs / 10), std::min(95, secs / 6), "Making Your files smaller: moving files from its end");
-    });
-    if (rs.status != 0) fail("Your files couldn’t be made that small (" + lastWords(rs) + "). Its partition wasn’t changed; Zirah grows it back at its next start.");
+    };
+    if (fs == "btrfs") {
+        // btrfs gets smaller while it's open: the kernel moves its files (BTRFS_IOC_RESIZE),
+        // in a child, so the progress lines keep coming
+        if (mountData(dev, dir, false).empty()) fail("Your files couldn’t be opened to make it smaller.");
+        const pid_t pid = fork();
+        if (pid == 0) {
+            const int fd = open(dir.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+            btrfs_ioctl_vol_args args{};
+            std::snprintf(args.name, sizeof args.name, "1:%llu", (unsigned long long)fsKiB * 1024);
+            _exit(fd >= 0 && ioctl(fd, BTRFS_IOC_RESIZE, &args) == 0 ? 0 : (errno & 0x7f) ? (errno & 0x7f) : 1);
+        }
+        int status = 0;
+        while (pid > 0 && waitpid(pid, &status, WNOHANG) == 0) {
+            usleep(330 * 1000);
+            shrinkTick();
+        }
+        unmount(dir);
+        const int why = pid > 0 && WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+        if (why != 0)
+            fail(std::string("Your files couldn’t be made that small (") + (why > 0 ? std::strerror(why) : "it stopped") +
+                 "). Its partition wasn’t changed; Zirah grows it back at its next start.");
+    } else {
+        const Result rs = run({need("resize2fs", "e2fsprogs"), dev, std::to_string(fsKiB) + "K"}, {}, {}, shrinkTick);
+        if (rs.status != 0) fail("Your files couldn’t be made that small (" + lastWords(rs) + "). Its partition wasn’t changed; Zirah grows it back at its next start.");
+    }
     sync();
     lockAgain();
 
@@ -2445,14 +3126,17 @@ int main(int argc, char **argv)
     try {
         privateMounts();
         if (a.size() == 1 && a[0] == "list-disks") { emit(disksJson()); code = 0; }
-        else if (a.size() == 5 && a[0] == "install") code = install(a[1], a[2], a[3], a[4]);
-        else if (a.size() == 6 && a[0] == "install" && a[5] == "carry") { readCarry(); code = install(a[1], a[2], a[3], a[4]); }
+        else if (!a.empty() && a[0] == "install" && (a.size() == 5 || (a.size() == 6 && a[5] == "carry"))) {
+            if (a[2] == "own" || a.size() == 6) readInput();
+            if (a.size() == 6) readCarry();
+            code = a[2] == "own" ? installOwn(a[1], a[4]) : install(a[1], a[2], a[3], a[4]);
+        }
         else if ((a.size() == 2 || a.size() == 3) && a[0] == "repair") code = repair(a[1], a.size() == 3 ? a[2] : "");
         else if (a.size() == 3 && a[0] == "copy-files") code = copyFiles(a[1], a[2]);
         else if (a.size() == 2 && a[0] == "files-room") code = filesRoom(a[1]);
         else if (a.size() == 5 && a[0] == "shrink-files") code = shrinkFiles(a[1], a[2], a[3], a[4]);
         else {
-            emit("{\"error\":" + q("usage: zirah-install-helper list-disks | install DISK erase|beside BYTES MOKCODE [carry] | repair DISK [MOKCODE] | copy-files DISK PARTITION | files-room DISK | shrink-files DISK BYTES zirah|shared NAME") + "}");
+            emit("{\"error\":" + q("usage: zirah-install-helper list-disks | install DISK erase|beside|own BYTES MOKCODE [carry] | repair DISK [MOKCODE] | copy-files DISK PARTITION | files-room DISK | shrink-files DISK BYTES zirah|shared NAME") + "}");
             code = 2;
         }
     } catch (const Failure &f) {

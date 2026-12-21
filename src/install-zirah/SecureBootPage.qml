@@ -22,6 +22,10 @@ Item {
     readonly property var deep: Look.deep(Look.installHue)
     readonly property string model: host && host.disk ? host.disk.model : ""
     readonly property bool beside: host && host.mode === "beside"
+    // Choose my own: the parts chosen to go (red when something goes), another system kept for the menu
+    readonly property bool own: host && host.mode === "own"
+    readonly property bool ownRemoves: own && host.own.removed.length > 0
+    readonly property bool otherKept: beside || (own && (host.own.systemsKept().length > 0 || (!host.own.windowsGoes && !!host.own.win)))
     readonly property string spaced: Setup.code.split("").join(" ")
 
     Column {
@@ -94,7 +98,7 @@ Item {
                                 Rectangle { visible: !Look.mono; width: 3; height: parent.height; color: "#DDAE48" }
                                 Text { x: 12; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Zirah %1").arg(Setup.facts.version || ""); color: Look.mono ? "#000000" : "#FBE6A0"; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
                             }
-                            Text { visible: page.beside; x: 12; text: qsTr("Windows"); color: "#C9CED6"; font.family: Theme.t.font; font.pixelSize: Theme.fs(13) }
+                            Text { visible: page.otherKept; x: 12; text: page.own && (!page.host.own.win || page.host.own.windowsGoes) ? (page.host.own.systemsKept()[0] || "") : qsTr("Windows"); color: "#C9CED6"; font.family: Theme.t.font; font.pixelSize: Theme.fs(13) }
                         }
                     }
                 }
@@ -256,11 +260,12 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         text: page.beside ? qsTr("Next: Zirah makes Windows smaller and installs beside it. About 6 minutes.")
-                          : qsTr("Next: Zirah erases %1 and installs. About 6 minutes.").arg(page.model)
+              : page.own ? qsTr("Next: Zirah makes the changes you checked on %1 and installs. About 6 minutes.").arg(page.model)
+              : qsTr("Next: Zirah erases %1 and installs. About 6 minutes.").arg(page.model)
         Btn { text: qsTr("Back"); onClicked: page.host.backward("secureboot") }
         Btn {
-            text: page.beside ? qsTr("Install beside Windows") : qsTr("Erase and install")
-            kind: page.beside ? "primary" : "danger"
+            text: page.beside ? qsTr("Install beside Windows") : page.own ? qsTr("Install") : qsTr("Erase and install")
+            kind: page.beside || (page.own && !page.ownRemoves) ? "primary" : "danger"
             pad: 20
             enabled: !!(page.host && page.host.disk)
             onClicked: page.host.startInstall()

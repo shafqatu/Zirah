@@ -39,15 +39,23 @@
 //       Your files (the data partition) grows into the empty space right
 //       after it, while Zirah runs: the spare partition table goes to the
 //       disk's end, then the partition, its encryption (with the management
-//       key) and its ext4, in that order. Zirah's start-up would grow it
-//       too (systemd-repart); this does it now.
+//       key) and its file system (ext4 with resize2fs; btrfs and XFS, which
+//       Install Zirah's "Choose my own" can make, with systemd-growfs), in
+//       that order. Zirah's start-up would grow it too (systemd-repart),
+//       unless Install Zirah gave it a size of its own; this does it now.
 //   restart-to-stick DISK
 //       The next start (only the next) goes to the Zirah USB stick DISK:
 //       an entry in the firmware's start list and BootNext. Repair there
 //       makes Your files smaller (install-helper shrink-files).
 //   open-places
-//       At start-up (zirah-places.service; polkit has no action for it):
-//       every place opened and mounted for its owner.
+//       At start-up (zirah-places.service; polkit has no action for it), and
+//       by Welcome once it has made the first account: every place opened
+//       and mounted for its owner. First the places Install Zirah's "Choose
+//       my own" made (the install mark's place= lines, which the initrd
+//       copied to /run/zirah-start/installed), once there's an account to
+//       own them: shared ones (exFAT already) written down, Zirah-only ones
+//       (a blank partition) encrypted and formatted; only partitions on the
+//       disk Zirah runs from, only once (installer-places-taken).
 //
 // Changes print {"stage":"…","pct":N,"message":"…"} lines as they go, then
 // {"ok":true,…} or {"error":"…"}. Tools it needs and can't find are named.
@@ -62,6 +70,7 @@
 #include <sys/random.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <sys/vfs.h>
 #include <sys/sysmacros.h>
 #include <sys/types.h>
 #include <sys/utsname.h>
@@ -118,6 +127,9 @@ constexpr const char *kPendingFile = "/var/lib/zirah/disk/pending.json";
 // The disk key's management slot (zirah-disk-helper): how the running system gets into LUKS
 constexpr const char *kManagementKey = "/var/lib/zirah/disk/management.key";
 constexpr const char *kStickEntry = "Zirah USB stick (Repair)";
+// Install Zirah's mark as the initrd copied it, and the note that its places were taken
+constexpr const char *kInstallMark = "/run/zirah-start/installed";
+constexpr const char *kInstallerPlacesTaken = "/var/lib/zirah/disk/installer-places-taken";
 
 struct Failure { std::string why; };
 [[noreturn]] void fail(const std::string &why) { throw Failure{why}; }
@@ -1213,6 +1225,19 @@ long long ext4Used(const std::string &dev)
     return count && size && freeB <= count ? (long long)((count - freeB) * size) : -1;
 }
 
+// Your files' kind, as it's open at /: ext4, btrfs or xfs
+std::string rootFs()
+{
+    struct statfs sf{};
+    if (statfs("/", &sf) != 0) return {};
+    switch (static_cast<unsigned long>(sf.f_type)) {
+    case 0xEF53: return "ext4";
+    case 0x9123683EUL: return "btrfs";
+    case 0x58465342UL: return "xfs";
+    default: return {};
+    }
+}
+
 int look()
 {
     privateMounts();
@@ -1334,7 +1359,7 @@ int look()
         probe(x);
         if (x.fs == "crypto_LUKS") rootEncrypted = true;
     }
-    out += "],\"rootEncrypted\":" + flag(rootEncrypted) + ",\"managed\":" + flag(exists(kManagementKey)) + "}";
+    out += "],\"rootEncrypted\":" + flag(rootEncrypted) + ",\"rootFs\":" + q(rootFs()) + ",\"managed\":" + flag(exists(kManagementKey)) + "}";
     emit(out);
     return 0;
 }
@@ -1578,7 +1603,14 @@ int growFiles()
         if (!luksGrow(dev.substr(12), why)) fail("The part grew, but its encryption couldn’t follow (" + why + "). Restart: it grows the rest at start-up.");
     }
     progress("fs", 65, "Growing its file system");
-    r = run({need("resize2fs", "e2fsprogs"), dev});
+    const std::string kind = rootFs();
+    if (kind == "btrfs" || kind == "xfs") {
+        const char *growfs = "/usr/lib/systemd/systemd-growfs";
+        if (access(growfs, X_OK) != 0) fail("systemd-growfs isn’t on this system. Restart: it grows the rest at start-up.");
+        r = run({growfs, "/"});
+    } else {
+        r = run({need("resize2fs", "e2fsprogs"), dev});
+    }
     if (r.status != 0) fail("The part grew, but its file system couldn’t follow (" + lastWords(r) + "). Restart: it grows the rest at start-up.");
     progress("done", 100, "Your files is " + gb(files.size));
     emit("{\"ok\":true,\"size\":" + num(files.size) + "}");
@@ -1670,9 +1702,68 @@ void makePending()
     unlink(kPendingFile);
 }
 
+// The places Install Zirah's "Choose my own" made (see the top): once the
+// first account exists, which owns them
+void takeInstallerPlaces()
+{
+    if (exists(kInstallerPlacesTaken)) return;
+    const std::string mark = readFile(kInstallMark, 4096);
+    if (mark.find("\nplace=") == std::string::npos) return;
+    // The first account (Welcome's: an administrator), not the guest
+    uid_t owner = 0;
+    setpwent();
+    while (const passwd *pw = getpwent())
+        if (pw->pw_uid >= 1000 && pw->pw_uid < 60000 && std::string(pw->pw_name) != "zirah-guest" && (!owner || pw->pw_uid < owner))
+            owner = pw->pw_uid;
+    endpwent();
+    if (!owner) return;
+    std::set<std::string> ours, disks;
+    under("/", ours, disks);
+    if (disks.size() != 1) return;
+    const Disk d = diskAt(*disks.begin());
+    std::vector<Place> places = loadPlaces();
+    static const std::regex line("^place=([0-9a-f-]{36}) (zirah|shared) (.+)$");
+    size_t pos = 0;
+    while (pos < mark.size()) {
+        size_t nl = mark.find('\n', pos);
+        if (nl == std::string::npos) nl = mark.size();
+        const std::string text = mark.substr(pos, nl - pos);
+        pos = nl + 1;
+        std::smatch m;
+        if (!std::regex_match(text, m, line)) continue;
+        const std::string uuid = m[1].str(), kind = m[2].str();
+        std::string name;
+        try { name = checkName(m[3].str()); } catch (const Failure &) { continue; }
+        const Part *found = nullptr;
+        for (const Part &p : d.parts)
+            if (p.uuid == uuid) found = &p;
+        bool known = false;
+        for (const Place &pl : places) if (pl.uuid == uuid) known = true;
+        if (!found || known) continue;
+        Part part = *found;
+        probe(part);
+        try {
+            if (kind == "shared" && part.fs == "exfat") {
+                places.push_back({uuid, name, kind, owner});
+                savePlaces(places);
+            } else if (kind == "zirah" && part.fs.empty()) {
+                makePlaceInner(part, kind, name, owner);
+                places = loadPlaces();
+            } else {
+                std::fprintf(stderr, "Install Zirah’s place %s holds %s; left alone\n", name.c_str(), part.fs.empty() ? "nothing" : part.fs.c_str());
+            }
+        } catch (const Failure &f) {
+            std::fprintf(stderr, "Install Zirah’s place %s: %s\n", name.c_str(), f.why.c_str());
+        }
+    }
+    makeDiskDir();
+    writeFile(kInstallerPlacesTaken, "taken\n", 0600);
+}
+
 int openPlaces()
 {
     makePending();
+    takeInstallerPlaces();
     for (const Place &p : loadPlaces()) {
         const std::string why = openPlace(p);
         if (!why.empty()) std::fprintf(stderr, "%s: %s\n", p.name.c_str(), why.c_str());
