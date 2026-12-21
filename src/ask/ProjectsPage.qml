@@ -35,13 +35,33 @@ Item {
     readonly property var fits: p ? fitOf(p.files || [], host && host.chat ? host.chat.fileRoom - 1500 : 12000) : []
     readonly property var chats: p ? AiHistory.chats.filter(c => c.project === p.id) : []
 
-    function save(patch) {
-        if (!p) return
-        const id = AiHistory.saveProject(Object.assign({ id: p.id, name: p.name, about: p.about || "", hue: p.hue || "",
-                                                         instructions: p.instructions || "", files: (p.files || []).map(f => ({ name: f.name, kind: f.kind, kindWord: f.kindWord,
+    function save(patch) { saveTo(p, patch) }
+    function saveTo(q, patch) {
+        if (!q) return
+        const id = AiHistory.saveProject(Object.assign({ id: q.id, name: q.name, about: q.about || "", hue: q.hue || "",
+                                                         instructions: q.instructions || "", files: (q.files || []).map(f => ({ name: f.name, kind: f.kind, kindWord: f.kindWord,
                                                                                                                                 bytes: f.bytes, pages: f.pages, partWord: f.partWord })) }, patch))
         if (id === "") host.toast(qsTr("The project couldn’t be saved: is your keyring open?"))
     }
+    // The instructions box holds one project's instructions (insFor). They are
+    // saved 600 ms after the last key, on leaving the box, the project or the
+    // page, and before "New chat in …" starts a chat with them.
+    property string insFor: ""
+    function saveInstructions() {
+        insTimer.stop()
+        const q = insFor === "" ? null : list.find(x => x.id === insFor)
+        if (q && ins.text !== (q.instructions || "")) saveTo(q, { instructions: ins.text })
+    }
+    onOpenIdChanged: {
+        saveInstructions()
+        const q = list.find(x => x.id === openId)
+        insFor = q ? q.id : ""
+        ins.text = q ? (q.instructions || "") : ""
+    }
+    onVisibleChanged: if (!visible) saveInstructions()
+    Component.onDestruction: saveInstructions()
+    Timer { id: insTimer; interval: 600; onTriggered: page.saveInstructions() }
+
     // Files to add: read on this computer, then kept with the project
     property var reading: []                // [{name, job}]
     property string readJob: ""
@@ -266,7 +286,7 @@ Item {
                         primary: true
                         icon: Look.icons.plus
                         text: page.p ? qsTr("New chat in %1").arg(page.p.name) : ""
-                        onClicked: page.host.newChat(page.p.id)
+                        onClicked: { page.saveInstructions(); page.host.newChat(page.p.id) }
                     }
                     IconButton {
                         id: projMore
@@ -304,15 +324,16 @@ Item {
                                 objectName: "projectInstructions"
                                 x: 12; y: 12
                                 width: parent.width - 24
+                                // the whole frame: a click below the last line still lands in it
+                                height: Math.max(implicitHeight, parent.height - 24)
                                 wrapMode: TextEdit.Wrap
                                 textFormat: TextEdit.PlainText
                                 selectByMouse: true
                                 color: Theme.c.fieldText
                                 font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
                                 Accessible.name: qsTr("Instructions")
-                                text: page.p ? (page.p.instructions || "") : ""
-                                onTextChanged: if (length > 2000) remove(2000, length)
-                                onActiveFocusChanged: if (!activeFocus && page.p && text !== (page.p.instructions || "")) page.save({ instructions: text })
+                                onTextChanged: { if (length > 2000) remove(2000, length); insTimer.restart() }
+                                onActiveFocusChanged: if (!activeFocus) page.saveInstructions()
                                 Text {
                                     anchors.fill: parent
                                     visible: ins.text === ""
