@@ -23,10 +23,18 @@ Item {
         card.forceActiveFocus()
     }
     function close() {
-        if (about.text !== AiHistory.about) AiHistory.setProfile(about.text, AiHistory.ownStyle)
+        saveAbout()
         visible = false
         if (host) host.settingsOpen = false
     }
+    // About you: saved 600 ms after the last key, on leaving the box and on closing
+    function saveAbout() {
+        aboutTimer.stop()
+        if (about.text !== AiHistory.about) AiHistory.setProfile(about.text, AiHistory.ownStyle)
+    }
+    onVisibleChanged: if (!visible) saveAbout()
+    Component.onDestruction: saveAbout()
+    Timer { id: aboutTimer; interval: 600; onTriggered: sheet.saveAbout() }
     // Shorter keeping deletes the chats older than that now: asked first
     function keep(n) {
         if (n === AiHistory.keepDays) return
@@ -94,14 +102,16 @@ Item {
                                 objectName: "aboutYou"
                                 x: 12; y: 12
                                 width: parent.width - 24
+                                // the whole frame: a click below the last line still lands in it
+                                height: Math.max(implicitHeight, parent.height - 24)
                                 wrapMode: TextEdit.Wrap
                                 textFormat: TextEdit.PlainText
                                 selectByMouse: true
                                 color: Theme.c.fieldText
                                 font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
                                 Accessible.name: qsTr("About you")
-                                onTextChanged: if (length > 1000) remove(1000, length)
-                                onActiveFocusChanged: if (!activeFocus && text !== AiHistory.about) AiHistory.setProfile(text, AiHistory.ownStyle)
+                                onTextChanged: { if (length > 1000) remove(1000, length); if (sheet.visible) aboutTimer.restart() }
+                                onActiveFocusChanged: if (!activeFocus) sheet.saveAbout()
                                 Text {
                                     anchors.fill: parent
                                     visible: about.text === ""
