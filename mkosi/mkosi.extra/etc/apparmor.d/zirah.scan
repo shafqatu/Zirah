@@ -46,6 +46,10 @@ profile zirah-scan /usr/bin/zirah-scan {
   deny dbus,
   owner @{run}/user/@{uid}/zirah-scan.instance rw,
   owner @{run}/user/@{uid}/zirah-scan.instance.lock* rwk,
+  # The top bar's menus (src/common/commandbridge.h): this app's one socket, named for
+  # its process, in a folder of its own (the shell knows the app by the socket's peer)
+  owner @{run}/user/@{uid}/zirah-commands/ w,
+  owner @{run}/user/@{uid}/zirah-commands/@{pid}.sock rw,
 
   # ---- The system --------------------------------------------------------
   # (Tesseract reads the text in-process: its languages are in /usr/share)
