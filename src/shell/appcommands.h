@@ -50,7 +50,8 @@ class AppCommands : public QObject
     Q_PROPERTY(bool dropWhole READ dropWhole NOTIFY dropChanged)
 
 public:
-    explicit AppCommands(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit AppCommands(QObject *parent);
     ~AppCommands() override;
     static AppCommands *instance();
     static AppCommands *create(QQmlEngine *, QJSEngine *);
