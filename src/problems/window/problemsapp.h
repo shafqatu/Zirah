@@ -50,7 +50,6 @@ class ProblemsApp : public QObject
     Q_PROPERTY(QVariantMap seen READ seen NOTIFY changed)       // a report kept here
 
   public:
-    explicit ProblemsApp(QObject *parent = nullptr);
     static ProblemsApp *instance();
     static ProblemsApp *create(QQmlEngine *, QJSEngine *);
     void start(const QStringList &args);
@@ -113,6 +112,9 @@ class ProblemsApp : public QObject
     void raise();
 
   private:
+    // Private: QML would otherwise make a second one of its own (a default-
+    // constructible singleton is built by QML, not through create())
+    explicit ProblemsApp(QObject *parent = nullptr);
     void go(const QString &page);
     void remake();
     void loadCrash(qint64 pid, const QString &appId, const QString &appName);

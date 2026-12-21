@@ -49,6 +49,7 @@
  "Logged just before": "Loggat precis innan",
  "Login and power": "Inloggning och ström",
  "Logs and crash reports": "Loggar och kraschrapporter",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Loggar stannar på den här datorn. En problemrapport skickas bara på det sätt du har valt i Kontrollpanelen › Integritet.",
  "Looking for crash reports…": "Letar efter kraschrapporter…",
  "No messages match “%1”.": "Inga meddelanden matchar ”%1”.",
  "No stack was recorded. Programs built without debugging information leave none.": "Ingen stack spelades in. Program som byggts utan felsökningsinformation lämnar ingen.",

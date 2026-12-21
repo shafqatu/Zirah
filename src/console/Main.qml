@@ -205,7 +205,9 @@ Window {
                 Text {
                     width: parent.width - lock.width - 8
                     wrapMode: Text.Wrap
-                    text: qsTr("Reports and logs stay on this computer. Nothing is sent anywhere.")
+                    // With problem reports on (a receiver in this Zirah), "nothing is sent" would no longer be true
+                    text: Crashes.reports ? qsTr("Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.")
+                                          : qsTr("Reports and logs stay on this computer. Nothing is sent anywhere.")
                     color: win.t.sideMuted
                     font.family: win.t.font; font.pixelSize: Theme.fs(11)
                 }

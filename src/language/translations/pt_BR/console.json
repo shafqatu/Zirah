@@ -49,6 +49,7 @@
  "Logged just before": "Registrado logo antes",
  "Login and power": "Login e energia",
  "Logs and crash reports": "Registros e relatórios de falhas",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Os registros ficam neste computador. Um relatório de problema só é enviado da forma que você escolheu em Painel de Controle › Privacidade.",
  "Looking for crash reports…": "Procurando relatórios de falhas…",
  "No messages match “%1”.": "Nenhuma mensagem corresponde a “%1”.",
  "No stack was recorded. Programs built without debugging information leave none.": "Nenhuma pilha foi registrada. Programas criados sem informações de depuração não deixam nenhuma.",

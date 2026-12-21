@@ -49,6 +49,7 @@
  "Logged just before": "Kurz davor protokolliert",
  "Login and power": "Anmeldung und Energie",
  "Logs and crash reports": "Protokolle und Absturzberichte",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Protokolle bleiben auf diesem Computer. Ein Problembericht wird nur so gesendet, wie du es in Systemsteuerung › Datenschutz gewählt hast.",
  "Looking for crash reports…": "Absturzberichte werden gesucht …",
  "No messages match “%1”.": "Keine Meldungen passen zu „%1“.",
  "No stack was recorded. Programs built without debugging information leave none.": "Es wurde kein Stack aufgezeichnet. Programme ohne Debug-Informationen hinterlassen keinen.",

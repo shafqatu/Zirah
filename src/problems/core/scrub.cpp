@@ -232,9 +232,11 @@ QString Scrubber::clean(const QString &input, QMap<QString, int> *counts) const
         text = out + text.mid(at);
     }
     // Names of the person's files and folders: below the home folder, a drive, /mnt and /tmp
+    // (a name ends at a quote, ": ", " (", a full stop, or a file's ending before a space:
+    // "receipt.pdf from…" keeps "from…", while "Tax 2026" and "v1.2 final" stay one name)
     // Names may have spaces ("Tax 2026"), so a path runs to a quote, ": ", ", ", "; ", a bracket
     // or the line's end; it may take a word or two after it with it, but never leave a name out
-    static const QRegularExpression below(QStringLiteral("((?:‹home›|/media/‹you›/‹drive›|/run/media/‹you›/‹drive›|/mnt|/tmp))((?:/[^/\\n\\r\\t\"'“”‘’<>|]*?)+?)(?=$|[\\n\\r\\t\"'“”‘’<>|]|[:,;]\\s|\\)(?:\\s|$)|\\s\\(|\\.(?:\\s|$))"));
+    static const QRegularExpression below(QStringLiteral("((?:‹home›|/media/‹you›/‹drive›|/run/media/‹you›/‹drive›|/mnt|/tmp))((?:/[^/\\n\\r\\t\"'“”‘’<>|]*?)+?)(?=$|[\\n\\r\\t\"'“”‘’<>|]|[:,;]\\s|\\)(?:\\s|$)|\\s\\(|\\.(?:\\s|$)|(?:(?<=\\.[A-Za-z])|(?<=\\.[A-Za-z][A-Za-z0-9])|(?<=\\.[A-Za-z][A-Za-z0-9]{2})|(?<=\\.[A-Za-z][A-Za-z0-9]{3})|(?<=\\.[A-Za-z][A-Za-z0-9]{4}))\\s)"));
     found["file"] += cleanPathTail(text, below);
     // Names, longest first; drives and networks as written, the others in any case
     if (!drives.isEmpty()) found["drive"] += replaceAll(text, wholeWords(drives, false), tag(QStringLiteral("drive")));

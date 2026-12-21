@@ -161,6 +161,10 @@ systemctl --global enable podman.socket
 # The apps boxes (Debian apps box, Fedora box) update themselves every day
 # (src/lockers/appsbox.cpp); the service does nothing until a box exists
 systemctl --global enable zirah-apps-box-update.timer
+# Problem reports: what waits goes once the computer is online again, and once
+# a day the report server is asked what became of them (src/problems); the
+# timer does nothing while /usr/share/zirah/problems/receiver is empty
+systemctl --global enable zirah-problems.timer
 # Downloads lists other apps' big downloads (apps in Linux boxes, store apps):
 # the security service leaves a note, and this starts Downloads to check it
 systemctl --global enable zirah-downloads-others.path

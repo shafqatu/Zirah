@@ -128,7 +128,16 @@ Card {
                     width: rows.width
                     height: Math.max(52, words.implicitHeight + 20)
                     Rectangle { visible: row.index > 0; width: parent.width; height: 1; color: card.mono ? card.c.text : card.c.divider }
-                    AppIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; appId: row.modelData.appId; icon: "application-x-executable"; size: 28 }
+                    readonly property bool desktop: modelData.appId === "org.zirah.Desktop"   // no app icon: a line computer, as the report window draws it
+                    AppIcon { visible: !row.desktop; x: 14; anchors.verticalCenter: parent.verticalCenter; appId: row.modelData.appId; icon: "application-x-executable"; size: 28 }
+                    Rectangle {
+                        visible: row.desktop
+                        x: 14; anchors.verticalCenter: parent.verticalCenter
+                        width: 28; height: 28; radius: card.c.square ? 0 : 7
+                        color: card.mono ? card.c.bg : Qt.alpha(card.t.accent, card.dk ? 0.2 : 0.1)
+                        border.width: card.mono ? 1 : 0; border.color: card.c.text
+                        PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2; path: "M3 4h18v12H3z M8 20h8 M12 16v4"; color: card.mono ? card.c.text : card.t.accent }
+                    }
                     Column {
                         id: words
                         x: 54; anchors.verticalCenter: parent.verticalCenter

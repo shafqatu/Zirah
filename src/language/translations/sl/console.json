@@ -49,6 +49,7 @@
  "Logged just before": "Zabeleženo tik prej",
  "Login and power": "Prijava in napajanje",
  "Logs and crash reports": "Dnevniki in poročila o sesutjih",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Dnevniki ostanejo na tem računalniku. Poročilo o težavi se pošlje samo tako, kot ste izbrali v Nadzorni plošči › Zasebnost.",
  "Looking for crash reports…": "Iskanje poročil o sesutjih …",
  "No messages match “%1”.": "Nobeno sporočilo se ne ujema z »%1«.",
  "No stack was recorded. Programs built without debugging information leave none.": "Sklad ni bil zabeležen. Programi, zgrajeni brez informacij za razhroščevanje, ga ne pustijo.",

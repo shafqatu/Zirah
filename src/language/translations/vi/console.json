@@ -49,6 +49,7 @@
  "Logged just before": "Ghi ngay trước đó",
  "Login and power": "Đăng nhập và nguồn điện",
  "Logs and crash reports": "Nhật ký và báo cáo sự cố",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Nhật ký chỉ nằm trên máy tính này. Báo cáo sự cố chỉ được gửi theo cách bạn đã chọn trong Bảng điều khiển › Quyền riêng tư.",
  "Looking for crash reports…": "Đang tìm báo cáo sự cố…",
  "No messages match “%1”.": "Không có thông báo nào khớp với “%1”.",
  "No stack was recorded. Programs built without debugging information leave none.": "Không có ngăn xếp nào được ghi lại. Chương trình được xây dựng không kèm thông tin gỡ lỗi sẽ không để lại gì.",
