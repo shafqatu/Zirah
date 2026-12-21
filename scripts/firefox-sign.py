@@ -12,7 +12,7 @@
 # signed copy is left alone. AMO takes each version number once: an add-on
 # that changed needs a higher "version" in its manifest.json first.
 import base64, hashlib, hmac, importlib.util, json, os, secrets, shutil, sys, tempfile, time
-import urllib.error, urllib.request, uuid
+import urllib.error, urllib.request, uuid, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORE = os.path.join(ROOT, "src", "firefox-signed")
@@ -59,26 +59,62 @@ def call(method, url, data=None, form=None, raw=False):
     elif data is not None:
         body = json.dumps(data).encode()
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, data=body, method=method, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=120) as r:
-            out = r.read()
-            return out if raw else json.loads(out or b"{}")
-    except urllib.error.HTTPError as e:
-        if e.code == 404 and method == "GET" and not raw:
-            return None
-        sys.exit(f"AMO said {e.code} to {method} {url}: {e.read()[:600].decode(errors='replace')}")
+    # A dropped connection or a busy AMO (5xx) is tried again, a few times,
+    # for asking only: a send isn't repeated (it could arrive twice)
+    tries = 6 if method == "GET" else 1
+    for n in range(1, tries + 1):
+        headers["Authorization"] = f"JWT {token()}"   # a fresh one: each lasts a minute
+        req = urllib.request.Request(url, data=body, method=method, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                out = r.read()
+                return out if raw else json.loads(out or b"{}")
+        except urllib.error.HTTPError as e:
+            if e.code == 404 and method == "GET" and not raw:
+                return None
+            if e.code < 500 or n == tries:
+                sys.exit(f"AMO said {e.code} to {method} {url}: {e.read()[:600].decode(errors='replace')}")
+            why = f"AMO said {e.code}"
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
+            why = str(getattr(e, "reason", e))
+            if n == tries:
+                sys.exit(f"Couldn't reach addons.mozilla.org ({why}). Run this again: what AMO "
+                         "already has is fetched, not sent again")
+        print(f"  ({why}; trying again)", flush=True)
+        time.sleep(5 * n)
 
 
 def wait(what, url, done, every=5, limit=1800):
-    start = time.time()
+    # Says what it waits for, and again each minute, so a slow AMO doesn't look like a hang
+    start, told = time.time(), -1
     while True:
         r = call("GET", url)
         if done(r):
             return r
+        mins = int(time.time() - start) // 60
+        if mins != told:
+            print(f"  AMO is {what}" + (f" ({mins} min so far)" if mins else "") + "…", flush=True)
+            told = mins
         if time.time() - start > limit:
             sys.exit(f"AMO hasn't finished {what} after {limit // 60} minutes; run this again later")
         time.sleep(every)
+
+
+def refused(signed, sent):
+    """Why a file AMO sent back isn't the add-on we sent with a signature, or ""."""
+    try:
+        if not us.is_signed(signed):
+            with zipfile.ZipFile(signed) as z:
+                return "it has no Mozilla signature (META-INF/ holds: " + \
+                    (", ".join(n for n in z.namelist() if n.startswith("META-INF/")) or "nothing") + ")"
+    except zipfile.BadZipFile:
+        with open(signed, "rb") as f:
+            return f"it isn't an add-on at all (it starts {f.read(60)!r})"
+    a, b = us.files(signed), us.files(sent)
+    diff = [f"{n} added" for n in sorted(a.keys() - b.keys())] + \
+           [f"{n} missing" for n in sorted(b.keys() - a.keys())] + \
+           [f"{n} changed" for n in sorted(a.keys() & b.keys()) if a[n] != b[n]]
+    return "its files differ from ours: " + ", ".join(diff) if diff else ""
 
 
 def sign(xpi):
@@ -90,16 +126,21 @@ def sign(xpi):
     if os.path.isfile(have) and us.is_signed(have) and us.content(have) == content:
         print(f"{addon} {version}: already signed")
         return
-    print(f"{addon} {version}: sending to addons.mozilla.org (unlisted)")
-    up = call("POST", "/addons/upload/", form={"upload": (os.path.basename(xpi), open(xpi, "rb").read()), "channel": "unlisted"})
-    up = wait("checking it", f"/addons/upload/{up['uuid']}/", lambda r: r and r.get("processed"))
-    if not up.get("valid"):
-        msgs = [m.get("message", "") for m in (up.get("validation") or {}).get("messages", []) if m.get("type") == "error"]
-        sys.exit(f"{addon}: AMO's checks failed: " + "; ".join(msgs[:8]))
-    if call("GET", f"/addons/addon/{addon}/") is None:
-        call("POST", "/addons/addon/", data={"version": {"upload": up["uuid"]}})
+    # AMO takes each version number once: a version it already has (an earlier
+    # run that stopped after sending) is fetched, not sent again
+    if call("GET", f"/addons/addon/{addon}/versions/{version}/") is None:
+        print(f"{addon} {version}: sending to addons.mozilla.org (unlisted)", flush=True)
+        up = call("POST", "/addons/upload/", form={"upload": (os.path.basename(xpi), open(xpi, "rb").read()), "channel": "unlisted"})
+        up = wait("checking it", f"/addons/upload/{up['uuid']}/", lambda r: r and r.get("processed"))
+        if not up.get("valid"):
+            msgs = [m.get("message", "") for m in (up.get("validation") or {}).get("messages", []) if m.get("type") == "error"]
+            sys.exit(f"{addon}: AMO's checks failed: " + "; ".join(msgs[:8]))
+        if call("GET", f"/addons/addon/{addon}/") is None:
+            call("POST", "/addons/addon/", data={"version": {"upload": up["uuid"]}})
+        else:
+            call("POST", f"/addons/addon/{addon}/versions/", data={"upload": up["uuid"]})
     else:
-        call("POST", f"/addons/addon/{addon}/versions/", data={"upload": up["uuid"]})
+        print(f"{addon} {version}: addons.mozilla.org has it already; fetching its signed copy", flush=True)
     v = wait("signing it", f"/addons/addon/{addon}/versions/{version}/",
              lambda r: r and (r.get("file") or {}).get("status") in ("public", "disabled"))
     if v["file"]["status"] != "public":
@@ -107,9 +148,14 @@ def sign(xpi):
     signed = call("GET", v["file"]["url"], raw=True)
     with tempfile.NamedTemporaryFile(suffix=".xpi", delete=False) as t:
         t.write(signed)
-    if not us.is_signed(t.name) or us.content(t.name) != content:
-        os.unlink(t.name)
-        sys.exit(f"{addon}: the signed file from AMO isn't this add-on with a signature; not kept")
+    why = refused(t.name, xpi)
+    if why:
+        # Kept for a look (it's this add-on's own code, as AMO sent it back)
+        bad = os.path.join(os.path.dirname(os.path.abspath(xpi)), "refused")
+        os.makedirs(bad, exist_ok=True)
+        shutil.move(t.name, os.path.join(bad, f"{addon}.xpi"))
+        sys.exit(f"{addon} {version}: the file AMO sent back wasn't kept: {why}.\n"
+                 f"  It's in {os.path.relpath(os.path.join(bad, addon + '.xpi'), ROOT)}")
     shutil.move(t.name, have)
     os.chmod(have, 0o644)
     with open(os.path.join(STORE, f"{addon}.json"), "w", encoding="utf-8") as f:

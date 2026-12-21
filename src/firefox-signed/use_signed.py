@@ -20,13 +20,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SIGNATURE_FILES = ("META-INF/mozilla.rsa", "META-INF/cose.sig")
 
 
-def content(xpi):
-    """What an add-on is made of: its files and their bytes, not the zip's own
-    details (times, order) and not the signature (META-INF/)."""
-    h = hashlib.sha256()
+def files(xpi):
+    """Each file of an add-on and its SHA-256, without the signature (META-INF/)
+    and the zip's own details (times, order). AMO writes manifest.json out
+    again when it signs (the same JSON, spaced its own way), so that one is
+    compared by what it says, not by its bytes."""
+    out = {}
     with zipfile.ZipFile(xpi) as z:
-        for name in sorted(n for n in z.namelist() if not n.startswith("META-INF/") and not n.endswith("/")):
-            h.update(name.encode() + b"\0" + hashlib.sha256(z.read(name)).digest())
+        for name in z.namelist():
+            if name.startswith("META-INF/") or name.endswith("/"):
+                continue
+            data = z.read(name)
+            if name == "manifest.json":
+                data = json.dumps(json.loads(data), sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+            out[name] = hashlib.sha256(data).hexdigest()
+    return out
+
+
+def content(xpi):
+    """What an add-on is made of: its files and their bytes (files())."""
+    h = hashlib.sha256()
+    for name, digest in sorted(files(xpi).items()):
+        h.update(name.encode() + b"\0" + bytes.fromhex(digest))
     return h.hexdigest()
 
 
