@@ -4,8 +4,12 @@ too). One sweep over the repository's files that can run again: on another
 branch (airpods-0.9.6), after a merge, or after new files came in with the
 old name. It changes nothing a second time.
 
-    scripts/rename-zirah.py            do it (files and paths)
     scripts/rename-zirah.py --check    only say what still says Ferrix
+    scripts/rename-zirah.py --apply    do it (files, links and paths)
+
+With neither, it does nothing: an --apply also changes comments that name
+the old name on purpose, so read --check's list first and add what must stay
+to KEEP.
 
 What it does, in order:
   1. Text in every file git knows (tracked, or new and not ignored), except
@@ -15,8 +19,13 @@ What it does, in order:
   2. Translations: the English side says Zirah; in Urdu, Arabic, Persian and
      Pashto the translated side gives the name in its own script (NATIVE),
      everywhere else Zirah.
-  3. Paths: every file and folder whose name holds the old name is moved
-     (git mv when git knows it), deepest first.
+  3. Symbolic links (systemd's .wants/ links and the like): the target a
+     link points at gets the new name too, or the link is left pointing at a
+     file that has moved (21 Dec 2026: 19 unit links in mkosi/ pointed at
+     ../ferrix-*.service, so those units never started).
+  4. Paths: every file, link and folder whose name holds the old name is
+     moved (git mv when git knows it), deepest first; a link counts even when
+     what it points at is gone.
 
 KEEP lists the few names that must stay as they are: the build machine and
 its work folders, and the design notes' account of the rename.
@@ -56,6 +65,8 @@ KEEP = [
     (r"\bferrix-build\b", None, None),
     (r"/var/tmp/ferrix-(?:dev|wine)[\w.-]*", None, None),
     (r"/var/tmp/ferrix[\w.-]*", r"^(scripts/|Makefile$|mkosi/[^/]*\.conf$)", None),
+    # Releases made under the old name, named as such ("from Ferrix 0.9.5")
+    (r"\bFerrix v?0\.9\.[0-5]\b", None, None),
 ]
 KEEP = [(re.compile(t, re.M), re.compile(i) if i else None, re.compile(x) if x else None) for t, i, x in KEEP]
 
@@ -85,10 +96,22 @@ def swap(text, path=""):
     return re.sub(r"\x00(\d+)\x00", lambda m: held[int(m.group(1))], text)
 
 
-def files():
+def entries():
+    """Every file and symbolic link git knows (tracked, or new and not ignored).
+    A link is listed even when what it points at is gone."""
     out = subprocess.run(["git", "ls-files", "-z", "-c", "-o", "--exclude-standard"], cwd=ROOT,
                          check=True, capture_output=True).stdout.decode().split("\0")
-    return sorted({f for f in out if f and not SKIP_DIRS.search(f) and os.path.isfile(os.path.join(ROOT, f))})
+    return sorted({f for f in out if f and not SKIP_DIRS.search(f) and
+                   (os.path.islink(os.path.join(ROOT, f)) or os.path.isfile(os.path.join(ROOT, f)))})
+
+
+def files():
+    """Regular files only: a link's own text is its target (links())."""
+    return [f for f in entries() if not os.path.islink(os.path.join(ROOT, f))]
+
+
+def links():
+    return [f for f in entries() if os.path.islink(os.path.join(ROOT, f))]
 
 
 def is_text(data):
@@ -129,7 +152,10 @@ def new_text(path, text):
 
 
 def main():
-    check = "--check" in sys.argv[1:]
+    args = sys.argv[1:]
+    if args not in (["--check"], ["--apply"]):
+        sys.exit(__doc__.split("\n\n")[1] if len(__doc__.split("\n\n")) > 1 else "rename-zirah.py --check | --apply")
+    check = args == ["--check"]
     changed, left = 0, []
     for f in files():
         if SKIP_FILES.search(f):
@@ -156,10 +182,28 @@ def main():
         for line in new.splitlines():
             if OLD.search(line):
                 left.append(f"{f}: {line.strip()[:120]}")
+    relinked = 0
+    for f in links():
+        if SKIP_FILES.search(f):
+            continue
+        p = os.path.join(ROOT, f)
+        target = os.readlink(p)
+        if not OLD.search(target):
+            continue
+        new = swap(target, f)
+        if check:
+            left.append(f"link: {f} -> {target}")
+            continue
+        if new != target:
+            os.remove(p)
+            os.symlink(new, p)
+            relinked += 1
+        if OLD.search(new):
+            left.append(f"link: {f} -> {new}")
     moved = 0
     # Paths, deepest first, so a folder moves after what's in it
     paths = set()
-    for f in files():
+    for f in entries():
         parts = f.split("/")
         for i in range(len(parts)):
             if OLD.search(parts[i]) and not SKIP_FILES.search(f):
@@ -168,12 +212,12 @@ def main():
     for old in sorted(paths, key=lambda s: -s.count("/")):
         head, name = os.path.split(old)
         new = os.path.join(head, swap(name, old))
-        if new == old or not os.path.exists(os.path.join(ROOT, old)):
+        if new == old or not os.path.lexists(os.path.join(ROOT, old)):
             continue
         if check:
             left.append(f"path: {old}")
             continue
-        if os.path.exists(os.path.join(ROOT, new)):
+        if os.path.lexists(os.path.join(ROOT, new)):
             sys.exit(f"{new} is there already: move {old} by hand")
         if old in tracked or any(t.startswith(old + "/") for t in tracked):
             subprocess.run(["git", "mv", old, new], cwd=ROOT, check=True)
@@ -181,7 +225,7 @@ def main():
             os.rename(os.path.join(ROOT, old), os.path.join(ROOT, new))
         moved += 1
     if not check:
-        print(f"{changed} files changed, {moved} paths moved")
+        print(f"{changed} files changed, {relinked} links pointed at the new names, {moved} paths moved")
     print(f"{len(left)} places still say Ferrix{' (kept on purpose: KEEP)' if not check else ''}")
     for line in left[:400]:
         print("  " + line)

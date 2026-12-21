@@ -1279,7 +1279,7 @@ int look()
             else if (kUsrTypes.count(p.type)) {
                 p.role = "zirah";
                 p.slot = ++slots == 1 ? "a" : "b";
-                if (p.label.rfind("zirah_", 0) == 0) p.version = p.label.substr(7);
+                if (p.label.rfind("zirah_", 0) == 0) p.version = p.label.substr(sizeof("zirah_") - 1);
                 p.running = usrParts.count(p.path) > 0;
             } else if (kUsrExtraTypes.count(p.type)) {
                 p.role = "zirah";

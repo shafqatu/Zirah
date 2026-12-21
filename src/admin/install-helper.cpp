@@ -928,7 +928,7 @@ ZirahOnDisk findZirah(const Disk &d)
             Slot s;
             s.usr = p;
             s.empty = p.label == "_empty" || p.label.rfind("zirah_", 0) != 0;
-            if (!s.empty) s.version = p.label.substr(7);
+            if (!s.empty) s.version = p.label.substr(sizeof("zirah_") - 1);
             f.slots.push_back(s);
         } else if (p.type == a.verity && !f.slots.empty()) f.slots.back().verity = p;
         else if (p.type == a.sig && !f.slots.empty()) f.slots.back().sig = p;
@@ -998,7 +998,7 @@ Source findSource()
         readTable(disk);
         // The newest Zirah on that disk
         for (const Part &p : disk.parts)
-            if (p.type == a.usr && p.label.rfind("zirah_", 0) == 0 && (s.usr.path.empty() || versionLess(s.usr.label.substr(7), p.label.substr(7))))
+            if (p.type == a.usr && p.label.rfind("zirah_", 0) == 0 && (s.usr.path.empty() || versionLess(s.usr.label.substr(sizeof("zirah_") - 1), p.label.substr(sizeof("zirah_") - 1))))
                 s.usr = p;
     } else {
         // /usr as the stick runs it: dm-verity over its usr and verity partitions
@@ -1025,7 +1025,7 @@ Source findSource()
     }
     if (s.usr.path.empty()) fail("Zirah’s system wasn’t found on " + disk.path + ".");
     s.disk = disk.path;
-    s.version = s.usr.label.substr(7);
+    s.version = s.usr.label.substr(sizeof("zirah_") - 1);
     for (const Part &p : disk.parts) {
         if (p.type == a.verity && p.label == s.usr.label + "_verity") s.verity = p;
         else if (p.type == a.sig && p.label == s.usr.label + "_verity_sig") s.sig = p;

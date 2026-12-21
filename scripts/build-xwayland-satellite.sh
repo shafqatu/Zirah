@@ -91,7 +91,9 @@ fi
 
 W=/var/tmp/ferrix-xwayland-satellite
 MKARCH=$([ "$ARCH" = x86-64 ] && echo "--architecture=x86-64" || true)
-limactl shell "$VM" -- sudo bash -euo pipefail -c "
+# At nice 19, behind the sessions' compiles (nice 10): an x86-64 build runs
+# for hours. The nice goes here, in the VM: one on the Mac doesn't reach it.
+limactl shell "$VM" -- sudo nice -n 19 bash -euo pipefail -c "
     mkdir -p '$W/build' '$W/cache' '$W/out' '$W/workspace'
     cd '$W'
     # The source, once, checked
@@ -143,6 +145,10 @@ print(d + \"/blobs/sha256/\" + layers[0][\"digest\"].split(\":\")[1])' \"\$E/oci
         --ro-bind /etc/resolv.conf /etc/resolv.conf --tmpfs /tmp --unshare-pid --die-with-parent \
         --setenv JOBS 2 /bin/bash /build/el9-build.sh
     [ -x \"\$B/out/xwayland-satellite-el9\" ] || { echo 'No Rocky Linux 9 build made' >&2; exit 1; }
+
+    # An image build may have started during the Rocky build (it takes hours
+    # for x86-64): one mkosi at a time in the VM
+    while pgrep -x mkosi > /dev/null; do sleep 30; done
 
     mkosi -C '$ROOT/mkosi/xwayland-satellite' $MKARCH \
         --build-sources='$W/src:xws,$ROOT/mkosi/xwayland-satellite:zirah,$W/el9/build-$ARCH/out:el9' \
