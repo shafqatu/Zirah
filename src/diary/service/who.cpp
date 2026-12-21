@@ -133,7 +133,7 @@ void WhoIs::boxApp(int pid, const QString &box, Who *who)
     for (const QByteArray &v : proc(pid, "environ").split('\0')) {
         if (!v.startsWith("ZIRAH_BOX_APP=")) continue;
         static const QRegularExpression other(QStringLiteral("[^A-Za-z0-9_.-]"));
-        const QString told = QString::fromUtf8(v.mid(15));
+        const QString told = QString::fromUtf8(v.mid(QByteArrayView("ZIRAH_BOX_APP=").size()));
         for (const App &a : list) {
             const Key k = parseKey(QStringLiteral("box:") + box + u':' + a.id);
             if (!k.valid() || QString(a.id).replace(other, QStringLiteral("-")) != told) continue;

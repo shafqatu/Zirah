@@ -606,8 +606,8 @@ void AdminAgent::onSessionInfo(PolkitAgentSession *, const char *text, void *sel
 {
     auto *a = static_cast<AdminAgent *>(self);
     const QString t = QString::fromUtf8(text);
-    if (t.startsWith(QLatin1String("zirah-finger:"))) {
-        a->m_fingerToken = t.mid(14).trimmed();
+    if (const QLatin1String pre("zirah-finger:"); t.startsWith(pre)) {
+        a->m_fingerToken = t.mid(pre.size()).trimmed();
         a->setFinger(QStringLiteral("waiting"));
     }
 }

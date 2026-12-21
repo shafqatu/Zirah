@@ -384,11 +384,11 @@ void PutBack::box()
         QString file = a.value(QLatin1String("file")).toString(), text = a.value(QLatin1String("text")).toString();
         if (!file.startsWith(QStringLiteral("zirah-box-") + m_c.locker + u'-') || file.contains(u'/')) continue;
         if (beside) {
-            file = QStringLiteral("zirah-box-") + m_new + file.mid(11 + m_c.locker.size());
+            file = QStringLiteral("zirah-box-") + m_new + file.mid(QLatin1String("zirah-box-").size() + m_c.locker.size());
             QStringList lines = text.split(u'\n');
             for (QString &l : lines) {
                 if (l.startsWith(QLatin1String("Name="))) l += QStringLiteral(" (%1)").arg(m_day);
-                else if (l.startsWith(QStringLiteral("Exec=zirah-box run ") + m_c.locker + u' ')) l = QStringLiteral("Exec=zirah-box run ") + m_new + l.mid(20 + m_c.locker.size());
+                else if (l.startsWith(QStringLiteral("Exec=zirah-box run ") + m_c.locker + u' ')) l = QStringLiteral("Exec=zirah-box run ") + m_new + l.mid(QLatin1String("Exec=zirah-box run ").size() + m_c.locker.size());
                 else if (l == QStringLiteral("X-Zirah-Box=") + m_c.locker) l = QStringLiteral("X-Zirah-Box=") + m_new;
                 else if (l.startsWith(QLatin1String("Icon=")) && l.mid(5).startsWith(oldIcons + u'/')) l = QStringLiteral("Icon=") + newIcons + l.mid(5 + oldIcons.size());
             }
@@ -412,7 +412,7 @@ void PutBack::box()
     }
     for (const QJsonValue &v : m_m.value(QLatin1String("pinned")).toArray()) {
         QString id = v.toString();
-        if (beside) id = QStringLiteral("zirah-box-") + m_new + id.mid(11 + m_c.locker.size());
+        if (beside) id = QStringLiteral("zirah-box-") + m_new + id.mid(QLatin1String("zirah-box-").size() + m_c.locker.size());
         setPinned(id);
     }
     const QString lk = home() + QStringLiteral("/.config/zirah/lockers/");

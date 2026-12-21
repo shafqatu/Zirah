@@ -148,12 +148,12 @@ void LockScreen::readHelper()
         if (nl < 0) return;
         const QString line = QString::fromUtf8(m_buffer.left(nl));
         m_buffer.remove(0, nl + 1);
-        if (line.startsWith(QLatin1String("INFO zirah-finger:"))) {
-            m_fingerToken = line.mid(19).trimmed();
+        if (const QLatin1String pre("INFO zirah-finger:"); line.startsWith(pre)) {
+            m_fingerToken = line.mid(pre.size()).trimmed();
             setFinger(QStringLiteral("waiting"));
-        } else if (line.startsWith(QLatin1String("INFO zirah-finger-off:"))) {
+        } else if (const QLatin1String off("INFO zirah-finger-off:"); line.startsWith(off)) {
             m_fingerToken.clear();
-            setFinger({}, 0, line.mid(23).trimmed());
+            setFinger({}, 0, line.mid(off.size()).trimmed());
         } else if (line.startsWith(QLatin1String("PROMPT "))) {
             if (!m_typed.isEmpty()) {
                 QByteArray t = m_typed;

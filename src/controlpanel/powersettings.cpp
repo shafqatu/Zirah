@@ -154,8 +154,8 @@ void PowerSettings::readButtons()
     m_lid = QStringLiteral("sleep");
     m_powerButton = QStringLiteral("menu");
     for (const QString &line : readText(kButtons).split(u'\n')) {
-        if (line.startsWith(QLatin1String("# zirah-lid: "))) m_lid = line.mid(14).trimmed();
-        if (line.startsWith(QLatin1String("# zirah-power-button: "))) m_powerButton = line.mid(23).trimmed();
+        if (const QLatin1String pre("# zirah-lid: "); line.startsWith(pre)) m_lid = line.mid(pre.size()).trimmed();
+        if (const QLatin1String pre("# zirah-power-button: "); line.startsWith(pre)) m_powerButton = line.mid(pre.size()).trimmed();
     }
 }
 

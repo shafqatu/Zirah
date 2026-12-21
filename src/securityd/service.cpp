@@ -152,7 +152,7 @@ QString whyOf(const QString &rule, const QString &action)
         return QStringLiteral("you");
     if (rule.startsWith(QLatin1String("100-zirah-builtin"))) return QStringLiteral("builtin");
     if (rule.startsWith(QLatin1String("010-zirah-system"))) return QStringLiteral("system");
-    if (rule.startsWith(QLatin1String("000-zirah-list-"))) return QStringLiteral("list:") + rule.mid(16);
+    if (const QLatin1String pre("000-zirah-list-"); rule.startsWith(pre)) return QStringLiteral("list:") + rule.mid(pre.size());
     // The cloud engine's walls (CloudHosts): its drives' servers, nothing else
     if (rule.contains(QLatin1String("-fxclouds-"))) return QStringLiteral("clouds");
     if (rule.isEmpty()) return action == QLatin1String("allow") ? QStringLiteral("you") : QStringLiteral("noanswer");

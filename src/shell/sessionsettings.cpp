@@ -79,7 +79,7 @@ QString powerButtonChoice()
     QFile f(QStringLiteral("/etc/systemd/logind.conf.d/60-zirah-power.conf"));
     if (f.open(QIODevice::ReadOnly | QIODevice::Text))
         for (const QByteArray &line : f.readAll().split('\n'))
-            if (line.startsWith("# zirah-power-button: ")) return QString::fromUtf8(line.mid(23)).trimmed();
+            if (const QByteArrayView pre("# zirah-power-button: "); line.startsWith(pre)) return QString::fromUtf8(line.mid(pre.size())).trimmed();
     return QStringLiteral("menu");
 }
 }   // namespace

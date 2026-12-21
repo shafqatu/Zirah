@@ -95,7 +95,7 @@ static bool windowGone(int pid)
     // "PID:START": the podman that shows this session in a terminal window
     for (const QByteArray &e : readAll(QStringLiteral("/proc/%1/environ").arg(pid)).split('\0')) {
         if (!e.startsWith("ZIRAH_BOX_CLIENT=")) continue;
-        const QList<QByteArray> v = e.mid(18).split(':');
+        const QList<QByteArray> v = e.mid(QByteArrayView("ZIRAH_BOX_CLIENT=").size()).split(':');
         if (v.size() != 2 || v.at(0).toInt() <= 0) return false;
         return statOf(v.at(0).toInt()).value(19) != v.at(1);
     }
