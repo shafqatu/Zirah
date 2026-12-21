@@ -191,7 +191,8 @@ Card {
             icon: "M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h11 M12 7v5 M9.5 9.5h5"
             title: qsTr("Words I added")
             sub: Spelling.words.length === 0 ? qsTr("None yet · Office and Firefox will use them too")
-                                             : qsTr("%n words · Office and Firefox use them too", "", Spelling.words.length)
+               : Spelling.words.length === 1 ? qsTr("1 word · Office and Firefox use it too")
+               : qsTr("%n words · Office and Firefox use them too", "", Spelling.words.length)
             button: qsTr("Edit…")
             onClicked: wordsSheet.open = true
         }

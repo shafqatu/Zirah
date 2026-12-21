@@ -18,11 +18,13 @@ QString officeList(const QString &home)
     return home + QStringLiteral("/.local/share/zirah/office/profile/user/wordbook/standard.dic");
 }
 
-/** Firefox's profiles (profiles.ini), Debian's ESR folder and Mozilla's. */
+/** Firefox's profiles (profiles.ini): where Firefox 147 and later keep them
+ *  ($XDG_CONFIG_HOME/mozilla/firefox, which Zirah leaves at ~/.config), then
+ *  the older folders, Debian's ESR one and Mozilla's. */
 QStringList firefoxProfiles(const QString &home)
 {
     QStringList out;
-    for (const char *base : {"/.mozilla/firefox-esr", "/.mozilla/firefox"}) {
+    for (const char *base : {"/.config/mozilla/firefox", "/.mozilla/firefox-esr", "/.mozilla/firefox"}) {
         const QString root = home + QLatin1String(base);
         const QString ini = root + QStringLiteral("/profiles.ini");
         if (!QFile::exists(ini)) continue;

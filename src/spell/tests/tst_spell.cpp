@@ -158,6 +158,12 @@ private slots:
         QVERIFY(read(office).startsWith("OOoUserDict1\n"));
         QVERIFY(read(office).contains("Zi=rah"));   // Office's own line kept as it was
         QVERIFY(read(ff + QStringLiteral("/abc.default-esr/persdict.dat")).contains("biryani"));
+        // Newer Firefox keeps its profiles under ~/.config (Firefox 153 ESR in Zirah)
+        const QString xdg = home.path() + QStringLiteral("/.config/mozilla/firefox");
+        write(xdg + QStringLiteral("/profiles.ini"), "[Profile0]\nName=default-esr\nIsRelative=1\nPath=xyz.default-esr\n");
+        QDir().mkpath(xdg + QStringLiteral("/xyz.default-esr"));
+        w.sync();
+        QVERIFY(read(xdg + QStringLiteral("/xyz.default-esr/persdict.dat")).contains("biryani"));
 
         // Taken out in Control Panel: out of theirs, and not back from a copy that had it
         QVERIFY(w.remove(QStringLiteral("Hunzakut")));

@@ -34,7 +34,7 @@ NetSheet {
         width: parent.width
         spacing: 10
         Text { id: title; text: qsTr("Words I added"); color: sheet.c.text; font.family: sheet.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.DemiBold }
-        Text { anchors.baseline: title.baseline; text: qsTr("%n words", "", Spelling.words.length); color: sheet.c.accent; font.family: sheet.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
+        Text { anchors.baseline: title.baseline; text: Spelling.words.length === 1 ? qsTr("1 word") : qsTr("%n words", "", Spelling.words.length); color: sheet.c.accent; font.family: sheet.t.font; font.pixelSize: Theme.fs(12.5); font.weight: Font.DemiBold }
     }
     Text {
         width: parent.width; wrapMode: Text.Wrap

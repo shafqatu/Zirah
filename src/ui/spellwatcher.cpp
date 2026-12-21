@@ -8,9 +8,9 @@
 #include <QProcess>
 #include <QQuickTextDocument>
 #include <QQuickWindow>
-#include <QSGGeometryNode>
+#include <QSGImageNode>
+#include <QSGTransformNode>
 #include <QSGTexture>
-#include <QSGTextureMaterial>
 #include <QTextBoundaryFinder>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -39,31 +39,32 @@ bool notWords(QStringView chunk)
     return false;
 }
 
-class WaveNode : public QSGGeometryNode
+// One picture of a long wave; each marked word shows as much of it as it is
+// wide. Image nodes, not a texture repeated by a material of our own: the
+// software renderer (computers and machines without a graphics card) draws
+// only Qt's own kinds of node, and would show no line at all. A transform
+// node that moves nothing holds them: the software renderer places a piece
+// added later by its holder, and knows only such holders (with a plain node
+// the lines landed in the window's corner).
+constexpr int StripWaves = 128;
+class WaveNode : public QSGTransformNode
 {
 public:
-    WaveNode() : m_geometry(QSGGeometry::defaultAttributes_TexturedPoint2D(), 0)
+    ~WaveNode() override
     {
-        m_geometry.setDrawingMode(QSGGeometry::DrawTriangles);
-        setGeometry(&m_geometry);
-        m_material.setHorizontalWrapMode(QSGTexture::Repeat);
-        m_material.setFiltering(QSGTexture::Linear);
-        m_material.setFlag(QSGMaterial::Blending, true);
-        setMaterial(&m_material);
-    }
-    ~WaveNode() override { delete m_texture; }
-    void setTexture(QSGTexture *t)
-    {
+        clear();
         delete m_texture;
-        m_texture = t;
-        m_material.setTexture(t);
-        markDirty(DirtyMaterial);
     }
-    QSGGeometry m_geometry;
-    QSGTextureMaterial m_material;
+    void clear()
+    {
+        while (QSGNode *n = firstChild()) {
+            removeChildNode(n);
+            delete n;
+        }
+    }
     QSGTexture *m_texture = nullptr;
     qreal m_scale = 0;
-    qreal m_length = WaveLength;
+    qreal m_strip = 0;   // the picture's length, in points
 };
 }   // namespace
 
@@ -262,6 +263,9 @@ QList<SpellWatcher::Word> SpellWatcher::words(const QString &s) const
     QTextBoundaryFinder finder(QTextBoundaryFinder::Word, s);
     int start = -1;
     qsizetype skipAt = 0;
+    // (toNextBoundary moves past where the finder stands: a word at the very
+    // start of the text begins there)
+    if (finder.isAtBoundary() && (finder.boundaryReasons() & QTextBoundaryFinder::StartOfItem)) start = 0;
     for (qsizetype at = finder.toNextBoundary(); at >= 0; at = finder.toNextBoundary()) {
         const auto reasons = finder.boundaryReasons();
         if ((reasons & QTextBoundaryFinder::EndOfItem) && start >= 0) {
@@ -336,10 +340,12 @@ QSGNode *SpellWatcher::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
         return nullptr;
     }
     if (!node) node = new WaveNode;
+    node->clear();
     const qreal scale = window()->effectiveDevicePixelRatio();
     if (m_newTexture || node->m_scale != scale || !node->m_texture) {
-        // One wave, drawn smooth at the screen's own size; the lines repeat it
-        const int w = std::max(2, int(std::lround(WaveLength * scale)));
+        // The wave drawn smooth at the screen's own size, many times over
+        const int period = std::max(2, int(std::lround(WaveLength * scale)));
+        const int w = period * StripWaves;
         const int h = std::max(2, int(std::ceil(WaveHeight * scale)));
         QImage image(w, h, QImage::Format_ARGB32_Premultiplied);
         image.fill(Qt::transparent);
@@ -350,35 +356,32 @@ QSGNode *SpellWatcher::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
         const qreal middle = h / 2.0, high = (h - 1.2 * scale) / 2.0;
         for (int i = -2; i <= w * 4 + 2; ++i) {
             const qreal x = i / 4.0;
-            const QPointF pt(x, middle - high * std::sin(2 * M_PI * x / w));
+            const QPointF pt(x, middle - high * std::sin(2 * M_PI * x / period));
             if (i == -2) path.moveTo(pt);
             else path.lineTo(pt);
         }
         p.drawPath(path);
         p.end();
-        QSGTexture *texture = window()->createTextureFromImage(image);
-        texture->setHorizontalWrapMode(QSGTexture::Repeat);
-        texture->setFiltering(QSGTexture::Linear);
-        node->setTexture(texture);
+        delete node->m_texture;
+        node->m_texture = window()->createTextureFromImage(image);
         node->m_scale = scale;
-        node->m_length = w / scale;
+        node->m_strip = w / scale;
         m_newTexture = false;
     }
-    QSGGeometry *g = &node->m_geometry;
-    g->allocate(int(m_waves.size()) * 6);
-    QSGGeometry::TexturedPoint2D *v = g->vertexDataAsTexturedPoint2D();
+    const QSize size = node->m_texture->textureSize();
     for (const QRectF &r : std::as_const(m_waves)) {
-        const float x0 = float(r.left()), x1 = float(r.right()), y0 = float(r.top()), y1 = float(r.bottom());
-        const float u1 = float(r.width() / node->m_length);
-        v[0].set(x0, y0, 0, 0);
-        v[1].set(x1, y0, u1, 0);
-        v[2].set(x0, y1, 0, 1);
-        v[3].set(x1, y0, u1, 0);
-        v[4].set(x1, y1, u1, 1);
-        v[5].set(x0, y1, 0, 1);
-        v += 6;
+        // (a line longer than the picture takes it again, wave for wave)
+        for (qreal x = r.left(); x < r.right() - 0.5; x += node->m_strip) {
+            const qreal length = std::min(node->m_strip, r.right() - x);
+            QSGImageNode *piece = window()->createImageNode();
+            piece->setTexture(node->m_texture);
+            piece->setOwnsTexture(false);
+            piece->setFiltering(QSGTexture::Linear);
+            piece->setRect(QRectF(x, r.top(), length, r.height()));
+            piece->setSourceRect(QRectF(0, 0, std::min<qreal>(size.width(), length * scale), size.height()));
+            node->appendChildNode(piece);
+        }
     }
-    node->markDirty(QSGNode::DirtyGeometry);
     return node;
 }
 

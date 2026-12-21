@@ -63,7 +63,8 @@ NetSheet {
         if (kind === "ok") return qsTr("Spelling, and Firefox and Office in this language")
         if (kinds[code] && kinds[code].kind === "unneeded") return qsTr("Firefox and Office in this language; it needs no spelling list")
         if (apps) return qsTr("Firefox and Office in this language; no good free spelling list yet, so words are left alone")
-        return qsTr("Its dates and numbers; no good free spelling list yet")
+        // (a language without a pack: Zirah has no list for it, whether or not a good one exists)
+        return qsTr("Its dates and numbers; Zirah has no spelling list for it yet")
     }
     function tone(kind) { return kind === "ok" ? sheet.c.ok : kind === "apps" ? sheet.c.warn : sheet.c.muted }
     function chipText(kind) { return kind === "ok" ? qsTr("Spelling") : kind === "apps" ? qsTr("Zirah apps") : qsTr("No spelling") }
