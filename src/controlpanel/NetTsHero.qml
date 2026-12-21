@@ -20,6 +20,7 @@ PageHero {
     property var chips: []                    // [{icon, text}]
     property string button: ""
     property bool buttonPrimary: false
+    property bool buttonEnabled: true
     property bool sketch: false               // not signed in: the devices drawn faintly, as examples
     property bool dim: false                  // signed in but not connected: the devices drawn faintly, joined by dashes
     signal act()
@@ -149,7 +150,7 @@ PageHero {
                     Text { width: parent.width; wrapMode: Text.Wrap; text: th.title; color: th.dk.text
                            font.family: th.t.font; font.pixelSize: Theme.fs(23); font.weight: Font.DemiBold; lineHeight: 0.95 }
                 }
-                PushButton { id: btn; visible: th.button !== ""; anchors.right: parent.right; primary: th.buttonPrimary; text: th.button; onClicked: th.act() }
+                PushButton { id: btn; visible: th.button !== ""; anchors.right: parent.right; primary: th.buttonPrimary; enabled: th.buttonEnabled; text: th.button; onClicked: th.act() }
             }
             Text { width: parent.width; wrapMode: Text.Wrap; visible: th.sub !== ""; text: th.sub; color: th.dk.muted; topPadding: 2
                    font.family: th.t.font; font.pixelSize: Theme.fs(12.5); lineHeight: 1.1 }

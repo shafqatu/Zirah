@@ -407,7 +407,7 @@ void Firmware::clearJob()
 void Firmware::restartNow()
 {
     // logind lets the person at the computer restart it without a password
-    QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot")});
+    QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot"), QStringLiteral("--no-wall")});
 }
 
 void Firmware::lookNow()

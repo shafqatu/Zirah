@@ -624,12 +624,12 @@ QString Welcome::drawPicture(const QVariantMap &choices) const
 
 void Welcome::restart()
 {
-    if (!s_demo) QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot")});
+    if (!s_demo) QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot"), QStringLiteral("--no-wall")});
 }
 
 void Welcome::powerOff()
 {
-    if (!s_demo) QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("poweroff")});
+    if (!s_demo) QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("poweroff"), QStringLiteral("--no-wall")});
 }
 
 // ---- starting from the install stick ------------------------------------------------

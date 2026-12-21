@@ -102,13 +102,13 @@ make)
     rm -rf "$dest"; mkdir -p "$dest"
     n=0
     # /usr also as .xz only up to the stepping stone (scripts/release.conf;
-    # ZIRAH_USR_XZ=0 or 1 decides instead): computers on 0.9.2 and older
-    # find a new version by that file alone. Later ones take /usr plain.
+    # ZIRAH_USR_XZ=0 or 1 decides instead): computers too old for the piece
+    # list find a new version by that file alone. With no stone, plain only.
     stone=$(sed -n 's/^SteppingStone=[[:space:]]*//p' "$ROOT/scripts/release.conf" 2> /dev/null | tail -n 1 | tr -d '[:space:]')
     usr_xz=1
     if [ -n "${ZIRAH_USR_XZ:-}" ]; then
         usr_xz=$ZIRAH_USR_XZ
-    elif [ -n "$stone" ] && [ "$(printf '%s\n%s\n' "$version" "$stone" | sort -V | tail -n 1)" != "$stone" ]; then
+    elif [ -z "$stone" ] || [ "$(printf '%s\n%s\n' "$version" "$stone" | sort -V | tail -n 1)" != "$stone" ]; then
         usr_xz=0
     fi
     # The partition files: zirah_<version>.usr-<arch>[-verity[-sig]].<uuid>.raw

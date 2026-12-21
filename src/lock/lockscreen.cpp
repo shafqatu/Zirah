@@ -226,8 +226,8 @@ void LockScreen::submit(const QString &password)
     if (!m_helper || m_helper->state() == QProcess::NotRunning) startHelper();
 }
 
-void LockScreen::restart() { QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot")}); }
-void LockScreen::shutDown() { QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("poweroff")}); }
+void LockScreen::restart() { QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot"), QStringLiteral("--no-wall")}); }
+void LockScreen::shutDown() { QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("poweroff"), QStringLiteral("--no-wall")}); }
 
 void LockScreen::tick()
 {
