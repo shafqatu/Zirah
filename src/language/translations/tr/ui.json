@@ -2,6 +2,7 @@
  " (click for Network Monitor)": " (Ağ İzleyicisi için tıklayın)",
  " (click for Task Manager)": " (Görev Yöneticisi için tıklayın)",
  " (click for its panel)": " (paneli için tıklayın)",
+ "%1 Help": "%1 yardımı",
  "%1 in use by %2": "%1 kullanımda: %2",
  "%1 is down.": "%1 kapalı.",
  "%1 recorded by %2": "%1 kaydediliyor: %2",
@@ -45,12 +46,15 @@
  "Bluetooth: nothing connected": "Bluetooth: bağlı bir şey yok",
  "Check %1": "%1 kontrol et",
  "Exit@@a Tailscale exit node": "Çıkış",
+ "Found by its other word “%1”": "Diğer sözcüğüyle bulundu: “%1”",
  "Graphics %1%": "Grafik %%1",
  "Hotspot on: %n device(s) joined": [
   "Erişim noktası açık: %n cihaz katıldı"
  ],
  "Hotspot on: no devices yet": "Erişim noktası açık: henüz cihaz yok",
  "Memory %1": "Bellek %1",
+ "Menus": "Menüler",
+ "Menus (F10)": "Menüler (F10)",
  "Mic": "Mikrofon",
  "Mic + sound": "Mikrofon + ses",
  "Network %1": "Ağ %1",
@@ -66,7 +70,10 @@
   "Uzaktan erişim açık · %n bağlı"
  ],
  "Remote@@remote access is on": "Uzak",
+ "Report a Problem…": "Sorun bildir…",
  "Screen shared": "Ekran paylaşıldı",
+ "Search Help…": "Yardım’da ara…",
+ "Search Zirah Help for “%1”": "Zirah Yardım’da “%1” için ara",
  "Secure": "Güvenli",
  "Security: %n thing(s) to check": [
   "Güvenlik: kontrol edilecek %n şey"
@@ -80,6 +87,7 @@
  "Tailscale on: %1": "Tailscale açık: %1",
  "Tailscale: everything goes through %1": "Tailscale: her şey %1 üzerinden geçiyor",
  "The kill switch blocks the internet until it’s back": "Acil durdurma anahtarı, geri gelene kadar interneti engeller",
+ "This window has one size": "Bu pencerenin tek bir boyutu var",
  "Touch the fingerprint reader, or type your password": "Parmak izi okuyucuya dokunun veya parolanızı yazın",
  "Type your password": "Parolanızı yazın",
  "VPN on": "VPN açık",
@@ -90,7 +98,23 @@
  "VPN: waiting for you to sign in": "VPN: oturum açmanız bekleniyor",
  "VPN: waiting for you to sign in to %1": "VPN: %1 için oturum açmanız bekleniyor",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "again": "yeniden tekrar",
+ "another": "başka",
+ "bigger larger magnify": "büyüt daha büyük",
+ "bug crash fault": "hata çökme arıza",
+ "copy rename": "kopya yeniden adlandır",
+ "everything": "her şey tümü",
+ "keep store": "sakla kaydet",
+ "load file": "yükle dosya",
+ "manual how to": "kılavuz nasıl yapılır",
  "no signal": "sinyal yok",
+ "preferences options": "tercihler seçenekler",
+ "printer paper": "yazıcı kâğıt",
+ "runs it": "çalıştırır",
+ "search": "ara arama",
+ "search change": "ara değiştir",
+ "smaller": "küçült daha küçük",
  "tries on this question": "bu soruda deneme",
- "waking up": "uyanıyor"
+ "waking up": "uyanıyor",
+ "whole screen": "tüm ekran"
 }
