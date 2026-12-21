@@ -92,7 +92,7 @@ const QList<Setting> &settings()
         {"doNotDisturb", "Do not disturb", {"on", "off"}, "disturb notification notifications quiet"},
         {"dockPosition", "Where the dock sits", {"bottom", "left", "right"}, "dock"},
         {"topBarSize", "Top bar size", {"Compact", "Standard", "Large"}, "top bar"},
-        {"textSize", "Text size", {"Small", "Default", "Large", "Larger"}, "text font size bigger smaller larger letters read", true},
+        {"textSize", "Text size", {"Small", "Default", "Large", "Larger"}, "text font size bigger smaller larger small tiny letters", true},
         {"mute", "Mute", {"on", "off"}, "mute muted silence silent unmute sound"}};
     return list;
 }
@@ -254,13 +254,14 @@ void AiClient::call(const QString &method, const QVariantList &args, const QStri
     connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
         w->deleteLater();
         QDBusPendingReply<> r = *w;
-        m_busy.clear();
-        emit busyChanged();
+        // The error first: whoever watches busy end can tell a refusal from a yes
         if (r.isError()) {
             const QString name = r.error().name();
             if (name == QLatin1String("org.freedesktop.DBus.Error.AccessDenied")) setError(tr("Not allowed."));
             else if (name != QLatin1String("org.freedesktop.DBus.Error.NoReply")) setError(r.error().message());
         }
+        m_busy.clear();
+        emit busyChanged();
         refresh();
     });
 }

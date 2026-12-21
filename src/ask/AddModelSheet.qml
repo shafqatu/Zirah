@@ -15,6 +15,7 @@ Item {
     property var result: null               // what the page lookup brought
     property bool looking: false
     property string asked: ""                // what the window asked the service for, to close on success
+    property bool answered: false            // the service took the file: the next status says if it's still copying
     readonly property var dl: Ai.status.download || ({})
     readonly property var hw: Ai.status.hardware || ({})
 
@@ -23,6 +24,7 @@ Item {
         result = null
         looking = false
         asked = ""
+        answered = false
         Ai.clearError()
         link.text = ""
         link.input.forceActiveFocus()
@@ -39,12 +41,24 @@ Item {
     Connections {
         target: Ai
         function onLookedUp(r) { sheet.looking = false; sheet.result = r }
+        // A small file is in before the window next asks how far, so "copying" is never seen:
+        // the call's end and the status after it tell
+        function onBusyChanged() { if (Ai.busy === "" && sheet.asked === "file" && sheet.visible && Ai.error === "") sheet.answered = true }
+        function onChanged() {
+            if (!sheet.answered) return
+            sheet.answered = false
+            if (sheet.visible && sheet.dl.state !== "copying" && sheet.dl.state !== "failed") {
+                sheet.close()
+                sheet.host.toast(qsTr("Added: it’s in the Models menu."))
+            }
+        }
     }
     // Once the service has it on its way, the Models menu shows how far
     readonly property bool started: asked !== "" && (dl.state === "downloading" || dl.state === "copying" || dl.state === "checking")
     onStartedChanged: if (started && visible) { close(); host.toast(dl.state === "copying" ? qsTr("Copying the model in: the Models menu shows how far.") : qsTr("Downloading the model: the Models menu shows how far.")) }
     function fromFile(path) {
         asked = "file"
+        answered = false
         Ai.clearError()
         Ai.addFile(path)
     }
