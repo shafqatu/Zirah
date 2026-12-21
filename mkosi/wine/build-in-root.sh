@@ -18,12 +18,23 @@ COMMON="--prefix=$PREFIX --disable-tests --with-mingw=clang $WITHOUT"
 mkdir -p /work/build /work/dest
 echo "--- $(date '+%T') compile $ARCH"
 
+# Wine builds its install folder (PREFIX) into a few parts: the loader,
+# wineserver and ntdll's Unix side. make doesn't compile them again when only
+# the folder changes (the rename from Ferrix, 21 Dec 2026, left the old one in
+# them), so parts that hold another install folder are removed and made again.
+drop_other_prefix() {   # in a Wine build folder
+    grep -rlaE --include='*.o' '/usr/lib/[^/]+/windows' . 2>/dev/null | while IFS= read -r o; do
+        grep -qaF "$PREFIX" "$o" || { echo "made again (built for another install folder): $o"; rm -f "$o"; }
+    done
+}
+
 if [ "$ARCH" = arm64 ]; then
     export PATH=/opt/llvm-mingw/bin:$PATH
     mkdir -p /work/build/wine && cd /work/build/wine
     # configure each time (cheap; a patched Makefile.in is picked up)
     /work/src/wine/configure $COMMON --enable-archs=arm64ec,aarch64,i386 > configure.log 2>&1 || { tail -40 configure.log; exit 1; }
     grep -E '^configure: (WARNING|error)' configure.log || true
+    drop_other_prefix
     make -j$JOBS > make.log 2>&1 || { tail -60 make.log; exit 1; }
     echo "--- $(date '+%T') wine done"
 
@@ -69,6 +80,7 @@ else
         PKG_CONFIG_LIBDIR=/usr/lib/x86_64-linux-gnu/pkgconfig:/usr/share/pkgconfig \
         > configure.log 2>&1 || { tail -40 configure.log; exit 1; }
     grep -E '^configure: (WARNING|error)' configure.log || true
+    drop_other_prefix
     make -j$JOBS > make.log 2>&1 || { tail -60 make.log; exit 1; }
     echo "--- $(date '+%T') wine done"
 fi
