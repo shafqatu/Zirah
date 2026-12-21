@@ -42,6 +42,7 @@
  "AI assistant: waking up": "KI-assistent: word wakker",
  "AI@@the assistant on the top bar": "KI",
  "All network blocked. Quick settings turns it back on": "Hele netwerk geblokkeer. Kitsinstellings skakel dit weer aan",
+ "App name and menu": "Programnaam en kieslys",
  "Battery: %1%": "Battery: %1%",
  "Battery: %1%, charging": "Battery: %1%, laai tans",
  "Battery: full": "Battery: vol",
@@ -49,6 +50,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: niks gekoppel nie",
  "Check %1": "Gaan %1 na",
+ "Date and time": "Datum en tyd",
  "Exit@@a Tailscale exit node": "Uitgang",
  "Graphics %1%": "Grafika %1%",
  "Hotspot on: %n device(s) joined": [
@@ -56,6 +58,7 @@
   "Warmkol aan: %n toestelle het aangesluit"
  ],
  "Hotspot on: no devices yet": "Warmkol aan: nog geen toestelle nie",
+ "Lights that come and go": "Ligte wat kom en gaan",
  "Memory %1": "Geheue %1",
  "Mic": "Mik",
  "Mic + sound": "Mik + klank",
@@ -64,6 +67,7 @@
  "No VPN is on.": "Geen VPN is aan nie.",
  "No notifications": "Geen kennisgewings nie",
  "Paused · %1 min": "Onderbreek · %1 min",
+ "Power": "Aan/af",
  "Power: lock, sleep, log out, restart, shut down": "Krag: sluit, slaap, meld af, herbegin, sit af",
  "Processor %1%": "Verwerker %1%",
  "Protected": "Beskerm",
@@ -87,6 +91,7 @@
  "Tailscale on": "Tailscale aan",
  "Tailscale on: %1": "Tailscale aan: %1",
  "Tailscale: everything goes through %1": "Tailscale: alles gaan deur %1",
+ "The app’s menus": "Die program se kieslyste",
  "The kill switch blocks the internet until it’s back": "Die noodskakelaar blokkeer die internet totdat dit terug is",
  "Touch the fingerprint reader, or type your password": "Raak aan die vingerafdrukleser, of tik jou wagwoord",
  "Type your password": "Tik jou wagwoord",
@@ -98,6 +103,7 @@
  "VPN: waiting for you to sign in": "VPN: wag dat jy aanmeld",
  "VPN: waiting for you to sign in to %1": "VPN: wag dat jy by %1 aanmeld",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Werkareas",
  "no signal": "geen sein",
  "tries on this question": "pogings by hierdie vraag",
  "waking up": "word wakker"

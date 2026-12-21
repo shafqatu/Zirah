@@ -42,6 +42,7 @@
  "AI assistant: waking up": "AI-assistent: wordt wakker",
  "AI@@the assistant on the top bar": "AI",
  "All network blocked. Quick settings turns it back on": "Al het netwerkverkeer is geblokkeerd. Snelle instellingen zet het weer aan",
+ "App name and menu": "Appnaam en menu",
  "Battery: %1%": "Batterij: %1%",
  "Battery: %1%, charging": "Batterij: %1%, opladen",
  "Battery: full": "Batterij: vol",
@@ -49,6 +50,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: niets verbonden",
  "Check %1": "Controleer %1",
+ "Date and time": "Datum en tijd",
  "Exit@@a Tailscale exit node": "Exit",
  "Graphics %1%": "Graphics %1%",
  "Hotspot on: %n device(s) joined": [
@@ -56,6 +58,7 @@
   "Hotspot aan: %n apparaten verbonden"
  ],
  "Hotspot on: no devices yet": "Hotspot aan: nog geen apparaten",
+ "Lights that come and go": "Lampjes die komen en gaan",
  "Memory %1": "Geheugen %1",
  "Mic": "Mic",
  "Mic + sound": "Mic + geluid",
@@ -64,6 +67,7 @@
  "No VPN is on.": "Er staat geen VPN aan.",
  "No notifications": "Geen meldingen",
  "Paused · %1 min": "Gepauzeerd · %1 min",
+ "Power": "Aan/uit",
  "Power: lock, sleep, log out, restart, shut down": "Aan/uit: vergrendelen, slaapstand, uitloggen, herstarten, uitschakelen",
  "Processor %1%": "Processor %1%",
  "Protected": "Beschermd",
@@ -87,6 +91,7 @@
  "Tailscale on": "Tailscale aan",
  "Tailscale on: %1": "Tailscale aan: %1",
  "Tailscale: everything goes through %1": "Tailscale: alles gaat via %1",
+ "The app’s menus": "De menu’s van de app",
  "The kill switch blocks the internet until it’s back": "De kill switch blokkeert internet tot de verbinding terug is",
  "Touch the fingerprint reader, or type your password": "Raak de vingerafdruklezer aan of typ je wachtwoord",
  "Type your password": "Typ je wachtwoord",
@@ -98,6 +103,7 @@
  "VPN: waiting for you to sign in": "VPN: wacht tot je inlogt",
  "VPN: waiting for you to sign in to %1": "VPN: wacht tot je inlogt bij %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Werkruimtes",
  "no signal": "geen signaal",
  "tries on this question": "pogingen bij deze vraag",
  "waking up": "wordt wakker"

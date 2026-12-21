@@ -1,6 +1,7 @@
 qt_add_executable(zirah-shell
     main.cpp
     shell.cpp shell.h
+    barlayout.cpp barlayout.h
     wayfire.cpp wayfire.h
     apps.cpp apps.h
     layer.cpp layer.h
@@ -67,6 +68,7 @@ qt_add_executable(zirah-shell
     captions.cpp captions.h
     # Typing: Fcitx 5 started and linked here, the virtual keyboard, the on-screen keyboard
     typing.cpp typing.h
+    typingflags.cpp typingflags.h
     # Wayland and typing switches for Chromium-based and Electron apps, at login
     ${CMAKE_SOURCE_DIR}/common/chromiumflags.cpp ${CMAKE_SOURCE_DIR}/common/chromiumflags.h
     # Your browser: a web app's menu opens it in another one (AppMenu.qml; Browsers)
@@ -133,6 +135,17 @@ qt_add_qml_module(zirah-shell
         ScreenDesktop.qml
         MainParts.qml
         TopBar.qml
+        BarZones.qml
+        BarSlot.qml
+        BarLights.qml
+        BarMenu.qml
+        ArrangeBar.qml
+        ShellMenu.qml
+        BellMenu.qml
+        NotifyMenu.qml
+        NotifyUndoCard.qml
+        ClockApps.qml
+        ProfessorButton.qml
         BarButton.qml
         LauncherMark.qml
         Dock.qml
@@ -312,6 +325,13 @@ target_link_libraries(zirah-backlight-tests PRIVATE Qt6::Core Qt6::DBus Qt6::Tes
 add_executable(zirah-drivemounts-tests EXCLUDE_FROM_ALL tests/tst_drivemounts.cpp)
 target_include_directories(zirah-drivemounts-tests PRIVATE ${CMAKE_SOURCE_DIR}/common)
 target_link_libraries(zirah-drivemounts-tests PRIVATE Qt6::Core Qt6::Test)
+
+# The top bar's order and its rules, the same in C++ and in QML, and the
+# keyboard's flags (barlayout.h, ../ui/BarItems.qml, typingflags.h; make tests APP=barlayout)
+add_executable(zirah-barlayout-tests EXCLUDE_FROM_ALL tests/tst_barlayout.cpp barlayout.cpp barlayout.h typingflags.cpp typingflags.h)
+target_include_directories(zirah-barlayout-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(zirah-barlayout-tests PRIVATE BARITEMS_QML="${CMAKE_SOURCE_DIR}/ui/BarItems.qml")
+target_link_libraries(zirah-barlayout-tests PRIVATE Qt6::Core Qt6::Qml Qt6::Test)
 
 # Where a dragged app goes in the dock (make tests APP=dockorder)
 add_executable(zirah-dockorder-tests EXCLUDE_FROM_ALL tests/tst_dockorder.cpp)

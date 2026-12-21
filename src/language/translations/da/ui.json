@@ -42,6 +42,7 @@
  "AI assistant: waking up": "AI-assistent: vågner",
  "AI@@the assistant on the top bar": "AI",
  "All network blocked. Quick settings turns it back on": "Hele netværket er blokeret. Hurtige indstillinger slår det til igen",
+ "App name and menu": "Appens navn og menu",
  "Battery: %1%": "Batteri: %1%",
  "Battery: %1%, charging": "Batteri: %1%, oplader",
  "Battery: full": "Batteri: fuldt",
@@ -49,6 +50,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: intet tilsluttet",
  "Check %1": "Tjek %1",
+ "Date and time": "Dato og tid",
  "Exit@@a Tailscale exit node": "Udgang",
  "Graphics %1%": "Grafik %1%",
  "Hotspot on: %n device(s) joined": [
@@ -56,6 +58,7 @@
   "Hotspot til: %n enheder er med"
  ],
  "Hotspot on: no devices yet": "Hotspot til: ingen enheder endnu",
+ "Lights that come and go": "Lamper, der kommer og går",
  "Memory %1": "Hukommelse %1",
  "Mic": "Mik.",
  "Mic + sound": "Mik. + lyd",
@@ -64,6 +67,7 @@
  "No VPN is on.": "Ingen VPN er slået til.",
  "No notifications": "Ingen notifikationer",
  "Paused · %1 min": "På pause · %1 min.",
+ "Power": "Strøm",
  "Power: lock, sleep, log out, restart, shut down": "Strøm: lås, vågeblus, log ud, genstart, sluk",
  "Processor %1%": "Processor %1%",
  "Protected": "Beskyttet",
@@ -87,6 +91,7 @@
  "Tailscale on": "Tailscale til",
  "Tailscale on: %1": "Tailscale til: %1",
  "Tailscale: everything goes through %1": "Tailscale: alt går gennem %1",
+ "The app’s menus": "Appens menuer",
  "The kill switch blocks the internet until it’s back": "Nødstoppet blokerer internettet, til den er tilbage",
  "Touch the fingerprint reader, or type your password": "Rør ved fingeraftrykslæseren, eller skriv din adgangskode",
  "Type your password": "Skriv din adgangskode",
@@ -98,6 +103,7 @@
  "VPN: waiting for you to sign in": "VPN: venter på, at du logger ind",
  "VPN: waiting for you to sign in to %1": "VPN: venter på, at du logger ind på %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Arbejdsområder",
  "no signal": "intet signal",
  "tries on this question": "forsøg på dette spørgsmål",
  "waking up": "vågner"

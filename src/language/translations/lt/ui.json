@@ -47,6 +47,7 @@
  "AI assistant: waking up": "DI asistentas: bunda",
  "AI@@the assistant on the top bar": "DI",
  "All network blocked. Quick settings turns it back on": "Visas tinklas užblokuotas. Spartieji nustatymai jį vėl įjungs",
+ "App name and menu": "Programos pavadinimas ir meniu",
  "Battery: %1%": "Baterija: %1 %",
  "Battery: %1%, charging": "Baterija: %1 %, kraunasi",
  "Battery: full": "Baterija: pilna",
@@ -54,6 +55,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: nieko neprijungta",
  "Check %1": "Patikrinti: %1",
+ "Date and time": "Data ir laikas",
  "Exit@@a Tailscale exit node": "Išėjimas",
  "Graphics %1%": "Vaizdas %1 %",
  "Hotspot on: %n device(s) joined": [
@@ -62,6 +64,7 @@
   "Interneto prieigos taškas įjungtas: prisijungė %n įrenginių"
  ],
  "Hotspot on: no devices yet": "Interneto prieigos taškas įjungtas: įrenginių dar nėra",
+ "Lights that come and go": "Indikatoriai, kurie atsiranda ir dingsta",
  "Memory %1": "Atmintis %1",
  "Mic": "Mikr.",
  "Mic + sound": "Mikr. + garsas",
@@ -70,6 +73,7 @@
  "No VPN is on.": "Joks VPN neįjungtas.",
  "No notifications": "Pranešimų nėra",
  "Paused · %1 min": "Pristabdyta · %1 min.",
+ "Power": "Maitinimas",
  "Power: lock, sleep, log out, restart, shut down": "Maitinimas: užrakinti, užmigdyti, atsijungti, paleisti iš naujo, išjungti",
  "Processor %1%": "Procesorius %1 %",
  "Protected": "Apsaugota",
@@ -95,6 +99,7 @@
  "Tailscale on": "Tailscale įjungtas",
  "Tailscale on: %1": "Tailscale įjungtas: %1",
  "Tailscale: everything goes through %1": "Tailscale: viskas eina per %1",
+ "The app’s menus": "Programos meniu",
  "The kill switch blocks the internet until it’s back": "Avarinis jungiklis blokuoja internetą, kol ryšys atsistatys",
  "Touch the fingerprint reader, or type your password": "Palieskite pirštų atspaudų skaitytuvą arba įveskite slaptažodį",
  "Type your password": "Įveskite slaptažodį",
@@ -106,6 +111,7 @@
  "VPN: waiting for you to sign in": "VPN: laukiama, kol prisijungsite",
  "VPN: waiting for you to sign in to %1": "VPN: laukiama, kol prisijungsite prie %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Darbo sritys",
  "no signal": "nėra signalo",
  "tries on this question": "bandymai šiam klausimui",
  "waking up": "bunda"

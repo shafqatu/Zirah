@@ -42,6 +42,7 @@
  "AI assistant: waking up": "Assistant IA : se réveille",
  "AI@@the assistant on the top bar": "IA",
  "All network blocked. Quick settings turns it back on": "Tout le réseau est bloqué. Les paramètres rapides le rétablissent",
+ "App name and menu": "Nom de l’app et menu",
  "Battery: %1%": "Batterie : %1 %",
  "Battery: %1%, charging": "Batterie : %1 %, en charge",
  "Battery: full": "Batterie : pleine",
@@ -49,6 +50,7 @@
  "Bluetooth: %1": "Bluetooth : %1",
  "Bluetooth: nothing connected": "Bluetooth : rien de connecté",
  "Check %1": "Vérifier %1",
+ "Date and time": "Date et heure",
  "Exit@@a Tailscale exit node": "Sortie",
  "Graphics %1%": "Graphismes %1 %",
  "Hotspot on: %n device(s) joined": [
@@ -56,6 +58,7 @@
   "Point d’accès activé : %n appareils connectés"
  ],
  "Hotspot on: no devices yet": "Point d’accès activé : aucun appareil pour l’instant",
+ "Lights that come and go": "Voyants qui vont et viennent",
  "Memory %1": "Mémoire %1",
  "Mic": "Micro",
  "Mic + sound": "Micro + son",
@@ -64,6 +67,7 @@
  "No VPN is on.": "Aucun VPN n’est activé.",
  "No notifications": "Aucune notification",
  "Paused · %1 min": "En pause · %1 min",
+ "Power": "Alimentation",
  "Power: lock, sleep, log out, restart, shut down": "Alimentation : verrouiller, mettre en veille, fermer la session, redémarrer, éteindre",
  "Processor %1%": "Processeur %1 %",
  "Protected": "Protégé",
@@ -87,6 +91,7 @@
  "Tailscale on": "Tailscale activé",
  "Tailscale on: %1": "Tailscale activé : %1",
  "Tailscale: everything goes through %1": "Tailscale : tout passe par %1",
+ "The app’s menus": "Les menus de l’app",
  "The kill switch blocks the internet until it’s back": "Le coupe-circuit bloque internet jusqu’à son retour",
  "Touch the fingerprint reader, or type your password": "Touchez le lecteur d’empreinte, ou tapez votre mot de passe",
  "Type your password": "Tapez votre mot de passe",
@@ -98,6 +103,7 @@
  "VPN: waiting for you to sign in": "VPN : en attente de votre connexion",
  "VPN: waiting for you to sign in to %1": "VPN : en attente de votre connexion à %1",
  "Wi-Fi: %1, %2": "Wi-Fi : %1, %2",
+ "Workspaces": "Espaces de travail",
  "no signal": "aucun signal",
  "tries on this question": "essais sur cette question",
  "waking up": "se réveille"

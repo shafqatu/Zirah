@@ -35,6 +35,8 @@ var STYLE_LETTER = { symbols: "A", readings: "B", island: "C", custom: "X" };
 
 function sizeOf(name) { return SIZES[name] || SIZES.standard; }
 
+// d.order: the status items to draw, in order (a part of the bar: TopBar.qml);
+// d.onBar: every item on the whole bar (what may move into the » menu).
 // d: { style, size, activity, meters, custom, level, themeStyle, ink, white,
 //      net, sound, bat, bt, sec, privacy, act, notes, updates, time, date, day, ai,
 //      week ("W49" or "" when switched off), longWeek ("Week 49", for the tooltip) }
@@ -440,7 +442,7 @@ function build(d) {
                 read: function () { return capsule(P.bell, [cell(merge({ parts: bell(), text: notes > 0 && level < 2 ? String(notes) : "", action: "clock", tip: tips.bell }, level >= 2 ? badge(notes, P.bell) : {}))]); } }
     };
     var available = { sec: true, upd: upd > 0, net: true, sound: hasSound, bt: hasBt, bat: hasBattery, bell: hasBell, act: true, alarm: al.on === true };
-    var overflowKeys = level >= 3 ? ["bt", "upd", "act"] : [];
+    var overflowKeys = level >= 3 ? ["bt", "upd", "act"].filter(function (k) { return !d.onBar || d.onBar.indexOf(k) >= 0; }) : [];
     function shown(k) { return available[k] && overflowKeys.indexOf(k) < 0; }
     var custom = d.custom || {};
     function how(k) { return style === "A" ? "symbol" : style === "B" ? "reading" : style === "X" ? (custom[k] || "symbol") : "symbol"; }
@@ -459,74 +461,105 @@ function build(d) {
         if (level < 3) c.push(cell({ text: words, fg: onHue(privC), bold: true, pad: 2, action: "privacy", tip: tips.priv }));
         return solid(privC, c);
     }
-    if (style === "C") {
-        if (priv) groups.push(privRead((d.privacy.camera ? qsTr("Camera") : d.privacy.mic && d.privacy.sound ? qsTr("Mic + sound") : d.privacy.mic ? qsTr("Mic") : qsTr("Sound")) + " · " + privWho));
-        groups = groups.concat(remoteGroups());
-        groups = groups.concat(aiGroups());
-        if (checks > 0 && !d.sec.urgent) groups.push(island([cell({ parts: shield(), text: level < 2 ? qsTr("Check %1").arg(checks) : "", action: "security", tip: tips.sec })]));
-        else groups.push(solid(secC, [cell({ parts: white(shield(), onHue(secC)), text: level < 2 ? (checks === 0 ? qsTr("Secure") : qsTr("Check %1").arg(checks)) : "", fg: onHue(secC), bold: true, action: "security", tip: tips.sec })]));
-        if (shown("upd")) groups.push(plain([item.upd.sym()]));
-        if (act.length && shown("act")) groups.push(island(act));
-        groups = groups.concat(signGroups());
-        var dev = [item.net.sym()];
-        if (shown("sound")) dev.push(item.sound.sym());
-        if (shown("bt")) dev.push(item.bt.sym());
-        if (shown("bat")) dev.push(item.bat.sym());
-        if (shown("alarm")) dev.push(item.alarm.sym());
-        groups.push(island(dev));
-        var tail = [];
-        if (shown("bell")) tail.push(item.bell.sym());
-        tail = tail.concat(wxCells());
-        tail.push(cal());
-        groups.push(plain(tail));
-    } else {
-        if (priv) groups.push(how("priv") === "reading" ? privRead(privWho) : plain(privCells(false)));
-        groups = groups.concat(remoteGroups());
-        groups = groups.concat(aiGroups());
-        var order = [["sec", "upd"], ["act"], ["net", "sound", "bt", "bat", "alarm"], ["bell"]];
-        for (var i = 0; i < order.length; ++i) {
-            var run = [];
-            var flush = function () { if (run.length) { groups.push(plain(run)); run = []; } };
-            for (var j = 0; j < order[i].length; ++j) {
-                var k = order[i][j];
-                if (!shown(k)) continue;
-                var h = how(k);
-                // The VPN, hotspot and metered signs go just before the network item
-                if (k === "net") {
-                    var signs = signGroups();
-                    if (signs.length) { flush(); for (var s = 0; s < signs.length; ++s) groups.push(signs[s]); }
-                }
-                if (h === "hidden") continue;
-                if (k === "act") {
-                    if (!act.length) continue;
-                    if (h === "reading") { flush(); groups.push(capsule(P.cpu, act)); }
-                    else run = run.concat(act);
-                    continue;
-                }
-                if (h === "reading") { flush(); groups.push(item[k].read()); }
-                else run.push(item[k].sym());
-            }
-            flush();
-        }
-        var last = groups.length ? groups[groups.length - 1] : null;
-        if (last && last.kind === "plain") { last.cells = last.cells.concat(wxCells()); last.cells.push(cal()); }
-        else groups.push(plain(wxCells().concat([cal()])));
+    // What to draw, in the person's order (Control Panel › Appearance › Top bar,
+    // or arranged on the bar): d.order, the status items of one part of the
+    // bar. priv and remote are the camera's and remote access's lights (the
+    // lights that come and go, TopBar.qml); weather, clock and power are
+    // items of their own. Without it, the whole bar as before 0.9.6.
+    var order = d.order || ["priv", "remote", "sec", "upd", "act", "net", "sound", "bt", "bat", "alarm", "bell", "weather", "clock", "power"];
+    // Items of one family sit together in one group, as they always did
+    var FAMILY = { sec: "a", upd: "a", act: "b", net: "c", sound: "c", bt: "c", bat: "c", alarm: "c", bell: "d", weather: "d", clock: "d" };
+    var run = [], runFamily = "", runIsland = false;
+    function flush() { if (run.length) { groups.push(runIsland ? island(run) : plain(run)); run = []; } runFamily = ""; }
+    function add(cells, family, inIsland) {
+        if (!cells.length) return;
+        if (family !== runFamily || inIsland !== runIsland) flush();
+        runFamily = family; runIsland = inIsland;
+        run = run.concat(cells);
     }
+    function put(g) { flush(); groups.push(g); }
+    var C = style === "C";
+    var overflowShown = false;
+    function overflowCell() {
+        if (!overflowKeys.length || overflowShown) return;
+        var moved = function (k) { return overflowKeys.indexOf(k) >= 0; };
+        var hidden = (hasBt && moved("bt") ? 1 : 0) + (upd > 0 && moved("upd") ? 1 : 0) + ((mode !== "off" || d.activity !== "off") && moved("act") ? 1 : 0);
+        if (hidden <= 0) return;
+        overflowShown = true;
+        var moreCell = cell({ parts: more(), action: "more", tip: qsTr("More") });
+        moreCell.item = "more";
+        if (upd > 0) { moreCell.badgeDot = true; moreCell.badgeColor = P.upd; moreCell.pad = 6; }
+        // (before the group just before it: the clock's, in Zirah's own order)
+        flush();
+        groups.splice(Math.max(0, groups.length - 1), 0, plain([moreCell]));
+    }
+    // Each cell knows its item (StatusRow.itemAt: the right click's "Hide …", the bell's menu)
+    function tag(k) {
+        for (var gi = 0; gi < groups.length; ++gi)
+            for (var ci = 0; ci < groups[gi].cells.length; ++ci) if (groups[gi].cells[ci].item === undefined) groups[gi].cells[ci].item = k;
+        for (var ri = 0; ri < run.length; ++ri) if (run[ri].item === undefined) run[ri].item = k;
+    }
+    for (var i = 0; i < order.length; ++i) {
+        placeItem(order[i]);
+        tag(order[i]);
+    }
+    function placeItem(k) {
+        if (k === "priv") {
+            if (!priv) return;
+            if (C) put(privRead((d.privacy.camera ? qsTr("Camera") : d.privacy.mic && d.privacy.sound ? qsTr("Mic + sound") : d.privacy.mic ? qsTr("Mic") : qsTr("Sound")) + " · " + privWho));
+            else put(how("priv") === "reading" ? privRead(privWho) : plain(privCells(false)));
+            return;
+        }
+        if (k === "remote") {
+            var extra = remoteGroups().concat(aiGroups());
+            for (var e = 0; e < extra.length; ++e) put(extra[e]);
+            return;
+        }
+        if (k === "sec" && C) {
+            if (checks > 0 && !d.sec.urgent) put(island([cell({ parts: shield(), text: level < 2 ? qsTr("Check %1").arg(checks) : "", action: "security", tip: tips.sec })]));
+            else put(solid(secC, [cell({ parts: white(shield(), onHue(secC)), text: level < 2 ? (checks === 0 ? qsTr("Secure") : qsTr("Check %1").arg(checks)) : "", fg: onHue(secC), bold: true, action: "security", tip: tips.sec })]));
+            return;
+        }
+        if (k === "weather") { add(wxCells(), "d", false); return; }
+        if (k === "clock") { add([cal()], "d", false); return; }
+        if (k === "power") {
+            // The » menu on the narrowest bar, near the power button
+            overflowCell();
+            // The power button: always the last thing on the bar, at every width
+            // (lock, sleep, log out, restart, shut down; the canvas board "Power menu")
+            put(plain([cell({ parts: [lit("M12 3v8 M6.4 6.4a8 8 0 1 0 11.2 0", ink, { w: sw + 0.3 })], action: "power", pad: 4,
+                                 tip: qsTr("Power: lock, sleep, log out, restart, shut down") })]));
+            flush();
+            return;
+        }
+        if (!item[k] && k !== "act") return;
+        // The VPN, hotspot and metered signs go just before the network item
+        if (k === "net") {
+            var signs = signGroups();
+            for (var s = 0; s < signs.length; ++s) put(signs[s]);
+        }
+        if (!shown(k)) return;
+        if (k === "act") {
+            if (!act.length) return;
+            if (C) put(island(act));
+            else if (how(k) === "reading") put(capsule(P.cpu, act));
+            else add(act, "b", false);
+            return;
+        }
+        if (C) {
+            if (k === "upd" || k === "bell") add([item[k].sym()], FAMILY[k], false);
+            else add([item[k].sym()], "c", true);
+            return;
+        }
+        if (how(k) === "reading") put(item[k].read());
+        else add([item[k].sym()], FAMILY[k] || k, false);
+    }
+    flush();
     var overflow = [];
     if (overflowKeys.length) {
-        var hidden = (hasBt ? 1 : 0) + (upd > 0 ? 1 : 0) + (mode !== "off" || d.activity !== "off" ? 1 : 0);
-        if (hidden > 0) {
-            var moreCell = cell({ parts: more(), action: "more", tip: qsTr("More") });
-            if (upd > 0) { moreCell.badgeDot = true; moreCell.badgeColor = P.upd; moreCell.pad = 6; }
-            groups.splice(groups.length - 1, 0, plain([moreCell]));
-        }
-        if (hasBt) overflow.push({ parts: bluetooth(), text: tips.bt, action: "quick" });
-        if (upd > 0) overflow.push({ parts: updates(), text: tips.upd, action: "updates" });
-        if (d.activity !== "off" && a.cpu !== undefined) overflow.push({ parts: [], bars: meterDefs.map(function (m) { return { v: m.v, c: hot(m) }; }), text: actTip.replace(" (click for Task Manager)", ""), action: "activity" });
+        if (hasBt && overflowKeys.indexOf("bt") >= 0) overflow.push({ parts: bluetooth(), text: tips.bt, action: "quick" });
+        if (upd > 0 && overflowKeys.indexOf("upd") >= 0) overflow.push({ parts: updates(), text: tips.upd, action: "updates" });
+        if (d.activity !== "off" && a.cpu !== undefined && overflowKeys.indexOf("act") >= 0) overflow.push({ parts: [], bars: meterDefs.map(function (m) { return { v: m.v, c: hot(m) }; }), text: actTip.replace(" (click for Task Manager)", ""), action: "activity" });
     }
-    // The power button: always the last thing on the bar, at every width
-    // (lock, sleep, log out, restart, shut down; the canvas board "Power menu")
-    groups.push(plain([cell({ parts: [lit("M12 3v8 M6.4 6.4a8 8 0 1 0 11.2 0", ink, { w: sw + 0.3 })], action: "power", pad: 4,
-                              tip: qsTr("Power: lock, sleep, log out, restart, shut down") })]));
     return { groups: groups, overflow: overflow, z: z, palette: P };
 }

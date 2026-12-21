@@ -42,6 +42,7 @@
  "AI assistant: waking up": "Assistent d’IA: despertant-se",
  "AI@@the assistant on the top bar": "IA",
  "All network blocked. Quick settings turns it back on": "Tota la xarxa està bloquejada. Configuració ràpida la torna a activar",
+ "App name and menu": "Nom de l’aplicació i menú",
  "Battery: %1%": "Bateria: %1%",
  "Battery: %1%, charging": "Bateria: %1%, carregant",
  "Battery: full": "Bateria: plena",
@@ -49,6 +50,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: res connectat",
  "Check %1": "Revisa %1",
+ "Date and time": "Data i hora",
  "Exit@@a Tailscale exit node": "Sortida",
  "Graphics %1%": "Gràfics %1%",
  "Hotspot on: %n device(s) joined": [
@@ -56,6 +58,7 @@
   "Punt d’accés activat: s’han unit %n dispositius"
  ],
  "Hotspot on: no devices yet": "Punt d’accés activat: encara cap dispositiu",
+ "Lights that come and go": "Llums que van i vénen",
  "Memory %1": "Memòria %1",
  "Mic": "Micròfon",
  "Mic + sound": "Micròfon + so",
@@ -64,6 +67,7 @@
  "No VPN is on.": "Cap VPN activada.",
  "No notifications": "Cap notificació",
  "Paused · %1 min": "En pausa · %1 min",
+ "Power": "Energia",
  "Power: lock, sleep, log out, restart, shut down": "Energia: bloqueja, suspèn, tanca la sessió, reinicia, apaga",
  "Processor %1%": "Processador %1%",
  "Protected": "Protegit",
@@ -87,6 +91,7 @@
  "Tailscale on": "Tailscale activat",
  "Tailscale on: %1": "Tailscale activat: %1",
  "Tailscale: everything goes through %1": "Tailscale: tot passa per %1",
+ "The app’s menus": "Els menús de l’aplicació",
  "The kill switch blocks the internet until it’s back": "L’interruptor de seguretat bloca internet fins que torni",
  "Touch the fingerprint reader, or type your password": "Toqueu el lector d’empremtes digitals o escriviu la contrasenya",
  "Type your password": "Escriviu la contrasenya",
@@ -98,6 +103,7 @@
  "VPN: waiting for you to sign in": "VPN: esperant que inicieu la sessió",
  "VPN: waiting for you to sign in to %1": "VPN: esperant que inicieu la sessió a %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Espais de treball",
  "no signal": "sense senyal",
  "tries on this question": "intents en aquesta pregunta",
  "waking up": "despertant-se"

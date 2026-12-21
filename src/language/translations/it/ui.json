@@ -42,6 +42,7 @@
  "AI assistant: waking up": "Assistente IA: si sta avviando",
  "AI@@the assistant on the top bar": "IA",
  "All network blocked. Quick settings turns it back on": "Tutta la rete è bloccata. Impostazioni rapide la riattiva",
+ "App name and menu": "Nome dell’app e menu",
  "Battery: %1%": "Batteria: %1%",
  "Battery: %1%, charging": "Batteria: %1%, in carica",
  "Battery: full": "Batteria: carica",
@@ -49,6 +50,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: nessun dispositivo connesso",
  "Check %1": "Controlla %1",
+ "Date and time": "Data e ora",
  "Exit@@a Tailscale exit node": "Uscita",
  "Graphics %1%": "Grafica %1%",
  "Hotspot on: %n device(s) joined": [
@@ -56,6 +58,7 @@
   "Hotspot attivo: %n dispositivi connessi"
  ],
  "Hotspot on: no devices yet": "Hotspot attivo: ancora nessun dispositivo",
+ "Lights that come and go": "Indicatori che vanno e vengono",
  "Memory %1": "Memoria %1",
  "Mic": "Mic",
  "Mic + sound": "Mic + audio",
@@ -64,6 +67,7 @@
  "No VPN is on.": "Nessuna VPN è attiva.",
  "No notifications": "Nessuna notifica",
  "Paused · %1 min": "In pausa · %1 min",
+ "Power": "Alimentazione",
  "Power: lock, sleep, log out, restart, shut down": "Alimentazione: blocca, sospendi, termina sessione, riavvia, spegni",
  "Processor %1%": "Processore %1%",
  "Protected": "Protetto",
@@ -87,6 +91,7 @@
  "Tailscale on": "Tailscale attivo",
  "Tailscale on: %1": "Tailscale attivo: %1",
  "Tailscale: everything goes through %1": "Tailscale: tutto passa da %1",
+ "The app’s menus": "I menu dell’app",
  "The kill switch blocks the internet until it’s back": "Il kill switch blocca internet finché non torna",
  "Touch the fingerprint reader, or type your password": "Tocca il lettore di impronte o digita la password",
  "Type your password": "Digita la password",
@@ -98,6 +103,7 @@
  "VPN: waiting for you to sign in": "VPN: in attesa del tuo accesso",
  "VPN: waiting for you to sign in to %1": "VPN: in attesa del tuo accesso a %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Spazi di lavoro",
  "no signal": "nessun segnale",
  "tries on this question": "tentativi per questa domanda",
  "waking up": "si sta avviando"

@@ -42,6 +42,7 @@
  "AI assistant: waking up": "KI-assistent: våkner",
  "AI@@the assistant on the top bar": "KI",
  "All network blocked. Quick settings turns it back on": "Alt nettverk er blokkert. Hurtiginnstillinger slår det på igjen",
+ "App name and menu": "Appens navn og meny",
  "Battery: %1%": "Batteri: %1 %",
  "Battery: %1%, charging": "Batteri: %1 %, lader",
  "Battery: full": "Batteri: fullt",
@@ -49,6 +50,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: ingenting tilkoblet",
  "Check %1": "Sjekk %1",
+ "Date and time": "Dato og klokkeslett",
  "Exit@@a Tailscale exit node": "Utgang",
  "Graphics %1%": "Grafikk %1 %",
  "Hotspot on: %n device(s) joined": [
@@ -56,6 +58,7 @@
   "Hotspot på: %n enheter er med"
  ],
  "Hotspot on: no devices yet": "Hotspot på: ingen enheter ennå",
+ "Lights that come and go": "Lamper som kommer og går",
  "Memory %1": "Minne %1",
  "Mic": "Mikrofon",
  "Mic + sound": "Mikrofon + lyd",
@@ -64,6 +67,7 @@
  "No VPN is on.": "Ingen VPN er på.",
  "No notifications": "Ingen varsler",
  "Paused · %1 min": "På pause · %1 min",
+ "Power": "Strøm",
  "Power: lock, sleep, log out, restart, shut down": "Strøm: lås, hvilemodus, logg ut, start på nytt, slå av",
  "Processor %1%": "Prosessor %1 %",
  "Protected": "Beskyttet",
@@ -87,6 +91,7 @@
  "Tailscale on": "Tailscale på",
  "Tailscale on: %1": "Tailscale på: %1",
  "Tailscale: everything goes through %1": "Tailscale: alt går gjennom %1",
+ "The app’s menus": "Appens menyer",
  "The kill switch blocks the internet until it’s back": "Nødbremsen blokkerer internett til den er tilbake",
  "Touch the fingerprint reader, or type your password": "Trykk på fingeravtrykkleseren, eller skriv passordet ditt",
  "Type your password": "Skriv passordet ditt",
@@ -98,6 +103,7 @@
  "VPN: waiting for you to sign in": "VPN: venter på at du logger på",
  "VPN: waiting for you to sign in to %1": "VPN: venter på at du logger på %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Arbeidsområder",
  "no signal": "ingen signal",
  "tries on this question": "forsøk på dette spørsmålet",
  "waking up": "våkner"

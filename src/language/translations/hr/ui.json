@@ -47,6 +47,7 @@
  "AI assistant: waking up": "AI pomoćnik: budi se",
  "AI@@the assistant on the top bar": "AI",
  "All network blocked. Quick settings turns it back on": "Sva mreža je blokirana. Brze postavke je ponovno uključuju",
+ "App name and menu": "Naziv aplikacije i izbornik",
  "Battery: %1%": "Baterija: %1%",
  "Battery: %1%, charging": "Baterija: %1%, puni se",
  "Battery: full": "Baterija: puna",
@@ -54,6 +55,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: ništa nije povezano",
  "Check %1": "Provjerite: %1",
+ "Date and time": "Datum i vrijeme",
  "Exit@@a Tailscale exit node": "Izlazni",
  "Graphics %1%": "Grafika %1%",
  "Hotspot on: %n device(s) joined": [
@@ -62,6 +64,7 @@
   "Žarišna točka uključena: povezanih uređaja: %n"
  ],
  "Hotspot on: no devices yet": "Žarišna točka uključena: još nema uređaja",
+ "Lights that come and go": "Signali koji dolaze i odlaze",
  "Memory %1": "Memorija %1",
  "Mic": "Mikrofon",
  "Mic + sound": "Mikrofon + zvuk",
@@ -70,6 +73,7 @@
  "No VPN is on.": "Nijedan VPN nije uključen.",
  "No notifications": "Nema obavijesti",
  "Paused · %1 min": "Pauzirano · %1 min",
+ "Power": "Napajanje",
  "Power: lock, sleep, log out, restart, shut down": "Napajanje: zaključaj, mirovanje, odjava, ponovno pokretanje, isključivanje",
  "Processor %1%": "Procesor %1%",
  "Protected": "Zaštićeno",
@@ -95,6 +99,7 @@
  "Tailscale on": "Tailscale uključen",
  "Tailscale on: %1": "Tailscale uključen: %1",
  "Tailscale: everything goes through %1": "Tailscale: sve ide preko %1",
+ "The app’s menus": "Izbornici aplikacije",
  "The kill switch blocks the internet until it’s back": "Prekidač za nuždu blokira internet dok se veza ne vrati",
  "Touch the fingerprint reader, or type your password": "Dodirnite čitač otiska prsta ili upišite lozinku",
  "Type your password": "Upišite lozinku",
@@ -106,6 +111,7 @@
  "VPN: waiting for you to sign in": "VPN: čeka da se prijavite",
  "VPN: waiting for you to sign in to %1": "VPN: čeka da se prijavite na %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Radni prostori",
  "no signal": "nema signala",
  "tries on this question": "pokušaja na ovo pitanje",
  "waking up": "budi se"

@@ -42,6 +42,7 @@
  "AI assistant: waking up": "AI assistant: nagigising",
  "AI@@the assistant on the top bar": "AI",
  "All network blocked. Quick settings turns it back on": "Naka-block ang buong network. Ibabalik ito ng Mga mabilisang setting",
+ "App name and menu": "Pangalan ng app at menu",
  "Battery: %1%": "Baterya: %1%",
  "Battery: %1%, charging": "Baterya: %1%, nagcha-charge",
  "Battery: full": "Baterya: puno",
@@ -49,6 +50,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: walang nakakonekta",
  "Check %1": "Suriin ang %1",
+ "Date and time": "Petsa at oras",
  "Exit@@a Tailscale exit node": "Exit",
  "Graphics %1%": "Graphics %1%",
  "Hotspot on: %n device(s) joined": [
@@ -56,6 +58,7 @@
   "Naka-on ang hotspot: %n device ang sumali"
  ],
  "Hotspot on: no devices yet": "Naka-on ang hotspot: wala pang device",
+ "Lights that come and go": "Mga ilaw na dumarating at umaalis",
  "Memory %1": "Memory %1",
  "Mic": "Mic",
  "Mic + sound": "Mic + tunog",
@@ -64,6 +67,7 @@
  "No VPN is on.": "Walang naka-on na VPN.",
  "No notifications": "Walang notification",
  "Paused · %1 min": "Naka-pause · %1 min",
+ "Power": "Power",
  "Power: lock, sleep, log out, restart, shut down": "Power: i-lock, i-sleep, mag-log out, i-restart, i-shut down",
  "Processor %1%": "Processor %1%",
  "Protected": "Protektado",
@@ -87,6 +91,7 @@
  "Tailscale on": "Naka-on ang Tailscale",
  "Tailscale on: %1": "Naka-on ang Tailscale: %1",
  "Tailscale: everything goes through %1": "Tailscale: lahat ay dumadaan sa %1",
+ "The app’s menus": "Mga menu ng app",
  "The kill switch blocks the internet until it’s back": "Bina-block ng kill switch ang internet hanggang bumalik ito",
  "Touch the fingerprint reader, or type your password": "Idikit ang daliri sa fingerprint reader, o i-type ang iyong password",
  "Type your password": "I-type ang iyong password",
@@ -98,6 +103,7 @@
  "VPN: waiting for you to sign in": "VPN: naghihintay na mag-sign in ka",
  "VPN: waiting for you to sign in to %1": "VPN: naghihintay na mag-sign in ka sa %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Mga workspace",
  "no signal": "walang signal",
  "tries on this question": "mga subok sa tanong na ito",
  "waking up": "nagigising"

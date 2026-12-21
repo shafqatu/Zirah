@@ -8,6 +8,8 @@ if(APPLE)
     set(UI_QRCODE "")
 endif()
 set_source_files_properties(Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# What can be on the top bar, for the shell and Control Panel (0.9.6)
+set_source_files_properties(BarItems.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(zirahui
     URI Zirah.Ui
     VERSION 1.0
@@ -45,6 +47,8 @@ qt_add_qml_module(zirahui
         AppIcon.qml
         BarIcon.qml
         StatusRow.qml
+        BarItems.qml
+        BarPicture.qml
         # "Touch the reader": fingerprint login's ring, for every screen that offers a finger
         FingerZone.qml
         # Zirah's helper, the professor (branding/professor)
@@ -59,6 +63,7 @@ qt_add_qml_module(zirahui
         say.h
         numbervalidator.h                   # whole numbers from any keyboard (Urdu's ۲۱ is 21)
         roundpicture.cpp roundpicture.h     # small pictures with round corners (search, albums)
+        flagpicture.cpp flagpicture.h       # a keyboard's flag, from Noto Color Emoji (the top bar, typing)
         ${UI_QRCODE}
 )
 target_link_libraries(zirahui PRIVATE Qt6::Core Qt6::Qml Qt6::Quick)

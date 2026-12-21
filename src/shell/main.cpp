@@ -226,8 +226,11 @@ public slots:
     // From zirah-open (Zirah Camera read a Wi-Fi code): the card asks whether to join; "" or why not
     QString JoinWifiCode(const QString &code) { return CameraGuard::instance() ? CameraGuard::instance()->askWifi(code) : QStringLiteral("The desktop isn't ready."); }
     void SetSlideshow(const QString &interval, const QString &source) { m_c->setSlideshow(interval, source); }
-    // Top bar: style, activity, size, meter.NAME (on/off), item.NAME (symbol/reading/hidden)
+    // Top bar: style, activity, size, meter.NAME (on/off), item.NAME (symbol/reading), layout,
+    // preset, show.ITEM, light.NAME, keyboard (shell.h)
     void SetTopBar(const QString &key, const QString &value) { m_c->setTopBar(key, value); }
+    // Control Panel's "Arrange on the bar…": the bar becomes editable (ArrangeBar.qml)
+    void ArrangeTopBar() { m_c->arrangeBar(true); }
     // Ask to uninstall an app (Control Panel › Software): the shell's dialog takes it from there
     void Uninstall(const QString &appId)
     {
@@ -262,7 +265,12 @@ static void takePicture()
     const QString open = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_OPEN");
     const QString typed = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_TYPE");
     QTimer::singleShot(600, [open, typed] {
-        if (ShellController *c = ShellController::instance(); c && !open.isEmpty()) c->setOpenPanel(open);
+        // (the made-up notifications first, so a panel opened next has them)
+        if (const QString notify = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_NOTIFY"); !notify.isEmpty() && NotificationServer::instance())
+            NotificationServer::instance()->sample(notify);
+        // "arrange": arranging the top bar (ArrangeBar.qml); a panel by its name otherwise
+        if (ShellController *c = ShellController::instance(); c && open == QLatin1String("arrange")) c->arrangeBar(true);
+        else if (ShellController *c = ShellController::instance(); c && !open.isEmpty()) c->setOpenPanel(open);
         // Typing's windows (typing.h, clipboard.h, emoji.h), with made-up content
         if (open.startsWith(QLatin1String("clipboard")) && ClipboardHistory::instance()) ClipboardHistory::instance()->toggle();
         if (open == QLatin1String("emoji") && EmojiPicker::instance()) EmojiPicker::instance()->toggle();
@@ -289,6 +297,11 @@ static void takePicture()
             if (const QString guide = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_GUIDE"); !guide.isEmpty())
                 if (QObject *host = w->findChild<QObject *>(QStringLiteral("guideHost"))) QMetaObject::invokeMethod(host, "picture", Q_ARG(QVariant, guide));
             if (!explain.isEmpty() && type.startsWith(QLatin1String("SecurityPrompts"))) QMetaObject::invokeMethod(w, "explainQuestion", Q_ARG(QVariant, explain));
+            // A notification's "⋯" menu, on a banner or in the clock's list (NotifyMenu.qml)
+            if (qEnvironmentVariable("ZIRAH_SHELL_PICTURE_NOTIFY") == QLatin1String("menu") && type.startsWith(QLatin1String("SecurityPrompts")))
+                QMetaObject::invokeMethod(w, "pictureMenu");
+            if (qEnvironmentVariable("ZIRAH_SHELL_PICTURE_NOTIFY") == QLatin1String("list"))
+                if (QObject *panel = w->findChild<QObject *>(QStringLiteral("clockPanel"))) QMetaObject::invokeMethod(panel, "pictureMenu");
         }
     });
     const int delay = qEnvironmentVariableIntValue("ZIRAH_SHELL_PICTURE_DELAY") > 0 ? qEnvironmentVariableIntValue("ZIRAH_SHELL_PICTURE_DELAY") : 3000;

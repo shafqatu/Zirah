@@ -5,10 +5,13 @@ import Zirah.App
 import Zirah.ControlPanel
 import "Paint.js" as Paint
 
-// Control Panel › Appearance › Top bar: how the status items at the top
-// right look (three styles or a custom mix), the activity meters, the bar's
-// size. The previews are drawn by the same code as the bar itself; the other
-// choices are small pictures of what they do.
+// Control Panel › Appearance › Top bar: how the status items look (three
+// styles or a custom mix), what is on the bar and in which order (the canvas
+// board "TopBarYourWay", 21 Dec 2026: the bar in three lanes to drag in, every
+// item with a tick and where it sits, a button to arrange on the bar itself),
+// the bar's size, the keyboard's flag or letters, the activity meters. The
+// previews are drawn by the same code as the bar itself; the other choices
+// are small pictures of what they do.
 Card {
     id: card
     padding: 16
@@ -26,6 +29,17 @@ Card {
     readonly property string size: bar.size || "standard"
     readonly property var meters: bar.meters || ({ cpu: true, gpu: true, mem: true, swap: true, net: true })
     readonly property var custom: bar.custom || ({})
+    readonly property var layout: bar.layout && bar.layout.start ? bar.layout : BarItems.preset("own")
+    readonly property string keyboard: bar.keyboard === "letters" ? "letters" : "flag"
+    // Where an item sits, in words: the start is on the right in a language read from the right
+    function whereOf(id) {
+        if (BarItems.pinned.indexOf(id) >= 0) return id === "start" ? qsTr("always first") : qsTr("always last")
+        const zone = (layout.start || []).indexOf(id) >= 0 ? "start" : (layout.middle || []).indexOf(id) >= 0 ? "middle"
+                   : (layout.end || []).indexOf(id) >= 0 ? "end" : ""
+        if (zone === "") return qsTr("not on the bar")
+        if (zone === "middle") return qsTr("middle")
+        return (zone === "start") !== Say.rightToLeft ? qsTr("left") : qsTr("right")
+    }
 
     // A believable laptop for the previews
     function sample(styleName) {
@@ -92,7 +106,7 @@ Card {
         }
         Text {
             anchors.baseline: barTitle.baseline
-            text: qsTr("How the status items at the top right look. Changes show at once.")
+            text: qsTr("How it looks, what is on it, in which order. Changes show at once.")
             color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11.5)
         }
     }
@@ -108,7 +122,7 @@ Card {
                 { value: "symbols",  title: qsTr("Colour symbols"), note: qsTr("One colour per status; the symbol shows the reading.") },
                 { value: "readings", title: qsTr("Readings"),       note: qsTr("Each item in a capsule with words and numbers.") },
                 { value: "island",   title: qsTr("Status island"),  note: qsTr("Grouped capsules, a security badge, live meters.") },
-                { value: "custom",   title: qsTr("Custom"),         note: qsTr("Choose symbol, reading or hidden for each item.") }
+                { value: "custom",   title: qsTr("Custom"),         note: qsTr("Choose symbol or reading for each item.") }
             ]
             delegate: Choice {
                 id: tile
@@ -153,6 +167,360 @@ Card {
                            font.family: card.t.font; font.pixelSize: Theme.fs(11) }
                 }
                 Tick { on: tile.on; anchors.right: parent.right; anchors.rightMargin: 10; y: strip.y + strip.height + 10 }
+            }
+        }
+    }
+
+
+    // ---- What is on it, and in which order: the bar in three lanes ----
+    Rectangle {
+        id: orderBox
+        width: parent.width
+        height: orderCol.implicitHeight + 28
+        radius: card.c.itemRadius
+        color: card.c.mono ? card.c.bg : Paint.alpha(card.hue.mid, card.t.dark ? 0.10 : 0.05)
+        border.width: 1
+        border.color: card.c.mono ? card.c.text : Paint.alpha(card.hue.mid, 0.3)
+        readonly property var sz: ({ cap: 26, font: 13, icon: 18 })
+        Column {
+            id: orderCol
+            x: 14; y: 14
+            width: parent.width - 28
+            spacing: 10
+            Item {
+                width: parent.width
+                height: Math.max(orderHead.implicitHeight, orderButtons.height)
+                Head {
+                    id: orderHead
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - orderButtons.width - 12
+                    title: qsTr("What is on it, and in which order")
+                    sub: qsTr("Drag here, or arrange on the bar itself (right-click it).")
+                }
+                Row {
+                    id: orderButtons
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+                    PushButton { text: qsTr("Back to Zirah’s order"); onClicked: ControlPanel.setTopBar("preset", "own") }
+                    PushButton { text: qsTr("Arrange on the bar…"); primary: true; onClicked: ControlPanel.arrangeTopBar() }
+                }
+            }
+            Item {
+                id: lanesBox
+                width: parent.width
+                height: 18 + 4 + 40
+                // The middle lane fits its items; the other two share the rest
+                readonly property real midW: Math.max(90, midLane.row.implicitWidth + 16)
+                readonly property real sideW: (width - midW - 16) / 2
+                component Lane: Item {
+                    id: lane
+                    property string zone
+                    property string label
+                    property int align: Text.AlignLeft
+                    readonly property alias row: laneRow
+                    readonly property alias rep: laneRep
+                    height: lanesBox.height
+                    Text {
+                        width: parent.width
+                        horizontalAlignment: lane.align
+                        text: lane.label
+                        color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11.5)
+                        elide: Text.ElideRight
+                    }
+                    Rectangle {
+                        id: strip
+                        y: 22
+                        width: parent.width; height: 40
+                        radius: card.c.itemRadius
+                        color: card.t.barSolid
+                        readonly property bool hot: lanesDrag.moving && lanesDrag.hot !== null && lanesDrag.hot.zone === lane.zone
+                        border.width: hot ? 2 : 1.5
+                        border.color: hot ? (card.c.mono ? card.c.text : card.c.accent) : Paint.alpha(card.t.barText, card.c.mono ? 1 : 0.3)
+                        clip: true
+                        Row {
+                            id: laneRow
+                            x: lane.zone === "start" ? 6 : lane.zone === "end" ? parent.width - 6 - width : (parent.width - width) / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 4
+                            Repeater {
+                                id: laneRep
+                                model: card.layout[lane.zone] || []
+                                delegate: Item {
+                                    id: cell
+                                    required property string modelData
+                                    readonly property string item: modelData
+                                    readonly property bool status: BarItems.statusIds.indexOf(modelData) >= 0
+                                    width: (status ? statusPic.implicitWidth : pic.implicitWidth) + 8
+                                    height: 32
+                                    opacity: lanesDrag.moving && lanesDrag.item === modelData ? 0.3 : 1
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: card.c.square ? 0 : 6
+                                        color: "transparent"
+                                        border.width: 1
+                                        border.color: Paint.alpha(card.t.barText, card.c.mono ? 1 : 0.35)
+                                    }
+                                    StatusRow {
+                                        id: statusPic
+                                        visible: cell.status
+                                        anchors.centerIn: parent
+                                        level: 2
+                                        input: Object.assign(card.sample(card.style), { order: cell.status ? [cell.modelData] : [], onBar: BarItems.all(card.layout),
+                                                                                        weather: { on: true, temp: 18, icon: "sun" } })
+                                    }
+                                    BarPicture { id: pic; visible: !cell.status; anchors.centerIn: parent; item: cell.modelData; sz: orderBox.sz }
+                                    Rectangle {
+                                        visible: BarItems.pinned.indexOf(cell.modelData) >= 0
+                                        anchors { right: parent.right; rightMargin: -3; bottom: parent.bottom; bottomMargin: -3 }
+                                        width: 13; height: 13; radius: card.c.square ? 2 : 6.5
+                                        color: card.c.mono ? card.c.bg : card.c.card
+                                        border.width: 1; border.color: card.c.mono ? card.c.text : card.c.cardBorder
+                                        PathIcon { anchors.centerIn: parent; size: 9; lineWidth: 2.4; color: card.c.text; path: BarItems.icons.pin }
+                                    }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            id: laneMarker
+                            visible: strip.hot
+                            readonly property real at: {
+                                if (!strip.hot) return 0
+                                const list = []
+                                for (let i = 0; i < laneRep.count; ++i) { const c = laneRep.itemAt(i); if (c && c.item !== lanesDrag.item) list.push(c) }
+                                if (!list.length) return strip.width / 2
+                                const i = Math.min(lanesDrag.hot.index, list.length)
+                                const ref = i < list.length ? list[i] : list[list.length - 1]
+                                return laneRow.x + (i < list.length ? ref.x - 2 : ref.x + ref.width + 2)
+                            }
+                            x: at - 1.5; y: 4
+                            width: 3; height: parent.height - 8
+                            color: card.c.mono ? card.c.text : card.c.accent
+                        }
+                    }
+                }
+                Lane { id: startLane; zone: "start"; x: 0; width: lanesBox.sideW
+                       label: (Say.rightToLeft ? qsTr("Right") : qsTr("Left")) + " · " + qsTr("Start stays first") }
+                Lane { id: midLane; zone: "middle"; x: lanesBox.sideW + 8; width: lanesBox.midW; align: Text.AlignHCenter; label: qsTr("Middle") }
+                Lane { id: endLane; zone: "end"; x: lanesBox.sideW + lanesBox.midW + 16; width: lanesBox.sideW; align: Text.AlignRight
+                       label: (Say.rightToLeft ? qsTr("Left") : qsTr("Right")) + " · " + qsTr("Power stays last") }
+
+                // Dragging along and between the lanes (Start and Power stay put)
+                MouseArea {
+                    id: lanesDrag
+                    anchors.fill: parent
+                    preventStealing: true
+                    property string item: ""
+                    property bool moving: false
+                    property var hot: null
+                    property point grab
+                    cursorShape: moving ? Qt.ClosedHandCursor : Qt.ArrowCursor
+                    function laneAt(x) { return x < midLane.x - 4 ? startLane : x < endLane.x - 4 ? midLane : endLane }
+                    function itemAt(x, y) {
+                        const lane = laneAt(x)
+                        for (let i = 0; i < lane.rep.count; ++i) {
+                            const c = lane.rep.itemAt(i)
+                            if (!c) continue
+                            const q = c.mapToItem(lanesDrag, 0, 0)
+                            if (x >= q.x && x < q.x + c.width && y >= q.y && y < q.y + c.height) return c.item
+                        }
+                        return ""
+                    }
+                    function dropAt(x) {
+                        const lane = laneAt(x)
+                        let index = 0
+                        for (let i = 0; i < lane.rep.count; ++i) {
+                            const c = lane.rep.itemAt(i)
+                            if (!c || c.item === item) continue
+                            if (c.mapToItem(lanesDrag, 0, 0).x + c.width / 2 < x) ++index
+                        }
+                        return { zone: lane.zone, index: index }
+                    }
+                    onPressed: (m) => {
+                        const what = itemAt(m.x, m.y)
+                        if (what === "" || !BarItems.canMove(what)) { m.accepted = false; return }
+                        item = what; moving = false; grab = Qt.point(m.x, m.y)
+                    }
+                    onPositionChanged: (m) => {
+                        if (item === "") return
+                        if (!moving && Math.abs(m.x - grab.x) + Math.abs(m.y - grab.y) < 5) return
+                        moving = true
+                        hot = m.y > -20 && m.y < height + 20 ? dropAt(m.x) : null
+                    }
+                    onReleased: {
+                        if (moving && hot !== null) ControlPanel.setTopBar("layout", JSON.stringify(BarItems.moved(card.layout, item, hot.zone, hot.index)))
+                        item = ""; hot = null; moving = false
+                    }
+                    onCanceled: { item = ""; hot = null; moving = false }
+                }
+            }
+        }
+    }
+
+    // ---- Every item: on the bar or not, and where ----
+    Rectangle {
+        width: parent.width
+        height: itemsCol.implicitHeight + 24
+        radius: card.c.itemRadius
+        color: card.c.mono ? card.c.bg : card.c.card
+        border.width: 1; border.color: card.c.cardBorder
+        Column {
+            id: itemsCol
+            x: 14; y: 12
+            width: parent.width - 28
+            spacing: 6
+            Text { text: qsTr("Items"); color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+            Grid {
+                id: itemGrid
+                width: parent.width
+                columns: 2
+                columnSpacing: 24
+                Repeater {
+                    // (not Start and Power, which never move; not the app's menus until the bar has them)
+                    model: BarItems.startOwn.concat(BarItems.endOwn, BarItems.extras).filter(k => BarItems.pinned.indexOf(k) < 0 && k !== "menus")
+                    delegate: Item {
+                        id: row
+                        required property string modelData
+                        readonly property bool locked: !BarItems.canLeave(modelData)
+                        readonly property bool on: BarItems.onBar(card.layout, modelData)
+                        width: (itemGrid.width - itemGrid.columnSpacing) / 2
+                        height: 30
+                        Line { anchors.bottom: parent.bottom; opacity: 0.6 }
+                        Rectangle {
+                            id: box
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 16; height: 16
+                            radius: card.c.square ? 0 : 4
+                            color: row.on && !row.locked ? (card.c.mono ? card.c.text : card.c.accent) : "transparent"
+                            border.width: row.on && !row.locked ? 0 : 1.5
+                            border.color: card.c.mono ? card.c.text : Paint.alpha(card.c.text, 0.35)
+                            PathIcon {
+                                anchors.centerIn: parent
+                                visible: row.on
+                                size: 11; lineWidth: 2.6
+                                color: row.locked ? card.c.text : (card.c.mono ? card.c.bg : card.t.onAccent)
+                                path: row.locked ? BarItems.icons.lock : "M5 12.5l4.5 4.5L19 7.5"
+                            }
+                        }
+                        PathIcon { x: 26; anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 1.9; color: card.c.text; path: BarItems.icons[row.modelData] || "" }
+                        Text {
+                            x: 50; anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - x - whereText.implicitWidth - 12
+                            text: BarItems.name(row.modelData)
+                            color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(12.5)
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            id: whereText
+                            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                            text: row.locked ? qsTr("always on the bar") : card.whereOf(row.modelData)
+                            color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11.5)
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: !row.locked
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ControlPanel.setTopBar("show." + row.modelData, row.on ? "off" : "on")
+                        }
+                        Accessible.role: Accessible.CheckBox
+                        Accessible.name: BarItems.name(modelData) + ", " + whereText.text
+                        Accessible.checked: on
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- The bar's height, and the keyboard's flag or letters ----
+    Grid {
+        id: twoCards
+        width: parent.width
+        columns: 2
+        spacing: 12
+        Rectangle {
+            width: (twoCards.width - twoCards.spacing) / 2
+            height: Math.max(sizeCol.implicitHeight, kbCol.implicitHeight) + 24
+            radius: card.c.itemRadius
+            color: card.c.mono ? card.c.bg : card.c.card
+            border.width: 1; border.color: card.c.cardBorder
+            Column {
+                id: sizeCol
+                x: 14; y: 12
+                width: parent.width - 28
+                spacing: 8
+                Head { title: qsTr("Size"); sub: qsTr("The bar's height. Large is easier to read and to click.") }
+                Segmented {
+                    width: parent.width
+                    itemHeight: 28; fontSize: 12
+                    options: [{ label: qsTr("Compact"), value: "compact" }, { label: qsTr("Standard"), value: "standard" }, { label: qsTr("Large"), value: "large" }]
+                    current: card.size
+                    onPicked: (v) => ControlPanel.setTopBar("size", v)
+                }
+            }
+        }
+        Rectangle {
+            width: (twoCards.width - twoCards.spacing) / 2
+            height: Math.max(sizeCol.implicitHeight, kbCol.implicitHeight) + 24
+            radius: card.c.itemRadius
+            color: card.c.mono ? card.c.bg : card.c.card
+            border.width: 1; border.color: card.c.cardBorder
+            Column {
+                id: kbCol
+                x: 14; y: 12
+                width: parent.width - 28
+                spacing: 8
+                Text { text: qsTr("The keyboard on the bar shows"); color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
+                Row {
+                    width: parent.width
+                    spacing: 8
+                    Repeater {
+                        model: [{ value: "flag", label: qsTr("Its flag") }, { value: "letters", label: qsTr("Letters") }]
+                        delegate: Choice {
+                            id: kb
+                            required property var modelData
+                            width: (parent.width - 8) / 2; height: 62
+                            on: card.keyboard === modelData.value
+                            name: modelData.label
+                            onPicked: ControlPanel.setTopBar("keyboard", kb.modelData.value)
+                            Rectangle {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 8
+                                width: kbPic.width + 16; height: 26
+                                radius: card.c.square ? 0 : 5
+                                color: card.t.barSolid
+                                border.width: 1; border.color: Paint.alpha(card.t.barText, card.c.mono ? 1 : 0.25)
+                                Item {
+                                    id: kbPic
+                                    anchors.centerIn: parent
+                                    width: kb.modelData.value === "flag" && flagPic.ready ? flagPic.width : letters.width
+                                    height: 18
+                                    FlagPicture {
+                                        id: flagPic
+                                        visible: kb.modelData.value === "flag" && ready
+                                        anchors.centerIn: parent
+                                        // (the flag of where this computer is set)
+                                        code: "here"
+                                        mono: card.c.mono
+                                        height: 15; width: Math.round(height * aspect)
+                                    }
+                                    Rectangle {
+                                        id: letters
+                                        visible: !flagPic.visible
+                                        anchors.centerIn: parent
+                                        width: lettersText.implicitWidth + 10; height: 18
+                                        radius: card.c.square ? 0 : 4
+                                        color: "transparent"
+                                        border.width: 1; border.color: Paint.alpha(card.t.barText, card.c.mono ? 1 : 0.45)
+                                        Text { id: lettersText; anchors.centerIn: parent; text: Say.rightToLeft ? "اردو" : "EN"; color: card.t.barText
+                                               font.family: card.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.Bold }
+                                    }
+                                }
+                            }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; y: 40; text: kb.modelData.label; color: card.c.text
+                                   font.family: card.t.font; font.pixelSize: Theme.fs(12); font.weight: kb.on ? Font.DemiBold : Font.Medium }
+                        }
+                    }
+                }
+                Small { width: parent.width; text: qsTr("Ways to type with no flag, like Traditional Chinese, show letters either way. Two from one country get a small tag.") }
             }
         }
     }
@@ -293,55 +661,7 @@ Card {
 
     Line {}
 
-    // ---- The bar's height, drawn ----
-    Item {
-        width: parent.width; height: sizes.height
-        Head {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - sizes.width - 16
-            title: qsTr("Size")
-            sub: qsTr("The bar's height. Large is easier to read and to click.")
-        }
-        Row {
-            id: sizes
-            anchors.right: parent.right
-            spacing: 8
-            Accessible.role: Accessible.Grouping
-            Accessible.name: qsTr("Size")
-            Repeater {
-                model: [{ label: qsTr("Compact"), value: "compact", h: 12 }, { label: qsTr("Standard"), value: "standard", h: 16 }, { label: qsTr("Large"), value: "large", h: 21 }]
-                delegate: Choice {
-                    id: sz
-                    required property var modelData
-                    width: 92; height: 64
-                    on: card.size === modelData.value
-                    name: modelData.label
-                    onPicked: ControlPanel.setTopBar("size", sz.modelData.value)
-                    Rectangle {
-                        x: 6; y: 6; width: parent.width - 12; height: 30
-                        radius: card.c.square ? 0 : 4
-                        clip: true
-                        color: card.c.mono ? card.c.bg : card.hue.wash
-                        border.width: card.c.mono ? 1 : 0; border.color: card.c.text
-                        Rectangle {
-                            width: parent.width; height: sz.modelData.h
-                            color: card.c.mono ? card.c.bg : card.t.barSolid
-                            border.width: 1; border.color: card.c.mono ? card.c.text : card.c.divider
-                            Text { anchors.right: parent.right; anchors.rightMargin: 5; anchors.verticalCenter: parent.verticalCenter
-                                   text: "9:41"; color: card.c.mono ? card.c.text : card.t.barText; font.family: card.t.font; font.pixelSize: Math.round(sz.modelData.h * 0.55); font.weight: Font.DemiBold }
-                            Rectangle { x: 5; anchors.verticalCenter: parent.verticalCenter; width: Math.round(sz.modelData.h * 0.45); height: width; radius: width / 2; color: card.c.mono ? card.c.text : card.t.barText; opacity: 0.6 }
-                        }
-                    }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; y: 42; text: sz.modelData.label; color: sz.on ? (card.c.mono ? card.c.text : card.c.accent) : card.c.text
-                           font.family: card.t.font; font.pixelSize: Theme.fs(11.5); font.weight: sz.on ? Font.DemiBold : Font.Medium }
-                }
-            }
-        }
-    }
-
-    Line {}
-
-    // ---- Custom: each item as a symbol, a reading or hidden ----
+    // ---- Custom: each item as a symbol or a reading (whether it is on the bar: Items, above) ----
     Column {
         width: parent.width
         spacing: 0
@@ -380,18 +700,11 @@ Card {
                     x: 38; anchors.verticalCenter: parent.verticalCenter
                     text: item.modelData.label; color: card.c.text; font.family: card.t.font; font.pixelSize: Theme.fs(12.5)
                 }
-                Text {
-                    visible: !item.modelData.hide
-                    anchors.right: seg.left; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("always shown"); color: card.c.muted; font.family: card.t.font; font.pixelSize: Theme.fs(11)
-                }
                 Segmented {
                     id: seg
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     itemHeight: 24; fontSize: 11
-                    options: item.modelData.hide
-                             ? [{ label: qsTr("Symbol"), value: "symbol" }, { label: qsTr("Reading"), value: "reading" }, { label: qsTr("Hidden"), value: "hidden" }]
-                             : [{ label: qsTr("Symbol"), value: "symbol" }, { label: qsTr("Reading"), value: "reading" }]
+                    options: [{ label: qsTr("Symbol"), value: "symbol" }, { label: qsTr("Reading"), value: "reading" }]
                     current: card.custom[item.modelData.key] || "symbol"
                     onPicked: (v) => {
                         if (card.style !== "custom") ControlPanel.setTopBar("style", "custom")
@@ -404,6 +717,6 @@ Card {
     Small {
         width: parent.width
         font.pixelSize: Theme.fs(11)
-        text: qsTr("On small screens the bar fits itself: readings shorten first, then less important items keep only their symbol, then they move into a » menu. Camera and microphone, security, network, battery and the clock always stay. The bar never wraps onto a second line.")
+        text: qsTr("On small screens the bar fits itself and keeps your order: readings shorten first, then less important items keep only their symbol, then they move into a » menu. The bar never wraps onto a second line.")
     }
 }

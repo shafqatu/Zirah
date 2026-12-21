@@ -42,6 +42,7 @@
  "AI assistant: waking up": "AI सहायक: जाग रहा है",
  "AI@@the assistant on the top bar": "AI",
  "All network blocked. Quick settings turns it back on": "सारा नेटवर्क बंद है। त्वरित सेटिंग से इसे फिर चालू करें",
+ "App name and menu": "ऐप का नाम और मेन्यू",
  "Battery: %1%": "बैटरी: %1%",
  "Battery: %1%, charging": "बैटरी: %1%, चार्ज हो रही है",
  "Battery: full": "बैटरी: पूरी",
@@ -49,6 +50,7 @@
  "Bluetooth: %1": "ब्लूटूथ: %1",
  "Bluetooth: nothing connected": "ब्लूटूथ: कुछ कनेक्ट नहीं है",
  "Check %1": "%1 जाँचें",
+ "Date and time": "तारीख और समय",
  "Exit@@a Tailscale exit node": "एग्ज़िट",
  "Graphics %1%": "ग्राफ़िक्स %1%",
  "Hotspot on: %n device(s) joined": [
@@ -56,6 +58,7 @@
   "हॉटस्पॉट चालू: %n डिवाइस जुड़े हैं"
  ],
  "Hotspot on: no devices yet": "हॉटस्पॉट चालू: अभी कोई डिवाइस नहीं",
+ "Lights that come and go": "आने-जाने वाली बत्तियाँ",
  "Memory %1": "मेमोरी %1",
  "Mic": "माइक",
  "Mic + sound": "माइक + आवाज़",
@@ -64,6 +67,7 @@
  "No VPN is on.": "कोई VPN चालू नहीं है।",
  "No notifications": "कोई सूचना नहीं",
  "Paused · %1 min": "रुका हुआ · %1 मिनट",
+ "Power": "पावर",
  "Power: lock, sleep, log out, restart, shut down": "पावर: लॉक, स्लीप, लॉग आउट, रीस्टार्ट, शट डाउन",
  "Processor %1%": "प्रोसेसर %1%",
  "Protected": "सुरक्षित",
@@ -87,6 +91,7 @@
  "Tailscale on": "Tailscale चालू",
  "Tailscale on: %1": "Tailscale चालू: %1",
  "Tailscale: everything goes through %1": "Tailscale: सब कुछ %1 के ज़रिए जाता है",
+ "The app’s menus": "ऐप के मेन्यू",
  "The kill switch blocks the internet until it’s back": "किल स्विच तब तक इंटरनेट रोके रखता है जब तक वह वापस नहीं आता",
  "Touch the fingerprint reader, or type your password": "फ़िंगरप्रिंट रीडर को छुएँ, या अपना पासवर्ड डालें",
  "Type your password": "अपना पासवर्ड डालें",
@@ -98,6 +103,7 @@
  "VPN: waiting for you to sign in": "VPN: आपके साइन इन करने का इंतज़ार है",
  "VPN: waiting for you to sign in to %1": "VPN: आपके %1 में साइन इन करने का इंतज़ार है",
  "Wi-Fi: %1, %2": "वाई-फ़ाई: %1, %2",
+ "Workspaces": "वर्कस्पेस",
  "no signal": "सिग्नल नहीं",
  "tries on this question": "इस सवाल पर कोशिशें",
  "waking up": "जाग रहा है"

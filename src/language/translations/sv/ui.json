@@ -42,6 +42,7 @@
  "AI assistant: waking up": "AI-assistent: vaknar",
  "AI@@the assistant on the top bar": "AI",
  "All network blocked. Quick settings turns it back on": "Allt nätverk är blockerat. Snabbinställningar slår på det igen",
+ "App name and menu": "Appens namn och meny",
  "Battery: %1%": "Batteri: %1 %",
  "Battery: %1%, charging": "Batteri: %1 %, laddar",
  "Battery: full": "Batteri: fullt",
@@ -49,6 +50,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: inget anslutet",
  "Check %1": "Kontrollera %1",
+ "Date and time": "Datum och tid",
  "Exit@@a Tailscale exit node": "Utgång",
  "Graphics %1%": "Grafik %1 %",
  "Hotspot on: %n device(s) joined": [
@@ -56,6 +58,7 @@
   "Surfzon på: %n enheter har anslutit"
  ],
  "Hotspot on: no devices yet": "Surfzon på: inga enheter ännu",
+ "Lights that come and go": "Lampor som kommer och går",
  "Memory %1": "Minne %1",
  "Mic": "Mikrofon",
  "Mic + sound": "Mikrofon + ljud",
@@ -64,6 +67,7 @@
  "No VPN is on.": "Inget VPN är på.",
  "No notifications": "Inga notiser",
  "Paused · %1 min": "Pausad · %1 min",
+ "Power": "Ström",
  "Power: lock, sleep, log out, restart, shut down": "Ström: lås, vila, logga ut, starta om, stäng av",
  "Processor %1%": "Processor %1 %",
  "Protected": "Skyddad",
@@ -87,6 +91,7 @@
  "Tailscale on": "Tailscale på",
  "Tailscale on: %1": "Tailscale på: %1",
  "Tailscale: everything goes through %1": "Tailscale: allt går via %1",
+ "The app’s menus": "Appens menyer",
  "The kill switch blocks the internet until it’s back": "Nödstoppet blockerar internet tills det är tillbaka",
  "Touch the fingerprint reader, or type your password": "Rör vid fingeravtrycksläsaren eller skriv ditt lösenord",
  "Type your password": "Skriv ditt lösenord",
@@ -98,6 +103,7 @@
  "VPN: waiting for you to sign in": "VPN: väntar på att du ska logga in",
  "VPN: waiting for you to sign in to %1": "VPN: väntar på att du ska logga in på %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Arbetsytor",
  "no signal": "ingen signal",
  "tries on this question": "försök på den här frågan",
  "waking up": "vaknar"

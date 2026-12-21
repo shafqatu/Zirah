@@ -52,6 +52,7 @@
  "AI assistant: waking up": "Pomočnik UI: se prebuja",
  "AI@@the assistant on the top bar": "UI",
  "All network blocked. Quick settings turns it back on": "Vse omrežje je blokirano. Hitre nastavitve ga znova vklopijo",
+ "App name and menu": "Ime aplikacije in meni",
  "Battery: %1%": "Baterija: %1 %",
  "Battery: %1%, charging": "Baterija: %1 %, polni se",
  "Battery: full": "Baterija: polna",
@@ -59,6 +60,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: nič ni povezano",
  "Check %1": "Preverite: %1",
+ "Date and time": "Datum in ura",
  "Exit@@a Tailscale exit node": "Izhod",
  "Graphics %1%": "Grafika %1 %",
  "Hotspot on: %n device(s) joined": [
@@ -68,6 +70,7 @@
   "Dostopna točka vklopljena: %n naprav"
  ],
  "Hotspot on: no devices yet": "Dostopna točka vklopljena: še ni naprav",
+ "Lights that come and go": "Lučke, ki pridejo in grejo",
  "Memory %1": "Pomnilnik %1",
  "Mic": "Mikrofon",
  "Mic + sound": "Mikrofon + zvok",
@@ -76,6 +79,7 @@
  "No VPN is on.": "Noben VPN ni vklopljen.",
  "No notifications": "Ni obvestil",
  "Paused · %1 min": "Premor · %1 min",
+ "Power": "Napajanje",
  "Power: lock, sleep, log out, restart, shut down": "Napajanje: zakleni, spanje, odjava, znova zaženi, izklopi",
  "Processor %1%": "Procesor %1 %",
  "Protected": "Zaščiteno",
@@ -103,6 +107,7 @@
  "Tailscale on": "Tailscale vklopljen",
  "Tailscale on: %1": "Tailscale vklopljen: %1",
  "Tailscale: everything goes through %1": "Tailscale: vse gre prek %1",
+ "The app’s menus": "Meniji aplikacije",
  "The kill switch blocks the internet until it’s back": "Zaustavitveno stikalo blokira internet, dokler se ne vrne",
  "Touch the fingerprint reader, or type your password": "Dotaknite se bralnika prstnih odtisov ali vnesite geslo",
  "Type your password": "Vnesite geslo",
@@ -114,6 +119,7 @@
  "VPN: waiting for you to sign in": "VPN: čaka, da se prijavite",
  "VPN: waiting for you to sign in to %1": "VPN: čaka, da se prijavite v %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Delovne površine",
  "no signal": "ni signala",
  "tries on this question": "poskusov pri tem vprašanju",
  "waking up": "se prebuja"

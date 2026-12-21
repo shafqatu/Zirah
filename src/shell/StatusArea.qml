@@ -2,8 +2,12 @@ import QtQuick
 import Zirah.Ui
 import Zirah.Shell
 
-// The top bar's status items with this computer's live facts.
+// The top bar's status items with this computer's live facts: those of one
+// part of the bar (order; TopBar.qml), or all of them on the bar in order.
 StatusRow {
+    readonly property var barLayout: Shell.topBar.layout || ({ start: [], middle: [], end: [] })
+    property var order: (barLayout.start || []).concat(barLayout.middle || [], barLayout.end || [])
+                        .filter(k => BarItems.statusIds.indexOf(k) >= 0)
     // Zirah's VPN, hotspot and metered networks, from the security service
     // (NetExtras), beside the network item (barmodel.js: net.vpnState…)
     readonly property var netSigns: {
@@ -30,6 +34,7 @@ StatusRow {
     input: ({
         style: Shell.topBar.style, size: Shell.topBar.size, activity: Shell.topBar.activity,
         meters: Shell.topBar.meters || {}, custom: Shell.topBar.custom || {},
+        order: order, onBar: (barLayout.start || []).concat(barLayout.middle || [], barLayout.end || []),
         net: Object.assign({}, Shell.network, netSigns), sound: Shell.sound, bat: Shell.battery, bt: Shell.bluetooth || {}, sec: Shell.security,
         privacy: Shell.privacy || {}, act: Shell.activity,
         remote: ({
@@ -47,7 +52,7 @@ StatusRow {
                                        tip: Clocks.nextAlarm.snoozed ? qsTr("Alarm snoozed until %1").arg(Say.date(new Date(Clocks.nextAlarm.at), "HH:mm"))
                                                                    : qsTr("Alarm at %1").arg(Say.date(new Date(Clocks.nextAlarm.at), "ddd HH:mm"))
                                                                      + (Clocks.nextAlarm.name ? " · " + Clocks.nextAlarm.name : "") }) : ({ on: false }),
-        // Zirah Weather beside the clock (weather.h; Desktop & Dock › bar.weather)
-        weather: Object.assign({ on: Shell.prefs["bar.weather"] !== false, dark: Theme.t.dark === true || Theme.t.barText === "#FFFFFF" }, Weather.bar)
+        // Zirah Weather, where the person put it (weather.h; on the bar or not: the layout)
+        weather: Object.assign({ on: true, dark: Theme.t.dark === true || Theme.t.barText === "#FFFFFF" }, Weather.bar)
     })
 }

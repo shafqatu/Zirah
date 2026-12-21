@@ -42,6 +42,7 @@
  "AI assistant: waking up": "Tekoälyavustaja: heräämässä",
  "AI@@the assistant on the top bar": "Tekoäly",
  "All network blocked. Quick settings turns it back on": "Koko verkko estetty. Pika-asetukset ottaa sen takaisin käyttöön",
+ "App name and menu": "Sovelluksen nimi ja valikko",
  "Battery: %1%": "Akku: %1 %",
  "Battery: %1%, charging": "Akku: %1 %, latautuu",
  "Battery: full": "Akku: täynnä",
@@ -49,6 +50,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: ei mitään yhdistettynä",
  "Check %1": "Tarkista %1",
+ "Date and time": "Päivä ja aika",
  "Exit@@a Tailscale exit node": "Poistuma",
  "Graphics %1%": "Grafiikka %1 %",
  "Hotspot on: %n device(s) joined": [
@@ -56,6 +58,7 @@
   "Yhteyspiste käytössä: %n laitetta liittynyt"
  ],
  "Hotspot on: no devices yet": "Yhteyspiste käytössä: ei vielä laitteita",
+ "Lights that come and go": "Merkkivalot, jotka tulevat ja menevät",
  "Memory %1": "Muisti %1",
  "Mic": "Mikr.",
  "Mic + sound": "Mikr. + ääni",
@@ -64,6 +67,7 @@
  "No VPN is on.": "Mikään VPN ei ole käytössä.",
  "No notifications": "Ei ilmoituksia",
  "Paused · %1 min": "Tauolla · %1 min",
+ "Power": "Virta",
  "Power: lock, sleep, log out, restart, shut down": "Virta: lukitse, lepotila, kirjaudu ulos, käynnistä uudelleen, sammuta",
  "Processor %1%": "Suoritin %1 %",
  "Protected": "Suojattu",
@@ -87,6 +91,7 @@
  "Tailscale on": "Tailscale käytössä",
  "Tailscale on: %1": "Tailscale käytössä: %1",
  "Tailscale: everything goes through %1": "Tailscale: kaikki kulkee kohteen %1 kautta",
+ "The app’s menus": "Sovelluksen valikot",
  "The kill switch blocks the internet until it’s back": "Katkaisukytkin estää internetin, kunnes yhteys palaa",
  "Touch the fingerprint reader, or type your password": "Kosketa sormenjälkilukijaa tai kirjoita salasanasi",
  "Type your password": "Kirjoita salasanasi",
@@ -98,6 +103,7 @@
  "VPN: waiting for you to sign in": "VPN: odottaa kirjautumistasi",
  "VPN: waiting for you to sign in to %1": "VPN: odottaa kirjautumistasi palveluun %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Työtilat",
  "no signal": "ei signaalia",
  "tries on this question": "yritystä tähän kysymykseen",
  "waking up": "heräämässä"

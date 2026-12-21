@@ -47,6 +47,7 @@
  "AI assistant: waking up": "MI asistents: mostas",
  "AI@@the assistant on the top bar": "MI",
  "All network blocked. Quick settings turns it back on": "Viss tīkls ir bloķēts. Ātrie iestatījumi to ieslēdz atpakaļ",
+ "App name and menu": "Lietotnes nosaukums un izvēlne",
  "Battery: %1%": "Akumulators: %1%",
  "Battery: %1%, charging": "Akumulators: %1%, lādējas",
  "Battery: full": "Akumulators: pilns",
@@ -54,6 +55,7 @@
  "Bluetooth: %1": "Bluetooth: %1",
  "Bluetooth: nothing connected": "Bluetooth: nekas nav savienots",
  "Check %1": "Pārbaudīt: %1",
+ "Date and time": "Datums un laiks",
  "Exit@@a Tailscale exit node": "Izeja",
  "Graphics %1%": "Grafika %1%",
  "Hotspot on: %n device(s) joined": [
@@ -62,6 +64,7 @@
   "Tīklājs ieslēgts: nav pievienotu ierīču"
  ],
  "Hotspot on: no devices yet": "Tīklājs ieslēgts: vēl nav ierīču",
+ "Lights that come and go": "Indikatori, kas parādās un pazūd",
  "Memory %1": "Atmiņa %1",
  "Mic": "Mikrofons",
  "Mic + sound": "Mikrofons + skaņa",
@@ -70,6 +73,7 @@
  "No VPN is on.": "Neviens VPN nav ieslēgts.",
  "No notifications": "Nav paziņojumu",
  "Paused · %1 min": "Apturēts · %1 min",
+ "Power": "Barošana",
  "Power: lock, sleep, log out, restart, shut down": "Barošana: bloķēt, miega režīms, izrakstīties, restartēt, izslēgt",
  "Processor %1%": "Procesors %1%",
  "Protected": "Aizsargāts",
@@ -95,6 +99,7 @@
  "Tailscale on": "Tailscale ieslēgts",
  "Tailscale on: %1": "Tailscale ieslēgts: %1",
  "Tailscale: everything goes through %1": "Tailscale: viss iet caur %1",
+ "The app’s menus": "Lietotnes izvēlnes",
  "The kill switch blocks the internet until it’s back": "Avārijas slēdzis bloķē internetu, līdz savienojums atjaunojas",
  "Touch the fingerprint reader, or type your password": "Pieskarieties pirkstu nospiedumu lasītājam vai ievadiet paroli",
  "Type your password": "Ievadiet paroli",
@@ -106,6 +111,7 @@
  "VPN: waiting for you to sign in": "VPN: gaida, kamēr pierakstīsieties",
  "VPN: waiting for you to sign in to %1": "VPN: gaida, kamēr pierakstīsieties pakalpojumā %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "Workspaces": "Darbtelpas",
  "no signal": "nav signāla",
  "tries on this question": "mēģinājumi uz šo jautājumu",
  "waking up": "mostas"
