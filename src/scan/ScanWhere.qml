@@ -159,13 +159,14 @@ Column {
         icon: Icons.check
         text: box.scan.saving ? qsTr("Putting them in…") : qsTr("Put them in")
         enabled: ScanSession.count > 0 && ScanSession.busy === "" && !box.scan.saving && Scanner.state !== "scanning"
-        onClicked: box.win.putThemIn()
+        property string command: "save"
+        onClicked: box.win.run(command)
     }
     PushButton {
         width: parent.width
         icon: Icons.plus
         text: qsTr("Or save a new PDF")
         enabled: !box.scan.saving
-        onClicked: ScanApp.forgetReader()
+        onClicked: box.win.run("saveNew")      // (File › Save a New PDF Instead, listed only for Zirah Reader)
     }
 }

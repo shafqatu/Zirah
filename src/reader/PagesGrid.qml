@@ -88,20 +88,22 @@ Item {
                 text: grid.chosen.length === 1 ? qsTr("Page %1").arg(grid.chosen[0] + 1) : qsTr("%1 pages").arg(grid.chosen.length)
                 color: grid.c.text; font.family: grid.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
             }
-            PushButton { text: qsTr("Rotate Left"); onClicked: grid.rotate(-90) }
-            PushButton { text: qsTr("Rotate Right"); onClicked: grid.rotate(90) }
-            PushButton { text: qsTr("Straighten…"); enabled: grid.chosen.length === 1; onClicked: grid.win.straighten(grid.chosen[0]) }
-            PushButton { text: qsTr("Duplicate"); onClicked: grid.duplicate() }
-            PushButton { text: qsTr("Delete"); enabled: grid.chosen.length < grid.doc.pageCount; onClicked: grid.remove() }
-            PushButton { text: qsTr("Insert…"); onClicked: grid.insert() }
-            PushButton { text: qsTr("Save as PDF…"); onClicked: grid.extract() }
+            // (the window's commands, which act on the pages chosen here: its Page menu)
+            PushButton { property string command: "rotateLeft"; text: qsTr("Rotate Left"); onClicked: grid.win.run(command) }
+            PushButton { property string command: "rotate"; text: qsTr("Rotate Right"); onClicked: grid.win.run(command) }
+            PushButton { property string command: "straighten"; text: qsTr("Straighten…"); enabled: grid.chosen.length === 1; onClicked: grid.win.run(command) }
+            PushButton { property string command: "duplicatePages"; text: qsTr("Duplicate"); onClicked: grid.win.run(command) }
+            PushButton { property string command: "deletePage"; text: qsTr("Delete"); enabled: grid.chosen.length < grid.doc.pageCount; onClicked: grid.win.run(command) }
+            PushButton { property string command: "insertPages"; text: qsTr("Insert…"); onClicked: grid.win.run(command) }
+            PushButton { property string command: "extractPages"; text: qsTr("Save as PDF…"); onClicked: grid.win.run(command) }
         }
         PushButton {
             anchors.right: parent.right; anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Done")
             primary: true
-            onClicked: grid.win.mode = "view"
+            property string command: "pages"
+            onClicked: grid.win.run(command)
         }
     }
 

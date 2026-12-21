@@ -136,11 +136,11 @@ Rectangle {
                 spacing: 12
                 Text {
                     text: qsTr("Show in Files"); color: info.c.accent; font.family: info.t.font; font.pixelSize: Theme.fs(11)
-                    MouseArea { anchors.fill: parent; onClicked: PdfApp.showInFiles(info.b.path) }
+                    MouseArea { anchors.fill: parent; onClicked: info.win.run("bookShow") }
                 }
                 Text {
                     text: qsTr("Remove from library…"); color: info.c.bad; font.family: info.t.font; font.pixelSize: Theme.fs(11)
-                    MouseArea { anchors.fill: parent; onClicked: info.win.removeBook(info.b) }
+                    MouseArea { anchors.fill: parent; onClicked: info.win.run("bookRemove") }
                 }
             }
         }
@@ -154,13 +154,15 @@ Rectangle {
             width: parent.width
             text: info.b.locked ? qsTr("Why is it locked?") : info.b.started ? qsTr("Continue reading") : qsTr("Start reading")
             primary: true
-            onClicked: info.win.openBook(info.b)
+            property string command: "bookOpen"
+            onClicked: info.win.run(command)
         }
         PushButton {
             visible: (info.b.highlights || 0) > 0
             width: parent.width
             text: qsTr("Export highlights and notes…")
-            onClicked: info.win.exportNotesOf(info.b)
+            property string command: "bookExport"
+            onClicked: info.win.run(command)
         }
         Text {
             width: parent.width

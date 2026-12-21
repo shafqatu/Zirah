@@ -93,19 +93,22 @@ Rectangle {
                                 primary: true
                                 icon: Icons.doc
                                 text: qsTr("Open in Zirah Reader")
-                                onClicked: { const why = ScanApp.openInReader(done.saved.path); if (why !== "") done.win.toast(why) }
+                                property string command: "openInReader"
+                                onClicked: done.win.run(command)
                             }
                             PushButton {
                                 visible: done.kind !== "reader"
                                 icon: Icons.folder
                                 text: qsTr("Show in Files")
-                                onClicked: ScanApp.showInFiles(done.saved.path)
+                                property string command: "showInFiles"
+                                onClicked: done.win.run(command)
                             }
                             PushButton {
                                 primary: done.kind !== "pdf"
                                 icon: Icons.plus
                                 text: qsTr("New scan")
-                                onClicked: done.win.newScan()
+                                property string command: "newScan"
+                                onClicked: done.win.run(command)
                             }
                         }
                     }

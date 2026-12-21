@@ -56,8 +56,8 @@ Rectangle {
             color: bar.info === qsTr("Not found") ? bar.c.bad : bar.c.muted
             font.family: bar.t.font; font.pixelSize: Theme.fs(12)
         }
-        ToolButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.up; tip: qsTr("Previous"); iconSize: 16; enabled: bar.pane && bar.pane.matchCount > 0; onClicked: bar.win.findStep(true) }
-        ToolButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.down; tip: qsTr("Next"); iconSize: 16; enabled: bar.pane && bar.pane.matchCount > 0; onClicked: bar.win.findStep(false) }
+        ToolButton { anchors.verticalCenter: parent.verticalCenter; command: "findPrevious"; icon: Icons.up; tip: qsTr("Previous"); iconSize: 16; enabled: bar.pane && bar.pane.matchCount > 0; onClicked: bar.win.run(command) }
+        ToolButton { anchors.verticalCenter: parent.verticalCenter; command: "findNext"; icon: Icons.down; tip: qsTr("Next"); iconSize: 16; enabled: bar.pane && bar.pane.matchCount > 0; onClicked: bar.win.run(command) }
         CheckRow {
             anchors.verticalCenter: parent.verticalCenter
             width: 120

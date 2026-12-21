@@ -15,6 +15,7 @@ FocusScope {
     id: view
     required property var info
     signal closeRequested()
+    signal runRequested(string choice)
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property string name: info.name || ""
@@ -38,7 +39,7 @@ FocusScope {
     Keys.onLeftPressed: view.step(-1)
     Keys.onRightPressed: view.step(1)
 
-    function go() { if (view.can && view.choice !== "") Installer.runWindows(view.choice) }
+    function go() { if (view.can && view.choice !== "") view.runRequested(view.choice) }
     function step(d) {
         const i = view.choices.indexOf(view.choice)
         if (i >= 0 && view.choices.length > 1) view.picked = view.choices[(i + d + view.choices.length) % view.choices.length]

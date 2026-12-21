@@ -27,6 +27,7 @@ Rectangle {
         property string icon: ""
         property string label: ""
         property bool enabled: true
+        property string command: ""        // the window's command it runs: an icon's tip names it
         signal clicked()
         width: label !== "" ? lab.implicitWidth + 18 : 28
         height: 28
@@ -46,6 +47,7 @@ Rectangle {
             color: insp.c.sText; font.family: insp.t.font; font.pixelSize: Theme.fs(12)
         }
         MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; enabled: sb.enabled; onClicked: sb.clicked() }
+        HoverTip { target: sb; hovered: sb.label === "" && sb.command !== "" && sm.containsMouse; command: sb.command }
     }
     component Para: Text {
         width: parent ? parent.width : 200
@@ -74,7 +76,7 @@ Rectangle {
             Row {
                 visible: insp.pdf
                 spacing: 6
-                SmallButton { icon: Icons.up; enabled: insp.pdf && insp.pane.currentPage > 0; onClicked: insp.pane.goToPage(insp.pane.currentPage - 1, 0) }
+                SmallButton { command: "previousPage"; icon: Icons.up; enabled: insp.pdf && insp.pane.currentPage > 0; onClicked: insp.win.run(command) }
                 Field {
                     id: pageField
                     width: 52
@@ -89,12 +91,12 @@ Rectangle {
                     text: insp.pdf ? qsTr("of %1").arg(insp.doc.pageCount) : ""
                     color: insp.c.muted; font.family: insp.t.font; font.pixelSize: Theme.fs(13)
                 }
-                SmallButton { icon: Icons.down; enabled: insp.pdf && insp.pane.currentPage < insp.doc.pageCount - 1; onClicked: insp.pane.goToPage(insp.pane.currentPage + 1, 0) }
+                SmallButton { command: "nextPage"; icon: Icons.down; enabled: insp.pdf && insp.pane.currentPage < insp.doc.pageCount - 1; onClicked: insp.win.run(command) }
             }
             SectionLabel { visible: insp.pane !== null && !insp.pane.isPdf; text: qsTr("Text size") }
             Row {
                 spacing: 6
-                SmallButton { icon: Icons.minus; enabled: insp.pane !== null && insp.pane.effectiveZoom > 0.5; onClicked: insp.pane.zoomBy(1 / 1.25) }
+                SmallButton { command: "zoomOut"; icon: Icons.minus; enabled: insp.pane !== null && insp.pane.effectiveZoom > 0.5; onClicked: insp.win.run(command) }
                 Text {
                     width: 46
                     anchors.verticalCenter: parent.verticalCenter
@@ -102,14 +104,15 @@ Rectangle {
                     text: insp.pane !== null ? insp.pane.zoomPercent + "%" : ""
                     color: insp.c.accent; font.family: insp.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
                 }
-                SmallButton { icon: Icons.plus; enabled: insp.pane !== null && insp.pane.effectiveZoom < 4; onClicked: insp.pane.zoomBy(1.25) }
+                SmallButton { command: "zoomIn"; icon: Icons.plus; enabled: insp.pane !== null && insp.pane.effectiveZoom < 4; onClicked: insp.win.run(command) }
                 SmallButton {
                     visible: insp.pdf
                     label: qsTr("Fit width")
+                    command: "fitWidth"
                     border.color: insp.pdf && insp.pane.fitWidth ? insp.c.accent : insp.c.sBorder
-                    onClicked: insp.pane.setFitWidth()
+                    onClicked: insp.win.run(command)
                 }
-                SmallButton { visible: insp.pane !== null && !insp.pane.isPdf; label: qsTr("Reset"); onClicked: insp.pane.zoomTo(1) }
+                SmallButton { visible: insp.pane !== null && !insp.pane.isPdf; label: qsTr("Reset"); command: "actualSize"; onClicked: insp.win.run(command) }
             }
 
             // ---- style ------------------------------------------------------------------------
@@ -179,13 +182,15 @@ Rectangle {
                 visible: insp.spec !== null
                 spacing: 6
                 PushButton {
+                    property string command: "delete"
                     text: qsTr("Delete")
-                    onClicked: insp.pane.deleteSelectedAnnotation()
+                    onClicked: insp.win.run(command)
                 }
                 PushButton {
+                    property string command: "editComment"
                     visible: insp.spec !== null && (insp.spec.type === "note" || insp.spec.type === "text")
                     text: qsTr("Edit…")
-                    onClicked: insp.win.openEditor({ mode: "edit", id: insp.spec.id, type: insp.spec.type, page: insp.spec.page })
+                    onClicked: insp.win.run(command)
                 }
             }
 
@@ -207,7 +212,8 @@ Rectangle {
                 visible: redactLabel.visible && insp.doc.redactionCount > 0
                 danger: true
                 text: qsTr("Apply Redactions…")
-                onClicked: insp.win.run("applyRedactions")
+                property string command: "applyRedactions"
+                onClicked: insp.win.run(command)
             }
             Para {
                 visible: redactLabel.visible && insp.doc.redactionCount > 0
@@ -276,7 +282,8 @@ Rectangle {
             PushButton {
                 visible: insp.pdf && insp.win.mode === "sign"
                 text: qsTr("New Signature…")
-                onClicked: insp.win.run("newSignature")
+                property string command: "newSignature"
+                onClicked: insp.win.run(command)
             }
 
             // ---- markdown ---------------------------------------------------------------------------
@@ -290,12 +297,14 @@ Rectangle {
                 visible: insp.pane !== null && !insp.pane.isPdf
                 text: qsTr("Export as PDF…")
                 primary: true
-                onClicked: insp.win.run("exportPdf")
+                property string command: "exportPdf"
+                onClicked: insp.win.run(command)
             }
             PushButton {
                 visible: insp.pane !== null && !insp.pane.isPdf && insp.pane.md !== null
                 text: qsTr("Open in Notes to edit")
-                onClicked: if (!PdfApp.editInNotes(insp.pane.path)) insp.win.toast(qsTr("Notes couldn’t open this file."))
+                property string command: "editInNotes"
+                onClicked: insp.win.run(command)
             }
             SectionLabel {
                 visible: insp.pane !== null && !insp.pane.isPdf && insp.pane.md !== null && insp.pane.md.remoteImageCount > 0

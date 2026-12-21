@@ -108,13 +108,16 @@ Rectangle {
                 }
             }
             Item {
+                id: plus
+                property string command: "open"
                 width: 28; height: 26
                 anchors.verticalCenter: parent.verticalCenter
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Open")
                 Rectangle { anchors.fill: parent; radius: bar.c.itemRadius; color: pm.containsMouse ? bar.c.hover : "transparent" }
                 PathIcon { anchors.centerIn: parent; size: 14; lineWidth: 2.2; path: Icons.plus; color: bar.c.text }
-                MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: bar.win.run("open") }
+                MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; onClicked: bar.win.run(plus.command) }
+                HoverTip { target: plus; hovered: pm.containsMouse; command: plus.command; text: qsTr("Open") }
             }
         }
     }

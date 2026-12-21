@@ -71,6 +71,74 @@ Window {
         function onRaiseRequested() { win.visible = true; win.raise(); win.requestActivate() }
     }
 
+    // ---- commands: the step's buttons, in the menu button's card and the top bar's menus ----
+    function run(id) {
+        if (id.startsWith("windows:")) { Installer.runWindows(id.slice(8)); return }
+        switch (id) {
+        // (a single-file app kept in Apps: its own window was the question)
+        case "install":
+            if (step === "ask") { if (askView.can && !askView.busy) Installer.install() }
+            else if (info.kind === "appimage") Installer.install()
+            else Installer.ask()
+            break
+        case "once": Installer.openOnce(); break
+        case "fromStore": Installer.getFromStore(); break
+        case "boxInstead": Installer.ask(); break
+        case "otherWay": Installer.openOtherWay(); break
+        case "tryAgain": Installer.back(); break
+        case "lockAway": Installer.lockAway(); break
+        case "virusOnce": Installer.openVirusOnce(); break
+        case "downloads": Installer.openDownloads(); break
+        case "hide": Installer.carryOnHidden(); win.visible = false; break
+        case "openApp": if (Installer.openApp()) win.close(); else doneView.failedToOpen(); break
+        }
+    }
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Installer")
+        helpAbout: "app:org.zirah.Installer"
+        menus: [commands.stdMenu("file")]
+        entries: () => win.commandEntries()
+        onTriggered: (id) => win.run(id)
+    }
+    function commandEntries() {
+        const f = (id, label, enabled, reason, words) => ({ id: id, menu: "file", label: label, enabled: enabled, reason: reason || "", words: words || "" })
+        const looking = qsTr("Wait until Zirah has looked at it")
+        switch (step) {
+        case "package":
+            if (windows) {
+                const titles = { install: qsTr("Install"), keep: qsTr("Keep as an App"), once: qsTr("Open Just This Once"), start: qsTr("Open Once"),
+                                 run: qsTr("Open %1").arg(((info.windows || {}).shortcutApp || {}).name || windowsView.exeName) }
+                const waiting = Installer.virus.waiting === true
+                return windowsView.choices.map((c) => f("windows:" + c, titles[c] || c, windowsView.can && !(c !== "once" && waiting),
+                                                        !windowsView.checked ? looking : qsTr("Wait until the check for viruses is done"), qsTr("windows program exe")))
+            }
+            return [f("install", packageView.single ? qsTr("Keep in Apps") : qsTr("Install…"), true, "", qsTr("add box apps")),
+                    f("once", qsTr("Open Just This Once"), Installer.onceOffered, qsTr("Not for this package"), qsTr("try run locker"))]
+        case "store":
+            return [f("fromStore", qsTr("Get It from Zirah Store"), true, "", qsTr("flathub walled")),
+                    f("boxInstead", storeView.windows ? qsTr("Use the Windows Program Instead") : qsTr("Install This File Instead"), true, "", qsTr("box file"))]
+        case "ask":
+            return [f("install", askView.newFedora ? qsTr("Make the Box and Install") : qsTr("Install"), askView.can && !askView.busy,
+                      !askView.checked ? looking : qsTr("It can’t be installed"), qsTr("add password"))]
+        case "cant":
+            return (cantView.failed && cantView.failCode !== "runtime" ? [f("tryAgain", qsTr("Try Again"), true, "", qsTr("again"))] : [])
+                   .concat(cantView.hasWay ? [f("otherWay", cantView.chosen.button, true, "", qsTr("other way instead"))] : [])
+        case "virus":
+            return [f("lockAway", qsTr("Lock It Away"), virusView.v.busy !== true, qsTr("One moment"), qsTr("virus quarantine")),
+                    f("virusOnce", qsTr("Open Just This Once Anyway"), Installer.onceOffered && virusView.v.busy !== true,
+                      Installer.onceOffered ? qsTr("One moment") : qsTr("Not for this file"), qsTr("virus run locker"))]
+        case "locked":
+            return [f("downloads", qsTr("Open Downloads"), true, "", qsTr("checksum download again"))]
+        case "busy":
+            return Installer.once ? [] : [f("hide", qsTr("Hide"), !Installer.waitingForPassword, qsTr("Answer the password question first"), qsTr("background carry on"))]
+        case "done":
+            return doneView.canOpen && !doneView.several ? [f("openApp", qsTr("Open"), true, "", qsTr("start run"))] : []
+        }
+        return []
+    }
+
     Item {
         id: frame
         anchors.fill: parent
@@ -90,6 +158,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: {}
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
 
         Panel {
@@ -105,12 +174,8 @@ Window {
             width: parent.width
             info: win.info
             box: Installer.box
-            onAskRequested: {
-                // A single-file app kept in Apps: its own window was the question
-                if (win.info.kind === "appimage") Installer.install()
-                else Installer.ask()
-            }
-            onOnceRequested: Installer.openOnce()
+            onAskRequested: win.run("install")
+            onOnceRequested: win.run("once")
             onCloseRequested: win.close()
         }
 
@@ -121,6 +186,7 @@ Window {
             width: parent.width
             info: win.info
             onCloseRequested: win.close()
+            onRunRequested: (choice) => win.run("windows:" + choice)
         }
 
         StoreView {
@@ -131,8 +197,8 @@ Window {
             info: win.info
             store: Installer.store
             box: Installer.box
-            onBoxRequested: Installer.ask()
-            onStoreRequested: Installer.getFromStore()
+            onBoxRequested: win.run("boxInstead")
+            onStoreRequested: win.run("fromStore")
             onCloseRequested: win.close()
         }
 
@@ -147,6 +213,7 @@ Window {
                 if (win.info.checked && !win.info.canInstall) win.close()
                 else Installer.back()
             }
+            onInstallRequested: win.run("install")
         }
 
         CantView {
@@ -156,8 +223,8 @@ Window {
             width: parent.width
             info: win.info
             onCloseRequested: win.close()
-            onOtherWayRequested: Installer.openOtherWay()
-            onBackRequested: Installer.back()
+            onOtherWayRequested: win.run("otherWay")
+            onBackRequested: win.run("tryAgain")
         }
 
         VirusView {
@@ -168,6 +235,7 @@ Window {
             width: parent.width
             info: win.info
             onCloseRequested: win.close()
+            onChosen: (way) => win.run(way === "once" ? "virusOnce" : "lockAway")
         }
 
         LockedView {
@@ -177,7 +245,7 @@ Window {
             width: parent.width
             info: win.info
             onCloseRequested: win.close()
-            onDownloadsRequested: Installer.openDownloads()
+            onDownloadsRequested: win.run("downloads")
         }
 
         BusyView {
@@ -186,7 +254,7 @@ Window {
             width: parent.width
             info: win.info
             box: Installer.box
-            onHideRequested: { Installer.carryOnHidden(); win.visible = false }
+            onHideRequested: win.run("hide")
         }
 
         DoneView {
@@ -197,7 +265,7 @@ Window {
             info: win.info
             box: Installer.box
             onCloseRequested: win.close()
-            onOpenRequested: { if (Installer.openApp()) win.close(); else doneView.failedToOpen() }
+            onOpenRequested: win.run("openApp")
         }
 
         }

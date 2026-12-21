@@ -29,6 +29,8 @@ Item {
     readonly property var md: mdLoader.item ? mdLoader.item.view : null
     readonly property var headings: md ? md.headings : []
     readonly property alias doc: pdf
+    // All the pages (Pages), while they show: the pages chosen there, and what's done to them
+    readonly property var grid: gridLoader.item
     readonly property var t: Theme.t
     readonly property color deskColor: win.deskColor
 
@@ -289,6 +291,7 @@ Item {
     }
     // Pages as a grid, to reorder and change
     Loader {
+        id: gridLoader
         anchors.fill: parent
         active: dp.isPdf && pdf.status === "ok" && dp.win.mode === "pages" && dp.visible
         sourceComponent: PagesGrid { pane: dp; win: dp.win }
