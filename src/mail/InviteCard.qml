@@ -274,7 +274,7 @@ Rectangle {
             PushButton {
                 visible: !card.stranger
                 primary: true
-                text: card.myStatus === "ACCEPTED" ? qsTr("Still going") : qsTr("Accept")
+                text: card.myStatus === "ACCEPTED" ? qsTr("Still going", "an invitation already accepted: I am still coming to it") : qsTr("Accept")
                 implicitHeight: 28; fontSize: 12.5; padding: 14
                 enabled: !card.inv.answering
                 readonly property string command: "acceptInvite"
