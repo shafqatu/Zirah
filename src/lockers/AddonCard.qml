@@ -102,7 +102,8 @@ Rectangle {
             text: card.a.asking ? qsTr("Asking…") : qsTr("Get QEMU · %1").arg(Machines.niceSize(card.download))
             primary: true
             enabled: !card.a.asking
-            onClicked: win.whenDownloading(qsTr("QEMU"), Machines.niceSize(card.download), () => Machines.getQemu())
+            readonly property string command: "getQemu"
+            onClicked: win.run(command)
         }
     }
 }

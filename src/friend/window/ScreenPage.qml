@@ -224,7 +224,7 @@ FocusScope {
                     Accessible.name: qsTr("%1 %").arg(Say.number(Math.round((page.file.part ?? 0) * 100)))
                     Rectangle { width: Math.round(parent.width * Math.max(0, Math.min(1, page.file.part ?? 0))); height: parent.height; radius: parent.radius; color: FriendLook.samFill }
                 }
-                LinkText { visible: page.busy; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Stop", "sending a file"); onClicked: Give.stopFile() }
+                LinkText { visible: page.busy; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Stop", "sending a file"); property string command: "stopFile"; onClicked: Give.stopFile() }
             }
         }
         Timer { running: page.fileState === "done" || page.fileState === "no"; interval: 6000; onTriggered: Give.stopFile() }
@@ -265,9 +265,9 @@ FocusScope {
             id: tools
             x: 16; anchors.verticalCenter: parent.verticalCenter
             spacing: 8
-            ScreenTool { id: point; visible: page.points; compact: bar.tight; toggle: true; ready: !Give.paused; on: Give.tool === "point"; path: FriendLook.icons.hand; text: qsTr("Point"); onClicked: Give.tool = "point" }
-            ScreenTool { id: draw; visible: page.points; compact: bar.tight; toggle: true; ready: !Give.paused; on: Give.tool === "draw"; path: FriendLook.icons.pen; text: qsTr("Draw"); onClicked: Give.tool = "draw" }
-            ScreenTool { id: note; visible: page.points; compact: bar.tight; toggle: true; ready: !Give.paused; on: Give.tool === "note"; path: FriendLook.icons.chat; text: qsTr("Write a note"); onClicked: { Give.tool = "note"; Give.toast(qsTr("Press where the note should go.")) } }
+            ScreenTool { id: point; visible: page.points; compact: bar.tight; toggle: true; ready: !Give.paused; on: Give.tool === "point"; path: FriendLook.icons.hand; text: qsTr("Point"); command: "point"; onClicked: Give.tool = "point" }
+            ScreenTool { id: draw; visible: page.points; compact: bar.tight; toggle: true; ready: !Give.paused; on: Give.tool === "draw"; path: FriendLook.icons.pen; text: qsTr("Draw"); command: "draw"; onClicked: Give.tool = "draw" }
+            ScreenTool { id: note; visible: page.points; compact: bar.tight; toggle: true; ready: !Give.paused; on: Give.tool === "note"; path: FriendLook.icons.chat; text: qsTr("Write a note"); command: "note"; onClicked: { Give.tool = "note"; Give.toast(qsTr("Press where the note should go.")) } }
             // While they have the mouse: how long still, and the way back
             Rectangle {
                 id: mine
@@ -284,11 +284,11 @@ FocusScope {
                     Text { text: qsTr("You have the mouse, %1 left").arg(FriendLook.clock(Give.useLeft)); color: FriendLook.onFill; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold; Accessible.role: Accessible.StaticText }
                 }
             }
-            PushButton { id: back; visible: page.uses; height: 36; text: qsTr("Give it back"); onClicked: { Give.giveBack(); view.forceActiveFocus() } }
-            ScreenTool { id: send; compact: bar.tight; ready: !page.busy; path: FriendLook.icons.file; text: qsTr("Send a file…"); onClicked: Give.chooseFile() }
-            ScreenTool { id: asks; visible: !page.uses; compact: bar.tight && !Give.asking; ready: !Give.asking && !Give.paused; path: FriendLook.icons.keys; text: Give.asking ? qsTr("Waiting for %1…").arg(page.who) : qsTr("Ask to use it"); onClicked: Give.askToUse() }
-            LinkText { id: clear; visible: page.marks.length > 0 && page.points && !Give.paused; anchors.verticalCenter: parent.verticalCenter; leftPadding: 10; text: qsTr("Clear my marks"); onClicked: Give.clearMarks() }
+            PushButton { id: back; visible: page.uses; height: 36; text: qsTr("Give it back"); property string command: "giveBack"; onClicked: { Give.giveBack(); view.forceActiveFocus() } }
+            ScreenTool { id: send; compact: bar.tight; ready: !page.busy; path: FriendLook.icons.file; text: qsTr("Send a file…"); command: "sendFile"; onClicked: Give.chooseFile() }
+            ScreenTool { id: asks; visible: !page.uses; compact: bar.tight && !Give.asking; ready: !Give.asking && !Give.paused; path: FriendLook.icons.keys; text: Give.asking ? qsTr("Waiting for %1…").arg(page.who) : qsTr("Ask to use it"); command: "askToUse"; onClicked: Give.askToUse() }
+            LinkText { id: clear; visible: page.marks.length > 0 && page.points && !Give.paused; anchors.verticalCenter: parent.verticalCenter; leftPadding: 10; text: qsTr("Clear my marks"); property string command: "clearMarks"; onClicked: Give.clearMarks() }
         }
-        PushButton { id: leave; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } danger: true; text: qsTr("Leave"); onClicked: Give.leave() }
+        PushButton { id: leave; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } danger: true; text: qsTr("Leave"); property string command: "leave"; onClicked: Give.leave() }
     }
 }

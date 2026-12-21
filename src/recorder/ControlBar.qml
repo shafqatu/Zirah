@@ -22,19 +22,20 @@ Rectangle {
         spacing: 18
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
-            icon: Icons.flag; text: qsTr("Marker"); tip: qsTr("Add a marker (M)")
+            icon: Icons.flag; text: qsTr("Marker"); tip: qsTr("Add a marker (M)"); command: "addMarker"
             onClicked: Recorder.addMarker()
         }
         RecordButton {
             anchors.verticalCenter: parent.verticalCenter
             recording: bar.recState === "recording"
             enabled: bar.recState !== "saving"
+            command: bar.live ? "pauseRecording" : "record"
             tip: bar.recState === "recording" ? qsTr("Pause (Space)") : bar.recState === "paused" ? qsTr("Resume (Space)") : qsTr("Record (R)")
             onClicked: bar.recState === "countdown" ? Recorder.cancel() : Recorder.togglePause()
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
-            icon: Icons.stop; filledIcon: true; text: qsTr("Done"); tip: qsTr("Stop and keep (S)")
+            icon: Icons.stop; filledIcon: true; text: qsTr("Done"); tip: qsTr("Stop and keep (S)"); command: "stop"
             onClicked: Recorder.stop()
         }
     }

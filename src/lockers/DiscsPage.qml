@@ -14,8 +14,8 @@ Item {
         x: 18; y: 14; width: parent.width - 36
         title: qsTr("Disc images")
         sub: qsTr("Systems to install, found in Downloads, Documents and your home folder.")
-        PushButton { text: qsTr("Look again"); onClicked: Machines.refreshDiscs() }
-        PushButton { text: qsTr("New virtual machine"); primary: true; onClicked: win.go("newVm") }
+        PushButton { text: qsTr("Look again"); readonly property string command: "discsLookAgain"; onClicked: win.run(command) }
+        PushButton { text: qsTr("New virtual machine"); primary: true; readonly property string command: "newVm"; onClicked: win.run(command) }
     }
 
     Rectangle {
@@ -72,7 +72,7 @@ Item {
                     fontSize: 12
                     text: qsTr("Make a VM")
                     enabled: row.modelData.fits !== false
-                    onClicked: win.newVmFrom(row.modelData.kind === "windows" ? "windows" : row.modelData.kind === "zirah" ? "zirah" : "disc", row.modelData.path)
+                    onClicked: win.run("makeVm:" + row.index)
                 }
             }
         }

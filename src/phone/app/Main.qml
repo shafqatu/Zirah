@@ -104,8 +104,96 @@ Window {
             win.requestActivate()
         }
     }
+    // ---- commands: one list (CommandList.qml) for the menu button, F10, the top bar and the check ----
+    readonly property var page: pageLoader.item
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Phone")
+        helpAbout: "app:org.zirah.Phone"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("go"),
+                { id: "phone", title: qsTr("Phone"), icon: G.phone }]
+        entries: () => {
+            const link = qsTr("Link a phone first")
+            const media = win.ph.media || {}
+            const shares = win.ph.shares || {}
+            const onMessages = Phone.page === "messages" && !!win.page && typeof win.page.sendNow === "function"
+            const go = (id, label, words, on) => ({ id: id, menu: "go", label: label, checked: on === undefined ? Phone.page === id : on,
+                                                    enabled: win.linked, reason: link, words: words })
+            const canRing = win.linked && !win.iphone && !!win.ph.here && shares.ring !== false
+            const canMedia = win.linked && !win.iphone && !!media.player
+            const kinds = (p) => Phone.phones.filter(q => q.kind === p.kind).length > 1 ? p.name : (p.kind === "iphone" ? qsTr("iPhone") : qsTr("Android"))
+            return [
+                { id: "newMessage", menu: "file", label: qsTr("New Message…"), shortcut: "Ctrl+N", enabled: win.linked, reason: link,
+                  words: qsTr("text sms write compose") },
+                { separator: true, menu: "file" },
+                { id: "linkAndroid", menu: "file", label: qsTr("Link an Android Phone…"), words: qsTr("pair connect add kde connect") },
+                { id: "linkIphone", menu: "file", label: qsTr("Link an iPhone…"), words: qsTr("pair connect add bluetooth") },
+                { id: "unlink", menu: "file", label: win.linked ? qsTr("Unlink %1…").arg(win.ph.name || "") : qsTr("Unlink…"), enabled: win.linked,
+                  reason: link, words: qsTr("forget remove disconnect") },
+                { id: "find", menu: "edit", label: qsTr("Search Messages"), enabled: win.linked, reason: link, words: qsTr("find look for") },
+                go("messages", qsTr("Messages"), qsTr("texts sms conversations")),
+                go("notifications", qsTr("Notifications"), qsTr("alerts")),
+                go("calls", qsTr("Calls"), qsTr("missed recent")),
+                go("phone", qsTr("This Phone"), qsTr("battery ring music")),
+                { separator: true, menu: "go" },
+                { id: "works", menu: "go", label: qsTr("What Works"), checked: Phone.page === "works", words: qsTr("features") },
+                { id: "answer", menu: "go", label: qsTr("What You Get"), checked: Phone.page === "answer", words: qsTr("before you link") },
+                { separator: true, menu: "go" },
+                { id: "switchPhone", menu: "go", label: qsTr("Phone"), enabled: Phone.phones.length > 1, reason: qsTr("Only one phone is linked"),
+                  words: qsTr("switch other"),
+                  submenu: Phone.phones.map((p, i) => ({ id: "switchPhone:" + i, label: kinds(p), checked: p.id === Phone.current })) },
+                { id: "older", menu: "go", label: qsTr("Older Messages"),
+                  enabled: onMessages && !win.iphone && (Phone.thread.messages || []).length >= 40,
+                  reason: qsTr("Only in a long conversation from an Android phone"), words: qsTr("earlier history more") },
+                { id: "send", menu: "phone", label: qsTr("Send"), shortcut: "Return", enabled: onMessages && win.page.canSend,
+                  reason: qsTr("Type a message first"), words: qsTr("reply text") },
+                { separator: true, menu: "phone" },
+                { id: "ring", menu: "phone", label: win.ph.ringing ? qsTr("Stop Ringing") : qsTr("Ring My Phone"), enabled: canRing,
+                  reason: !win.linked ? link : win.iphone ? qsTr("An iPhone can’t be rung from here") : !win.ph.here ? qsTr("The phone isn’t near")
+                                                                                                  : qsTr("Ringing is off on the phone"),
+                  words: qsTr("find lost loud") },
+                { separator: true, menu: "phone" },
+                { id: "mediaPrevious", menu: "phone", label: qsTr("Previous Track"), enabled: canMedia, reason: qsTr("Nothing is playing on the phone"),
+                  words: qsTr("music back") },
+                { id: "mediaPlayPause", menu: "phone", label: media.isPlaying ? qsTr("Pause the Music") : qsTr("Play the Music"), enabled: canMedia,
+                  reason: qsTr("Nothing is playing on the phone"), words: qsTr("music pause play") },
+                { id: "mediaNext", menu: "phone", label: qsTr("Next Track"), enabled: canMedia, reason: qsTr("Nothing is playing on the phone"),
+                  words: qsTr("music skip") }]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    function tipOf(id) { return commands.tipOf(id) }
+    function run(id) {
+        const [what, n] = id.split(":")
+        switch (what) {
+        case "newMessage": if (linked) { Phone.page = "messages"; Phone.sheet = "new" } break
+        case "linkAndroid": Phone.page = "link"; Phone.step = "android-app"; break
+        case "linkIphone": Phone.page = "link"; Phone.step = "iphone-pair"; break
+        case "unlink":
+            // This phone's own two steps: "Unlink now" or "Keep it"
+            Phone.page = "phone"
+            Qt.callLater(() => { if (win.page && win.page.confirm !== undefined) win.page.confirm = true })
+            break
+        case "find":
+            Phone.page = "messages"
+            Qt.callLater(() => { if (win.page && typeof win.page.focusSearch === "function") win.page.focusSearch() })
+            break
+        case "messages": case "notifications": case "calls": case "phone": case "works": case "answer": Phone.page = what; break
+        case "switchPhone": if (Phone.phones[Number(n)]) Phone.current = Phone.phones[Number(n)].id; break
+        case "older": Phone.older(); break
+        case "send": if (win.page && typeof win.page.sendNow === "function") win.page.sendNow(); break
+        case "ring": Phone.ring(!ph.ringing); break
+        case "mediaPrevious": Phone.media("Previous"); break
+        case "mediaPlayPause": Phone.media("PlayPause"); break
+        case "mediaNext": Phone.media("Next"); break
+        }
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+N"; enabled: win.linked; onActivated: { Phone.page = "messages"; Phone.sheet = "new" } }
+    Shortcut { sequence: "Ctrl+N"; enabled: win.linked; onActivated: win.run("newMessage") }
     Shortcut { sequence: "Escape"; enabled: Phone.sheet !== ""; onActivated: Phone.sheet = "" }
 
     component SideRow: Rectangle {
@@ -184,6 +272,7 @@ Window {
             id: titleBar
             width: parent.width
             title: win.title
+            commands: commands
             clear: true
             active: win.active
             maximized: win.maximized

@@ -139,12 +139,8 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: page.updatingAll ? qsTr("Updating · %1%").arg(page.updatingAll.progress) : qsTr("Update now")
                     enabled: !page.updatingAll
-                    onClicked: {
-                        const w = page.info.waiting
-                        if (w.metered) win.ask(qsTr("%1 is metered").arg(w.network || qsTr("This network")), qsTr("Download %1 of updates anyway?").arg(w.bytesText),
-                                               qsTr("Download"), () => Store.updateApps([]), { danger: false, cancel: qsTr("Not now") })
-                        else Store.updateApps([])
-                    }
+                    property string command: "updateAll"
+                    onClicked: win.run("updateAll")
                 }
             }
 

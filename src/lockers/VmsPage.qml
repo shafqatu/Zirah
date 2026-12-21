@@ -32,8 +32,8 @@ Item {
                 width: parent.width
                 title: qsTr("Virtual machines")
                 sub: qsTr("Whole other systems, each in a window of its own.")
-                PushButton { text: qsTr("Disc images…"); onClicked: win.go("discs") }
-                PushButton { text: qsTr("New…"); primary: true; onClicked: win.go("newVm") }
+                PushButton { text: qsTr("Disc images…"); readonly property string command: "goDiscs"; onClicked: win.run(command) }
+                PushButton { text: qsTr("New…"); primary: true; readonly property string command: "newVm"; onClicked: win.run(command) }
             }
 
             // QEMU isn't here yet: the add-on, with its size
@@ -273,7 +273,7 @@ Item {
                     text: qsTr("No virtual machines yet. A virtual machine runs a whole other system, Windows too, in a window of its own: from a disc image, Windows 11, Zirah itself or a ready-made Linux.")
                     color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(13); lineHeight: 1.2
                 }
-                PushButton { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("New virtual machine"); primary: true; onClicked: win.go("newVm") }
+                PushButton { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("New virtual machine"); primary: true; readonly property string command: "newVm"; onClicked: win.run(command) }
             }
         }
     }

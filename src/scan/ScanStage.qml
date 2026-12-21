@@ -74,7 +74,7 @@ Item {
                                         : Scanner.deviceName + "  ●  " + stage.stateWord()
             menu: stage.win.menuControl
             enabled: !stage.busy && Scanner.scanners.length > 0
-            onPicked: (v) => { Scanner.choose(v); stage.scan.lookedAt = false; stage.scan.corners = null }
+            onPicked: (v) => stage.win.run("device:" + v)
         }
         Text {
             id: statusText
@@ -384,12 +384,14 @@ Item {
                 visible: (stage.scan.stage === "glass" || stage.scan.stage === "feeder") && Scanner.state === "scanning"
                 icon: Icons.pause
                 text: qsTr("Stop")
-                onClicked: Scanner.cancel()
+                property string command: "stop"
+                onClicked: stage.win.run(command)
             }
             PushButton {
                 visible: (stage.scan.stage === "glass" || stage.scan.stage === "feeder") && ScanSession.count > 0 && Scanner.state !== "scanning"
                 text: qsTr("All the pages")
-                onClicked: stage.scan.stage = "table"
+                property string command: "allPages"
+                onClicked: stage.win.run(command)
             }
             PushButton {
                 visible: stage.scan.stage === "glass" || stage.scan.stage === "feeder"
@@ -402,35 +404,36 @@ Item {
                     : stage.scan.separate && Scanner.items.length > 1 ? qsTr("Scan the %1 things").arg(Scanner.items.length)
                     : stage.scan.stage === "feeder" && ScanSession.count > 0 ? qsTr("Go on") : qsTr("Scan")
                 enabled: !stage.busy && Scanner.device !== ""
-                onClicked: stage.win.startScan()
+                property string command: "scan"
+                onClicked: stage.win.run(command)
             }
             PushButton {
                 visible: stage.scan.stage === "phone" && stage.fixingPhone
                 text: qsTr("Ask the phone again")
                 enabled: stage.win.phone.state === "open"
-                onClicked: {
-                    const info = ScanSession.phoneInfo(stage.scan.picked)
-                    stage.win.phone.askAgain(info.n, qsTr("Page %1").arg(stage.scan.picked + 1))
-                    stage.win.note(qsTr("Asked the phone to take page %1 again").arg(stage.scan.picked + 1))
-                }
+                property string command: "askPhoneAgain"
+                onClicked: stage.win.run(command)
             }
             PushButton {
                 visible: stage.scan.stage === "phone" && stage.fixingPhone
                 primary: true
                 text: qsTr("Keep")
-                onClicked: stage.scan.picked = -1
+                property string command: "keepPhoto"
+                onClicked: stage.win.run(command)
             }
             PushButton {
                 visible: stage.scan.stage === "phone" && !stage.fixingPhone && ScanSession.count > 0
                 text: qsTr("All the pages")
-                onClicked: stage.scan.stage = "table"
+                property string command: "allPages"
+                onClicked: stage.win.run(command)
             }
             PushButton {
                 visible: stage.scan.stage === "table"
                 icon: Icons.plus
                 text: qsTr("Scan more")
                 enabled: !stage.busy
-                onClicked: stage.win.backToScanning()
+                property string command: "allPages"     // (All the Pages, switched off)
+                onClicked: stage.win.run(command)
             }
         }
     }

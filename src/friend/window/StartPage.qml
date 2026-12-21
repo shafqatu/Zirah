@@ -80,5 +80,5 @@ PageBody {
             }
         }
     }
-    buttons: [ PushButton { text: qsTr("Past visits"); onClicked: Asked.openSecurity() } ]
+    buttons: [ PushButton { text: qsTr("Past visits"); property string command: "pastVisits"; onClicked: Asked.openSecurity() } ]
 }

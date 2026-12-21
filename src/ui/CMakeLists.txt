@@ -10,7 +10,7 @@ if(APPLE)
     set(UI_QRCODE "")
     set(UI_KEYFACES "")
 endif()
-set_source_files_properties(Theme.qml EarbudArt.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(Theme.qml CommandHub.qml EarbudArt.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 # What can be on the top bar, for the shell and Control Panel (0.9.6)
 set_source_files_properties(BarItems.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(zirahui
@@ -59,6 +59,14 @@ qt_add_qml_module(zirahui
         # ... and the marks of his pen (the tour, Help's "Show me on my screen")
         InkMark.qml
         KeyCap.qml
+        # Every command findable: one list per window, its menu card and button,
+        # More for toolbars (CommandList.qml; the app base: src/common/commandbridge.h)
+        CommandHub.qml
+        CommandList.qml
+        MenuCard.qml
+        MenuButton.qml
+        OverflowRow.qml
+        HoverTip.qml
         # The screen keyboards' keys in any layout (the shell's and the lock screen's)
         ScreenKeys.qml
         # Spell check everywhere: the wavy lines, the menu and the F7 card of any writing field

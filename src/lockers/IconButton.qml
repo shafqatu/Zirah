@@ -8,6 +8,8 @@ Rectangle {
     property string label: ""
     property bool filled: false           // the icon drawn filled (play, stop)
     property bool enabled: true
+    property string command: ""          // the window's command it runs (CommandList), for the check and the tip
+    property var commands: null          // that CommandList: the tip shows its name and key
     signal clicked()
     width: 28; height: 28
     radius: Look.square ? 0 : 6
@@ -44,4 +46,6 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
         onClicked: b.clicked()
     }
+    // The name (and key), shown while the pointer rests on it
+    HoverTip { target: b; hovered: mouse.containsMouse; commands: b.commands; command: b.command; text: b.label }
 }

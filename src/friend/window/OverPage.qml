@@ -58,6 +58,6 @@ SorryBody {
     onEnterPressed: Give.tryAgain()
     buttons: [
         PushButton { text: qsTr("Close"); onClicked: Give.close() },
-        PushButton { primary: true; text: qsTr("Try another code"); onClicked: Give.tryAgain() }
+        PushButton { primary: true; text: qsTr("Try another code"); property string command: "tryAgain"; onClicked: Give.tryAgain() }
     ]
 }

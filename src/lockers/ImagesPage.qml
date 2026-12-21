@@ -20,7 +20,7 @@ Item {
             width: parent.width
             title: qsTr("Images")
             sub: qsTr("The starting points containers and boxes are made from.")
-            PushButton { text: qsTr("Check for newer"); onClicked: { Lockers.checkForNewer(); win.toast(qsTr("Asking each image’s registry…")) } }
+            PushButton { text: qsTr("Check for newer"); readonly property string command: "checkNewerImages"; onClicked: win.run(command) }
         }
 
         // ---- space used ----
@@ -95,9 +95,8 @@ Item {
                     width: parent.width
                     text: qsTr("Clean up %1").arg(Lockers.niceSize(page.disk.unused || 0))
                     enabled: (page.disk.unused || 0) > 0
-                    onClicked: win.ask(qsTr("Remove the unused images?"),
-                                       qsTr("Images no container or box uses are removed (%1). They can be downloaded again. Containers, boxes and saved data stay.").arg(Lockers.niceSize(page.disk.unused || 0)),
-                                       qsTr("Clean up"), () => Lockers.cleanUp())
+                    readonly property string command: "cleanUpImages"
+                    onClicked: win.run(command)
                 }
                 Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; text: qsTr("Only images nothing uses."); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
             }
@@ -280,6 +279,7 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 delegate: Item {
                     id: im
+                    required property int index
                     required property string key
                     required property string name
                     required property string registry
@@ -324,10 +324,11 @@ Item {
                         icon: im.inUse || im.pulling >= -1 ? "plus" : "trash"
                         label: im.inUse ? qsTr("New container from %1").arg(im.name) : qsTr("Remove %1").arg(im.name)
                         enabled: im.pulling < -1
+                        // Locker › New Container From an Image / Remove an Unused Image, for this one
                         onClicked: {
-                            if (im.inUse) { win.newContainer(im.registry + "/" + im.repo + ":" + im.tag); return }
-                            win.popMenu(bin, [{ id: "make", label: qsTr("New container from it") }, { id: "remove", label: qsTr("Remove"), danger: true }],
-                                        (what) => what === "make" ? win.newContainer(im.registry + "/" + im.repo + ":" + im.tag) : Lockers.removeImage(im.key))
+                            if (im.inUse) { win.run("newFromImage:" + im.index); return }
+                            win.popMenu(bin, [{ id: "newFromImage:" + im.index, label: qsTr("New container from it") }, { id: "removeImage:" + im.index, label: qsTr("Remove"), danger: true }],
+                                        (what) => win.run(what))
                         }
                     }
                 }

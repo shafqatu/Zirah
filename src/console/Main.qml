@@ -50,7 +50,74 @@ Window {
     Component.onCompleted: if (view !== "crashes") Logs.topic = view
 
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+F"; onActivated: if (win.view !== "crashes") logs.focusSearch() }
+    Shortcut { sequence: "Ctrl+F"; onActivated: win.run("find") }
+
+    // ---- commands: one list (src/ui/CommandList.qml) for the menu button, F10,
+    // the top bar's card, the log toolbar's More and the check ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Console")
+        helpAbout: "app:org.zirah.Console"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go")]
+        entries: () => {
+            const log = win.view !== "crashes"
+            const noLog = qsTr("Choose a log first")
+            const report = !log && crashes.ready
+            const noReport = qsTr("Choose a crash report first")
+            const row = crashes.row
+            const list = [
+                { id: "export", menu: "file", label: qsTr("Export to Documents"), enabled: log, reason: noLog, words: qsTr("save text file") },
+                { separator: true, menu: "file" },
+                { id: "reopen", menu: "file", label: report && row.appId ? qsTr("Reopen %1").arg(row.app || "") : qsTr("Reopen the App"),
+                  enabled: report && !!row.appId, reason: report ? qsTr("Choose a crash report of an app") : noReport, words: qsTr("start again open") },
+                { id: "sendReport", menu: "file", label: qsTr("Send a Report…"), enabled: Crashes.reports && report && row.kind === "crash",
+                  reason: !Crashes.reports ? qsTr("Problem reports are off on this computer.") : report ? qsTr("Stopped for using all the memory") : noReport },
+                { id: "copyReport", menu: "edit", label: qsTr("Copy Report"), enabled: report, reason: noReport, words: qsTr("clipboard bug developer") },
+                { id: "removeReport", menu: "edit", label: qsTr("Remove from List"), enabled: report, reason: noReport, words: qsTr("delete dismiss forget") },
+                { separator: true, menu: "edit" },
+                commands.std("find", { enabled: log, reason: qsTr("Crash reports can’t be searched") }),
+                { id: "live", menu: "view", label: qsTr("Live"), checked: Logs.live, enabled: log, reason: noLog, words: qsTr("pause follow new messages") },
+                { separator: true, menu: "view" },
+                { id: "level", menu: "view", label: qsTr("Messages"), enabled: log, reason: noLog, words: qsTr("level errors warnings"),
+                  submenu: [
+                    { id: "level:errors", label: qsTr("Errors Only"), checked: Logs.level === "errors", enabled: log, words: qsTr("level") },
+                    { id: "level:warnings", label: qsTr("Errors and Warnings"), checked: Logs.level === "warnings", enabled: log, words: qsTr("level") },
+                    { id: "level:all", label: qsTr("All Messages"), checked: Logs.level === "all", enabled: log && Logs.topic !== "problems",
+                      reason: log ? qsTr("Problems shows errors and warnings only") : noLog, words: qsTr("level everything") } ] } ]
+            // The sidebar's lists
+            const titles = { crashes: qsTr("Crash Reports"), problems: qsTr("Problems"), everything: qsTr("Everything"), security: qsTr("Security"),
+                             login: qsTr("Login and Power"), hardware: qsTr("Hardware and Drivers"), updates: qsTr("Updates") }
+            for (const n of win.navItems) {
+                if (n.heading) { list.push({ separator: true, menu: "go" }); continue }
+                list.push({ id: "go:" + n.id, menu: "go", label: titles[n.id] || n.label, icon: n.d, checked: win.view === n.id })
+            }
+            return list
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    // Every command, from the menus, the buttons and the keys
+    function run(id) {
+        if (id.startsWith("go:")) { show(id.slice(3)); return }
+        if (id.startsWith("level:")) { Logs.level = id.slice(6); return }
+        switch (id) {
+        case "export": {
+            const where = Logs.exportShown()
+            toast(where ? qsTr("Saved to %1.").arg(where.replace(/^\/home\/[^/]+/, "~")) : qsTr("Couldn't save the log."))
+            break
+        }
+        case "find": if (view !== "crashes") logs.focusSearch(); break
+        case "live": Logs.live = !Logs.live; break
+        case "reopen": { const why = Crashes.reopen(crashes.selected); if (why) toast(why); break }
+        case "copyReport":
+            Clipboard.copy(Crashes.reportText())
+            toast(qsTr("Copied. Paste it into a bug report for the app's developers."))
+            break
+        case "sendReport": if (Crashes.reports && crashes.row.kind === "crash") Crashes.sendReport(crashes.selected); break
+        case "removeReport": Crashes.dismiss(crashes.selected); break
+        }
+    }
 
     readonly property var navItems: [
         { id: "crashes", label: qsTr("Crash reports"), d: "M12 3l9 16H3z M12 10v4 M12 17h.01", count: Crashes.list.length, alert: true },
@@ -80,6 +147,7 @@ Window {
             active: win.active
             maximized: win.maximized
             radius: win.radius
+            commands: commands
             onCloseClicked: win.close()
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
@@ -185,7 +253,7 @@ Window {
                                 border.color: win.t.selText
                                 Text { id: countText; anchors.centerIn: parent; text: String(navItem.modelData.count > 999 ? "999+" : navItem.modelData.count); color: win.c.mono ? win.c.bg : (navItem.modelData.alert ? "#FFFFFF" : (win.t.onAccent || "#FFFFFF")); font.family: win.t.font; font.pixelSize: Theme.fs(11); font.weight: Font.DemiBold }
                             }
-                            MouseArea { id: navMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.show(navItem.modelData.id) }
+                            MouseArea { id: navMouse; anchors.fill: parent; hoverEnabled: true; onClicked: win.run("go:" + navItem.modelData.id) }
                         }
                     }
                 }
@@ -222,6 +290,7 @@ Window {
             y: side.y; height: side.height
 
             CrashesView {
+                id: crashes
                 visible: win.view === "crashes"
                 anchors.fill: parent
                 host: win
@@ -235,6 +304,7 @@ Window {
                     return ""
                 }
                 host: win
+                commandList: commands
             }
         }
 

@@ -9,6 +9,8 @@ Item {
     property string name: ""
     property bool danger: false
     property bool enabled: true
+    property string command: ""          // the window's command it runs (CommandList), for the check and the tip
+    property var commands: null          // that CommandList: the tip shows its name and key
     signal clicked()
     readonly property var t: Theme.t
     readonly property var c: Theme.c
@@ -43,16 +45,7 @@ Item {
         path: button.icon
         color: button.danger && !button.c.mono ? button.c.bad : button.c.sText
     }
-    // The name, shown while the pointer rests on it
-    Glass {
-        kind: "menu"
-        visible: mouse.containsMouse && hoverTimer.done && button.name !== ""
-        z: 10
-        anchors.bottom: parent.top; anchors.bottomMargin: 6
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: tip.implicitWidth + 16; height: tip.implicitHeight + 8
-        Text { id: tip; anchors.centerIn: parent; text: button.name; color: button.t.text; font.family: button.t.font; font.pixelSize: Theme.fs(12) }
-    }
-    Timer { id: hoverTimer; property bool done: false; interval: 600; running: mouse.containsMouse; onTriggered: done = true; onRunningChanged: if (!running) done = false }
+    // The name (and the key), shown while the pointer rests on it
+    HoverTip { target: button; hovered: mouse.containsMouse; commands: button.commands; command: button.command; text: button.name }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: button.enabled; onClicked: button.clicked() }
 }

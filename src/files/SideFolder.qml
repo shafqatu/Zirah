@@ -214,6 +214,39 @@ Panel {
                      { id: "side:hidden", label: qsTr("Show Hidden Files"), shortcut: "Ctrl+H", checked: model.showHidden })
         host.popupMenu.openAt(x, y, entries)
     }
+    // This side's commands in the window's list (Main.qml's sideEntries(): "side:" ids,
+    // run here through SideBySide.run); the keys are key()'s
+    function commandEntries() {
+        const n = selection.length
+        const ready = open && other.open && other.path !== path
+        const some = qsTr("Tick something first"), here = qsTr("Choose a place on this side first")
+        const to = ready ? other.name : ""
+        const notReady = !other.open ? qsTr("Choose a place on the other side") : other.path === path ? qsTr("Both sides show the same folder") : here
+        const e = (menu, list) => list.map(x => Object.assign({ menu: menu }, x))
+        return e("file", [
+            { id: "side:new", label: qsTr("New Folder"), shortcut: "Ctrl+Shift+N", enabled: open, reason: here, words: qsTr("make create directory") },
+            { separator: true },
+            { id: "side:open", label: qsTr("Open"), shortcut: "Enter", enabled: open && n === 1, reason: qsTr("Tick one item first") },
+            { id: "side:rename", label: qsTr("Rename…"), shortcut: "F2", enabled: open && n === 1, reason: qsTr("Tick one item first") },
+            { id: "side:trash", label: onServer ? qsTr("Delete for Good…") : qsTr("Move to Trash"), shortcut: "Del", enabled: open && n > 0 && (onServer || !inCloud),
+              reason: inCloud && !onServer ? qsTr("Not in a cloud drive") : some, words: qsTr("delete remove bin") } ]).concat(e("edit", [
+            { id: "side:copy", label: to ? qsTr("Copy to “%1”").arg(to) : qsTr("Copy to the Other Side"), shortcut: "Ctrl+Enter", enabled: ready && n > 0, reason: ready ? some : notReady, words: qsTr("send transfer") },
+            { id: "side:move", label: to ? qsTr("Move to “%1”").arg(to) : qsTr("Move to the Other Side"), enabled: ready && n > 0, reason: ready ? some : notReady, words: qsTr("send transfer") },
+            { separator: true },
+            { id: "side:fresh", label: qsTr("Select What’s New"), enabled: open && fresh.length > 0, reason: qsTr("Nothing here is new or newer"), words: qsTr("newer changed tick") },
+            { id: "side:all", label: qsTr("Select All"), shortcut: "Ctrl+A", enabled: open && model.count > 0, reason: here, words: qsTr("everything tick") },
+            { id: "side:none", label: qsTr("Select None"), shortcut: "Esc", enabled: n > 0, reason: qsTr("Nothing is ticked"), words: qsTr("deselect clear") },
+            { separator: true },
+            { id: "side:search", label: qsTr("Find…"), shortcut: "Ctrl+F", enabled: open, reason: here, words: qsTr("search look for") } ]), e("view", [
+            { id: "side:hidden", label: qsTr("Show Hidden Files"), shortcut: "Ctrl+H", checked: sides.showHidden, words: qsTr("dot files") },
+            { id: "side:refresh", label: qsTr("Refresh"), shortcut: "F5", enabled: open, reason: here, words: qsTr("look again reload") } ]), e("go", [
+            { id: "side:back", label: qsTr("Back"), shortcut: "Alt+Left", enabled: open && model.canGoBack, reason: qsTr("Nothing to go back to") },
+            { id: "side:forward", label: qsTr("Forward"), shortcut: "Alt+Right", enabled: open && model.canGoForward, reason: qsTr("Nothing to go forward to") },
+            { id: "side:up", label: qsTr("Enclosing Folder"), shortcut: "Alt+Up", enabled: open && model.canGoUp, reason: qsTr("Already at the top"), words: qsTr("up parent") },
+            { separator: true },
+            { id: "side:other", label: qsTr("Other Side"), shortcut: "Tab", words: qsTr("switch pane") },
+            { id: "side:place", label: qsTr("Open Another Place on This Side"), enabled: path !== "", reason: here, words: qsTr("choose drive server") } ]))
+    }
     function run(id) {
         switch (id) {
         case "open": openRow(model.indexOfPath(selection[0])); break
@@ -223,8 +256,16 @@ Panel {
         case "trash": trash(); break
         case "new": newFolder(); break
         case "all": chooseAll(); break
+        case "none": setSelection([]); break
         case "fresh": setSelection(fresh); break
         case "hidden": sides.showHidden = !sides.showHidden; break
+        case "search": search(); break
+        case "refresh": refresh(); break
+        case "back": model.back(); break
+        case "forward": model.forward(); break
+        case "up": model.up(); break
+        case "other": sides.turnTo(other); break
+        case "place": chip.turn(); break
         }
     }
     function key(e) {

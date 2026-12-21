@@ -8,8 +8,7 @@ import "Icons.js" as Icons
 // Passwords stays open, with Import…, Export… and Lock.
 Item {
     id: side
-    signal importClicked()
-    signal exportClicked()
+    signal command(string id)          // import, export, lock and the groups (Main.qml's run)
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property bool locked: !Passwords.unlocked
@@ -112,6 +111,7 @@ Item {
                     id: tile
                     required property var modelData
                     readonly property bool on: Passwords.group === modelData.id && !side.locked
+                    readonly property string command: modelData.id
                     readonly property color ink: on ? side.t.selText : side.t.cText
                     width: grid.tileWidth
                     height: tileColumn.implicitHeight + 20
@@ -179,7 +179,7 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         enabled: !side.locked
-                        onClicked: Passwords.group = tile.modelData.id
+                        onClicked: side.command(tile.modelData.id)
                     }
                 }
             }
@@ -238,15 +238,16 @@ Item {
                 Row {
                     y: 2
                     spacing: 6
-                    PushButton { text: qsTr("Import…"); fontSize: 12; padding: 10; implicitHeight: 26; onClicked: side.importClicked() }
-                    PushButton { text: qsTr("Export…"); fontSize: 12; padding: 10; implicitHeight: 26; onClicked: side.exportClicked() }
+                    PushButton { property string command: "import"; text: qsTr("Import…"); fontSize: 12; padding: 10; implicitHeight: 26; onClicked: side.command(command) }
+                    PushButton { property string command: "export"; text: qsTr("Export…"); fontSize: 12; padding: 10; implicitHeight: 26; onClicked: side.command(command) }
                 }
                 PushButton {
                     y: 2
                     visible: !side.locked
                     anchors.right: parent.right
+                    property string command: "lock"
                     text: qsTr("Lock"); fontSize: 12; padding: 10; implicitHeight: 26
-                    onClicked: Passwords.lock()
+                    onClicked: side.command(command)
                 }
             }
         }

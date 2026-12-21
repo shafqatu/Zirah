@@ -10,6 +10,7 @@ Item {
     property string name: ""
     // Read again whenever the lists change (totals changes with every refresh)
     readonly property var row: Lockers.totals.all >= 0 ? Lockers.item(name) : ({})
+    readonly property var logStream: logs      // View › Show in the Log, Follow New Lines
 
     PageHeader {
         id: head
@@ -18,9 +19,9 @@ Item {
         title: page.name
         sub: (page.row.image || "").replace(/^docker\.io\/(library\/)?/, "") + (page.row.project ? qsTr(" · in project %1").arg(page.row.project) : "")
              + " · " + (page.row.running ? qsTr("running for %1").arg(page.row.since) : (page.row.error ? qsTr("stopped with %1").arg(page.row.since) : qsTr("stopped")))
-        PushButton { text: qsTr("Restart"); visible: !!page.row.running; onClicked: Lockers.restart(page.name) }
-        PushButton { text: page.row.running ? qsTr("Stop") : qsTr("Start"); primary: !page.row.running; onClicked: page.row.running ? Lockers.stop(page.name) : Lockers.start(page.name) }
-        PushButton { text: qsTr("Remove…"); danger: true; onClicked: win.askRemove(page.row) }
+        PushButton { text: qsTr("Restart"); visible: !!page.row.running; readonly property string command: "restart"; onClicked: win.run(command) }
+        PushButton { text: page.row.running ? qsTr("Stop") : qsTr("Start"); primary: !page.row.running; readonly property string command: page.row.running ? "stop" : "start"; onClicked: win.run(command) }
+        PushButton { text: qsTr("Remove…"); danger: true; readonly property string command: "remove"; onClicked: win.run(command) }
     }
 
     // Tabs
@@ -33,10 +34,11 @@ Item {
             height: parent.height
             spacing: 4
             Repeater {
-                model: [["overview", qsTr("Overview")], ["logs", qsTr("Logs")], ["copies", qsTr("Copies")], ["walls", qsTr("What it can reach")]]
+                model: [["overview", qsTr("Overview")], ["logs", qsTr("Logs")], ["copies", qsTr("Copies", "Lockers: the saved copies (backups) of a locker")], ["walls", qsTr("What it can reach")]]
                 delegate: Item {
                     required property var modelData
                     readonly property bool on: win.tab === modelData[0]
+                    readonly property string command: win.tabIds[modelData[0]]
                     width: tabText.implicitWidth + 24; height: parent.height
                     Text {
                         id: tabText
@@ -46,7 +48,7 @@ Item {
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: parent.on ? Font.DemiBold : Font.Normal
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: parent.on ? Look.accent : "transparent" }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.tab = modelData[0] }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run(parent.command) }
                     Accessible.role: Accessible.PageTab; Accessible.name: modelData[1]
                 }
             }
@@ -65,7 +67,8 @@ Item {
                 PathIcon { anchors.verticalCenter: parent.verticalCenter; path: Look.icons.term; size: 14; lineWidth: 2.2; color: Theme.c.text }
                 Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Terminal"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold }
             }
-            MouseArea { id: termMouse; anchors.fill: parent; hoverEnabled: true; enabled: !!page.row.running; cursorShape: Qt.PointingHandCursor; onClicked: win.containerTerminal(page.name) }
+            readonly property string command: "terminal"
+            MouseArea { id: termMouse; anchors.fill: parent; hoverEnabled: true; enabled: !!page.row.running; cursorShape: Qt.PointingHandCursor; onClicked: win.run(parent.command) }
             Accessible.role: Accessible.Button; Accessible.name: qsTr("Terminal inside %1").arg(page.name)
         }
     }
@@ -147,6 +150,7 @@ Item {
                             model: page.row.ports || []
                             delegate: Row {
                                 required property var modelData
+                                required property int index
                                 spacing: 10
                                 Pill { anchors.verticalCenter: parent.verticalCenter; icon: "plug"; tone: "info"; strong: true; text: String(modelData.host) }
                                 Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("on %1 → %2 inside").arg(modelData.local ? qsTr("this computer") : qsTr("your network too")).arg(modelData.inside); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5) }
@@ -156,7 +160,7 @@ Item {
                                     text: qsTr("Open in the browser")
                                     color: Look.accent; font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                                     Accessible.role: Accessible.Button; Accessible.name: qsTr("Open in the browser")
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("http://localhost:" + modelData.host) }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run("browser:" + index) }
                                 }
                             }
                         }
@@ -200,14 +204,14 @@ Item {
                 Segmented {
                     options: [{ label: qsTr("All"), value: "all" }, { label: qsTr("Warnings · %1").arg(logs.warnings), value: "warnings" }, { label: qsTr("Errors · %1").arg(logs.errors), value: "errors" }]
                     current: logs.level
-                    onPicked: (v) => logs.level = v
+                    onPicked: (v) => win.run("log:" + v)
                 }
                 Item { width: Math.max(0, logBar.width - 190 - 290 - followRow.width - 30); height: 1 }
                 Row {
                     id: followRow
                     spacing: 6
                     anchors.verticalCenter: parent.verticalCenter
-                    Toggle { checked: logs.follow; onToggled: (on) => logs.follow = on }
+                    Toggle { checked: logs.follow; readonly property string command: "followLog"; onToggled: (on) => { if (on !== logs.follow) win.run(command) } }
                     Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Follow new lines"); color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(12) }
                 }
             }

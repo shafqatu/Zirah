@@ -130,6 +130,7 @@ Column {
         icon: Icons.save
         text: box.scan.saving ? qsTr("Saving…") : qsTr("Save")
         enabled: ScanSession.count > 0 && ScanSession.busy === "" && !box.scan.saving && Scanner.state !== "scanning"
-        onClicked: box.win.save()
+        property string command: "save"
+        onClicked: box.win.run(command)
     }
 }

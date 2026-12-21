@@ -28,9 +28,11 @@ Rectangle {
         property bool upright: true      // (a player runs left to right in every language)
         anchors.centerIn: parent
         spacing: 2
-        IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.rew; tip: qsTr("Back 15 seconds"); size: 26; iconSize: 15; onClicked: Player.skip(-15) }
+        IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.rew; tip: qsTr("Back 15 seconds"); command: "back15"; size: 26; iconSize: 15; onClicked: Player.skip(-15) }
         // Play: a white disc in the glassy themes
         Item {
+            id: playButton
+            readonly property string command: "playPause"
             anchors.verticalCenter: parent.verticalCenter
             width: 34; height: 34
             Rectangle {
@@ -46,16 +48,19 @@ Rectangle {
                 color: Tokens.playInk
             }
             MouseArea {
+                id: playMouse
                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                hoverEnabled: true
                 onClicked: {
                     if (Player.path !== bar.editor.path) Player.open(bar.editor.path, true)
                     else Player.togglePlay()
                 }
             }
+            HoverTip { target: playButton; hovered: playMouse.containsMouse; command: playButton.command; text: playButton.Accessible.name }
             Accessible.role: Accessible.Button
             Accessible.name: Player.playing ? qsTr("Pause (Space)") : qsTr("Play (Space)")
         }
-        IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.ffw; tip: qsTr("On 15 seconds"); size: 26; iconSize: 15; onClicked: Player.skip(15) }
+        IconButton { anchors.verticalCenter: parent.verticalCenter; icon: Icons.ffw; tip: qsTr("On 15 seconds"); command: "forward15"; size: 26; iconSize: 15; onClicked: Player.skip(15) }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             leftPadding: 6; rightPadding: 4
@@ -67,35 +72,35 @@ Rectangle {
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
             outlined: false; on: bar.hasSel && !bar.noiseOn
-            icon: Icons.scissors; text: bar.tight ? "" : qsTr("Trim to selection"); tip: qsTr("Keep only the selection")
+            icon: Icons.scissors; text: bar.tight ? "" : qsTr("Trim to selection"); tip: qsTr("Keep only the selection"); command: "trim"
             enabled: bar.hasSel && !bar.editor.busy
             onClicked: bar.editor.trimToSelection()
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
             outlined: false
-            icon: Icons.scissors; text: bar.tight ? "" : qsTr("Cut out"); tip: qsTr("Cut the selection out")
+            icon: Icons.scissors; text: bar.tight ? "" : qsTr("Cut out"); tip: qsTr("Cut the selection out"); command: "cutOut"
             enabled: bar.hasSel && !bar.editor.busy
             onClicked: bar.editor.cutSelection()
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
             outlined: false
-            icon: Icons.split; text: bar.tight ? "" : qsTr("Split here"); tip: qsTr("Split into two at the playhead")
+            icon: Icons.split; text: bar.tight ? "" : qsTr("Split here"); tip: qsTr("Split into two at the playhead"); command: "split"
             enabled: !bar.editor.busy && Player.path === bar.editor.path && Player.position > 0.1 && Player.position < bar.editor.duration - 0.1
             onClicked: bar.editor.splitAt(Player.position)
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
             outlined: false; on: bar.noiseOn
-            icon: Icons.sparkle; text: bar.tight ? "" : qsTr("Reduce noise"); tip: qsTr("Reduce hiss and hum")
+            icon: Icons.sparkle; text: bar.tight ? "" : qsTr("Reduce noise"); tip: qsTr("Reduce hiss and hum"); command: "reduceNoise"
             enabled: !bar.editor.busy
             onClicked: bar.noiseClicked()
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
             outlined: false
-            icon: Icons.undo; text: bar.tight ? "" : qsTr("Undo"); tip: bar.editor.undoText !== "" ? bar.editor.undoText : qsTr("Undo")
+            icon: Icons.undo; text: bar.tight ? "" : qsTr("Undo"); command: "undo"; tip: bar.editor.undoText !== "" ? bar.editor.undoText : qsTr("Undo")
             enabled: bar.editor.canUndo && !bar.editor.busy
             onClicked: bar.editor.undo()
         }

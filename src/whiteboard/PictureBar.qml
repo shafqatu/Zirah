@@ -8,6 +8,7 @@ import "WbIcons.js" as Icons
 Item {
     id: bar
     property BoardCanvas canvas
+    signal act(string id)          // a command of the window's list (Main.qml run())
     implicitWidth: row.implicitWidth + 6
     implicitHeight: 34
 
@@ -31,13 +32,14 @@ Item {
         Repeater {
             model: [
                 { id: "crop", label: bar.canvas.cropping ? qsTr("Done") : qsTr("Crop"), icon: "crop" },
-                { id: "draw", label: qsTr("Draw on it"), icon: "draw" },
+                { id: "drawOnPicture", label: qsTr("Draw on it"), icon: "draw" },
                 { id: "copy", label: qsTr("Copy"), icon: "copy" },
                 { id: "back", label: qsTr("Send to back"), icon: "back" }
             ]
             delegate: Item {
                 id: act
                 required property var modelData
+                property string command: modelData.id
                 width: actRow.implicitWidth + 18; height: 28
                 Rectangle {
                     anchors.fill: parent
@@ -65,15 +67,7 @@ Item {
                     id: actMouse
                     anchors.fill: parent
                     hoverEnabled: true
-                    onClicked: {
-                        const c = bar.canvas
-                        switch (act.modelData.id) {
-                        case "crop": c.cropping ? c.endCrop() : c.startCrop(); break
-                        case "draw": c.drawOnPicture(); break
-                        case "copy": c.copy(); break
-                        case "back": c.sendToBack(); break
-                        }
-                    }
+                    onClicked: bar.act(act.command)
                 }
                 Accessible.role: Accessible.Button
                 Accessible.name: modelData.label

@@ -154,6 +154,8 @@ Column {
             }
         }
         Item {
+            id: pickButton
+            property string command: "pickFromPicture"
             width: 28; height: 28
             Rectangle {
                 anchors.fill: parent
@@ -165,6 +167,7 @@ Column {
             MouseArea { id: pickMouse; anchors.fill: parent; hoverEnabled: true; onClicked: panel.pickFromPicture() }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Pick a colour from the picture")
+            HoverTip { target: pickButton; hovered: pickMouse.containsMouse; command: pickButton.command; text: qsTr("Pick a colour from the picture") }
         }
     }
 

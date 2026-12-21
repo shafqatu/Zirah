@@ -9,6 +9,7 @@ Item {
     property string icon: ""
     property string text: ""
     property string tip: text
+    property string command: ""        // its command in the window's list: an icon-only button's tooltip says its name and keys
     property bool primary: false
     property bool danger: false
     property bool enabled: true
@@ -69,4 +70,6 @@ Item {
         }
     }
     MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; enabled: button.enabled; cursorShape: Qt.PointingHandCursor; onClicked: button.clicked() }
+    // An icon-only button's name (and keys) after a moment
+    HoverTip { target: button; hovered: mouse.containsMouse && button.text === ""; command: button.command; text: button.tip }
 }

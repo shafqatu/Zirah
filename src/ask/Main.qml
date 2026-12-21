@@ -312,13 +312,95 @@ Window {
         function onChanged() { if (Ai.checked && win.pendingQuestion !== "" && !win.wantSelection) win.askWhenReady(win.pendingQuestion) }
     }
 
+    // ---- every command, for the menu button (F10), the top bar and search (src/ui/CommandList.qml) ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Ask Professor")
+        helpAbout: "app:org.zirah.Ask"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"),
+                { id: "chat", title: qsTr("Chat"), icon: Look.icons.chat }]
+        entries: () => {
+            const onChat = win.page === "chat"
+            const n = chat.turns.length
+            const last = n > 0 ? chat.turns[n - 1] : null
+            const toChat = qsTr("Go back to the chat first")
+            const askFirst = qsTr("Ask something first")
+            const notReady = qsTr("The AI isn’t ready yet")
+            return [
+                { id: "newChat", menu: "file", label: qsTr("New Chat"), shortcut: "Ctrl+N", words: qsTr("start fresh") },
+                { id: "files", menu: "file", label: qsTr("Hand It Files…"), shortcut: "Ctrl+O", enabled: onChat && chat.canAsk,
+                  reason: onChat ? notReady : toChat, words: qsTr("attach document picture") },
+                { separator: true, menu: "file" },
+                { id: "export", menu: "file", label: qsTr("Export Chat"), enabled: onChat && n > 0, reason: onChat ? askFirst : toChat,
+                  submenu: win.exportEntries() },
+                { id: "copyAnswer", menu: "edit", label: qsTr("Copy the Last Answer"), enabled: onChat && !!last && (last.answer || "") !== "",
+                  reason: onChat ? askFirst : toChat },
+                { id: "editQuestion", menu: "edit", label: qsTr("Edit My Last Question"), enabled: onChat && chat.canEditLast,
+                  reason: onChat ? askFirst : toChat, words: qsTr("change ask again") },
+                { separator: true, menu: "edit" },
+                commands.std("preferences"),
+                { id: "sidebar", menu: "view", label: qsTr("Sidebar"), checked: win.sidebarOpen },
+                { id: "sheet", menu: "view", label: qsTr("Side Sheet"), shortcut: "Ctrl+Shift+S", checked: win.sheetOpen,
+                  enabled: onChat, reason: toChat, words: qsTr("writing document") },
+                { id: "chatPage", menu: "go", label: qsTr("Chat"), checked: onChat },
+                { id: "allChats", menu: "go", label: qsTr("All Chats"), shortcut: "Ctrl+H", checked: win.page === "chats" && win.chatsFilter !== "starred",
+                  words: qsTr("history") },
+                { id: "starred", menu: "go", label: qsTr("Starred Chats"), checked: win.page === "chats" && win.chatsFilter === "starred" },
+                { id: "projects", menu: "go", label: qsTr("Projects"), checked: win.page === "projects" },
+                { separator: true, menu: "go" },
+                { id: "searchChats", menu: "go", label: qsTr("Search Chats…"), shortcut: "Ctrl+K", words: qsTr("find history") },
+                { id: "again", menu: "chat", label: qsTr("Try Again"), enabled: onChat && n > 0 && chat.canAgain(n - 1),
+                  reason: onChat ? askFirst : toChat, words: qsTr("another answer") },
+                { id: "stop", menu: "chat", label: qsTr("Stop Answering"), shortcut: "Esc", enabled: chat.answering,
+                  reason: qsTr("The professor isn’t answering") },
+                { separator: true, menu: "chat" },
+                { id: "rename", menu: "chat", label: qsTr("Rename…"), enabled: onChat && n > 0 && !chat.privateChat, reason: onChat ? askFirst : toChat },
+                { id: "star", menu: "chat", label: chat.starred ? qsTr("Unstar") : qsTr("Star"), enabled: onChat && n > 0 && !chat.privateChat,
+                  reason: onChat ? askFirst : toChat },
+                { id: "move", menu: "chat", label: qsTr("Move to Project"), enabled: onChat && !chat.privateChat, reason: toChat,
+                  submenu: win.projectEntries("move:", chat.project) },
+                { id: "private", menu: "chat", label: qsTr("Private Chat"), checked: chat.privateChat, enabled: onChat, reason: toChat,
+                  words: qsTr("not kept") },
+                { separator: true, menu: "chat" },
+                { id: "delete", menu: "chat", label: qsTr("Delete Chat…"), enabled: onChat && chat.chatId !== "", reason: onChat ? askFirst : toChat }
+            ]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    // One way in for the menus, the keys and the top bar
+    function run(id) {
+        if (id === "newChat") newChat("")
+        else if (id === "files") { if (page === "chat" && chat.canAsk) pickFiles() }
+        else if (id === "copyAnswer") {
+            const t = chat.turns[chat.turns.length - 1]
+            if (t) { Clipboard.copy(chat.wholeAnswer(t)); toast(qsTr("Copied to the clipboard.")) }
+        }
+        else if (id === "editQuestion") chat.editLast()
+        else if (id === "preferences") settingsOpen = true
+        else if (id === "sidebar") sidebarOpen = !sidebarOpen
+        else if (id === "sheet") { if (page === "chat") toggleSheet() }
+        else if (id === "chatPage") page = "chat"
+        else if (id === "allChats") { if (page === "chats" && chatsFilter !== "starred") page = "chat"; else showChats("all") }
+        else if (id === "starred") showChats("starred")
+        else if (id === "projects") showProjects()
+        else if (id === "searchChats") searchChats()
+        else if (id === "again") chat.again(chat.turns.length - 1)
+        else if (id === "stop") chat.stop()
+        else if (["rename", "star", "private", "delete", "newProject"].includes(id) || id.startsWith("move:") || id.startsWith("export:")) {
+            menuFor = { kind: "current", ids: chat.chatId !== "" ? [chat.chatId] : [] }
+            chose(id)
+        }
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.newChat("") }
-    Shortcut { sequence: "Ctrl+K"; onActivated: win.searchChats() }
-    Shortcut { sequence: "Ctrl+H"; onActivated: win.page === "chats" ? (win.page = "chat") : win.showChats("all") }
-    Shortcut { sequence: "Ctrl+O"; enabled: win.page === "chat" && chat.canAsk; onActivated: win.pickFiles() }
-    Shortcut { sequence: "Ctrl+Shift+S"; enabled: win.page === "chat"; onActivated: win.toggleSheet() }
-    Shortcut { sequence: "Ctrl+,"; onActivated: win.settingsOpen = true }
+    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("newChat") }
+    Shortcut { sequence: "Ctrl+K"; onActivated: win.run("searchChats") }
+    Shortcut { sequence: "Ctrl+H"; onActivated: win.run("allChats") }
+    Shortcut { sequence: "Ctrl+O"; enabled: win.page === "chat" && chat.canAsk; onActivated: win.run("files") }
+    Shortcut { sequence: "Ctrl+Shift+S"; enabled: win.page === "chat"; onActivated: win.run("sheet") }
+    Shortcut { sequence: "Ctrl+,"; onActivated: win.run("preferences") }
 
     Item {
         id: frame
@@ -330,6 +412,7 @@ Window {
         TitleBar {
             id: titleBar
             width: parent.width
+            commands: commands
             title: win.title
             clear: true
             active: win.active || Ask.demo !== ""

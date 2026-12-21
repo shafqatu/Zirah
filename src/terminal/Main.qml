@@ -538,6 +538,78 @@ Window {
     }
     property string settingsPage: "looks"
 
+    // ---- every command, for the menu button, the top bar and search (src/ui/CommandList.qml) ----
+    // Built from the one table (Actions.js) with the person's own keys. F10, F1 and Alt+letters
+    // stay with the program in the terminal: the card opens from its button and the top bar
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Terminal")
+        helpAbout: "app:org.zirah.Terminal"
+        menuKey: false
+        closeKey: win.keysOf("closeWindow")
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"),
+                { id: "tabs", title: qsTr("Tabs"), icon: "M3 6h7l2 3h9v10H3z" },
+                { id: "sides", title: qsTr("Sides"), icon: "M4 5h16v14H4z M12 5v14" },
+                { id: "commands", title: qsTr("Commands"), icon: "M5 7l4 4-4 4 M11 17h8" }]
+        // Which menu each action of the table is in (closeWindow is Window › Close Window)
+        readonly property var placeOf: ({
+            newTab: "file", newWindow: "file", close: "file",
+            nextTab: "tabs", prevTab: "tabs", moveTabRight: "tabs", moveTabLeft: "tabs",
+            splitRight: "sides", splitDown: "sides", nextSide: "sides", prevSide: "sides", zoomSide: "sides",
+            evenSides: "sides", swapSide: "sides", sideToTab: "sides", typeAll: "sides",
+            copy: "edit", paste: "edit", selectAll: "edit", find: "edit", pickLink: "edit", copyLastOutput: "edit", clear: "edit",
+            settings: "edit",
+            palette: "commands", lastCommand: "commands", nextCommand: "commands", saveCommand: "commands", files: "commands",
+            zoomIn: "view", zoomOut: "view", zoomReset: "view", looks: "view"
+        })
+        entries: () => {
+            const v = win.current, p = win.currentPage
+            const many = !!p && p.split
+            const tabs = views.count
+            const word = v && v.hasSelection ? TerminalApp.lookUpWord(v.selectedText()) : ""
+            const rules = {
+                copy: [!!v && v.hasSelection, qsTr("Select some text first")],
+                copyLastOutput: [!!v && v.blockCount > 0, qsTr("No command has run here yet")],
+                nextTab: [tabs > 1, qsTr("Only one tab is open")], prevTab: [tabs > 1, qsTr("Only one tab is open")],
+                moveTabRight: [tabs > 1, qsTr("Only one tab is open")], moveTabLeft: [tabs > 1, qsTr("Only one tab is open")],
+                nextSide: [many, qsTr("Split the tab first")], prevSide: [many, qsTr("Split the tab first")],
+                zoomSide: [many, qsTr("Split the tab first")], evenSides: [many, qsTr("Split the tab first")],
+                swapSide: [many, qsTr("Split the tab first")], sideToTab: [many, qsTr("Split the tab first")],
+                typeAll: [many, qsTr("Split the tab first")],
+                lastCommand: [!!v && v.blockCount > 0, qsTr("No command has run here yet")],
+                nextCommand: [!!v && v.blockCount > 0, qsTr("No command has run here yet")]
+            }
+            const out = []
+            for (const a of win.actions) {
+                const menu = placeOf[a.id]
+                if (!menu) continue
+                const e = { id: a.id, menu: menu, label: a.name, shortcut: win.keysOf(a.id) }
+                const r = rules[a.id]
+                if (r) { e.enabled = r[0]; e.reason = r[1] }
+                if (a.id === "typeAll") e.checked = many && p.typeAll === true
+                out.push(e)
+                // what isn't in the table, beside its own
+                if (a.id === "newWindow") {
+                    const kinds = [{ id: "tab:zirah", label: qsTr("Zirah") }]
+                    for (const b of (BoxFolders.boxes || []).slice(0, 8)) kinds.push({ id: "box:" + b.name, label: b.name })
+                    for (const h of TerminalApp.sshHosts().slice(0, 8)) kinds.push({ id: "ssh:" + h.name, label: h.name })
+                    TerminalApp.profiles.forEach((pr, i) => kinds.push({ id: "profile:" + i, label: pr.name }))
+                    kinds.push({ separator: true }, { id: "editProfiles", label: qsTr("Edit Profiles…") })
+                    out.push({ id: "newTabWith", menu: "file", label: qsTr("New Tab With"), submenu: kinds, words: qsTr("box server ssh profile") },
+                             { separator: true, menu: "file" })
+                }
+                if (a.id === "close") out.push({ id: "closeTab", menu: "file", label: qsTr("Close Tab") })
+                if (a.id === "copyLastOutput" && word !== "") out.push({ id: "lookUp", menu: "edit", label: qsTr("Look Up “%1”").arg(word) })
+                if (a.id === "clear" || a.id === "selectAll") out.push({ separator: true, menu: "edit" })
+                if (a.id === "zoomReset") out.push({ separator: true, menu: "view" })
+                if (a.id === "zoomSide" || a.id === "nextCommand") out.push({ separator: true, menu: menu })
+            }
+            return out
+        }
+        onTriggered: (id) => win.run(id)
+    }
+
     // The keys, from the one table (Settings › Keys can change them)
     Instantiator {
         model: win.actions
@@ -902,6 +974,7 @@ Window {
 
         TitleBar {
             id: titleBar
+            commands: commands
             z: 5                      // its tooltips over the page
             width: parent.width
             title: win.title

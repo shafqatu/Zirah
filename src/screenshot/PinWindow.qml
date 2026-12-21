@@ -283,7 +283,7 @@ Window {
         height: 26
         radius: Look.pillR
         padding: 12
-        text: qsTr("Drag to move · scroll to zoom · Esc closes")
+        text: qsTr("Drag to move · scroll, + or − to zoom · Esc closes")
     }
 
     Item {

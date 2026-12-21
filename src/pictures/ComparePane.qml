@@ -92,8 +92,9 @@ Item {
     Row {
         anchors.right: parent.right; anchors.rightMargin: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 14
         spacing: 8
-        PushButton { text: qsTr("Keep all"); fontSize: 12; onClicked: cmp.keepAll() }
+        PushButton { property string command: "keepAll"; text: qsTr("Keep all"); fontSize: 12; onClicked: cmp.keepAll() }
         PushButton {
+            property string command: "keepChosen"
             primary: true; fontSize: 12
             text: cmp.paths.length > 2 ? qsTr("Keep the chosen one, the rest to Trash") : qsTr("Keep the chosen one, the other to Trash")
             onClicked: cmp.keepChosen(cmp.paths[cmp.chosen], cmp.paths.filter((p, i) => i !== cmp.chosen))

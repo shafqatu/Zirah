@@ -120,7 +120,8 @@ Item {
                 visible: view.canShow
                 primary: true
                 text: qsTr("Show me on my screen")
-                onClicked: view.host.showMe(view.page.id, view.step)
+                property string command: "showMe"
+                onClicked: view.host.run("showMe")
             }
             // The board ReportsAround: "Something went wrong › Report it"
             PushButton {

@@ -9,6 +9,7 @@ Item {
     id: side
     signal addPlace()
     signal showWarning()
+    signal command(string id)          // a place's menu: here, moveUp, moveDown, removePlace (Main.qml's run)
     readonly property var t: Theme.t
     readonly property var st: Weather.status
 
@@ -159,12 +160,8 @@ Item {
         id: ctx
         z: 90
         property int index: -1
-        onChosen: (id) => {
-            if (id === "here") Weather.setHere(index)
-            else if (id === "up") Weather.movePlace(index, index - 1)
-            else if (id === "down") Weather.movePlace(index, index + 1)
-            else if (id === "remove") Weather.removePlace(index)
-        }
+        // (the row is the current place by now: a right-click selects it)
+        onChosen: (id) => side.command(id)
     }
     QtObject {
         id: menu
@@ -173,10 +170,10 @@ Item {
             ctx.index = index
             ctx.openAt(p.x, p.y, [
                 { id: "here", label: qsTr("This is where I am (“Here”)"), enabled: !m.here, icon: Look.icons.home },
-                { id: "up", label: qsTr("Move up"), enabled: index > 0, icon: Look.icons.up },
-                { id: "down", label: qsTr("Move down"), enabled: index < Weather.places.length - 1, icon: Look.icons.down },
+                { id: "moveUp", label: qsTr("Move up"), enabled: index > 0, icon: Look.icons.up },
+                { id: "moveDown", label: qsTr("Move down"), enabled: index < Weather.places.length - 1, icon: Look.icons.down },
                 { separator: true },
-                { id: "remove", label: qsTr("Remove %1").arg(m.name), danger: true, icon: Look.icons.trash }
+                { id: "removePlace", label: qsTr("Remove %1").arg(m.name), danger: true, icon: Look.icons.trash }
             ])
         }
     }

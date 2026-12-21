@@ -19,7 +19,9 @@ Item {
         const item = titles.itemAt(i)
         if (!item) return
         openIndex = i
-        const p = item.mapToItem(menu, 0, item.height)
+        // (the window's place, as openAt takes it: in Urdu or Pashto the window
+        // is turned round, and the menu opens under its own title there too)
+        const p = item.mapToItem(null, 0, item.height)
         menu.openAt(p.x, p.y + 1, menus[i].entries(), fromKeyboard)
     }
 

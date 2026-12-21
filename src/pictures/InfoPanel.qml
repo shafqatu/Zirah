@@ -12,9 +12,7 @@ Item {
     id: info
     readonly property var i: PicturesApp.info
     readonly property bool ready: i.ok === true
-    signal renameClicked()
-    signal removeLocation(bool copy)
-    signal removeAll()
+    signal action(string id)             // a command of the window's list
 
     Flickable {
         id: flick
@@ -36,7 +34,7 @@ Item {
                     Text { text: info.i.name || PicturesApp.name; elide: Text.ElideMiddle; width: Math.min(implicitWidth, parent.width - suffixText.implicitWidth); font.family: Tokens.font; font.pixelSize: Theme.fs(15); font.weight: Font.Bold; color: Tokens.sideText }
                     Text { id: suffixText; text: info.i.suffix || ""; font.family: Tokens.font; font.pixelSize: Theme.fs(15); color: Tokens.sideMuted }
                 }
-                PillButton { anchors.right: parent.right; anchors.verticalCenter: nameRow.verticalCenter; path: Icons.ic.rename; label: qsTr("Rename (F2)"); onClicked: info.renameClicked() }
+                PillButton { anchors.right: parent.right; anchors.verticalCenter: nameRow.verticalCenter; path: Icons.ic.rename; label: qsTr("Rename (F2)"); command: "rename"; onClicked: info.action(command) }
             }
             Flow {
                 width: parent.width; spacing: 5
@@ -149,8 +147,8 @@ Item {
                     }
                     Row {
                         width: parent.width; spacing: 6
-                        PushButton { width: (parent.width - 6) / 2; text: qsTr("Remove location"); primary: true; fontSize: 12; onClicked: info.removeLocation(false) }
-                        PushButton { width: (parent.width - 6) / 2; text: qsTr("Show on a map…"); fontSize: 12; onClicked: { const e = PicturesApp.showOnMap(); if (e !== "") PicturesApp.toast(qsTr("The map didn't open"), e, "") } }
+                        PushButton { property string command: "removeLocation"; width: (parent.width - 6) / 2; text: qsTr("Remove location"); primary: true; fontSize: 12; onClicked: info.action(command) }
+                        PushButton { property string command: "showOnMap"; width: (parent.width - 6) / 2; text: qsTr("Show on a map…"); fontSize: 12; onClicked: info.action(command) }
                     }
                 }
             }
@@ -173,7 +171,7 @@ Item {
                         font.family: Tokens.font; font.pixelSize: Theme.fs(12); color: Tokens.sideMuted
                         MouseArea { anchors.fill: parent; onClicked: allList.visible = !allList.visible }
                     }
-                    MouseArea { width: 160; height: parent.height; onClicked: info.removeAll() }
+                    MouseArea { width: 160; height: parent.height; onClicked: info.action("removeAllDetails") }
                 }
                 Text {
                     width: parent.width; wrapMode: Text.WordWrap

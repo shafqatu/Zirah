@@ -11,6 +11,7 @@ FocusScope {
     required property var info
     property bool away: false               // it's locked away
     signal closeRequested()
+    signal chosen(string way)                 // lock, once
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property var v: Installer.virus || ({})
@@ -24,7 +25,7 @@ FocusScope {
     Keys.onReturnPressed: view.go()
     Keys.onUpPressed: view.pick = "lock"
     Keys.onDownPressed: if (Installer.onceOffered) view.pick = "once"
-    function go() { if (view.away) view.closeRequested(); else if (view.pick === "once") Installer.openVirusOnce(); else Installer.lockAway() }
+    function go() { if (view.away) view.closeRequested(); else view.chosen(view.pick) }
 
     Rectangle {
         id: hero

@@ -14,6 +14,7 @@
 //   askOpener({"edit", path})             a text file, in Notes
 //   askOpener({"with", appId, path})      a document, in an app the person picked (Open with)
 //   openHelp("app:org.zirah.Mail")       Zirah Help, at the pages about an app or a page
+//   openProblemReport("org.zirah.Mail") Help › Report a Problem…, about this app
 //
 // ZIRAH_OPEN names another zirah-open, for builds that aren't installed.
 // (Installed and confined, the apps can only run /usr/libexec/zirah-open.)
@@ -72,13 +73,12 @@ inline bool plausibleHelpAbout(const QString &about)
     return form.match(about).hasMatch();
 }
 
-/** Zirah Help (F1, the question marks): "app:org.zirah.Files", "page:displays", a page
- *  of Help by its id ("find:rename"), or "" for its first page. Doesn't wait. */
-inline void openHelp(const QString &about)
+/** Ask zirah-open without waiting for its answer (Help, a problem report). */
+inline void askOpenerLater(const QStringList &request)
 {
     auto *p = new QProcess(QCoreApplication::instance());
     p->setProgram(openerProgram());
-    p->setArguments({QStringLiteral("help"), about});
+    p->setArguments(request);
     p->setStandardInputFile(QProcess::nullDevice());
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.remove(QStringLiteral("XDG_ACTIVATION_TOKEN"));
@@ -87,5 +87,16 @@ inline void openHelp(const QString &about)
     QObject::connect(p, &QProcess::finished, p, &QObject::deleteLater);
     QObject::connect(p, &QProcess::errorOccurred, p, &QObject::deleteLater);
     p->start();
+}
+
+/** Zirah Help (F1, the question marks): "app:org.zirah.Files", "page:displays", a page
+ *  of Help by its id ("find:rename"), or "" for its first page. Doesn't wait. */
+inline void openHelp(const QString &about) { askOpenerLater({QStringLiteral("help"), about}); }
+
+/** Help › Report a Problem… (src/ui/CommandList.qml): the problem report about this
+ *  app, by its desktop id (zirah-problems --app ID --pid PID). Doesn't wait. */
+inline void openProblemReport(const QString &appId)
+{
+    askOpenerLater({QStringLiteral("problems"), appId, QString::number(QCoreApplication::applicationPid())});
 }
 }

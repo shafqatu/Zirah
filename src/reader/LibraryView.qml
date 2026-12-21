@@ -16,7 +16,7 @@ Item {
     readonly property bool mono: t.style === "mono"
     readonly property string filter: win.libraryFilter
     property string query: ""
-    property bool listMode: false
+    readonly property bool listMode: win.libraryList     // (the window's: View › Books as a List)
     readonly property var all: BookLibrary.books
     readonly property bool booksFilter: ["all", "reading", "new", "finished"].indexOf(filter) >= 0 || filter.startsWith("folder:")
     readonly property var shown: {
@@ -105,9 +105,9 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 options: [{ label: "▦", value: false }, { label: "≣", value: true }]
                 current: lib.listMode
-                onPicked: (v) => lib.listMode = v
+                onPicked: (v) => lib.win.libraryList = v
             }
-            PushButton { text: qsTr("Add books…"); primary: true; fontSize: 12; onClicked: lib.win.addBooksDialog() }
+            PushButton { property string command: "addBooks"; text: qsTr("Add books…"); primary: true; fontSize: 12; onClicked: lib.win.run(command) }
         }
     }
 
@@ -342,7 +342,7 @@ Item {
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 8
-                    PushButton { text: qsTr("Add books…"); primary: true; onClicked: lib.win.addBooksDialog() }
+                    PushButton { property string command: "addBooks"; text: qsTr("Add books…"); primary: true; onClicked: lib.win.run(command) }
                     PushButton { text: qsTr("Open a document…"); onClicked: lib.win.run("open") }
                 }
             }

@@ -19,6 +19,8 @@ Item {
     readonly property color selInk: solidSel ? t.cSelText : t.onAccent
     readonly property color hoverFill: c.mono ? t.cHover : (t.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.045))
 
+    readonly property int count: view.count
+    function focusList() { view.forceActiveFocus() }
     function openAt(i) {
         if (i < 0 || i >= view.count) return
         view.currentIndex = i
@@ -39,9 +41,9 @@ Item {
         currentIndex: -1
         focus: true
         keyNavigationEnabled: false
-        Keys.onUpPressed: pane.openAt(Math.max(0, Mail.messages.indexOf(Mail.currentKey) - 1))
-        Keys.onDownPressed: pane.openAt(Math.min(view.count - 1, Mail.messages.indexOf(Mail.currentKey) + 1))
-        Keys.onDeletePressed: pane.host.deleteMessage(Mail.currentKey)
+        Keys.onUpPressed: pane.host.run("previousMessage")
+        Keys.onDownPressed: pane.host.run("nextMessage")
+        Keys.onDeletePressed: pane.host.run("delete")
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Messages")
 
@@ -168,9 +170,9 @@ Item {
                         const p = mapToItem(pane.host.menu, e.x, e.y)
                         const trash = Mail.inTrash(row.key)
                         pane.host.menu.openAt(p.x, p.y, [
-                            { id: "mail:read", label: row.unread ? qsTr("Mark as read") : qsTr("Mark as unread") },
+                            { id: "markRead", label: row.unread ? qsTr("Mark as read") : qsTr("Mark as unread") },
                             { separator: true },
-                            { id: "mail:delete", label: trash ? qsTr("Delete for good…") : qsTr("Move to Trash"), shortcut: "Delete", danger: true }
+                            { id: "delete", label: trash ? qsTr("Delete for good…") : qsTr("Move to Trash"), shortcut: "Delete", danger: true }
                         ], false)
                         return
                     }
@@ -187,8 +189,9 @@ Item {
         function onChosen(id) {
             const key = pane.menuKey
             pane.menuKey = ""
-            if (id === "mail:read") Mail.setRead(key, !Mail.isRead(key))
-            else if (id === "mail:delete") pane.host.deleteMessage(key)
+            // The row right-clicked, which needn't be the open one (Message › and Edit › act on the open one)
+            if (id === "markRead") Mail.setRead(key, !Mail.isRead(key))
+            else if (id === "delete") pane.host.deleteMessage(key)
         }
         function onClosed() { Qt.callLater(() => pane.menuKey = "") }
     }

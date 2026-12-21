@@ -396,6 +396,8 @@ Item {
     // ---- the side panel (Main shows it): contents, bookmarks, notes, search ---------------------
     property string side: ""
     function openSide(what) { side = side === what ? "" : what }
+    // Look: the paper, the type, its size, the lines and margins
+    function toggleLook() { if (lookPop.visible) lookPop.close(); else lookPop.open() }
 
     // ---- what the window asks of a book --------------------------------------------------------
     function copy() {
@@ -508,14 +510,18 @@ Item {
             anchors.right: parent.right; anchors.rightMargin: 10
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            ToolButton { icon: Icons.contents; tip: qsTr("Contents"); on: view.side === "contents" || view.side === "bookmarks"; onClicked: view.openSide("contents") }
-            ToolButton { icon: Icons.search; tip: qsTr("Search in the book"); on: view.side === "search"; onClicked: view.openSide("search") }
+            // (the window's commands: its Book menu; the tips are theirs)
+            ToolButton { command: "bookContents"; icon: Icons.contents; tip: qsTr("Contents"); on: view.side === "contents" || view.side === "bookmarks"; onClicked: view.win.run(command) }
             ToolButton {
-                icon: Icons.bookmark; tip: view.bookmarkedHere ? qsTr("Remove the bookmark") : qsTr("Bookmark this page")
-                on: view.bookmarkedHere; onClicked: view.toggleBookmark()
+                command: "find"; icon: Icons.search; tip: qsTr("Search in the book"); on: view.side === "search"
+                onClicked: { if (view.side === "search") view.side = ""; else view.win.run(command) }
             }
-            ToolButton { icon: Icons.highlighter; tip: qsTr("Highlights and notes"); on: view.side === "notes"; onClicked: view.openSide("notes") }
-            ToolButton { id: lookButton; icon: Icons.aa; tip: qsTr("Look"); on: lookPop.visible; onClicked: lookPop.visible ? lookPop.close() : lookPop.open() }
+            ToolButton {
+                command: "bookmark"; icon: Icons.bookmark; tip: view.bookmarkedHere ? qsTr("Remove the bookmark") : qsTr("Bookmark this page")
+                on: view.bookmarkedHere; onClicked: view.win.run(command)
+            }
+            ToolButton { command: "bookNotes"; icon: Icons.highlighter; tip: qsTr("Highlights and notes"); on: view.side === "notes"; onClicked: view.win.run(command) }
+            ToolButton { id: lookButton; command: "bookLook"; icon: Icons.aa; tip: qsTr("Look"); on: lookPop.visible; onClicked: view.win.run(command) }
             ToolButton { id: moreButton; icon: Icons.dots; tip: qsTr("More"); onClicked: view.win.bookMenu(moreButton) }
         }
     }

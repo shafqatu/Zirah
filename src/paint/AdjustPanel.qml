@@ -7,6 +7,7 @@ import Zirah.Paint
 // layer's histogram. The picture shows it live; Keep it makes it so.
 Column {
     id: panel
+    signal action(string id)             // a command of the window's list
     spacing: 12
     readonly property var a: PaintApp.adjust
     function signed(v, unit) { return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)) + (unit || "") }
@@ -141,17 +142,19 @@ Column {
         topPadding: 2
         PushButton {
             width: parent.width - keep.width - 8; height: 32; fontSize: 12
+            property string command: "adjust:reset"
             text: qsTr("Back to how it was")
             enabled: PaintApp.adjustPending
-            onClicked: PaintApp.resetAdjust()
+            onClicked: panel.action(command)
         }
         PushButton {
             id: keep
             width: implicitWidth + 12; height: 32; fontSize: 12
             primary: true
+            property string command: "adjust:keep"
             text: qsTr("Keep it")
             enabled: PaintApp.adjustPending
-            onClicked: PaintApp.keepAdjust()
+            onClicked: panel.action(command)
         }
     }
 }

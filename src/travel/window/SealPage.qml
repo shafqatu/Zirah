@@ -22,11 +22,12 @@ StepPage {
     note: Travel.problem || (live.error && !working ? "" : stage <= 2 ? (Travel.trip.placeKind === "drive" ? qsTr("Leave the drive plugged in. You can close this window: it goes on.") : qsTr("You can close this window: it goes on."))
                                          : qsTr("Every file has been compared. You can close this window: it goes on."))
     buttons: [
-        PushButton { visible: page.working && page.stage <= 2; height: 32; text: page.stopping ? qsTr("Stopping…") : qsTr("Stop. Nothing has left yet"); enabled: !page.stopping; onClicked: { page.stopping = true; Travel.stop() } },
-        PushButton { visible: !page.working && page.stage <= 2 && page.live.phase === "packing"; height: 32; text: qsTr("Give up. Everything stays here"); onClicked: Travel.giveUp() },
-        PushButton { visible: !page.working && page.live.phase !== undefined && page.live.phase !== ""; height: 32; primary: true; text: qsTr("Go on"); onClicked: page.win.goOn() }
+        PushButton { visible: page.working && page.stage <= 2; height: 32; text: page.stopping ? qsTr("Stopping…") : qsTr("Stop. Nothing has left yet"); enabled: !page.stopping; property string command: "stopSealing"; onClicked: page.win.run(command) },
+        PushButton { visible: !page.working && page.stage <= 2 && page.live.phase === "packing"; height: 32; text: qsTr("Give up. Everything stays here"); property string command: "giveUp"; onClicked: page.win.run(command) },
+        PushButton { visible: !page.working && page.live.phase !== undefined && page.live.phase !== ""; height: 32; primary: true; text: qsTr("Go on"); property string command: "goOn"; onClicked: page.win.run(command) }
     ]
     property bool stopping: false
+    function stopNow() { stopping = true; Travel.stop() }
     onWorkingChanged: stopping = false
     function count(n) { return Number(n || 0).toLocaleString(Qt.locale(), "f", 0) }
     StepHead { step: 4; title: page.place ? qsTr("Sealing “%1”").arg(page.place) : qsTr("Sealing"); text: qsTr("Nothing leaves this computer until every file has been compared.") }

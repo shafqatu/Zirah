@@ -57,6 +57,80 @@ Window {
         function onRaise() { win.show(); win.raise(); win.requestActivate() }
     }
 
+    // Every command findable (src/ui/CommandList.qml): the page's buttons, Edit for the
+    // text the keyboard is in (the words box, or the report to copy from), and the two
+    // pages about reports. No "Report a Problem…" in Help here (CommandList leaves it out).
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Report a problem")
+        helpAbout: "app:org.zirah.Problems"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("go")]
+        entries: () => win.commandEntries()
+        onTriggered: (id) => win.run(id)
+    }
+    // The text box or the report the keyboard is in
+    function textNow() {
+        const f = win.activeFocusItem
+        return f && typeof f.copy === "function" && f.selectedText !== undefined ? f : null
+    }
+    function commandEntries() {
+        const list = []
+        const busy = Problems.busy
+        const seen = Problems.seen.state || ""
+        if (page === "problem")
+            list.push({ id: "look", menu: "file", label: qsTr("Look at the Report"), enabled: Problems.happened.trim() !== "",
+                        reason: qsTr("Write what happened first") })
+        if (page === "crash" || page === "look")
+            list.push({ id: "send", menu: "file", label: qsTr("Send Report"), shortcut: "Ctrl+Return", enabled: !busy, reason: qsTr("Sending…") })
+        if (page === "waiting" && Problems.waitingList.length > 0)
+            list.push({ id: "dontSend", menu: "file", label: qsTr("Don’t Send"),
+                        submenu: Problems.waitingList.map(w => ({ id: "dontSend:" + w.id, label: w.title })) })
+        if (page === "see" && (seen === "sent" || seen === "waiting"))
+            list.push({ id: "askDelete", menu: "file", label: seen === "sent" ? qsTr("Ask to Delete") : qsTr("Don’t Send"),
+                        enabled: !busy, reason: qsTr("One moment") })
+        if (list.length > 0) list.push({ separator: true, menu: "file" })
+        list.push({ id: "privacySettings", menu: "file", label: qsTr("Privacy Settings…") })
+        const f = textNow()
+        const ro = !f || f.readOnly === true
+        const none = qsTr("Click in a text first")
+        list.push(commands.std("undo", { enabled: !ro && f.canUndo, reason: f ? qsTr("Nothing to undo") : none }),
+                  commands.std("redo", { enabled: !ro && f.canRedo, reason: f ? qsTr("Nothing to redo") : none }),
+                  { separator: true, menu: "edit" },
+                  commands.std("cut", { enabled: !ro && f.selectedText !== "", reason: !f ? none : ro ? qsTr("Read-only") : qsTr("Select some text first") }),
+                  commands.std("copy", { enabled: !!f && f.selectedText !== "", reason: f ? qsTr("Select some text first") : none }),
+                  commands.std("paste", { enabled: !ro && f.canPaste, reason: f && ro ? qsTr("Read-only") : none }),
+                  commands.std("selectAll", { enabled: !!f, reason: none }))
+        const leaving = ["problem", "crash", "look"].indexOf(page) >= 0
+        list.push({ id: "back", menu: "go", label: leaving ? qsTr("Cancel") : page === "privacy" || page === "how" ? qsTr("Back") : qsTr("Close"),
+                    shortcut: "Esc" },
+                  { separator: true, menu: "go" },
+                  { id: "how", menu: "go", label: qsTr("How a Report Travels"), checked: page === "how" },
+                  { id: "privacy", menu: "go", label: qsTr("Privacy: Problem Reports"), checked: page === "privacy" })
+        return list
+    }
+    function run(id) {
+        if (id.startsWith("dontSend:")) { Problems.dontSend(id.slice(9)); return }
+        const f = textNow()
+        switch (id) {
+        case "look": if (page === "problem" && Problems.happened.trim() !== "") Problems.look(); break
+        case "send": if ((page === "crash" || page === "look") && !Problems.busy) Problems.send(); break
+        case "askDelete": if (page === "see" && !Problems.busy) Problems.askDelete(Problems.seen.id); break
+        case "privacySettings": Problems.openPrivacySettings(); break
+        case "undo": if (f) f.undo(); break
+        case "redo": if (f) f.redo(); break
+        case "cut": if (f) f.cut(); break
+        case "copy": if (f) f.copy(); break
+        case "paste": if (f) f.paste(); break
+        case "selectAll": if (f) f.selectAll(); break
+        case "back": if (page === "problem") Problems.close(); else Problems.back(); break
+        case "how": Problems.showPage("how"); break
+        case "privacy": Problems.showPage("privacy"); break
+        }
+    }
+    // Send (as the button): Ctrl+Return, also from the words box
+    Shortcut { sequence: "Ctrl+Return"; enabled: (win.page === "crash" || win.page === "look") && !Problems.busy; onActivated: win.run("send") }
+
     Item {
         anchors.fill: parent
         focus: true
@@ -66,6 +140,7 @@ Window {
             id: titleBar
             width: parent.width
             title: win.title
+            commands: commands
             clear: true
             radius: win.radius
             active: win.active

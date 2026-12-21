@@ -6,6 +6,7 @@ import Zirah.Paint
 // picture; its strength; nothing changes until Apply
 Column {
     id: panel
+    signal action(string id)             // a command of the window's list
     spacing: 12
     readonly property var s: PaintApp.settings
     readonly property string kind: s["filter.kind"] || "blur"
@@ -40,7 +41,7 @@ Column {
                 padding: 6
                 label: modelData.label
                 on: panel.kind === modelData.id
-                onClicked: PaintApp.setFilter(modelData.id)
+                onClicked: panel.action("filter:" + modelData.id)
                 content: Image {
                     x: (ft.width - 12 - width) / 2
                     width: Math.min(96, ft.width - 12); height: width * 0.625
@@ -71,15 +72,17 @@ Column {
         spacing: 8
         PushButton {
             width: (parent.width - 8) / 2; height: 32; fontSize: 12
+            property string command: "cancelFilter"
             text: qsTr("Cancel")
             enabled: PaintApp.filterPending
-            onClicked: PaintApp.cancelFilter()
+            onClicked: panel.action(command)
         }
         PushButton {
             width: (parent.width - 8) / 2; height: 32; fontSize: 12
             primary: true
+            property string command: "applyFilter"
             text: qsTr("Apply")
-            onClicked: PaintApp.applyFilter()
+            onClicked: panel.action(command)
         }
     }
 }

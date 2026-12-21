@@ -71,7 +71,7 @@ Item {
             width: flick.width - 28
             spacing: 6
 
-            Text { text: qsTr("Plays on"); color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.Bold; bottomPadding: 2 }
+            Text { text: qsTr("Plays on", "over the speakers and headphones the sound can come out of"); color: Tokens.sideText; font.family: Theme.t.font; font.pixelSize: Theme.fs(17); font.weight: Font.Bold; bottomPadding: 2 }
             Repeater {
                 model: panel.player.devices
                 Choice {

@@ -70,6 +70,13 @@ Window {
     property string selectedBook: ""
     readonly property bool bookShown: !libraryShown && pane !== null && pane.isBook
     readonly property var bookView: bookShown ? pane.bookView : null
+    // The library's books as covers or as a list (View › Books as a List)
+    property bool libraryList: false
+    // The book chosen in the library (its details on the right), or null
+    readonly property var selBook: libraryShown && selectedBook !== "" ? (BookLibrary.books.find((b) => b.path === selectedBook) || null) : null
+    // A shelf of books (not documents or highlights): covers or a list
+    readonly property bool booksShelf: ["all", "reading", "new", "finished"].indexOf(libraryFilter) >= 0 || libraryFilter.startsWith("folder:")
+    readonly property bool pdfNight: BookLibrary.look.pdfNight === true || BookLibrary.look.pdfNight === "true"
     function showLibraryNow() { showLibrary = true; findOpen = false }
     function pickBook(b) {
         if (b.locked) { lockedSheet.start(b); return }
@@ -372,9 +379,23 @@ Window {
         case "close": if (current >= 0) closeTab(current); break
         case "undo": if (pdf && p.doc.canUndo) { p.selectedAnnot = ""; p.doc.undo(); note(qsTr("Undone")) } break
         case "redo": if (pdf && p.doc.canRedo) { p.selectedAnnot = ""; p.doc.redo() } break
-        case "rotate": if (pdf) { const r = p.doc.rotatePages([p.currentPage], 90); if (!r.ok) toast(r.error) } break
-        case "rotateLeft": if (pdf) p.doc.rotatePages([p.currentPage], -90); break
-        case "straighten": if (pdf) straighten(p.currentPage); break
+        // The page shown, or the pages chosen while all the pages show (Pages)
+        case "rotate": case "rotateLeft": {
+            if (!pdf) break
+            const deg = id === "rotate" ? 90 : -90
+            if (mode === "pages" && p.grid) { p.grid.rotate(deg); break }
+            const r = p.doc.rotatePages([p.currentPage], deg)
+            if (!r.ok) toast(r.error)
+            break
+        }
+        case "straighten":
+            if (!pdf) break
+            if (mode === "pages" && p.grid) { if (p.grid.chosen.length === 1) straighten(p.grid.chosen[0]); break }
+            straighten(p.currentPage)
+            break
+        case "duplicatePages": if (pdf && mode === "pages" && p.grid) p.grid.duplicate(); break
+        case "insertPages": if (pdf && mode === "pages" && p.grid) p.grid.insert(); break
+        case "extractPages": if (pdf && mode === "pages" && p.grid) p.grid.extract(); break
         case "pages": if (pdf) mode = mode === "pages" ? "view" : "pages"; break
         case "scan": startScan(); break
         case "combine": combineSheet.start(); break
@@ -382,11 +403,24 @@ Window {
         case "find":
             if (p && p.isBook) { if (bookView) bookView.side = "search"; break }
             findOpen = true; findBar.show(p && p.isPdf ? p.selectedText().split("\n")[0].slice(0, 80) : ""); break
+        case "findNext": findStep(false); break
+        case "findPrevious": findStep(true); break
         case "library": showLibrary = !libraryShown; break
-        case "pdfNight": BookLibrary.setLook("pdfNight", !(BookLibrary.look.pdfNight === true || BookLibrary.look.pdfNight === "true")); break
-        case "bookExport": exportBookNotes(); break
+        case "libraryList": libraryList = !libraryList; break
+        case "addBooks": addBooksDialog(); break
+        case "addFolder": addFolderDialog(); break
+        case "pdfNight": BookLibrary.setLook("pdfNight", !pdfNight); break
+        // A book: the one open, or the one chosen in the library
+        case "bookExport": if (bookView) exportBookNotes(); else if (selBook) exportNotesOf(selBook); break
         case "bookFinished": if (bookView) bookView.doc.setFinished(!bookView.doc.finished); break
-        case "bookShow": if (bookView) PdfApp.showInFiles(bookView.path); break
+        case "bookShow": if (bookView) PdfApp.showInFiles(bookView.path); else if (selBook) PdfApp.showInFiles(selBook.path); break
+        case "bookOpen": if (selBook) openBook(selBook); break
+        case "bookRemove": if (selBook) removeBook(selBook); break
+        case "bookContents": if (bookView) bookView.openSide("contents"); break
+        case "bookNotes": if (bookView) bookView.openSide("notes"); break
+        case "bookmark": if (bookView) bookView.toggleBookmark(); break
+        case "bookLook": if (bookView) bookView.toggleLook(); break
+        case "editInNotes": if (p && p.md && !PdfApp.editInNotes(p.path)) toast(qsTr("Notes couldn’t open this file.")); break
         case "finalize": if (pdf) finalizeSheet.start(); break
         case "inspector": PdfApp.showInspector = !PdfApp.showInspector; break
         case "newSignature": signatureSheet.start(); break
@@ -410,6 +444,16 @@ Window {
         case "zoomOut": if (p) p.zoomBy(1 / 1.25); break
         case "actualSize": if (p) p.zoomTo(1); break
         case "fitWidth": if (p && p.isPdf) p.setFitWidth(); break
+        // A PDF's next page (the inspector's arrows), a book's page turned
+        case "nextPage": case "previousPage": {
+            if (!p) break
+            const dir = id === "nextPage" ? 1 : -1
+            if (p.isPdf) { if (p.ready) p.goToPage(p.currentPage + dir, 0) }
+            else p.scrollPage(dir)
+            break
+        }
+        case "firstPage": if (p) p.scrollToEnd(false); break
+        case "lastPage": if (p) p.scrollToEnd(true); break
         case "escape":
             if (findOpen) { closeFind(); break }
             if (bookView) { bookView.closeTop(); break }
@@ -424,18 +468,26 @@ Window {
         case "redactSelection": if (pdf) p.redactSelection(); break
         case "noteHere": if (menuContext) openEditor({ mode: "new", type: "note", page: menuContext.page, x: menuContext.x, y: menuContext.y, at: menuContext.at }); break
         case "textHere": if (menuContext) openEditor({ mode: "new", type: "text", page: menuContext.page, x: menuContext.x, y: menuContext.y, at: menuContext.at }); break
-        case "editComment": if (menuContext && menuContext.annot) openEditor({ mode: "edit", id: menuContext.annot.id, type: menuContext.annot.type, page: menuContext.page, at: menuContext.at }); break
+        // (the menus: the comment chosen; right-clicked, the one under the pointer)
+        case "editComment":
+            if (menuContext && menuContext.annot) openEditor({ mode: "edit", id: menuContext.annot.id, type: menuContext.annot.type, page: menuContext.page, at: menuContext.at })
+            else if (pdf && p.selectedSpec) openEditor({ mode: "edit", id: p.selectedSpec.id, type: p.selectedSpec.type, page: p.selectedSpec.page })
+            break
         case "selectPage": if (menuContext) { const n = p.doc.wordCount(menuContext.page); p.selection = n > 0 ? { sp: menuContext.page, si: 0, ep: menuContext.page, ei: n - 1 } : null } break
         case "rotatePage": if (menuContext) p.doc.rotatePages([menuContext.page], 90); break
         case "straightenPage": if (menuContext) straighten(menuContext.page); break
+        // Right-clicked: that page; from the menus, the page shown, or the pages chosen (Pages)
         case "deletePage":
-            if (!menuContext) break
+            if (!pdf) break
+            if (!menuContext && mode === "pages" && p.grid) { p.grid.remove(); break }
             if (p.doc.pageCount < 2) { toast(qsTr("A PDF needs at least one page.")); break }
-            { const page = menuContext.page
+            { const page = menuContext ? menuContext.page : p.currentPage
               confirm.ask(qsTr("Delete page %1?").arg(page + 1), qsTr("You can undo this until you close the document."), qsTr("Delete Page"), () => p.doc.deletePages([page])) }
             break
         default:
             if (id.startsWith("pick:") && pickCallback) { const f = pickCallback; pickCallback = null; f(parseInt(id.slice(5))) }
+            else if (id.startsWith("tool:")) chooseTool(id.slice(5))
+            else if (id.startsWith("shelf:")) { libraryFilter = id.slice(6); selectedBook = ""; showLibraryNow() }
         }
     }
     function closeFind() {
@@ -450,6 +502,168 @@ Window {
         else pane.findNext(backward, findBar.matchCase)
     }
     function focusPages() { frame.forceActiveFocus() }
+
+    // ---- every command in one list (src/ui/CommandList.qml): the menu button and F10, the top
+    // bar's menus, search, the toolbar's More and the check. They act on what the toolbar acts on:
+    // the document shown (none while the library covers it), the pages chosen in Pages, the book
+    // open or the one chosen in the library.
+    CommandList {
+        id: commands
+        window: root
+        appName: qsTr("Zirah Reader")
+        helpAbout: "app:org.zirah.Reader"
+        spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"),
+                { id: "page", title: qsTr("Page"), icon: Icons.pages }, commands.stdMenu("tools"),
+                { id: "book", title: qsTr("Book"), icon: Icons.book }]
+        entries: () => root.commandEntries()
+        onTriggered: (id) => root.run(id)
+    }
+    // An icon button's tip: its command's name and keys (Zirah.Ui HoverTip asks)
+    function tipOf(id) { return commands.tipOf(id) }
+    function commandEntries() {
+        const p = shownPane
+        const ready = p !== null && p.ready
+        const pdf = ready && p.isPdf
+        const md = ready && !p.isPdf && !p.isBook
+        const book = bookView
+        const back = libraryShown && tabCount > 0
+        const openDoc = back ? qsTr("Go back to the document first") : qsTr("Open a document first")
+        const openPdf = back ? qsTr("Go back to the document first") : qsTr("Open a PDF first")
+        const openBookFirst = qsTr("Open a book first")
+        const pickBook = qsTr("Choose a book in the library first")
+        const grid = pdf && mode === "pages" ? p.grid : null
+        const showPages = pdf ? qsTr("Show all the pages first (Pages)") : openPdf
+        const chosen = grid ? grid.chosen.length : 1
+        const shelves = [{ v: "reading", t: qsTr("Reading Now") }, { v: "all", t: qsTr("All Books") }, { v: "new", t: qsTr("Not Started") },
+                         { v: "finished", t: qsTr("Finished") }, { v: "marks", t: qsTr("Highlights & Notes") }, { v: "recent", t: qsTr("Recent") },
+                         { v: "pdfs", t: qsTr("PDFs") }, { v: "markdown", t: qsTr("Markdown") }]
+        const folders = [BookLibrary.booksFolder].concat(BookLibrary.folders || [])
+        return [
+            // File
+            commands.std("open"),
+            { id: "combine", menu: "file", label: qsTr("Combine PDFs…"), words: qsTr("merge join together") },
+            { id: "scan", menu: "file", label: pdf ? qsTr("Scan Pages into This PDF…") : qsTr("Scan…"), words: qsTr("scanner paper phone Zirah Scan") },
+            { id: "convert", menu: "file", label: qsTr("Convert"), words: qsTr("export change"),
+              submenu: [{ id: "exportPdf", label: qsTr("Export Markdown as PDF…"), enabled: md, reason: qsTr("Open a Markdown file first") },
+                        { id: "pictures", label: qsTr("Make a PDF from Pictures…") },
+                        { id: "readText", label: qsTr("Make Text Searchable"), enabled: pdf && p.doc.reading < 0,
+                          reason: pdf ? qsTr("Reading the pages’ text…") : openPdf }] },
+            { separator: true, menu: "file" },
+            { id: "addBooks", menu: "file", label: qsTr("Add Books to the Library…"), words: qsTr("epub import") },
+            { id: "addFolder", menu: "file", label: qsTr("Add a Folder to the Library…"), words: qsTr("epub import books") },
+            { separator: true, menu: "file" },
+            commands.std("save", { enabled: ready && !p.isBook, reason: openDoc }),
+            { id: "saveAs", menu: "file", label: qsTr("Save a Copy As…"), shortcut: "Ctrl+Shift+S", enabled: pdf, reason: openPdf, words: qsTr("duplicate rename") },
+            { id: "versions", menu: "file", label: qsTr("Older Versions…"), enabled: p !== null && p.path !== "",
+              reason: p !== null ? qsTr("Save it first") : openDoc, words: qsTr("history backup restore") },
+            { separator: true, menu: "file" },
+            commands.std("print", { enabled: pdf, reason: openPdf }),
+            { separator: true, menu: "file" },
+            commands.std("close", { label: p !== null && p.isBook ? qsTr("Close the Book") : qsTr("Close"), enabled: p !== null,
+                                    reason: back ? qsTr("Go back to the document first") : qsTr("Nothing is open") }),
+            // Edit
+            commands.std("undo", { label: pdf && p.doc.canUndo && p.doc.undoLabel !== "" ? qsTr("Undo %1").arg(p.doc.undoLabel) : qsTr("Undo"),
+                                   enabled: pdf && p.doc.canUndo, reason: pdf ? qsTr("Nothing to undo") : openPdf }),
+            commands.std("redo", { enabled: pdf && p.doc.canRedo, reason: pdf ? qsTr("Nothing to redo") : openPdf }),
+            { separator: true, menu: "edit" },
+            commands.std("copy", { enabled: p !== null && (p.isBook ? book !== null && book.selection !== null : p.hasSelection),
+                                   reason: p !== null ? qsTr("Select some text first") : openDoc }),
+            commands.std("selectAll", { label: pdf ? qsTr("Select the Page’s Text") : qsTr("Select All"), enabled: ready && !p.isBook,
+                                        reason: p !== null && p.isBook ? qsTr("Not in a book") : openDoc, words: qsTr("everything page text") }),
+            { separator: true, menu: "edit" },
+            commands.std("delete", { label: qsTr("Delete Comment"), enabled: pdf && p.selectedAnnot !== "",
+                                     reason: pdf ? qsTr("Choose a comment on the page first") : openPdf, words: qsTr("remove annotation highlight note") }),
+            { id: "editComment", menu: "edit", label: qsTr("Edit Comment…"), enabled: pdf && p.selectedSpec !== null,
+              reason: pdf ? qsTr("Choose a comment on the page first") : openPdf, words: qsTr("annotation note text") },
+            { separator: true, menu: "edit" },
+            commands.std("find", { enabled: ready, reason: openDoc }),
+            commands.std("findNext", { enabled: ready && !p.isBook, reason: p !== null && p.isBook ? qsTr("Search in the book’s side panel") : openDoc }),
+            commands.std("findPrevious", { enabled: ready && !p.isBook, reason: p !== null && p.isBook ? qsTr("Search in the book’s side panel") : openDoc }),
+            // View
+            commands.std("zoomIn", { label: p !== null && p.isBook ? qsTr("Bigger Text") : qsTr("Zoom In"), enabled: ready, reason: openDoc }),
+            commands.std("zoomOut", { label: p !== null && p.isBook ? qsTr("Smaller Text") : qsTr("Zoom Out"), enabled: ready, reason: openDoc }),
+            commands.std("actualSize", { label: p !== null && p.isBook ? qsTr("Usual Text Size") : qsTr("Actual Size"), enabled: ready, reason: openDoc }),
+            { id: "fitWidth", menu: "view", label: qsTr("Fit Width"), shortcut: "Ctrl+9", enabled: pdf, reason: openPdf,
+              checked: pdf && p.fitWidth, words: qsTr("zoom whole width") },
+            { separator: true, menu: "view" },
+            { id: "pages", menu: "view", label: qsTr("Pages"), enabled: pdf, reason: openPdf, checked: pdf && mode === "pages",
+              words: qsTr("thumbnails grid arrange order reorder move") },
+            { id: "pdfNight", menu: "view", label: qsTr("Night Colours"), enabled: pdf, reason: openPdf, checked: pdfNight, words: qsTr("dark") },
+            { id: "inspector", menu: "view", label: qsTr("Inspector"), enabled: p !== null && !p.isBook,
+              reason: p !== null ? qsTr("Not for books") : openDoc, checked: PdfApp.showInspector, words: qsTr("side panel details comments") },
+            { separator: true, menu: "view" },
+            { id: "libraryList", menu: "view", label: qsTr("Books as a List"), enabled: libraryShown && booksShelf,
+              reason: qsTr("Show a shelf of books in the library first"), checked: libraryList, words: qsTr("covers rows") },
+            // Go
+            { id: "library", menu: "go", label: qsTr("Library"), shortcut: "Ctrl+L", checked: libraryShown, words: qsTr("books shelf") },
+            { id: "shelf", menu: "go", label: qsTr("Library Shelves"), words: qsTr("books folder recent pdfs markdown"),
+              submenu: shelves.map((s) => ({ id: "shelf:" + s.v, label: s.t, checked: libraryShown && libraryFilter === s.v }))
+                       .concat([{ separator: true }],
+                               folders.map((f) => ({ id: "shelf:folder:" + f, label: PdfApp.fileName(f), checked: libraryShown && libraryFilter === "folder:" + f }))) },
+            { separator: true, menu: "go" },
+            { id: "previousPage", menu: "go", label: qsTr("Previous Page"), enabled: ready && !md, reason: md ? qsTr("Markdown files have no pages") : openDoc,
+              words: qsTr("back up") },
+            { id: "nextPage", menu: "go", label: qsTr("Next Page"), enabled: ready && !md, reason: md ? qsTr("Markdown files have no pages") : openDoc,
+              words: qsTr("forward down") },
+            { id: "firstPage", menu: "go", label: qsTr("First Page"), shortcut: "Home", enabled: ready, reason: openDoc, words: qsTr("start beginning top") },
+            { id: "lastPage", menu: "go", label: qsTr("Last Page"), shortcut: "End", enabled: ready, reason: openDoc, words: qsTr("end bottom") },
+            { separator: true, menu: "go" },
+            { id: "nextTab", menu: "go", label: qsTr("Next Document"), shortcut: "Ctrl+Tab", enabled: tabCount > 1,
+              reason: qsTr("Only one document is open"), words: qsTr("tab switch") },
+            { id: "previousTab", menu: "go", label: qsTr("Previous Document"), shortcut: "Ctrl+Shift+Tab", enabled: tabCount > 1,
+              reason: qsTr("Only one document is open"), words: qsTr("tab switch") },
+            // Page: the page shown, or the pages chosen in Pages
+            { id: "rotateLeft", menu: "page", label: qsTr("Rotate Left"), enabled: pdf, reason: openPdf, words: qsTr("turn anticlockwise counterclockwise") },
+            { id: "rotate", menu: "page", label: qsTr("Rotate Right"), enabled: pdf, reason: openPdf, words: qsTr("turn clockwise") },
+            { id: "straighten", menu: "page", label: qsTr("Straighten…"), shortcut: "Ctrl+Shift+L", enabled: pdf && chosen === 1,
+              reason: pdf ? qsTr("Choose one page") : openPdf, words: qsTr("skew level crooked scan") },
+            { separator: true, menu: "page" },
+            { id: "duplicatePages", menu: "page", label: chosen > 1 ? qsTr("Duplicate Pages") : qsTr("Duplicate Page"), enabled: grid !== null,
+              reason: showPages, words: qsTr("copy") },
+            { id: "insertPages", menu: "page", label: qsTr("Insert Pages…"), enabled: grid !== null, reason: showPages, words: qsTr("add from file") },
+            { id: "extractPages", menu: "page", label: chosen > 1 ? qsTr("Save the Pages as a New PDF…") : qsTr("Save the Page as a New PDF…"),
+              enabled: grid !== null, reason: showPages, words: qsTr("extract split") },
+            { separator: true, menu: "page" },
+            { id: "deletePage", menu: "page", label: chosen > 1 ? qsTr("Delete Pages") : grid ? qsTr("Delete Page") : qsTr("Delete Page…"),
+              enabled: pdf && chosen < p.doc.pageCount, reason: pdf ? qsTr("A PDF needs at least one page") : openPdf, words: qsTr("remove") },
+            // Tools
+            { id: "sign", menu: "tools", label: qsTr("Fill & Sign"), enabled: pdf, reason: openPdf, checked: pdf && mode === "sign",
+              words: qsTr("form signature fill in") },
+            { id: "tool", menu: "tools", label: qsTr("Markup Tool"), enabled: pdf, reason: openPdf, words: qsTr("annotate draw highlight note"),
+              submenu: Icons.tools.map((t) => t.sep ? { separator: true }
+                                                    : { id: "tool:" + t.id, label: toolName(t.id), checked: pdf && mode !== "pages" && tool === t.id }) },
+            { separator: true, menu: "tools" },
+            { id: "finalize", menu: "tools", label: qsTr("Finalize…"), enabled: pdf, reason: openPdf, words: qsTr("share flatten password protect") },
+            { id: "applyRedactions", menu: "tools", label: qsTr("Apply Redactions…"), enabled: pdf && p.doc.redactionCount > 0,
+              reason: pdf ? qsTr("Mark something for redaction first") : openPdf, words: qsTr("black out remove hide") },
+            { separator: true, menu: "tools" },
+            { id: "newSignature", menu: "tools", label: qsTr("New Signature…"), words: qsTr("sign draw") },
+            { id: "editInNotes", menu: "tools", label: qsTr("Edit in Notes"), enabled: md, reason: qsTr("Open a Markdown file first"),
+              words: qsTr("change write") },
+            // Book: the one open, or the one chosen in the library
+            { id: "bookOpen", menu: "book", label: selBook && selBook.started ? qsTr("Continue Reading") : qsTr("Start Reading"),
+              enabled: selBook !== null, reason: pickBook, words: qsTr("open read") },
+            { separator: true, menu: "book" },
+            { id: "bookContents", menu: "book", label: qsTr("Contents"), enabled: book !== null, reason: openBookFirst,
+              checked: book !== null && (book.side === "contents" || book.side === "bookmarks"), words: qsTr("chapters bookmarks") },
+            { id: "bookNotes", menu: "book", label: qsTr("Highlights and Notes"), enabled: book !== null, reason: openBookFirst,
+              checked: book !== null && book.side === "notes" },
+            { id: "bookmark", menu: "book", label: book !== null && book.bookmarkedHere ? qsTr("Remove the Bookmark") : qsTr("Bookmark This Page"),
+              enabled: book !== null, reason: openBookFirst },
+            { id: "bookLook", menu: "book", label: qsTr("Type and Paper…"), enabled: book !== null, reason: openBookFirst,
+              words: qsTr("look font size sepia night layout margins") },
+            { separator: true, menu: "book" },
+            { id: "bookExport", menu: "book", label: qsTr("Export Highlights and Notes…"), enabled: book !== null || (selBook !== null && (selBook.highlights || 0) > 0),
+              reason: selBook !== null ? qsTr("This book has no highlights yet") : openBookFirst, words: qsTr("markdown") },
+            { id: "bookFinished", menu: "book", label: book !== null && book.doc.finished ? qsTr("Mark as Not Finished") : qsTr("Mark as Finished"),
+              enabled: book !== null, reason: openBookFirst, words: qsTr("done read") },
+            { id: "bookShow", menu: "book", label: qsTr("Show in Files"), enabled: book !== null || selBook !== null, reason: openBookFirst,
+              words: qsTr("folder reveal") },
+            { id: "bookRemove", menu: "book", label: qsTr("Remove from the Library…"), enabled: selBook !== null, reason: pickBook,
+              words: qsTr("delete trash") }
+        ]
+    }
     // ---- scanning: Zirah Scan's (src/scan) -------------------------------------------------------
     // Scan with a PDF open: Zirah Scan is told a PDF waits for pages (its title,
     // page count, the page shown), and its pages come back into it as one change
@@ -648,8 +862,8 @@ Window {
     Key { sequences: [StandardKey.Undo]; onActivated: root.run("undo") }
     Key { sequences: ["Ctrl+Shift+Z", "Ctrl+Y"]; onActivated: root.run("redo") }
     Key { sequence: StandardKey.Find; onActivated: root.run("find") }
-    Key { sequence: "F3"; onActivated: root.findStep(false) }
-    Key { sequence: "Shift+F3"; onActivated: root.findStep(true) }
+    Key { sequence: "F3"; onActivated: root.run("findNext") }
+    Key { sequence: "Shift+F3"; onActivated: root.run("findPrevious") }
     Key { sequences: [StandardKey.Copy]; onActivated: root.run("copy") }
     Key { sequence: StandardKey.SelectAll; onActivated: root.run("selectAll") }
     Key { sequences: [StandardKey.Delete, "Backspace"]; onActivated: root.run("delete") }
@@ -666,12 +880,12 @@ Window {
     Key { sequence: "Space"; onActivated: if (root.pane) root.pane.scrollPage(1) }
     Key { sequence: "Down"; onActivated: if (root.pane) root.pane.scrollLines(1) }
     Key { sequence: "Up"; onActivated: if (root.pane) root.pane.scrollLines(-1) }
-    Key { sequence: "Home"; onActivated: if (root.pane) root.pane.scrollToEnd(false) }
+    Key { sequence: "Home"; onActivated: root.run("firstPage") }
     // A book's pages turn with the arrows (and Space, Page Up and Page Down above)
     Key { sequence: "Left"; enabled: root.bookShown && !root.modal && !root.typing; onActivated: root.pane.scrollPage(-1) }
     Key { sequence: "Right"; enabled: root.bookShown && !root.modal && !root.typing; onActivated: root.pane.scrollPage(1) }
     Key { sequence: "Ctrl+L"; onActivated: root.run("library") }
-    Key { sequence: "End"; onActivated: if (root.pane) root.pane.scrollToEnd(true) }
+    Key { sequence: "End"; onActivated: root.run("lastPage") }
 
     // ---- window ----------------------------------------------------------------------------------------
     Item {
@@ -694,6 +908,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(root)
             onMaximizeClicked: WindowControl.toggleMaximize(root)
             onDragStarted: WindowControl.startMove(root)
+            commands: commands
         }
 
         Item {
@@ -770,6 +985,7 @@ Window {
                 Toolbar {
                     id: toolbar
                     win: root
+                    commands: commands
                     width: parent.width
                     visible: !root.bookShown
                     height: visible ? implicitHeight : 0
@@ -926,7 +1142,14 @@ Window {
             id: menu
             menuWidth: 240
             onChosen: (id) => root.run(id)
-            onClosed: { root.focusPages(); menuWidth = 240 }
+            // (what was right-clicked is forgotten once the choice is made, which comes just after;
+            // not a newer right-click's)
+            onClosed: {
+                root.focusPages()
+                menuWidth = 240
+                const was = root.menuContext
+                if (was) Qt.callLater(() => { if (root.menuContext === was) root.menuContext = null })
+            }
         }
         FileChooser { id: chooser; onClosed: if (!finalizeSheet.visible && !combineSheet.visible) root.focusPages() }
         LockedSheet { id: lockedSheet; onClosed: root.focusPages() }

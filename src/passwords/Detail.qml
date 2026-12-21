@@ -57,6 +57,7 @@ Item {
                     model: pane.passkey ? (pane.d.buttons || []) : []
                     delegate: PushButton {
                         required property var modelData
+                        readonly property string command: modelData.id === "purge" ? "delete" : modelData.id
                         text: modelData.label
                         primary: modelData.primary
                         onClicked: pane.action(modelData.id)
@@ -137,8 +138,8 @@ Item {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
-                    PushButton { text: qsTr("Go to the site"); onClicked: pane.action("site") }
-                    PushButton { text: qsTr("Delete…"); danger: true; onClicked: pane.action("deletePasskey") }
+                    PushButton { property string command: "site"; text: qsTr("Go to the site"); onClicked: pane.action("site") }
+                    PushButton { property string command: "delete"; text: qsTr("Delete…"); danger: true; onClicked: pane.action("deletePasskey") }
                 }
             }
 
@@ -186,6 +187,7 @@ Item {
                         model: pane.d.buttons || []
                         delegate: PushButton {
                             required property var modelData
+                            readonly property string command: modelData.id === "purge" ? "delete" : modelData.id
                             text: modelData.label
                             primary: modelData.primary
                             onClicked: pane.action(modelData.id)
@@ -217,7 +219,7 @@ Item {
                         Row {
                             visible: !pane.d.deleted && (pane.d.username || "") !== ""
                             spacing: 6
-                            SmallButton { text: qsTr("Copy"); onClicked: Passwords.copyText(pane.d.username, qsTr("User name")) }
+                            SmallButton { command: "copyUsername"; text: qsTr("Copy"); onClicked: pane.action(command) }
                         }
                     }
                     FieldRow {
@@ -228,8 +230,8 @@ Item {
                         selectable: pane.shown
                         Row {
                             spacing: 6
-                            SmallButton { text: pane.shown ? qsTr("Hide") : qsTr("Show"); onClicked: Passwords.reveal(!pane.shown) }
-                            SmallButton { text: qsTr("Copy"); onClicked: Passwords.copyPassword(pane.d.id) }
+                            SmallButton { command: "reveal"; text: pane.shown ? qsTr("Hide") : qsTr("Show"); onClicked: pane.action(command) }
+                            SmallButton { command: "copyPassword"; text: qsTr("Copy"); onClicked: pane.action(command) }
                         }
                     }
                     FieldRow {
@@ -246,7 +248,7 @@ Item {
                                 secondsLeft: pane.code ? pane.code.secondsLeft : 0
                                 period: pane.code ? pane.code.period : 30
                             }
-                            SmallButton { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Copy"); onClicked: Passwords.copyCode(pane.d.id) }
+                            SmallButton { anchors.verticalCenter: parent.verticalCenter; command: "copyCode"; text: qsTr("Copy"); onClicked: pane.action(command) }
                         }
                     }
                     FieldRow {
@@ -312,6 +314,7 @@ Item {
                             model: noteCard.n.actions || []
                             delegate: PushButton {
                                 required property var modelData
+                                readonly property string command: modelData.id
                                 text: modelData.label
                                 fontSize: 12; padding: 12; implicitHeight: 28
                                 onClicked: pane.action(modelData.id)
@@ -387,6 +390,7 @@ Item {
 
     // ---- pieces ---------------------------------------------------------------------------------
     component SmallButton: PushButton {
+        property string command: ""        // its command in Main.qml's list (run through `action`)
         fontSize: 12; padding: 10; implicitHeight: 26
     }
 

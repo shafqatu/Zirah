@@ -123,7 +123,7 @@ Item {
                         Text { text: modelData.title + (modelData.line ? " · " + modelData.line : ""); color: ins.t.sideText; font.pixelSize: Theme.fs(12); font.family: ins.t.font; elide: Text.ElideRight; width: body.width - 22 }
                     }
                 }
-                PushButton { text: qsTr("Change what starts it…"); enabled: !ins.locked; onClicked: ins.app.sheet = "starters" }
+                PushButton { text: qsTr("Change what starts it…"); enabled: !ins.locked; property string command: "starters"; onClicked: ins.app.sheet = "starters" }
             }
 
             Repeater {
@@ -270,6 +270,7 @@ Item {
             PushButton {
                 visible: ins.has && ins.sel.isStart !== true && !ins.locked
                 text: qsTr("Take this box out")
+                property string command: "delete"
                 onClicked: ins.editor.removeNode(ins.sel.id)
             }
         }

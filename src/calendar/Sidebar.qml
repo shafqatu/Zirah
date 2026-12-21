@@ -108,6 +108,7 @@ Item {
                 primary: true
                 icon: "plus"
                 text: qsTr("New event")
+                command: "newEvent"
                 fontSize: 12.5
                 onClicked: side.newEvent()
             }

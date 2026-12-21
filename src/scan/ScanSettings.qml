@@ -71,7 +71,7 @@ Item {
                             label: modelData.label
                             on: set.scan.source === modelData.id
                             enabled: (modelData.ok || modelData.id === "glass") && set.scan.stage !== "saved"
-                            onClicked: set.win.pickSource(modelData.id)
+                            onClicked: set.win.run("source:" + modelData.id)
                             PathIcon { size: 22; lineWidth: 1.7; path: modelData.d; color: parent.on && !set.c.mono ? set.c.accent : set.c.text }
                         }
                     }
@@ -126,8 +126,8 @@ Item {
                     Row {
                         spacing: 8
                         visible: set.win.phone.state !== "untrusted"
-                        PushButton { text: qsTr("New code"); onClicked: { set.win.phone.stop(); set.win.phone.start() } }
-                        PushButton { text: qsTr("Stop"); danger: true; onClicked: set.win.pickSource("glass") }
+                        PushButton { property string command: "newPhoneCode"; text: qsTr("New code"); onClicked: set.win.run(command) }
+                        PushButton { property string command: "stopPhone"; text: qsTr("Stop"); danger: true; onClicked: set.win.run(command) }
                     }
                 }
             }

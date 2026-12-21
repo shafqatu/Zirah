@@ -117,11 +117,6 @@ Window {
         scan.stage = scan.source === "feeder" || scan.source === "both" ? "feeder" : "glass"
         note(qsTr("Put page %1 back, then Scan").arg(row + 1))
     }
-    // Turn: the page picked in the column (or the last one) a quarter to the right
-    function turnPage() {
-        const row = scan.picked >= 0 ? scan.picked : ScanSession.count - 1
-        if (row >= 0) ScanSession.turn(row, 90)
-    }
     function backToScanning() {
         scan.stage = scan.source === "phone" ? "phone" : scan.source === "glass" ? "glass" : "feeder"
         lookAtGlass()
@@ -176,12 +171,178 @@ Window {
         menu.menuWidth = 220
         menu.openAt(p.x, p.y, list)
     }
+    // ---- commands: the menus, the buttons and the keys ----------------------------------------------
+    readonly property bool busy: Scanner.state !== "" || ScanSession.busy !== ""
+    // The page a command acts on: the one picked in the column, else the last
+    readonly property int pageRow: scan.picked >= 0 && scan.picked < ScanSession.count ? scan.picked : ScanSession.count - 1
+    // A phone photo picked to be fixed (its corners and look): it can be asked for again
+    function phonePhotoPicked() {
+        return scan.stage === "phone" && scan.picked >= 0 && scan.picked < ScanSession.count && ScanSession.phoneInfo(scan.picked).photo !== undefined
+    }
     function run(id) {
         if (id.startsWith("folder:")) { ScanApp.folder = id.slice(7); return }
-        if (id === "otherFolder") {
+        if (id.startsWith("device:")) { Scanner.choose(id.slice(7)); scan.lookedAt = false; scan.corners = null; return }
+        if (id.startsWith("source:")) { pickSource(id.slice(7)); return }
+        if (id.startsWith("colours:")) { scan.colours = id.slice(8); return }
+        if (id.startsWith("dpi:")) { scan.dpi = parseInt(id.slice(4)); return }
+        if (id.startsWith("paper:")) { scan.paper = id.slice(6); scan.corners = null; return }
+        if (id.startsWith("saveAs:")) { ScanApp.saveAs = id.slice(7); return }
+        if (id.startsWith("pictureType:")) { ScanApp.pictureType = id.slice(12); return }
+        switch (id) {
+        case "otherFolder":
             chooser.openIn("open", ScanApp.folder, { title: qsTr("Save Scans In"), action: qsTr("Choose"), filter: "folders", multiple: false },
                            (paths) => { if (paths.length) ScanApp.folder = paths[0] })
+            break
+        case "newScan": newScan(); break
+        case "save": if (readerMode) putThemIn(); else save(); break
+        case "saveNew": ScanApp.forgetReader(); break
+        case "searchable": if (ScanSession.canRead) ScanSession.searchable = !ScanSession.searchable; break
+        case "openInReader": if (scan.saved && scan.saved.kind === "pdf") { const why = ScanApp.openInReader(scan.saved.path); if (why !== "") toast(why) } break
+        case "showInFiles": if (scan.saved && scan.saved.kind !== "reader") ScanApp.showInFiles(scan.saved.path); break
+        case "scan": startScan(); break
+        case "stop": Scanner.cancel(); break
+        case "lookAgain": scan.corners = null; Scanner.runPreview(); break
+        case "wholeGlass": scan.corners = null; scan.paper = "glass"; break
+        case "separate": if (scan.source === "glass") { scan.separate = !scan.separate; scan.corners = null } break
+        case "skipBlank": scan.skipBlank = !scan.skipBlank; break
+        case "newPhoneCode": phoneLink.stop(); phoneLink.start(); break
+        case "stopPhone": pickSource("glass"); break
+        case "allSettings": scan.allSettings = !scan.allSettings; break
+        case "allPages": if (scan.stage === "table") backToScanning(); else scan.stage = "table"; break
+        case "turnLeft": case "turnRight": if (pageRow >= 0) ScanSession.turn(pageRow, id === "turnRight" ? 90 : -90); break
+        case "scanAgain": if (scan.picked >= 0) scanAgain(scan.picked); break
+        case "askPhoneAgain":
+            if (!phonePhotoPicked() || phoneLink.state !== "open") break
+            phoneLink.askAgain(ScanSession.phoneInfo(scan.picked).n, qsTr("Page %1").arg(scan.picked + 1))
+            note(qsTr("Asked the phone to take page %1 again").arg(scan.picked + 1))
+            break
+        case "keepPhoto": scan.picked = -1; break
+        case "delete": if (scan.picked >= 0) { ScanSession.remove(scan.picked); scan.picked = -1 } break
         }
+    }
+    CommandList {
+        id: commands
+        window: root
+        appName: qsTr("Zirah Scan")
+        helpAbout: "app:org.zirah.Scan"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"),
+                { id: "scanner", title: qsTr("Scanner"), icon: Icons.scan }, { id: "page", title: qsTr("Page"), icon: Icons.doc }]
+        entries: () => root.commandEntries()
+        onTriggered: (id) => root.run(id)
+    }
+    function tipOf(id) { return commands.tipOf(id) }
+    function commandEntries() {
+        const saved = scan.stage === "saved" && scan.saved !== null
+        const scanning = Scanner.state === "scanning"
+        const noPages = qsTr("Scan a page first")
+        const canSave = ScanSession.count > 0 && ScanSession.busy === "" && !scan.saving && !scanning
+        const saveWhy = ScanSession.count === 0 ? noPages : scan.saving ? qsTr("Saving now") : qsTr("Wait until the scan is done")
+        const glass = scan.source === "glass"
+        const feeder = scan.source === "feeder" || scan.source === "both"
+        const phone = scan.source === "phone"
+        const scanStage = scan.stage === "glass" || scan.stage === "feeder"
+        const noScanner = qsTr("Choose a scanner first")
+        const radio = (prefix, list, current) => list.map((o) => ({ id: prefix + o.value, label: o.label, checked: o.value === current,
+                                                                   enabled: o.enabled !== false, reason: o.reason || "" }))
+        const pages = ScanSession.count
+        const dpis = Scanner.options.dpis || [150, 300, 600]
+        const dpiNames = [qsTr("Text"), qsTr("Documents"), qsTr("Photos")]
+        const places = ScanApp.places.map((pl) => ({ id: "folder:" + pl.path, label: pl.label, checked: pl.path === ScanApp.folder }))
+        if (!ScanApp.places.some((pl) => pl.path === ScanApp.folder))
+            places.unshift({ id: "folder:" + ScanApp.folder, label: ScanApp.folderLabel(ScanApp.folder), checked: true })
+        const scanLabel = scan.rescanRow >= 0 ? qsTr("Scan Page %1 Again").arg(scan.rescanRow + 1)
+                        : scan.separate && glass && Scanner.items.length > 1 ? qsTr("Scan the %1 Things").arg(Scanner.items.length)
+                        : scan.stage === "feeder" && pages > 0 ? qsTr("Go On Scanning") : qsTr("Scan")
+        const list = [
+            // ---- File
+            { id: "newScan", menu: "file", label: qsTr("New Scan"), enabled: saved, reason: qsTr("Save these pages first"),
+              words: qsTr("start again fresh") },
+            { menu: "file", separator: true },
+            commands.std("save", { label: readerMode ? qsTr("Put Them In") : qsTr("Save"), enabled: canSave && !saved,
+                                   reason: saved ? qsTr("Saved already") : saveWhy, words: qsTr("keep store pdf reader") })
+        ]
+        if (readerMode)
+            list.push({ id: "saveNew", menu: "file", label: qsTr("Save a New PDF Instead"), enabled: !scan.saving, reason: qsTr("Saving now"),
+                        words: qsTr("reader own file") })
+        else
+            list.push({ id: "fileType", menu: "file", label: qsTr("File Type"), words: qsTr("pdf pictures png jpeg type"),
+                        submenu: radio("saveAs:", [{ value: "pdf", label: qsTr("One PDF") }, { value: "pictures", label: qsTr("Pictures, One per Page") }], ScanApp.saveAs) },
+                      { id: "pictureType", menu: "file", label: qsTr("Picture Type"), enabled: ScanApp.saveAs === "pictures", reason: qsTr("Save as pictures first"),
+                        words: qsTr("png jpeg jpg"), submenu: radio("pictureType:", [{ value: "png", label: "PNG" }, { value: "jpeg", label: "JPEG" }], ScanApp.pictureType) },
+                      { id: "searchable", menu: "file", label: qsTr("Searchable Text"), checked: ScanSession.searchable && ScanSession.canRead,
+                        enabled: ScanSession.canRead && ScanApp.saveAs === "pdf",
+                        reason: !ScanSession.canRead ? qsTr("Tesseract’s English isn’t installed") : qsTr("Only a PDF has it"), words: qsTr("ocr read text find") },
+                      { id: "saveIn", menu: "file", label: qsTr("Save In"), words: qsTr("folder place where"),
+                        submenu: places.concat([{ separator: true }, { id: "otherFolder", label: qsTr("Another Folder…") }]) })
+        list.push({ menu: "file", separator: true },
+                  { id: "openInReader", menu: "file", label: qsTr("Open in Zirah Reader"), enabled: saved && scan.saved.kind === "pdf",
+                    reason: qsTr("Save a PDF first"), words: qsTr("pdf look read") },
+                  { id: "showInFiles", menu: "file", label: qsTr("Show in Files"), enabled: saved && scan.saved.kind !== "reader",
+                    reason: saved ? qsTr("They went into Zirah Reader’s PDF") : qsTr("Save the pages first"), words: qsTr("folder where") })
+        // ---- Edit
+        list.push(commands.std("delete", { label: qsTr("Delete Page"), enabled: scan.picked >= 0 && !saved,
+                                           reason: saved ? qsTr("Saved already") : qsTr("Pick a page first"), words: qsTr("remove page") }))
+        // ---- View
+        list.push({ id: "allPages", menu: "view", label: qsTr("All the Pages"), checked: scan.stage === "table",
+                    enabled: scan.stage === "table" || (pages > 0 && !saved && !scanning),
+                    reason: saved ? qsTr("Start a new scan first") : pages === 0 ? noPages : qsTr("Wait until the scan is done"),
+                    words: qsTr("table order every page") })
+        if (readerMode)
+            list.push({ id: "allSettings", menu: "view", label: qsTr("All the Settings"), checked: scan.allSettings, enabled: !phone,
+                        reason: qsTr("A phone has none"), words: qsTr("colours detail paper") })
+        // ---- Scanner
+        list.push({ id: "scan", menu: "scanner", label: scanLabel, shortcut: "Ctrl+Return",
+                    enabled: scanStage && !busy && Scanner.device !== "",
+                    reason: Scanner.device === "" ? noScanner : !scanStage ? qsTr("Go back to scanning first") : qsTr("Wait until the scanner is done"),
+                    words: qsTr("start page go") },
+                  { id: "stop", menu: "scanner", label: qsTr("Stop Scanning"), enabled: scanning, reason: qsTr("Not scanning now"),
+                    words: qsTr("cancel pause") },
+                  { id: "lookAgain", menu: "scanner", label: qsTr("Look Again"), enabled: scan.stage === "glass" && glass && !busy && Scanner.device !== "",
+                    reason: Scanner.device === "" ? noScanner : scan.stage !== "glass" || !glass ? qsTr("Only for the glass") : qsTr("Wait until the scanner is done"),
+                    words: qsTr("preview quick look") },
+                  { id: "wholeGlass", menu: "scanner", label: qsTr("Whole Glass"), enabled: glass && !busy && (scan.corners !== null || scan.paper !== "glass"),
+                    reason: !glass ? qsTr("Only for the glass") : busy ? qsTr("Wait until the scanner is done") : qsTr("The whole glass is scanned already"),
+                    words: qsTr("corners all") },
+                  { menu: "scanner", separator: true },
+                  { id: "device", menu: "scanner", label: qsTr("Choose a Scanner"), enabled: !busy && Scanner.scanners.length > 0,
+                    reason: Scanner.scanners.length === 0 ? qsTr("No scanner found") : qsTr("Wait until the scanner is done"), words: qsTr("device choose"),
+                    submenu: radio("device:", Scanner.scanners.map((d) => ({ value: d.device, label: d.label })), Scanner.device) },
+                  { id: "source", menu: "scanner", label: qsTr("Pages From"), enabled: !saved, reason: qsTr("Start a new scan first"),
+                    words: qsTr("glass feeder both sides phone source"),
+                    submenu: radio("source:", [{ value: "glass", label: qsTr("Glass") },
+                                               { value: "feeder", label: qsTr("Feeder"), enabled: Scanner.options.feeder === true, reason: qsTr("This scanner has none") },
+                                               { value: "both", label: qsTr("Both Sides"), enabled: Scanner.options.duplex === true, reason: qsTr("This scanner has none") },
+                                               { value: "phone", label: qsTr("Phone") }], scan.source) },
+                  { id: "colours", menu: "scanner", label: qsTr("Colours"), enabled: !phone, reason: qsTr("Not for a phone"), words: qsTr("grey black white"),
+                    submenu: radio("colours:", [{ value: "colour", label: qsTr("Colour") }, { value: "grey", label: qsTr("Grey") }, { value: "bw", label: qsTr("Black & White") }], scan.colours) },
+                  { id: "dpi", menu: "scanner", label: qsTr("Detail"), enabled: !phone, reason: qsTr("Not for a phone"), words: qsTr("dpi resolution"),
+                    submenu: dpis.map((v, i) => ({ id: "dpi:" + v, label: qsTr("%1 (%2 dpi)").arg(dpiNames[Math.min(i, 2)]).arg(v), checked: scan.dpi === v })) },
+                  { id: "paper", menu: "scanner", label: qsTr("Paper"), enabled: glass && !scan.separate,
+                    reason: !glass ? qsTr("Only for the glass") : qsTr("Separate items finds each one"), words: qsTr("a4 letter size find"),
+                    submenu: radio("paper:", [{ value: "find", label: qsTr("Find It") }, { value: "a4", label: "A4" }, { value: "letter", label: qsTr("Letter") },
+                                              { value: "glass", label: qsTr("All") }], scan.paper) },
+                  { id: "separate", menu: "scanner", label: qsTr("Separate Items"), checked: scan.separate && glass, enabled: glass,
+                    reason: qsTr("Only for the glass"), words: qsTr("photos receipts cards") },
+                  { id: "skipBlank", menu: "scanner", label: qsTr("Leave Out Blank Backs"), checked: scan.skipBlank && feeder, enabled: feeder,
+                    reason: qsTr("Only for the feeder"), words: qsTr("empty skip") },
+                  { menu: "scanner", separator: true },
+                  { id: "newPhoneCode", menu: "scanner", label: qsTr("New Phone Code"), enabled: phone && phoneLink.state !== "untrusted",
+                    reason: phone ? qsTr("Not a network you trust") : qsTr("Pick Phone first"), words: qsTr("qr phone camera") },
+                  { id: "stopPhone", menu: "scanner", label: qsTr("Stop Using the Phone"), enabled: phone && phoneLink.state !== "untrusted",
+                    reason: phone ? qsTr("Not a network you trust") : qsTr("Pick Phone first"), words: qsTr("phone close") })
+        // ---- Page
+        const editable = pages > 0 && ScanSession.busy === "" && !saved
+        const pageWhy = pages === 0 ? noPages : saved ? qsTr("Saved already") : qsTr("Wait until the pages are ready")
+        list.push({ id: "turnLeft", menu: "page", label: qsTr("Turn Left"), enabled: editable, reason: pageWhy, words: qsTr("rotate") },
+                  { id: "turnRight", menu: "page", label: qsTr("Turn Right"), enabled: editable, reason: pageWhy, words: qsTr("rotate") },
+                  { id: "scanAgain", menu: "page", label: qsTr("Scan Again"), enabled: scan.picked >= 0 && !phone && !saved && !busy,
+                    reason: phone ? qsTr("Ask the phone again instead") : scan.picked < 0 ? qsTr("Pick a page first") : pageWhy, words: qsTr("rescan replace") },
+                  { id: "askPhoneAgain", menu: "page", label: qsTr("Ask the Phone Again"), enabled: phonePhotoPicked() && phoneLink.state === "open",
+                    reason: phonePhotoPicked() ? qsTr("The phone isn’t joined") : qsTr("Pick a page from the phone first"), words: qsTr("retake photo") },
+                  { id: "keepPhoto", menu: "page", label: qsTr("Keep This Photo"), enabled: phonePhotoPicked(),
+                    reason: qsTr("Pick a page from the phone first"), words: qsTr("done fine") })
+        return list
     }
     Connections {
         target: ScanSession
@@ -301,10 +462,10 @@ Window {
     // ---- keys -------------------------------------------------------------------------------------
     readonly property bool modal: chooser.visible || confirm.visible || menu.visible
     readonly property bool typing: activeFocusItem !== null && activeFocusItem.cursorPosition !== undefined
-    Shortcut { sequence: StandardKey.Save; enabled: !root.modal; onActivated: root.readerMode ? root.putThemIn() : root.save() }
-    Shortcut { sequence: "Ctrl+W"; enabled: !root.modal; onActivated: root.close() }
-    Shortcut { sequence: "Ctrl+Return"; enabled: !root.modal && Scanner.device !== "" && Scanner.state === ""; onActivated: root.startScan() }
-    Shortcut { sequences: [StandardKey.Delete]; enabled: !root.modal && !root.typing && root.scan.picked >= 0; onActivated: { ScanSession.remove(root.scan.picked); root.scan.picked = -1 } }
+    Shortcut { sequence: StandardKey.Save; enabled: !root.modal; onActivated: root.run("save") }
+    Shortcut { sequence: "Ctrl+W"; enabled: !root.modal; onActivated: root.close() }   // (Window › Close Window: closeKey)
+    Shortcut { sequence: "Ctrl+Return"; enabled: !root.modal && Scanner.device !== "" && Scanner.state === ""; onActivated: root.run("scan") }
+    Shortcut { sequences: [StandardKey.Delete]; enabled: !root.modal && !root.typing && root.scan.picked >= 0; onActivated: root.run("delete") }
 
     // ---- window ----------------------------------------------------------------------------------------
     Item {
@@ -326,6 +487,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(root)
             onMaximizeClicked: WindowControl.toggleMaximize(root)
             onDragStarted: WindowControl.startMove(root)
+            commands: commands
         }
 
         Item {

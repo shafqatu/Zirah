@@ -17,6 +17,6 @@ Column {
         text: qsTr("Open a picture from Files, or drop one here. Zirah Pictures shows the rest of its folder too.")
         font.family: Tokens.font; font.pixelSize: Theme.fs(13); color: Tokens.stageMuted
     }
-    PushButton { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Show my Pictures folder"); primary: true; onClicked: empty.openPictures() }
-    PushButton { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Find by what’s in it"); onClicked: empty.findPictures() }
+    PushButton { property string command: "openPicturesFolder"; anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Show my Pictures folder"); primary: true; onClicked: empty.openPictures() }
+    PushButton { property string command: "find"; anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Find by what’s in it"); onClicked: empty.findPictures() }
 }

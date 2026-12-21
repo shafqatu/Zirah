@@ -49,7 +49,7 @@ PageBody {
                                              : qsTr("The meeting point isn’t available just now, so this code works on the same network only.")
                 color: Theme.c.text; font.family: Theme.t.font; font.pixelSize: Theme.fs(13)
             }
-            LinkText { visible: Asked.farWhy === "off"; text: qsTr("Open Sharing"); onClicked: Asked.openSharing() }
+            LinkText { visible: Asked.farWhy === "off"; text: qsTr("Open Sharing"); property string command: "openSharing"; onClicked: Asked.openSharing() }
         }
     }
     RowLayout {
@@ -73,9 +73,9 @@ PageBody {
         }
     }
     buttons: [
-        PushButton { text: qsTr("New code"); onClicked: Asked.newCode() },
-        PushButton { text: qsTr("Copy as words"); onClicked: Asked.copyWords() },
-        PushButton { visible: Asked.site !== ""; text: qsTr("Copy a link"); onClicked: Asked.copyLink() },
-        PushButton { text: qsTr("Cancel"); onClicked: Asked.cancel() }
+        PushButton { text: qsTr("New code"); property string command: "newCode"; onClicked: Asked.newCode() },
+        PushButton { text: qsTr("Copy as words"); property string command: "copyWords"; onClicked: Asked.copyWords() },
+        PushButton { visible: Asked.site !== ""; text: qsTr("Copy a link"); property string command: "copyLink"; onClicked: Asked.copyLink() },
+        PushButton { text: qsTr("Cancel"); property string command: "cancel"; onClicked: Asked.cancel() }
     ]
 }

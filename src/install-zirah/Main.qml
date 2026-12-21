@@ -182,7 +182,35 @@ Window {
         }
     }
 
-    Shortcut { sequence: "Ctrl+W"; enabled: !win.stickMode; onActivated: win.close() }
+    // The steps, in the menu button's card and the top bar's menus, and Ctrl+W: only as an app
+    // (on the stick it's the whole screen, with no top bar, no menu button and nothing to close)
+    Loader {
+        id: commandsLoader
+        active: !win.stickMode
+        sourceComponent: Component {
+            CommandList {
+                id: commands
+                window: win
+                appName: qsTr("Install Zirah")
+                helpAbout: "app:org.zirah.InstallZirah"
+                closeKey: "Ctrl+W"
+                menus: [commands.stdMenu("go")]
+                entries: () => {
+                    const at = (s, label, words, also) => ({ id: s, menu: "go", label: label, words: words,
+                                                             checked: win.step === s || (also || []).indexOf(win.step) >= 0,
+                                                             enabled: win.canGoTo(s),
+                                                             reason: Setup.running ? qsTr("Wait until Zirah is installed") : qsTr("Not yet: one step after another") })
+                    return [at("before", qsTr("Before You Start"), qsTr("checks start")),
+                            at("where", qsTr("Where"), qsTr("disk whole beside windows own parts"), ["room", "parts", "check"]),
+                            at("secureboot", qsTr("Secure Boot"), qsTr("code key mok")),
+                            { menu: "go", separator: true },
+                            at("repair", qsTr("Repair"), qsTr("won’t start fix copy smaller"), ["copy", "smaller"])]
+                }
+                onTriggered: (id) => win.go(id)
+                Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }   // (Window › Close Window: closeKey)
+            }
+        }
+    }
 
     readonly property var pages: ({ before: "BeforePage.qml", where: "WherePage.qml", room: "OwnRoomPage.qml", parts: "OwnPartsPage.qml",
                                     check: "OwnCheckPage.qml", secureboot: "SecureBootPage.qml",
@@ -252,6 +280,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commandsLoader.item as CommandList
         }
         readonly property real topY: titleBar.height + (win.t.titleClear ? 0 : gap)
 

@@ -19,7 +19,7 @@ Item {
         spacing: 10
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("No runs yet."); color: list.c.text; font.pixelSize: Theme.fs(13); font.family: list.t.font }
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Try it with a file first: you see what each box would do, and nothing changes."); color: list.c.muted; font.pixelSize: Theme.fs(12); font.family: list.t.font }
-        PushButton { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Try with a file"); onClicked: list.tryClicked() }
+        PushButton { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Try with a file"); property string command: "tryFile"; onClicked: list.tryClicked() }
     }
     ListView {
         id: view

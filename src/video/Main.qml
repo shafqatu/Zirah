@@ -139,22 +139,136 @@ Window {
         if (path !== "") { toast.show(qsTr("Saved in Pictures › Video frames"), qsTr("Show")); toast.lastPath = path }
         else toast.show(qsTr("The frame couldn't be saved"))
     }
+    // ---- commands: one list (CommandList.qml) for the menu button, F10, the top bar and the check ----
+    // (with nothing open the control bar hides, ⋯ with it: the list still has everything)
+    CommandList {
+        id: commands
+        window: root
+        appName: qsTr("Video")
+        helpAbout: "app:org.zirah.Video"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"),
+                { id: "playback", title: qsTr("Playback"), icon: Icons.play, upright: true },
+                { id: "sound", title: qsTr("Sound"), icon: Icons.volume },
+                { id: "subtitles", title: qsTr("Subtitles"), icon: Icons.cc }]
+        entries: () => {
+            const p = root.player
+            const file = root.hasFile
+            const openFirst = qsTr("Open a video first")
+            const picture = p.loaded && p.hasVideo
+            const playFirst = qsTr("Play a video first")
+            const chapters = (p.chapters || []).length > 0
+            const hasNext = VideoApp.playlistIndex >= 0 && VideoApp.playlistIndex < VideoApp.playlist.length - 1
+            const looping = p.loopA >= 0 && p.loopB > p.loopA
+            const tracks = p.subtitleTracks || []
+            const subs = tracks.length > 0
+            const noSubs = file ? qsTr("This video has no subtitles") : openFirst
+            const resume = VideoApp.resume.position !== undefined
+            const pane = (id, name, label, words) => ({ id: id, menu: "view", label: label, checked: root.pane === name, enabled: file,
+                                                         reason: openFirst, words: words })
+            return [
+                commands.std("open", { words: qsTr("load file video movie") }),
+                { id: "address", menu: "file", label: qsTr("Open a Web Address…"), shortcut: "Ctrl+L", words: qsTr("url link stream online") },
+                { id: "show", menu: "file", label: qsTr("Show in Files"), enabled: file && !p.isWeb,
+                  reason: file ? qsTr("Only for a video file, not a web address") : openFirst, words: qsTr("folder") },
+                { separator: true, menu: "file" },
+                { id: "frame", menu: "file", label: qsTr("Save This Frame"), shortcut: "S", enabled: picture, reason: playFirst,
+                  words: qsTr("picture screenshot still png") },
+                { id: "saveClip", menu: "file", label: qsTr("Save the Loop as a Clip"), enabled: looping && !p.isWeb,
+                  reason: p.isWeb ? qsTr("Only for a video file, not a web address") : qsTr("Mark A and B first"), words: qsTr("cut a to b excerpt") },
+                { id: "addSubtitleFile", menu: "file", label: qsTr("Add a Subtitle File…"), enabled: file, reason: openFirst, words: qsTr("srt captions") },
+                { separator: true, menu: "file" },
+                { id: "carryOn", menu: "file", label: resume ? qsTr("Carry On from %1").arg(VideoApp.resume.label || "") : qsTr("Carry On"),
+                  enabled: resume, reason: qsTr("Only for a video stopped part-way before"), words: qsTr("resume continue where I stopped") },
+                { id: "startOver", menu: "file", label: qsTr("Start Over"), enabled: resume, reason: qsTr("Only for a video stopped part-way before"),
+                  words: qsTr("beginning restart") },
+
+                { id: "copy", menu: "edit", label: qsTr("Copy This Frame"), enabled: picture, reason: playFirst, words: qsTr("clipboard picture still") },
+
+                commands.std("fullScreen", { label: root.full ? qsTr("Leave Full Screen") : qsTr("Full Screen"), shortcut: "F" }),
+                { id: "pip", menu: "view", label: qsTr("Picture in Picture"), shortcut: "P", checked: VideoApp.pip, enabled: file || VideoApp.pip,
+                  reason: openFirst, words: qsTr("small window on top float") },
+                { id: "stopPip", menu: "view", label: qsTr("Stop and Close Picture in Picture"), enabled: VideoApp.pip,
+                  reason: qsTr("Picture in picture is off"), words: qsTr("small window") },
+                { separator: true, menu: "view" },
+                pane("subtitlesPane", "subtitles", qsTr("Subtitles Panel"), qsTr("captions size timing")),
+                pane("soundPane", "sound", qsTr("Sound and Speed"), qsTr("audio track volume")),
+                pane("loopPane", "loop", qsTr("Loops and Frames"), qsTr("repeat a b frame step")),
+                pane("nextPane", "next", qsTr("Up Next and Chapters"), qsTr("playlist folder episodes")),
+                pane("picturePane", "picture", qsTr("The Picture"), qsTr("brightness colour crop zoom")),
+                { separator: true, menu: "view" },
+                { id: "closePane", menu: "view", label: qsTr("Close the Panel"), shortcut: root.full ? "" : "Esc", enabled: root.pane !== "" && file,
+                  reason: qsTr("No panel is open"), words: qsTr("hide") },
+
+                { id: "playPause", menu: "playback", label: !file || p.paused || p.ended ? qsTr("Play") : qsTr("Pause"), shortcut: "Space", enabled: file,
+                  reason: openFirst, words: qsTr("start stop resume") },
+                { separator: true, menu: "playback" },
+                { id: "back10", menu: "playback", label: qsTr("Back 10 Seconds"), enabled: file, reason: openFirst, words: qsTr("rewind") },
+                { id: "forward10", menu: "playback", label: qsTr("On 10 Seconds"), enabled: file, reason: openFirst, words: qsTr("forward skip") },
+                { id: "seekBack5", menu: "playback", label: qsTr("Back 5 Seconds"), shortcut: "Left", enabled: file, reason: openFirst, words: qsTr("rewind") },
+                { id: "seekForward5", menu: "playback", label: qsTr("On 5 Seconds"), shortcut: "Right", enabled: file, reason: openFirst,
+                  words: qsTr("forward skip") },
+                { id: "seekBack60", menu: "playback", label: qsTr("Back a Minute"), shortcut: "Shift+Left", enabled: file, reason: openFirst,
+                  words: qsTr("rewind 60 seconds") },
+                { id: "seekForward60", menu: "playback", label: qsTr("On a Minute"), shortcut: "Shift+Right", enabled: file, reason: openFirst,
+                  words: qsTr("forward skip 60 seconds") },
+                { separator: true, menu: "playback" },
+                { id: "previousChapter", menu: "playback", label: qsTr("Previous Chapter"), shortcut: "PgUp", enabled: chapters,
+                  reason: file ? qsTr("This video has no chapters") : openFirst },
+                { id: "nextChapter", menu: "playback", label: qsTr("Next Chapter"), shortcut: "PgDown", enabled: chapters,
+                  reason: file ? qsTr("This video has no chapters") : openFirst },
+                { id: "nextVideo", menu: "playback", label: qsTr("Next Video"), shortcut: "N", enabled: hasNext, reason: qsTr("Nothing comes next"),
+                  words: qsTr("episode playlist skip") },
+                { id: "autoNext", menu: "playback", label: qsTr("Play the Next One by Itself"), checked: VideoApp.settings.autoNext === true,
+                  words: qsTr("autoplay episode") },
+                { separator: true, menu: "playback" },
+                { id: "previousFrame", menu: "playback", label: qsTr("Back One Frame"), shortcut: ",", enabled: picture, reason: playFirst, words: qsTr("step") },
+                { id: "nextFrame", menu: "playback", label: qsTr("On One Frame"), shortcut: ".", enabled: picture, reason: playFirst, words: qsTr("step") },
+                { id: "markLoop", menu: "playback", label: p.loopA < 0 ? qsTr("Mark A Here") : p.loopB < 0 ? qsTr("Mark B Here") : qsTr("Clear the Loop"),
+                  shortcut: "L", enabled: p.loaded, reason: playFirst, words: qsTr("loop repeat a b") },
+                { separator: true, menu: "playback" },
+                { id: "speed", menu: "playback", label: qsTr("Speed"), enabled: file, reason: openFirst, words: qsTr("faster slower"),
+                  submenu: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((v) => ({ id: "speed:" + v, label: v + "×", checked: Math.abs(p.speed - v) < 0.01 })) },
+                { id: "slower", menu: "playback", label: qsTr("Slower"), shortcut: "[", enabled: file, reason: openFirst, words: qsTr("speed") },
+                { id: "faster", menu: "playback", label: qsTr("Faster"), shortcut: "]", enabled: file, reason: openFirst, words: qsTr("speed") },
+                { id: "normalSpeed", menu: "playback", label: qsTr("Normal Speed"), shortcut: "Backspace", enabled: file, reason: openFirst,
+                  words: qsTr("speed 1×") },
+                { separator: true, menu: "playback" },
+                { id: "private", menu: "playback", label: qsTr("Don’t Remember Where I Stop"), checked: VideoApp.settings["private"] === true,
+                  words: qsTr("privacy history resume") },
+                { id: "forget", menu: "playback", label: qsTr("Forget Where I Stopped in Every Video"), words: qsTr("privacy history clear resume") },
+
+                { id: "mute", menu: "sound", label: qsTr("Mute"), shortcut: "M", checked: p.muted === true, words: qsTr("sound off silence") },
+                { id: "volumeUp", menu: "sound", label: qsTr("Volume Up"), shortcut: "Up", words: qsTr("louder") },
+                { id: "volumeDown", menu: "sound", label: qsTr("Volume Down"), shortcut: "Down", words: qsTr("quieter softer") },
+                { separator: true, menu: "sound" },
+                { id: "device", menu: "sound", label: qsTr("Where the Sound Plays"), enabled: (p.audioDevices || []).length > 0,
+                  reason: qsTr("No sound outputs"), words: qsTr("speakers headphones output"),
+                  submenu: (p.audioDevices || []).map((d, i) => ({ id: "device:" + i, label: d.name === "auto" ? qsTr("Wherever sound goes now") : d.description,
+                                                                   checked: d.name === p.audioDevice })) },
+
+                { id: "cycleSubtitles", menu: "subtitles", label: qsTr("Next Subtitle Track"), shortcut: "V", enabled: subs, reason: noSubs,
+                  words: qsTr("captions language") },
+                { id: "subtitlesOff", menu: "subtitles", label: qsTr("Subtitles Off"), shortcut: "J", checked: subs && p.sid === 0,
+                  enabled: subs, reason: noSubs, words: qsTr("captions hide") },
+                { id: "subtitleTrack", menu: "subtitles", label: qsTr("Subtitle Track"), enabled: subs, reason: noSubs, words: qsTr("captions language"),
+                  submenu: tracks.map((tr) => ({ id: "sub:" + tr.id, label: tr.title, checked: p.sid === tr.id })) },
+                { id: "secondSubtitles", menu: "subtitles", label: qsTr("A Second Language on Top"),
+                  checked: VideoApp.settings.secondSubs === true || p.secondarySid > 0, enabled: tracks.length > 1,
+                  reason: subs ? qsTr("This video has only one subtitle track") : noSubs, words: qsTr("captions two learning") },
+
+                { id: "about", menu: "help", label: qsTr("What Plays, and What Doesn’t"), words: qsTr("formats codecs drm netflix") }]
+        }
+        onTriggered: (id) => root.run(id)
+    }
+    function tipOf(id) { return commands.tipOf(id) }
+    // ⋯ on the control bar: the same entries as the list
     function openMore(from) {
+        const all = commands.collect(true).entries
+        const ids = ["open", "address", "show", "-", "frame", "copy", "-", "private", "forget", "-", "about"]
+        const list = ids.map((id) => id === "-" ? { separator: true } : all.find((e) => e && e.id === id)).filter((e) => !!e)
         const p = from.mapToItem(frame, 0, 0)
-        moreMenu.menuWidth = 260
-        moreMenu.openAt(Math.max(8, p.x - 260 + from.width), p.y - 8 - 11 * 30, [
-            { id: "open", label: qsTr("Open…"), shortcut: "Ctrl+O" },
-            { id: "address", label: qsTr("Open a web address…"), shortcut: "Ctrl+L" },
-            { id: "show", label: qsTr("Show in Files"), enabled: root.hasFile && !player.isWeb },
-            { separator: true },
-            { id: "frame", label: qsTr("Save this frame"), shortcut: "S", enabled: player.loaded && player.hasVideo },
-            { id: "copy", label: qsTr("Copy this frame"), enabled: player.loaded && player.hasVideo },
-            { separator: true },
-            { id: "private", label: qsTr("Don't remember where I stop"), checked: VideoApp.settings["private"] === true },
-            { id: "forget", label: qsTr("Forget where I stopped in every video") },
-            { separator: true },
-            { id: "about", label: qsTr("What plays, and what doesn't") }
-        ])
+        moreMenu.menuWidth = 280
+        moreMenu.openAt(Math.max(8, p.x - 280 + from.width), p.y - 8 - list.length * 30, list)
     }
     function openSpeed(from) {
         const p = from.mapToItem(frame, 0, 0)
@@ -164,50 +278,95 @@ Window {
     function openDevices(from) {
         const p = from.mapToItem(frame, 0, from.height + 4)
         moreMenu.menuWidth = Math.max(240, from.width)
-        moreMenu.openAt(p.x, p.y, player.audioDevices.map((d) => ({ id: "device:" + d.name, label: d.name === "auto" ? qsTr("Wherever sound goes now") : d.description, checked: d.name === player.audioDevice })))
+        moreMenu.openAt(p.x, p.y, player.audioDevices.map((d, i) => ({ id: "device:" + i, label: d.name === "auto" ? qsTr("Wherever sound goes now") : d.description, checked: d.name === player.audioDevice })))
     }
     function run(id) {
         if (id.startsWith("speed:")) { player.setSpeed(parseFloat(id.slice(6))); return }
-        if (id.startsWith("device:")) { player.setAudioDevice(id.slice(7)); return }
+        if (id.startsWith("device:")) { const d = player.audioDevices[Number(id.slice(7))]; if (d) player.setAudioDevice(d.name); return }
+        if (id.startsWith("sub:")) { player.setSubtitleTrack(Number(id.slice(4))); return }
         switch (id) {
         case "open": openSheet.open(); break
         case "address": address.open(); break
         case "show": VideoApp.showInFiles(player.path); break
         case "frame": saveFrame(); break
+        case "saveClip": player.saveClip(); break
+        case "addSubtitleFile": subFiles.open(); break
+        case "carryOn": VideoApp.carryOn(); break
+        case "startOver": VideoApp.startOver(); break
         case "copy": if (player.copyFrame(VideoApp.settings.saveWithSubs !== false)) toast.show(qsTr("Frame copied")); break
+        case "fullScreen": toggleFull(); break
+        case "pip": VideoApp.setPip(!VideoApp.pip); break
+        case "stopPip": player.setPaused(true); VideoApp.setPip(false); break
+        case "subtitlesPane": togglePane("subtitles"); break
+        case "soundPane": togglePane("sound"); break
+        case "loopPane": togglePane("loop"); break
+        case "nextPane": togglePane("next"); break
+        case "picturePane": togglePane("picture"); break
+        case "closePane": pane = ""; break
+        case "playPause": player.togglePause(); showControls(); break
+        case "back10": player.seekBy(-10); showControls(); break
+        case "forward10": player.seekBy(10); showControls(); break
+        case "seekBack5": player.seekBy(-5); showControls(); break
+        case "seekForward5": player.seekBy(5); showControls(); break
+        case "seekBack60": player.seekBy(-60); break
+        case "seekForward60": player.seekBy(60); break
+        case "previousChapter": player.chapterStep(-1); break
+        case "nextChapter": player.chapterStep(1); break
+        case "nextVideo": VideoApp.next(); break
+        case "autoNext": VideoApp.set("autoNext", VideoApp.settings.autoNext !== true); break
+        case "previousFrame": player.frameStep(false); break
+        case "nextFrame": player.frameStep(true); break
+        case "markLoop": player.markLoop(); showControls(); break
+        case "slower": player.setSpeed(Math.max(0.25, player.speed - 0.25)); break
+        case "faster": player.setSpeed(Math.min(4, player.speed + 0.25)); break
+        case "normalSpeed": player.setSpeed(1); break
         case "private": VideoApp.set("private", VideoApp.settings["private"] !== true); break
         case "forget": VideoApp.forgetAll(); toast.show(qsTr("Forgotten: no video remembers where you stopped")); break
+        case "mute": player.toggleMute(); break
+        case "volumeUp": player.setVolume(player.volume + 5); showControls(); break
+        case "volumeDown": player.setVolume(player.volume - 5); showControls(); break
+        case "cycleSubtitles": player.cycleSubtitles(); break
+        case "subtitlesOff": player.setSubtitleTrack(0); break
+        case "secondSubtitles": {
+            const on = !(VideoApp.settings.secondSubs === true || player.secondarySid > 0)
+            VideoApp.set("secondSubs", on)
+            if (on) {
+                const tracks = player.subtitleTracks || []
+                for (let i = 0; i < tracks.length; ++i) if (tracks[i].id !== player.sid) { player.setSecondarySubtitle(tracks[i].id); break }
+            } else player.setSecondarySubtitle(0)
+            break
+        }
         case "about": about.visible = true; break
         }
     }
 
     // ---- keys ---------------------------------------------------------------------------------------
     component Key: Shortcut { enabled: !root.sheetOpen }
-    Key { sequence: "Space"; onActivated: { root.player.togglePause(); root.showControls() } }
+    Key { sequence: "Space"; onActivated: root.run("playPause") }
     Key { sequence: "K"; onActivated: root.player.togglePause() }
-    Key { sequence: "Left"; onActivated: { root.player.seekBy(-5); root.showControls() } }
-    Key { sequence: "Right"; onActivated: { root.player.seekBy(5); root.showControls() } }
-    Key { sequence: "Shift+Left"; onActivated: root.player.seekBy(-60) }
-    Key { sequence: "Shift+Right"; onActivated: root.player.seekBy(60) }
-    Key { sequence: "Up"; onActivated: { root.player.setVolume(root.player.volume + 5); root.showControls() } }
-    Key { sequence: "Down"; onActivated: { root.player.setVolume(root.player.volume - 5); root.showControls() } }
-    Key { sequence: "M"; onActivated: root.player.toggleMute() }
-    Key { sequences: ["F", "F11"]; onActivated: root.toggleFull() }
-    Key { sequence: ","; onActivated: root.player.frameStep(false) }
-    Key { sequence: "."; onActivated: root.player.frameStep(true) }
-    Key { sequence: "L"; onActivated: { root.player.markLoop(); root.showControls() } }
-    Key { sequence: "V"; onActivated: root.player.cycleSubtitles() }
-    Key { sequence: "J"; onActivated: root.player.setSubtitleTrack(0) }
-    Key { sequence: "S"; onActivated: root.saveFrame() }
-    Key { sequence: "P"; onActivated: VideoApp.setPip(!VideoApp.pip) }
-    Key { sequence: "["; onActivated: root.player.setSpeed(Math.max(0.25, root.player.speed - 0.25)) }
-    Key { sequence: "]"; onActivated: root.player.setSpeed(Math.min(4, root.player.speed + 0.25)) }
-    Key { sequence: "Backspace"; onActivated: root.player.setSpeed(1) }
-    Key { sequence: "PgUp"; onActivated: root.player.chapterStep(-1) }
-    Key { sequence: "PgDown"; onActivated: root.player.chapterStep(1) }
-    Key { sequence: "N"; onActivated: VideoApp.next() }
-    Key { sequence: StandardKey.Open; onActivated: openSheet.open() }
-    Key { sequence: "Ctrl+L"; onActivated: address.open() }
+    Key { sequence: "Left"; onActivated: root.run("seekBack5") }
+    Key { sequence: "Right"; onActivated: root.run("seekForward5") }
+    Key { sequence: "Shift+Left"; onActivated: root.run("seekBack60") }
+    Key { sequence: "Shift+Right"; onActivated: root.run("seekForward60") }
+    Key { sequence: "Up"; onActivated: root.run("volumeUp") }
+    Key { sequence: "Down"; onActivated: root.run("volumeDown") }
+    Key { sequence: "M"; onActivated: root.run("mute") }
+    Key { sequences: ["F", "F11"]; onActivated: root.run("fullScreen") }
+    Key { sequence: ","; onActivated: root.run("previousFrame") }
+    Key { sequence: "."; onActivated: root.run("nextFrame") }
+    Key { sequence: "L"; onActivated: root.run("markLoop") }
+    Key { sequence: "V"; onActivated: root.run("cycleSubtitles") }
+    Key { sequence: "J"; onActivated: root.run("subtitlesOff") }
+    Key { sequence: "S"; onActivated: root.run("frame") }
+    Key { sequence: "P"; onActivated: root.run("pip") }
+    Key { sequence: "["; onActivated: root.run("slower") }
+    Key { sequence: "]"; onActivated: root.run("faster") }
+    Key { sequence: "Backspace"; onActivated: root.run("normalSpeed") }
+    Key { sequence: "PgUp"; onActivated: root.run("previousChapter") }
+    Key { sequence: "PgDown"; onActivated: root.run("nextChapter") }
+    Key { sequence: "N"; onActivated: root.run("nextVideo") }
+    Key { sequence: StandardKey.Open; onActivated: root.run("open") }
+    Key { sequence: "Ctrl+L"; onActivated: root.run("address") }
     Shortcut { sequence: "Escape"; onActivated: root.goBack() }
 
     Item {
@@ -222,6 +381,7 @@ Window {
             visible: !root.full
             width: parent.width
             title: root.title
+            commands: commands
             clear: true
             active: root.active || root.demoMode
             maximized: root.maximized
@@ -456,6 +616,7 @@ Window {
     PipWindow {
         id: pipWindow
         player: root.player
+        commands: commands
         demoMode: root.demoMode
         visible: VideoApp.pip
     }

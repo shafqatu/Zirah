@@ -13,10 +13,9 @@ Item {
     property var d: ({})                   // its details from the service
     property rect at: Qt.rect(0, 0, 0, 0)
     property bool loading: false
-    signal edit(var o, var d)
-    signal remove(var o, var d)
-    signal join(string link)
+    signal command(string id)              // deleteEvent, openInContacts, editEvent, joinCall (Main.qml's run)
     signal closed()
+    property var commands: null            // the window's CommandList (the icons' tips)
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     visible: false
@@ -281,23 +280,27 @@ Item {
                 IconBtn {
                     visible: card.isEvent && !card.o.readOnly && !card.loading && !card.d.error
                     icon: "trash"; tip: qsTr("Delete"); width: 30
-                    onClicked: card.remove(card.o, card.d)
+                    command: "deleteEvent"; commands: card.commands
+                    onClicked: card.command(command)
                 }
                 IconBtn {
                     visible: card.o && card.o.kind === "birthday"
                     text: qsTr("Open in Contacts")
-                    onClicked: { Cal.openContact(card.o.person); card.hide() }
+                    command: "openInContacts"
+                    onClicked: card.command(command)
                 }
                 IconBtn {
                     visible: card.isEvent && !card.o.readOnly && !card.loading && !card.d.error
                     text: qsTr("Edit…")
-                    onClicked: card.edit(card.o, card.d)
+                    command: "editEvent"
+                    onClicked: card.command(command)
                 }
                 IconBtn {
                     visible: !!(card.o && card.o.link)
                     primary: true
                     icon: "video"; text: qsTr("Join call")
-                    onClicked: { card.join(card.o.link); card.hide() }
+                    command: "joinCall"
+                    onClicked: card.command(command)
                 }
                 IconBtn {
                     visible: !(card.o && card.o.link)

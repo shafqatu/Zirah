@@ -57,7 +57,7 @@ PageBody {
         }
     }
     buttons: [
-        PushButton { height: 32; text: qsTr("Stop"); onClicked: Check.stop() },
-        PushButton { height: 32; primary: true; text: qsTr("Hide"); onClicked: Check.hide() }
+        PushButton { height: 32; text: qsTr("Stop"); property string command: "stop"; onClicked: Check.stop() },
+        PushButton { height: 32; primary: true; text: qsTr("Hide"); property string command: "hide"; onClicked: Check.hide() }
     ]
 }

@@ -38,10 +38,6 @@ Rectangle {
         k[i] = { x: Math.max(0, Math.min(1, fx)), y: Math.max(0, Math.min(1, fy)) }
         scan.corners = k
     }
-    function wholeGlass() {
-        scan.corners = null
-        scan.paper = "glass"
-    }
 
     Item {
         id: lying
@@ -269,7 +265,8 @@ Rectangle {
                     icon: Icons.corners
                     text: qsTr("Whole glass")
                     enabled: !view.busy && (view.dragged || view.scan.paper !== "glass")
-                    onClicked: view.wholeGlass()
+                    property string command: "wholeGlass"
+                    onClicked: view.win.run(command)
                 }
             }
         }
@@ -279,14 +276,16 @@ Rectangle {
             icon: Icons.rotate
             text: qsTr("Turn")
             enabled: ScanSession.count > 0 && ScanSession.busy === ""
-            onClicked: view.win.turnPage()
+            property string command: "turnRight"
+            onClicked: view.win.run(command)
         }
         PushButton {
             width: parent.width
             icon: Icons.refresh
             text: qsTr("Look again")
             enabled: !view.busy && Scanner.device !== ""
-            onClicked: { view.scan.corners = null; Scanner.runPreview() }
+            property string command: "lookAgain"
+            onClicked: view.win.run(command)
         }
     }
 }

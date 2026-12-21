@@ -24,10 +24,10 @@ StepPage {
           : page.still.startsWith("diary") ? qsTr("The diary may still name files that stayed home. Clear it in Control Panel › Diary.")
           : page.still !== "" ? qsTr("Search may still know names of what stayed home. Rebuild its index in Control Panel › Search.") : Travel.live.unswept ? qsTr("The empty space couldn’t be written over yet. Zirah tries again at your next sign-in.") : "")
     buttons: [
-        PushButton { visible: page.drive && page.just; height: 32; enabled: !page.out; text: page.second ? (page.out ? qsTr("You can unplug them now") : qsTr("Take the drives out")) : page.out ? qsTr("You can unplug it now") : qsTr("Take the drive out"); onClicked: Travel.eject() },
-        PushButton { visible: !page.drive; height: 32; text: qsTr("Fetch a file…"); onClicked: page.win.go("inside") },
-        PushButton { visible: page.just; height: 32; primary: true; icon: TravelLook.icons.power; text: qsTr("Turn off now…"); onClicked: Travel.turnOff() },
-        PushButton { visible: !page.just; height: 32; primary: true; text: qsTr("I’m home…"); onClicked: page.win.go("home") }
+        PushButton { visible: page.drive && page.just; height: 32; enabled: !page.out; text: page.second ? (page.out ? qsTr("You can unplug them now") : qsTr("Take the drives out")) : page.out ? qsTr("You can unplug it now") : qsTr("Take the drive out"); property string command: "takeOut"; onClicked: page.win.run(command) },
+        PushButton { visible: !page.drive; height: 32; text: qsTr("Fetch a file…"); property string command: "fetchFile"; onClicked: page.win.run(command) },
+        PushButton { visible: page.just; height: 32; primary: true; icon: TravelLook.icons.power; text: qsTr("Turn off now…"); property string command: "turnOff"; onClicked: page.win.run(command) },
+        PushButton { visible: !page.just; height: 32; primary: true; text: qsTr("I’m home…"); property string command: "imHome"; onClicked: page.win.run(command) }
     ]
     Component.onCompleted: if (!just) Travel.lookAround()
     Connections { target: Travel; function onEjected() { page.out = true } }

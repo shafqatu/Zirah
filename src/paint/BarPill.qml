@@ -6,6 +6,7 @@ import "PaintIcons.js" as Icons
 Item {
     id: pill
     property string label: ""
+    property string command: ""          // the id it runs in the window's list, if any
     property bool on: false
     property real fontSize: 12
     signal clicked()

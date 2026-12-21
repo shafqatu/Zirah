@@ -25,7 +25,8 @@ Item {
             visible: head.backButton
             anchors.verticalCenter: parent.verticalCenter
             icon: "back"; label: qsTr("Back")
-            onClicked: win.back()
+            command: "back"; commands: win.commandList
+            onClicked: win.run(command)
         }
         Tile {
             visible: head.showTile

@@ -55,6 +55,88 @@ Window {
         function onShow() { win.show(); win.raise(); win.requestActivate() }
     }
 
+    // ---- commands: the pages' buttons, in the menu button's card and the top bar's menus ----
+    // (the week picked in Earlier weeks; the app looked at)
+    readonly property var book: page === "weeks" && pageLoader.item ? pageLoader.item.book || ({}) : ({})
+    function run(id) {
+        const it = Report.lookAt
+        switch (id) {
+        case "back": Report.back(); break
+        case "report": case "weeks": case "how": case "whole": Report.go(id); break
+        case "undo": if (Report.canUndo) Report.undo(); break
+        case "preferences": Weekly.open("page:notifications/weekly"); break
+        case "ask": Report.ask(); break
+        case "openWeek": if (book.key) Report.open(book.key); break
+        case "deleteWeek": if (book.key) Report.askDelete(book.key, book.title); break
+        case "onlyNew":
+            if (Weekly.when !== "every") break
+            Weekly.when = "new"
+            Report.say(qsTr("He writes only when something is new. Control Panel › Notifications changes it back."))
+            break
+        case "backups": Weekly.open("page:backup"); break
+        case "fine": if (page === "look") Report.fine(it.id, it.app, true); break
+        case "block": if (page === "look" && (it.target || "") !== "" && !Report.busy) Report.block(it.key, it.target, !lookBlocked); break
+        case "diary": if (page === "look" && Weekly.diaryPage(it.key || "") !== "") Weekly.open(Weekly.diaryPage(it.key)); break
+        case "putBack": if (page === "look" && Report.wayBack !== "") Weekly.open(Weekly.diaryPage(it.key) + "/back/" + Report.wayBack); break
+        case "networkMonitor": Weekly.open("app:org.zirah.NetworkMonitor"); break
+        }
+    }
+    readonly property bool lookBlocked: (Report.lookAt.target || "") !== "" && Weekly.blocked.includes(Report.lookAt.key + "|" + Report.lookAt.target)
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Weekly Report")
+        helpAbout: "app:org.zirah.WeeklyReport"
+        menus: [commands.stdMenu("edit"), commands.stdMenu("go"), { id: "week", title: qsTr("Week"), icon: WeekLook.icons.calendar }]
+        entries: () => win.commandEntries()
+        onTriggered: (id) => win.run(id)
+    }
+    function commandEntries() {
+        const r = Report.report
+        const has = Object.keys(r).length > 0
+        const it = Report.lookAt
+        const list = [
+            commands.std("undo", { shortcut: "", enabled: Report.canUndo, reason: qsTr("Nothing to undo") }),
+            { menu: "edit", separator: true },
+            commands.std("preferences", { label: qsTr("Weekly Report Settings…"), shortcut: "", words: qsTr("mondays when notifications") }),
+            { id: "back", menu: "go", label: qsTr("Back"), shortcut: "Esc", words: qsTr("return previous") },
+            { menu: "go", separator: true },
+            { id: "report", menu: "go", label: qsTr("The Report"), checked: page === "report" || page === "quiet" || page === "look",
+              enabled: has, reason: qsTr("No report yet"), words: qsTr("this week") },
+            { id: "whole", menu: "go", label: qsTr("The Whole Report"), enabled: page === "quiet", reason: qsTr("Only for a quiet week"),
+              words: qsTr("everything all") },
+            { id: "weeks", menu: "go", label: qsTr("Earlier Weeks"), checked: page === "weeks", words: qsTr("past older history") },
+            { id: "how", menu: "go", label: qsTr("How He Counts"), checked: page === "how", words: qsTr("made records privacy") },
+            { id: "ask", menu: "week", label: Report.answers ? qsTr("Ask About It…") : qsTr("Network Monitor…"), enabled: has,
+              reason: qsTr("No report yet"), words: qsTr("professor question chat") },
+            { id: "openWeek", menu: "week", label: book.label ? qsTr("Open Week %1").arg(book.label) : qsTr("Open Week"), enabled: !!book.key,
+              reason: qsTr("Pick a week in Earlier Weeks first"), words: qsTr("show read") },
+            { id: "deleteWeek", menu: "week", label: qsTr("Delete Week…"), enabled: !!book.key,
+              reason: qsTr("Pick a week in Earlier Weeks first"), words: qsTr("remove forget") },
+            { id: "onlyNew", menu: "week", label: qsTr("Only Write When Something’s New"), checked: Weekly.when === "new",
+              enabled: Weekly.when === "every", reason: Weekly.when === "new" ? qsTr("He does already") : qsTr("He doesn’t write at the moment"),
+              words: qsTr("quiet less often") }
+        ]
+        if (page === "report" && r.files && !r.files.on)
+            list.push({ id: "backups", menu: "week", label: qsTr("Set Up Backups…"), words: qsTr("backup files") })
+        if (page === "look") {
+            const target = (it.target || "") !== ""
+            list.push({ menu: "week", separator: true },
+                      { id: "fine", menu: "week", label: qsTr("It’s Fine, Don’t Bring It Up Again"), words: qsTr("ignore ok") })
+            if (target)
+                list.push({ id: "block", menu: "week", label: lookBlocked ? qsTr("Let It Through Again") : qsTr("Block That One Place"),
+                            enabled: !Report.busy, reason: qsTr("One moment"), words: qsTr("firewall site stop") })
+            else
+                list.push({ id: "networkMonitor", menu: "week", label: qsTr("Open Network Monitor…"), words: qsTr("network sites") })
+            if (Weekly.diaryPage(it.key || "") !== "")
+                list.push({ id: "diary", menu: "week", label: qsTr("See Its Diary"), words: qsTr("locker app history") })
+            if (Report.wayBack !== "")
+                list.push({ id: "putBack", menu: "week", label: qsTr("Put It Back to %1…", "an app; how it was on a day").arg(Report.wayBackDay),
+                            words: qsTr("undo restore earlier") })
+        }
+        return list
+    }
+
     Item {
         anchors.fill: parent
         focus: true
@@ -73,12 +155,14 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
         Panel {
             x: win.t.panelGap; y: titleBar.height + (win.t.titleClear ? 0 : win.t.panelGap)
             width: parent.width - 2 * win.t.panelGap
             height: parent.height - y - win.t.panelGap
             Loader {
+                id: pageLoader
                 anchors.fill: parent
                 focus: true
                 source: ({ report: "ReportPage.qml", look: "LookPage.qml", quiet: "QuietPage.qml", weeks: "WeeksPage.qml", how: "HowPage.qml" })[win.page] || ""

@@ -39,6 +39,7 @@ Item {
             width: parent.width - 24
             primary: true
             text: qsTr("New workflow")
+            property string command: "new"
             onClicked: { const id = Workflows.newWorkflow(""); if (id) Workflows.open(id) }
         }
         Column {

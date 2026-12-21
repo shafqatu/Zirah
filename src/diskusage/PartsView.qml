@@ -16,6 +16,7 @@ Item {
     property var changedKeys: []
     signal eraseAsked(var disk)
     signal restartAsked(var disk)
+    signal commandAsked(string id)           // a button's command: Main.qml's run(id), which comes back to perform(id)
     readonly property var t: Theme.t
     readonly property var c: Theme.c
     readonly property var segs: disk.segments || []
@@ -151,6 +152,82 @@ Item {
     readonly property bool working: jobHere && job.running
     readonly property bool showBA: working || (flow !== "" && preview !== null && !jobHere)
 
+    // ---- the window's Disk menu: what the card beside the parts offers now ----
+    // The card that shows: a change running or done, one being planned, or the picked part's
+    readonly property string card: jobHere ? "job" : flow !== "" ? flow
+                                 : disk.empty ? "empty" : seg.locked ? "locked" : seg.kind === "gap" ? "gap"
+                                 : seg.role === "windows" ? "windows" : seg.role === "files" ? "files" : "part"
+    function commandEntries(shown) {
+        const busy = Parts.job.running
+        const done = jobHere && !job.running && !!job.done
+        const result = done ? mountOf((job.result || {}).path || "") : ""
+        // Why a part's command can't be used now: first the tab, the disk and a change
+        const gate = !shown ? qsTr("Switch to Parts first")
+                   : !disk.path ? (Parts.lookError !== "" ? qsTr("Couldn’t look at the disks") : qsTr("Looking at the disks…"))
+                   : busy ? qsTr("A change is running")
+                   : jobHere ? qsTr("Close the finished change first")
+                   : flow !== "" ? qsTr("Finish or cancel the change first") : ""
+        const one = (id, label, ok, reason, words) => ({ id: id, menu: "disk", label: label, enabled: shown && !!disk.path && ok,
+                                                        reason: gate !== "" ? gate : reason, words: words })
+        const mounts = seg.mounts || []
+        return [
+            one("shrinkWindows", qsTr("Make Windows Smaller…"), card === "windows" && winInfo.canShrink === true && !busy,
+                card === "windows" ? (winInfo.whyNot || qsTr("Not now")) : qsTr("Pick Windows’ part first"), qsTr("shrink resize partition")),
+            one("growFiles", qsTr("Grow Your Files…"),
+                ((card === "files" && disk.roomAfterFiles >= 1e9) || (card === "gap" && seg.afterFiles === true)) && !busy,
+                card === "files" ? qsTr("No empty space right after it") : qsTr("Pick Your files first"), qsTr("extend resize enlarge partition")),
+            one("makeSmaller", qsTr("Make Your Files Smaller…"), card === "files" && disk.rootFs !== "xfs",
+                card === "files" ? qsTr("XFS can’t be made smaller") : qsTr("Pick Your files first"), qsTr("shrink resize partition")),
+            one("makePlace", qsTr("Make a Place for Files…"),
+                (card === "gap" && !disk.removable && !disk.stick && seg.size >= 1e9 && !busy) || (done && job.kind === "shrink-windows"),
+                card !== "gap" ? qsTr("Pick empty space first") : disk.removable || disk.stick ? qsTr("Erase the drive to use all of it") : qsTr("Too small: under 1 GB"),
+                qsTr("new partition create format")),
+            one("setUpDisk", qsTr("Set Up This Disk…"), card === "empty" && !busy, qsTr("Only for an empty disk"), qsTr("format partition new")),
+            { separator: true, menu: "disk" },
+            one("openPart", qsTr("Open in Files"),
+                card === "windows" || card === "files" || (card === "part" && mounts.length > 0) || result !== "",
+                card === "part" ? qsTr("It isn’t open now") : qsTr("Pick a part with files first"), qsTr("mount browse show")),
+            { separator: true, menu: "disk" },
+            // (the steps of Make Your Files Smaller)
+            one("partsBackUp", qsTr("Back Up Now"), card === "smaller", qsTr("Choose Make Your Files Smaller first"), qsTr("backup copy save")),
+            one("recoveryKey", qsTr("Recovery Key"), card === "smaller", qsTr("Choose Make Your Files Smaller first"), qsTr("encryption security center disk lock")),
+            one("restartToStick", qsTr("Restart from the Stick…"), card === "smaller" && stickDisk !== null && !busy,
+                card === "smaller" ? qsTr("Plug in the Zirah USB stick first") : qsTr("Choose Make Your Files Smaller first"), qsTr("usb boot reboot")),
+            { separator: true, menu: "disk" },
+            one("eraseDisk", disk.removable ? qsTr("Erase Drive…") : qsTr("Erase Disk…"), !disk.system && !disk.empty && card !== "job" && flow === "" && !busy,
+                disk.system ? qsTr("Zirah runs from this disk") : qsTr("It’s empty: set it up instead"), qsTr("format wipe delete")) ]
+    }
+    // Runs one (Main.qml's run(id) sends it here): what the card's button does
+    function perform(id) {
+        switch (id) {
+        case "shrinkWindows": start("shrink"); break
+        case "growFiles": start("grow"); break
+        case "makeSmaller": start("smaller"); break
+        case "setUpDisk": start("setup"); break
+        case "makePlace":
+            if (card === "job") {
+                // After Windows got smaller: its freed space
+                const i = segs.findIndex(s => s.role === "windows")
+                const g = segs[i + 1]
+                Parts.clearJob()
+                if (g && g.kind === "gap") { sel = g.key; start("place") } else flow = ""
+            } else start("place")
+            break
+        case "openPart": {
+            const m = seg.mounts || []
+            if (card === "job") { const at = mountOf((job.result || {}).path || ""); if (at !== "") Disk.showInFiles(at) }
+            else if (card === "windows") { if (m.length) Disk.showInFiles(m[0]); else Parts.openReadOnly(seg.path) }
+            else if (card === "files") Disk.showInFiles(Disk.fullPath([]))
+            else if (m.length) Disk.showInFiles(m[0])
+            break
+        }
+        case "partsBackUp": Parts.backUpNow(); break
+        case "recoveryKey": Parts.openSecurity(); break
+        case "restartToStick": if (stickDisk) restartAsked(stickDisk); break
+        case "eraseDisk": eraseAsked(disk); break
+        }
+    }
+
     // ---- small pieces ----
     component Heading: Text {
         color: pv.c.text
@@ -246,6 +323,7 @@ Item {
     // An action: its button, and a word under it on why or how
     component Act: Column {
         id: act
+        property string command: ""          // its id in the window's list (the Disk menu)
         property string text: ""
         property string hint: ""
         property bool enabled: true
@@ -543,7 +621,7 @@ Item {
             Row {
                 visible: !pv.disk.system && !pv.disk.empty && !pv.jobHere && pv.flow === ""
                 spacing: 12
-                PushButton { danger: true; text: pv.disk.removable ? qsTr("Erase drive…") : qsTr("Erase disk…"); enabled: !Parts.job.running; onClicked: pv.eraseAsked(pv.disk) }
+                PushButton { property string command: "eraseDisk"; danger: true; text: pv.disk.removable ? qsTr("Erase drive…") : qsTr("Erase disk…"); enabled: !Parts.job.running; onClicked: pv.commandAsked(command) }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("Everything on it goes; you choose what it becomes.")
@@ -594,19 +672,17 @@ Item {
             Flow {
                 width: parent.width; spacing: 14
                 Act {
+                    command: "shrinkWindows"
                     text: qsTr("Make Windows smaller…")
                     enabled: pv.winInfo.canShrink === true && !Parts.job.running
                     hint: pv.winInfo.canShrink ? qsTr("Up to %1").arg(Parts.size(pv.winInfo.size - Math.max(pv.winInfo.minKeep, pv.winInfo.used + 10e9))) : qsTr("Not now")
-                    onClicked: pv.start("shrink")
+                    onClicked: pv.commandAsked(command)
                 }
                 Act {
+                    command: "openPart"
                     text: qsTr("Open in Files")
                     hint: qsTr("Read-only")
-                    onClicked: {
-                        const m = pv.seg.mounts || []
-                        if (m.length) Disk.showInFiles(m[0])
-                        else Parts.openReadOnly(pv.seg.path)
-                    }
+                    onClicked: pv.commandAsked(command)
                 }
             }
         }
@@ -629,19 +705,21 @@ Item {
             Flow {
                 width: parent.width; spacing: 14
                 Act {
+                    command: "growFiles"
                     text: qsTr("Grow…")
                     enabled: pv.disk.roomAfterFiles >= 1e9 && !Parts.job.running
                     hint: pv.disk.roomAfterFiles >= 1e9 ? qsTr("Into the %1 after it").arg(Parts.size(pv.disk.roomAfterFiles)) : qsTr("No empty space right after it")
-                    onClicked: pv.start("grow")
+                    onClicked: pv.commandAsked(command)
                 }
                 Act {
+                    command: "makeSmaller"
                     text: qsTr("Make smaller…")
                     // XFS (Install Zirah's "Choose my own") only grows
                     enabled: pv.disk.rootFs !== "xfs"
                     hint: pv.disk.rootFs === "xfs" ? qsTr("XFS can’t be made smaller") : qsTr("From the Zirah USB stick")
-                    onClicked: pv.start("smaller")
+                    onClicked: pv.commandAsked(command)
                 }
-                Act { text: qsTr("Open in Files"); onClicked: Disk.showInFiles(Disk.fullPath([])) }
+                Act { command: "openPart"; text: qsTr("Open in Files"); onClicked: pv.commandAsked(command) }
             }
         }
     }
@@ -668,11 +746,12 @@ Item {
             Flow {
                 width: parent.width; spacing: 14
                 Act {
+                    command: "openPart"
                     visible: pc.m.length > 0
                     text: qsTr("Open in Files")
                     readonly property string at: pc.m.length ? pc.m[0].replace(/^\/media\/[^/]+\//, "").replace(/^\/run\/media\/[^/]+\//, "") : ""
                     hint: at !== pv.seg.name ? at : ""
-                    onClicked: Disk.showInFiles(pc.m[0])
+                    onClicked: pv.commandAsked(command)
                 }
                 Text {
                     visible: pc.m.length === 0
@@ -701,18 +780,20 @@ Item {
             Flow {
                 width: parent.width; spacing: 14
                 Act {
+                    command: "growFiles"
                     visible: pv.seg.afterFiles === true
                     primary: true
                     text: qsTr("Grow Your files…")
                     enabled: !Parts.job.running
-                    onClicked: pv.start("grow")
+                    onClicked: pv.commandAsked(command)
                 }
                 Act {
+                    command: "makePlace"
                     visible: !pv.disk.removable && pv.seg.size >= 1e9 && !pv.disk.stick
                     text: qsTr("Make a place for files…")
                     enabled: !Parts.job.running
                     hint: pv.seg.afterFiles ? qsTr("Then Your files can’t grow") : ""
-                    onClicked: pv.start("place")
+                    onClicked: pv.commandAsked(command)
                 }
             }
         }
@@ -727,7 +808,7 @@ Item {
                 Meta { width: parent.width; text: qsTr("No parts and no files") }
             }
             Body { width: parent.width; text: qsTr("Set it up as one place for files or two, encrypted or shared. Nothing is erased: it’s empty.") }
-            Act { primary: true; text: qsTr("Set up this disk…"); enabled: !Parts.job.running; onClicked: pv.start("setup") }
+            Act { command: "setUpDisk"; primary: true; text: qsTr("Set up this disk…"); enabled: !Parts.job.running; onClicked: pv.commandAsked(command) }
         }
     }
 
@@ -975,12 +1056,13 @@ Item {
             Flow {
                 width: parent.width; spacing: 10
                 PushButton {
+                    property string command: "restartToStick"
                     primary: true; text: qsTr("Restart from the stick…")
                     enabled: pv.stickDisk !== null && !Parts.job.running
-                    onClicked: pv.restartAsked(pv.stickDisk)
+                    onClicked: pv.commandAsked(command)
                 }
-                PushButton { text: qsTr("Back up now"); onClicked: Parts.backUpNow() }
-                PushButton { text: qsTr("Recovery key"); onClicked: Parts.openSecurity() }
+                PushButton { property string command: "partsBackUp"; text: qsTr("Back up now"); onClicked: pv.commandAsked(command) }
+                PushButton { property string command: "recoveryKey"; text: qsTr("Recovery key"); onClicked: pv.commandAsked(command) }
                 PushButton { text: qsTr("Cancel"); onClicked: pv.flow = "" }
             }
             Meta {
@@ -1147,21 +1229,18 @@ Item {
                 visible: !pv.job.running
                 width: parent.width; spacing: 10
                 PushButton {
+                    property string command: "openPart"
                     visible: pv.job.done && pv.mountOf((pv.job.result || {}).path || "") !== ""
                     primary: true
                     text: qsTr("Open in Files")
-                    onClicked: Disk.showInFiles(pv.mountOf(pv.job.result.path))
+                    onClicked: pv.commandAsked(command)
                 }
                 PushButton {
+                    property string command: "makePlace"
                     visible: pv.job.done && pv.job.kind === "shrink-windows"
                     primary: true
                     text: qsTr("Make a place for files…")
-                    onClicked: {
-                        const i = pv.segs.findIndex(s => s.role === "windows")
-                        const g = pv.segs[i + 1]
-                        Parts.clearJob()
-                        if (g && g.kind === "gap") { pv.sel = g.key; pv.start("place") } else pv.flow = ""
-                    }
+                    onClicked: pv.commandAsked(command)
                 }
                 PushButton { text: pv.job.error ? qsTr("Close") : qsTr("Done"); onClicked: { Parts.clearJob(); pv.flow = "" } }
             }

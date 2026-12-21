@@ -16,6 +16,6 @@ PageBody {
     Item { Layout.fillHeight: true; Layout.fillWidth: true }
     buttons: [
         PushButton { height: 32; text: qsTr("Close"); onClicked: Check.close() },
-        PushButton { height: 32; primary: true; text: qsTr("Try again"); onClicked: Check.again() }
+        PushButton { height: 32; primary: true; text: qsTr("Try again"); property string command: "again"; onClicked: Check.again() }
     ]
 }

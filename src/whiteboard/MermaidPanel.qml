@@ -21,6 +21,8 @@ Rectangle {
     Accessible.name: qsTr("Mermaid editor")
 
     function focusText() { code.edit.forceActiveFocus() }
+    // Ctrl+Space, and Diagram › Suggest Words: what could come at the cursor
+    function suggest() { code.edit.forceActiveFocus(); code.suggest(true) }
     Connections {
         target: panel.editor
         function onTextChanged() { code.load(panel.editor.text) }

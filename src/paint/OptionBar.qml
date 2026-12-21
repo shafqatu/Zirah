@@ -94,8 +94,9 @@ Item {
             visible: (bar.tool === "brush" || bar.tool === "pencil") && !bar.transforming && (bar.tidyMode || fits)
             anchors.verticalCenter: parent.verticalCenter
             label: qsTr("Tidy shapes")
+            command: "tidy"
             on: bar.s["tidy.on"] === true
-            onClicked: bar.win.toggleTidyPanel()
+            onClicked: bar.win.run(command)
         }
 
         // ---- fill --------------------------------------------------------------------------------------
@@ -204,8 +205,9 @@ Item {
             visible: bar.tool === "adjust"
             anchors.verticalCenter: parent.verticalCenter
             label: qsTr("Before and after")
+            command: "adjust:split"
             on: bar.s["adjust.split"] === true
-            onClicked: PaintApp.set("adjust.split", !on)
+            onClicked: bar.win.run(command)
         }
         BarPill {
             visible: bar.tool === "adjust"
@@ -234,19 +236,21 @@ Item {
             color: Tokens.muted; font.family: Tokens.font; font.pixelSize: Theme.fs(12)
         }
         PushButton {
+            property string command: bar.transforming ? "transformCancel" : "cancelCrop"
             visible: bar.transforming || (bar.tool === "crop" && bar.win.canvas && bar.win.canvas.cropping)
             anchors.verticalCenter: parent.verticalCenter
             height: 28; fontSize: 12
             text: qsTr("Cancel")
-            onClicked: bar.transforming ? bar.win.canvas.finishTransform(false) : bar.win.canvas.cancelCrop()
+            onClicked: bar.win.run(command)
         }
         PushButton {
+            property string command: bar.transforming ? "transformDone" : "applyCrop"
             visible: bar.transforming || (bar.tool === "crop" && bar.win.canvas && bar.win.canvas.cropping)
             anchors.verticalCenter: parent.verticalCenter
             height: 28; fontSize: 12
             primary: true
             text: bar.transforming ? qsTr("Done") : qsTr("Crop")
-            onClicked: bar.transforming ? bar.win.canvas.finishTransform(true) : bar.win.canvas.applyCrop()
+            onClicked: bar.win.run(command)
         }
     }
 
@@ -257,10 +261,11 @@ Item {
         anchors.right: parent.right; anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
         spacing: 10
-        IconButton { path: Icons.plus; label: qsTr("New picture (Ctrl+N)"); onClicked: bar.win.run("new") }
-        IconButton { path: Icons.open; label: qsTr("Open (Ctrl+O)"); onClicked: bar.win.run("open") }
-        IconButton { path: Icons.save; label: qsTr("Save (Ctrl+S)"); onClicked: bar.win.run("save") }
-        IconButton { path: Icons.undo; label: qsTr("Undo (Ctrl+Z)"); enabled: PaintApp.canUndo || bar.transforming; onClicked: bar.win.run("undo") }
-        IconButton { path: Icons.redo; label: qsTr("Redo (Ctrl+Shift+Z)"); enabled: PaintApp.canRedo; onClicked: bar.win.run("redo") }
+        // (their tips: the command's name and key, from the window's list)
+        IconButton { path: Icons.plus; label: qsTr("New picture"); command: "new"; onClicked: bar.win.run(command) }
+        IconButton { path: Icons.open; label: qsTr("Open"); command: "open"; onClicked: bar.win.run(command) }
+        IconButton { path: Icons.save; label: qsTr("Save"); command: "save"; onClicked: bar.win.run(command) }
+        IconButton { path: Icons.undo; label: qsTr("Undo"); command: "undo"; enabled: PaintApp.canUndo || bar.transforming; onClicked: bar.win.run(command) }
+        IconButton { path: Icons.redo; label: qsTr("Redo"); command: "redo"; enabled: PaintApp.canRedo; onClicked: bar.win.run(command) }
     }
 }

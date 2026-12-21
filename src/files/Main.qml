@@ -74,7 +74,9 @@ Window {
     // The guide (GuidePane.qml) takes the details' place
     property bool guideOn: false
     readonly property bool guideShown: guideOn && !sideBySide && cloudPage === "" && versionsPath === ""
-    readonly property bool detailsShown: detailsOn && !guideOn && frame.width >= 860 && !sideBySide && cloudPage === "" && versionsPath === ""
+    // (the pane needs room: in a narrower window Show Details is greyed)
+    readonly property bool detailsRoom: frame.width >= 860
+    readonly property bool detailsShown: detailsOn && !guideOn && detailsRoom && !sideBySide && cloudPage === "" && versionsPath === ""
 
     // ---- tabs: several folders in one window, each with its own history ----
     property var tabs: [({})]
@@ -335,45 +337,47 @@ Window {
             e.accepted = true
             return
         }
+        // The keys of the window's commands (commandEntries() writes them down), here
+        // and not window-wide: only while the files have the keyboard
         if (folder.isApps) {
             // Applications isn't a folder: open, uninstall, search
-            if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (selection.length === 1) openRow(selectedRow) }
-            else if (e.key === Qt.Key_Delete) uninstallSelection()
-            else if (alt && e.key === Qt.Key_Left) folder.back()
-            else if (alt && e.key === Qt.Key_Right) folder.forward()
-            else if (ctrl && e.key === Qt.Key_F) toolbar.focusSearch()
-            else if (ctrl && e.key === Qt.Key_I) detailsOn = !detailsOn
-            else if (e.key === Qt.Key_Escape) setSelection([])
+            if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (selection.length === 1) run("open") }
+            else if (e.key === Qt.Key_Delete) run("uninstall")
+            else if (alt && e.key === Qt.Key_Left) run("back")
+            else if (alt && e.key === Qt.Key_Right) run("forward")
+            else if (ctrl && e.key === Qt.Key_F) run("find")
+            else if (ctrl && e.key === Qt.Key_I) run("details")
+            else if (e.key === Qt.Key_Escape) run("selectNone")
             else if (typeToSelect(e)) return
             else return
             e.accepted = true
             return
         }
-        if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (selection.length === 1) openRow(selectedRow) }
-        else if (e.key === Qt.Key_Delete) trashSelection()
-        else if (e.key === Qt.Key_F2) startRename()
-        else if (e.key === Qt.Key_Backspace || (alt && e.key === Qt.Key_Up)) folder.up()
-        else if (alt && e.key === Qt.Key_Left) folder.back()
-        else if (alt && e.key === Qt.Key_Right) folder.forward()
-        else if (ctrl && e.key === Qt.Key_A) selectAll()
-        else if (ctrl && !shift && e.key === Qt.Key_Z) undo()
-        else if (ctrl && e.key === Qt.Key_T) newTab("")
-        else if (ctrl && e.key === Qt.Key_W) closeTab(tab)
-        else if (ctrl && (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab)) { if (tabs.length > 1) switchTab((tab + (shift || e.key === Qt.Key_Backtab ? tabs.length - 1 : 1)) % tabs.length) }
-        else if (e.key === Qt.Key_F3) toggleSideBySide()
-        else if (ctrl && shift && e.key === Qt.Key_C) run("copypath")
-        else if (ctrl && e.key === Qt.Key_L) toolbar.startPathEdit("")
+        if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { if (selection.length === 1) run("open") }
+        else if (e.key === Qt.Key_Delete) run("trash")
+        else if (e.key === Qt.Key_F2) run("rename")
+        else if (e.key === Qt.Key_Backspace || (alt && e.key === Qt.Key_Up)) run("up")
+        else if (alt && e.key === Qt.Key_Left) run("back")
+        else if (alt && e.key === Qt.Key_Right) run("forward")
+        else if (ctrl && e.key === Qt.Key_A) run("selectAll")
+        else if (ctrl && !shift && e.key === Qt.Key_Z) run("undo")
+        else if (ctrl && e.key === Qt.Key_T) run("newTab")
+        else if (ctrl && e.key === Qt.Key_W) run("close")
+        else if (ctrl && (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab)) { if (tabs.length > 1) run(shift || e.key === Qt.Key_Backtab ? "previousTab" : "nextTab") }
+        else if (e.key === Qt.Key_F3) run("sideBySide")
+        else if (ctrl && shift && e.key === Qt.Key_C) run("copyPath")
+        else if (ctrl && e.key === Qt.Key_L) run("goToPath")
         else if (ctrl && e.key === Qt.Key_C && selection.length) run("copy")
         else if (ctrl && e.key === Qt.Key_X && selection.length && !folder.isTrash) run("cut")
         else if (ctrl && e.key === Qt.Key_V && !folder.isTrash) run("paste")
-        else if (ctrl && e.key === Qt.Key_H) folder.showHidden = !folder.showHidden
-        else if (ctrl && e.key === Qt.Key_F) toolbar.focusSearch()
-        else if (ctrl && e.key === Qt.Key_I) detailsOn = !detailsOn
-        else if (ctrl && e.key === Qt.Key_1) setMode("grid")
-        else if (ctrl && e.key === Qt.Key_2) setMode("list")
-        else if (ctrl && shift && e.key === Qt.Key_N && !folder.isTrash) newFolder()
-        else if (e.key === Qt.Key_Escape) { if (folder.filter) toolbar.clearSearch(); else setSelection([]) }
-        else if (e.key === Qt.Key_Space && !ctrl && !alt && selection.length >= 1) quickLook.show(selection[0])
+        else if (ctrl && e.key === Qt.Key_H) run("hidden")
+        else if (ctrl && e.key === Qt.Key_F) run("find")
+        else if (ctrl && e.key === Qt.Key_I) run("details")
+        else if (ctrl && e.key === Qt.Key_1) run("grid")
+        else if (ctrl && e.key === Qt.Key_2) run("list")
+        else if (ctrl && shift && e.key === Qt.Key_N && !folder.isTrash) run("newFolder")
+        else if (e.key === Qt.Key_Escape) { if (folder.filter) toolbar.clearSearch(); else run("selectNone") }
+        else if (e.key === Qt.Key_Space && !ctrl && !alt && selection.length >= 1) run("quickLook")
         else if (startTyping(e)) return
         else return
         e.accepted = true
@@ -762,7 +766,7 @@ Window {
         const pkg = one && item && item.kind === "pkg"
         const list = [
             { id: "open", label: qsTr("Open"), shortcut: "Enter", enabled: one },
-            { id: "quicklook", label: qsTr("Quick Look"), shortcut: "Space", enabled: one } ]
+            { id: "quickLook", label: qsTr("Quick Look"), shortcut: "Space", enabled: one } ]
         // (a file that's only at a cloud service would have to come down to tell what it is)
         const once = one && item && !item.isDir && ["online", "fetching"].indexOf(item.cloud) < 0 && FileOps.canOpenOnce(selection[0])
         if (one && item && !item.isDir && hasVersions(selection[0])) list.push({ id: "versions", label: qsTr("Older Versions…") })
@@ -770,10 +774,10 @@ Window {
         list.push({ id: "rename", label: one ? qsTr("Rename…") : qsTr("Rename %1 Items…").arg(selection.length), shortcut: "F2" })
         if (pkg) list.splice(1, 0, { id: "install", label: qsTr("Install…") })
         const isDir = one && item && item.isDir
-        if (one && !isDir && !folder.isTrash) list.splice(1, 0, { id: "openwith", label: qsTr("Open With…") })
-        if (isDir) list.splice(1, 0, { id: "newtab", label: qsTr("Open in New Tab") })
+        if (one && !isDir && !folder.isTrash) list.splice(1, 0, { id: "openWith", label: qsTr("Open With…") })
+        if (isDir) list.splice(1, 0, { id: "openInNewTab", label: qsTr("Open in New Tab") })
         if (isDir) list.push({ id: "pin", label: qsTr("Pin to Sidebar") }, { id: "terminal", label: qsTr("Open in Terminal") })
-        if (isDir && FileOps.hasMarkdown(selection[0])) list.push({ id: "readnotes", label: qsTr("Read in Notes") })
+        if (isDir && FileOps.hasMarkdown(selection[0])) list.push({ id: "readInNotes", label: qsTr("Read in Notes") })
         const archive = one && FileOps.isArchive(selection[0])
         if (archive) list.splice(1, 0, { id: "unpack", label: qsTr("Unpack") })
         if (!archive) list.push({ id: "compress", label: selection.length === 1 ? qsTr("Compress to Zip") : qsTr("Compress %1 Items to Zip").arg(selection.length), enabled: !FileOps.busy })
@@ -811,7 +815,7 @@ Window {
         menu.openAt(x, y, list.concat([{ separator: true }], cameFrom, [
             { id: "copy", label: qsTr("Copy"), shortcut: "Ctrl+C" },
             { id: "cut", label: qsTr("Cut"), shortcut: "Ctrl+X" },
-            { id: "copypath", label: selection.length === 1 ? qsTr("Copy Path") : qsTr("Copy Paths"), shortcut: "Ctrl+Shift+C" },
+            { id: "copyPath", label: selection.length === 1 ? qsTr("Copy Path") : qsTr("Copy Paths"), shortcut: "Ctrl+Shift+C" },
             { separator: true },
             { id: "tag", swatches: tagSwatches(selection) },
             { separator: true },
@@ -887,7 +891,7 @@ Window {
     function backgroundMenu(x, y) {
         if (folder.isApps) return
         if (folder.isRecent) {
-            menu.openAt(x, y, [{ id: "clearrecent", label: qsTr("Clear Recent"), enabled: folder.count > 0 },
+            menu.openAt(x, y, [{ id: "clearRecent", label: qsTr("Clear Recent"), enabled: folder.count > 0 },
                                { separator: true },
                                { id: "grid", label: qsTr("As Icons"), shortcut: "Ctrl+1", checked: !win.listMode },
                                { id: "list", label: qsTr("As List"), shortcut: "Ctrl+2", checked: win.listMode }])
@@ -899,10 +903,10 @@ Window {
         }
         const undoEntry = FileOps.undoText ? [{ id: "undo", label: FileOps.undoText, shortcut: "Ctrl+Z", enabled: !FileOps.busy }, { separator: true }] : []
         menu.openAt(x, y, undoEntry.concat([
-            { id: "newfolder", label: qsTr("New Folder"), shortcut: "Ctrl+Shift+N" },
+            { id: "newFolder", label: qsTr("New Folder"), shortcut: "Ctrl+Shift+N" },
             { id: "paste", label: qsTr("Paste"), shortcut: "Ctrl+V", enabled: FileOps.canPaste },
-            { id: "copypath", label: qsTr("Copy Path"), shortcut: "Ctrl+Shift+C" },
-            { id: "gopath", label: qsTr("Go to Path…"), shortcut: "Ctrl+L" },
+            { id: "copyPath", label: qsTr("Copy Path"), shortcut: "Ctrl+Shift+C" },
+            { id: "goToPath", label: qsTr("Go to Path…"), shortcut: "Ctrl+L" },
             { id: "terminalhere", label: qsTr("Open in Terminal") },
             { separator: true },
             { id: "grid", label: qsTr("As Icons"), shortcut: "Ctrl+1", checked: !win.listMode },
@@ -911,23 +915,207 @@ Window {
             { id: "hidden", label: qsTr("Show Hidden Files"), shortcut: "Ctrl+H", checked: folder.showHidden },
             { id: "details", label: qsTr("Show Details"), shortcut: "Ctrl+I", checked: win.detailsOn && !win.guideOn } ]))
     }
-    function sortMenu(x, y) {
+    // The order (the toolbar's Sort and View › Sort By)
+    function sortEntries() {
         const key = prefs.sortKey
-        menu.openAt(x, y, [
-            { id: "sort:name", label: qsTr("Name"), checked: key === "name" },
-            { id: "sort:kind", label: qsTr("Kind"), checked: key === "kind" },
-            { id: "sort:size", label: qsTr("Size"), checked: key === "size" },
-            { id: "sort:modified", label: qsTr("Date Modified"), checked: key === "modified" },
+        const words = qsTr("sort by order")
+        return [
+            { id: "sort:name", label: qsTr("Name"), checked: key === "name", words: words },
+            { id: "sort:kind", label: qsTr("Kind"), checked: key === "kind", words: words },
+            { id: "sort:size", label: qsTr("Size"), checked: key === "size", words: words },
+            { id: "sort:modified", label: qsTr("Date Modified"), checked: key === "modified", words: words },
             { separator: true },
-            { id: "order:asc", label: key === "modified" ? qsTr("Oldest First") : key === "size" ? qsTr("Smallest First") : qsTr("A to Z"), checked: !prefs.sortDescending },
-            { id: "order:desc", label: key === "modified" ? qsTr("Newest First") : key === "size" ? qsTr("Largest First") : qsTr("Z to A"), checked: prefs.sortDescending } ])
+            { id: "order:asc", label: key === "modified" ? qsTr("Oldest First") : key === "size" ? qsTr("Smallest First") : qsTr("A to Z"), checked: !prefs.sortDescending, words: words },
+            { id: "order:desc", label: key === "modified" ? qsTr("Newest First") : key === "size" ? qsTr("Largest First") : qsTr("Z to A"), checked: prefs.sortDescending, words: words } ]
     }
+    function sortMenu(x, y) { menu.openAt(x, y, sortEntries()) }
     function sortBy(key) {
         // Clicking the current column turns the order round
         if (prefs.sortKey === key) prefs.sortDescending = !prefs.sortDescending
         else { prefs.sortKey = key; prefs.sortDescending = key === "modified" || key === "size" }
     }
+    // ---- the window's commands (src/ui/CommandList.qml): the menu button's
+    // card (F10), the top bar's menus, the toolbar's More and the check all read
+    // this one list, as things are now. Its keys stay where they were (viewKey:
+    // while the files have the keyboard); here they're written down.
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Files")
+        helpAbout: "app:org.zirah.Files"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go")]
+        entries: () => win.commandEntries()
+        onTriggered: (id) => win.run(id)
+    }
+    // An icon button's tip (HoverTip, ToolButton.qml): its command's name and keys
+    function tipOf(id) { return commands.tipOf(id) }
+
+    // The sidebar's places, in its order (Go)
+    function goPlaces() {
+        return FileOps.places.filter(p => p.section === "places").concat(FileOps.pins, FileOps.macFolders, FileOps.places.filter(p => p.section === "other"))
+    }
+    // The drive this folder is on (File › Eject, Format…)
+    function folderDrive() {
+        for (const d of FileOps.drives) if (d.path && (folder.path === d.path || folder.path.startsWith(d.path + "/"))) return d
+        return null
+    }
+    function inMenu(menu, list) { return list.map(e => Object.assign({ menu: menu }, e)) }
+    function commandEntries() {
+        if (versionsPath !== "" && versionsView.item) return versionsView.item.commandEntries()
+        if (sideBySide && sidesLoader.item) return sideEntries()
+        const n = selection.length, one = n === 1
+        const item = one && selectedRow >= 0 ? folder.itemAt(selectedRow) : null
+        const isDir = !!item && item.isDir === true
+        const isFile = !!item && !item.isDir
+        const apps = folder.isApps, trash = folder.isTrash, recent = folder.isRecent
+        const plain = !apps && !trash
+        const canMake = plain && folder.path.startsWith("/")
+        const online = (p) => ["online", "fetching"].indexOf((folder.itemAt(folder.indexOfPath(p)) || {}).cloud) >= 0
+        const local = isFile && !online(selection[0])
+        const some = qsTr("Select something first"), oneItem = qsTr("Select one item first"), oneFile = qsTr("Select one file first")
+        const drive = folderDrive()
+        const busy = FileOps.busy
+
+        // ---- File ----
+        const file = [
+            { id: "newTab", label: qsTr("New Tab"), shortcut: "Ctrl+T", words: qsTr("another folder") },
+            { id: "newFolder", label: qsTr("New Folder"), shortcut: "Ctrl+Shift+N", enabled: canMake, reason: qsTr("Folders can’t be made here"), words: qsTr("make create directory") },
+            { separator: true },
+            commands.std("open", { label: qsTr("Open"), shortcut: "Enter", enabled: one && !trash, reason: trash ? qsTr("Put it back to open it") : oneItem, words: qsTr("start launch") }),
+            { id: "openWith", label: qsTr("Open With…"), enabled: isFile && plain, reason: oneFile, words: qsTr("another app program") },
+            { id: "openInNewTab", label: qsTr("Open in New Tab"), enabled: isDir && plain, reason: qsTr("Select a folder first") },
+            { id: "once", label: qsTr("Open Just This Once"), enabled: local && plain && FileOps.canOpenOnce(selection[0]), reason: qsTr("Select a file on this computer first"), words: qsTr("throw away disposable safe") },
+            { id: "quickLook", label: qsTr("Quick Look"), shortcut: "Space", enabled: n > 0 && !apps, reason: some, words: qsTr("preview peek") },
+            { separator: true },
+            { id: "openInTerminal", label: qsTr("Open in Terminal"), enabled: (isDir && plain) || canMake, reason: qsTr("This place has no folder to open"), words: qsTr("shell command line console") },
+            { id: "readInNotes", label: qsTr("Read in Notes"), enabled: isDir && plain && FileOps.hasMarkdown(selection[0]), reason: qsTr("Select a folder with Markdown files"), words: qsTr("markdown book") },
+            { id: "reveal", label: qsTr("Show in Folder"), enabled: !!item && !!item.where, reason: qsTr("Only for search results and Recent"), words: qsTr("enclosing where") },
+            { id: "versions", label: qsTr("Older Versions…"), enabled: isFile && hasVersions(selection[0]), reason: qsTr("Only files in your Home folder have older versions"), words: qsTr("history backup restore") },
+            { id: "origin", label: qsTr("Where It Came From…"), enabled: isFile && FileOps.cameFrom(selection[0]).known, reason: qsTr("Select a downloaded file"), words: qsTr("origin source download internet") },
+            { separator: true },
+            { id: "install", label: qsTr("Install…"), enabled: one && !!item && item.kind === "pkg", reason: qsTr("Select a software package"), words: qsTr("package deb rpm appimage") },
+            { id: "unpack", label: qsTr("Unpack"), enabled: one && plain && FileOps.isArchive(selection[0]), reason: qsTr("Select an archive"), words: qsTr("extract unzip archive") },
+            { id: "compress", label: n > 1 ? qsTr("Compress %1 Items to Zip").arg(n) : qsTr("Compress to Zip"), enabled: n > 0 && plain && !busy && !(one && FileOps.isArchive(selection[0])), reason: busy ? qsTr("Wait for the copy to finish") : some, words: qsTr("zip archive pack") },
+            { id: "nearby", label: qsTr("Send to a Nearby Device…"), enabled: n > 0 && plain && folder.path.startsWith("/"), reason: some, words: qsTr("share phone localsend") },
+            { id: "wallpaper", label: qsTr("Set as Wallpaper"), enabled: one && /\.(jpe?g|png|webp)$/i.test(selection[0]), reason: qsTr("Select a picture"), words: qsTr("background desktop") } ]
+        if (FileOps.canCheckViruses())
+            file.push({ id: "viruses", label: qsTr("Check for Viruses"), enabled: n > 0 && !apps && !selection.slice(0, 300).some(online), reason: some, words: qsTr("scan malware antivirus") })
+        // Workflows › (Zirah Workflows): the ones asked for these files (the right-click menu asks), and a new one
+        const flowFiles = n && plain ? FileWorkflows.filesFor(selection) : []
+        const asked = flowFiles.length > 0 && flowFiles.join("\n") === workflowFiles.join("\n") && !FileWorkflows.asking
+        const flows = (asked ? FileWorkflows.list : []).map(w => ({ id: "wf:" + w.id, label: w.name }))
+        if (flows.length) flows.push({ separator: true })
+        flows.push({ id: "newWorkflow", label: qsTr("New Workflow from These…"), enabled: flowFiles.length > 0, reason: qsTr("Select files first") })
+        file.push({ id: "workflows", label: qsTr("Workflows"), enabled: flowFiles.length > 0, reason: qsTr("Select files first"), words: qsTr("automation automate"), submenu: flows })
+        file.push({ separator: true },
+                  { id: "rename", label: n > 1 ? qsTr("Rename %1 Items…").arg(n) : qsTr("Rename…"), shortcut: "F2", enabled: n > 0 && plain, reason: some, words: qsTr("name change") },
+                  { id: "pin", label: qsTr("Pin to Sidebar"), enabled: isDir && plain, reason: qsTr("Select a folder first"), words: qsTr("favourite bookmark") })
+        if (apps) file.push({ id: "uninstall", label: qsTr("Uninstall…"), shortcut: "Del", enabled: one, reason: qsTr("Select an app first"), words: qsTr("remove delete") })
+        else if (trash) file.push({ id: "restore", label: qsTr("Put Back"), enabled: n > 0, reason: qsTr("Select something in the Trash"), words: qsTr("restore undelete") },
+                                  { id: "delete", label: qsTr("Delete for Good…"), shortcut: "Del", enabled: n > 0, reason: qsTr("Select something in the Trash") })
+        else file.push({ id: "trash", shortcut: "Del", enabled: n > 0, reason: some, words: qsTr("delete remove bin"),
+                         label: inCloud ? (cloudDrive.bin === "none" ? qsTr("Delete…") : qsTr("Delete (to %1’s Bin)…").arg(cloudDrive.label))
+                              : FileOps.hasNoTrash(folder.path) ? qsTr("Delete for Good…") : qsTr("Move to Trash") })
+        file.push({ id: "empty", label: qsTr("Empty Trash…"), enabled: !FileOps.trashEmpty, reason: qsTr("The Trash is empty"), words: qsTr("bin delete") })
+        if (recent) file.push({ id: "clearRecent", label: qsTr("Clear Recent"), enabled: folder.count > 0, reason: qsTr("Recent is empty"), words: qsTr("history forget") })
+        file.push({ separator: true },
+                  { id: "connectServer", label: qsTr("Connect to Server…"), words: qsTr("network share smb sftp") },
+                  { id: "ejectDrive", label: drive ? qsTr("Eject “%1”").arg(drive.name) : qsTr("Eject"), enabled: !!drive && !drive.busy && drive.drive !== "",
+                    reason: !drive ? qsTr("Open a drive first") : qsTr("The drive is busy"), words: qsTr("unmount usb stick remove safely") },
+                  { id: "formatDrive", label: drive ? qsTr("Format “%1”…").arg(drive.name) : qsTr("Format…"), enabled: !!drive && !drive.busy && drive.canFormat === true,
+                    reason: !drive ? qsTr("Open a drive first") : drive.busy ? qsTr("The drive is busy") : qsTr("This drive can’t be formatted"), words: qsTr("erase wipe") })
+        // Cloud drives (src/clouds)
+        if (Clouds.drives.length) {
+            const kept = inCloud && one ? Clouds.keptFor(selection[0]) : ({})
+            const inOne = inCloud && one
+            file.push({ separator: true })
+            if (inCloud) file.push(
+                { id: "cloud:keep", label: qsTr("Keep on This Computer"), enabled: inOne && isDir && kept.path === undefined, reason: qsTr("Select a folder that isn’t kept here"), words: qsTr("offline download") },
+                { id: "cloud:unkeep", label: qsTr("Stop Keeping (Free Up Space)"), enabled: inOne && isDir && kept.path !== undefined && cloudDrive.mount + "/" + kept.path === selection[0], reason: qsTr("Select a folder kept here"), words: qsTr("online only") },
+                { id: "cloud:share", label: qsTr("Share a Link…"), enabled: inOne && cloudDrive.canShare === true, reason: inOne ? qsTr("%1 doesn’t share links").arg(cloudDrive.label) : oneItem },
+                { id: "cloud:web", label: qsTr("Open on the Web"), enabled: inOne, reason: oneItem, words: qsTr("browser site") },
+                { id: "cloudSync", label: qsTr("Look for Changes Now"), enabled: cloudDrive.mounted === true, reason: qsTr("The drive isn’t open"), words: qsTr("sync refresh") })
+            file.push({ id: "cloudPause", label: Clouds.paused ? qsTr("Resume Uploads") : qsTr("Pause Uploads"), words: qsTr("cloud sync") },
+                      { id: "cloudAccounts", label: qsTr("Cloud Accounts…"), words: qsTr("online accounts sign in") },
+                      { id: "addCloud", label: qsTr("Add a Cloud Drive…"), words: qsTr("google drive onedrive nextcloud") })
+        }
+        file.push({ separator: true }, commands.std("close", { label: qsTr("Close Tab"), words: qsTr("quit") }))
+
+        // ---- Edit ----
+        const tagsNow = n > 0 && plain ? FileOps.tagsOf(selection) : []
+        const edit = [
+            commands.std("undo", { label: FileOps.undoText !== "" ? FileOps.undoText : qsTr("Undo"), enabled: FileOps.undoText !== "" && !busy,
+                                   reason: FileOps.undoText !== "" ? qsTr("Wait for the copy to finish") : qsTr("Nothing to undo") }),
+            { separator: true },
+            commands.std("cut", { enabled: n > 0 && plain, reason: trash ? qsTr("Put it back first") : some, words: qsTr("move clipboard") }),
+            commands.std("copy", { enabled: n > 0 && !apps, reason: some }),
+            commands.std("paste", { enabled: canMake && FileOps.canPaste, reason: canMake ? qsTr("Copy or cut something first") : qsTr("Nothing can be pasted here") }),
+            { id: "copyPath", label: n > 1 ? qsTr("Copy Paths") : qsTr("Copy Path"), shortcut: "Ctrl+Shift+C", enabled: (n > 0 && !apps) || toolbar.canEditPath, reason: some, words: qsTr("location address clipboard") },
+            { id: "copyFolderPath", label: qsTr("Copy This Folder’s Path"), enabled: toolbar.canEditPath, reason: qsTr("This place has no path"), words: qsTr("location address clipboard") },
+            { separator: true },
+            commands.std("selectAll", { enabled: folder.count > 0 && !apps, reason: qsTr("Nothing to select here") }),
+            { id: "selectNone", label: qsTr("Select None"), shortcut: "Esc", enabled: n > 0, reason: qsTr("Nothing is selected"), words: qsTr("deselect clear") },
+            { separator: true },
+            { id: "tags", label: qsTr("Tags"), enabled: n > 0 && plain, reason: some, words: qsTr("colour color label"),
+              submenu: FileOps.tagColors.map(c => ({ id: "tag:" + c.key, label: c.label, checked: tagsNow.indexOf(c.key) >= 0, enabled: n > 0 && plain, words: qsTr("tag colour") })) },
+            { separator: true },
+            commands.std("find", { words: qsTr("search look for") }) ]
+        if (Meaning.on) edit.push({ id: "similar", label: qsTr("Find Similar"), enabled: local && (Meaning.pictures || !/\.(jpe?g|png|webp|gif|heic|avif|bmp|tiff?)$/i.test(selection[0])),
+                                    reason: qsTr("Select a file on this computer first"), words: qsTr("meaning like this") })
+
+        // ---- View ----
+        const view = [
+            { id: "grid", label: qsTr("As Icons"), shortcut: "Ctrl+1", checked: !listMode, words: qsTr("grid thumbnails") },
+            { id: "list", label: qsTr("As List"), shortcut: "Ctrl+2", checked: listMode, words: qsTr("rows columns") },
+            { separator: true },
+            { id: "sort", label: qsTr("Sort By"), enabled: !apps, reason: qsTr("Applications keep their own order"), words: qsTr("order arrange"), submenu: sortEntries() },
+            { id: "hidden", label: qsTr("Show Hidden Files"), shortcut: "Ctrl+H", checked: folder.showHidden, words: qsTr("dot files") },
+            { separator: true },
+            { id: "details", label: qsTr("Show Details"), shortcut: "Ctrl+I", checked: detailsOn && !guideOn, enabled: detailsRoom,
+              reason: qsTr("Make the window wider to see details"), words: qsTr("info information properties inspector pane") },
+            { id: "guide", label: qsTr("Guide"), checked: guideOn, words: qsTr("help professor what can I do") },
+            { id: "sideBySide", label: qsTr("Side by Side"), shortcut: "F3", checked: false, words: qsTr("two folders dual pane compare server") } ]
+
+        // ---- Go ----
+        const go = [
+            { id: "back", label: qsTr("Back"), shortcut: "Alt+Left", enabled: folder.canGoBack, reason: qsTr("Nothing to go back to"), words: qsTr("previous") },
+            { id: "forward", label: qsTr("Forward"), shortcut: "Alt+Right", enabled: folder.canGoForward, reason: qsTr("Nothing to go forward to"), words: qsTr("next") },
+            { id: "up", label: qsTr("Enclosing Folder"), shortcut: "Alt+Up", enabled: folder.canGoUp && !apps, reason: qsTr("Already at the top"), words: qsTr("up parent") },
+            { id: "goToPath", label: qsTr("Go to Path…"), shortcut: "Ctrl+L", enabled: toolbar.canEditPath, reason: qsTr("Not in the Trash, Recent, Network or Applications"), words: qsTr("location address type") },
+            { separator: true } ]
+        goPlaces().forEach((p, i) => go.push({ id: "place:" + i, label: p.label, checked: cloudPage === "" && folder.path === p.path }))
+        if (FileOps.drives.length)
+            go.push({ id: "drives", label: qsTr("Drives"), words: qsTr("usb stick disk"),
+                      submenu: FileOps.drives.map((d, i) => ({ id: "openDrive:" + i, label: d.name, enabled: !d.busy, reason: qsTr("The drive is busy"), checked: !!d.path && folder.path === d.path })) })
+        if (Clouds.drives.length) {
+            const list = [{ id: "allDrives", label: qsTr("All Cloud Drives"), checked: cloudPage === "all" }, { separator: true }]
+            Clouds.drives.forEach((d, i) => list.push({ id: "openCloud:" + i, label: d.name, enabled: d.on === true && d.mounted === true, reason: qsTr("The drive isn’t open") }))
+            go.push({ id: "clouds", label: qsTr("Cloud Drives"), words: qsTr("google drive onedrive nextcloud"), submenu: list },
+                    { id: "cloudBin", label: qsTr("Recently Deleted"), enabled: inCloud, reason: qsTr("Open a cloud drive first"), words: qsTr("cloud bin trash") })
+        }
+        go.push({ separator: true },
+                { id: "nextTab", label: qsTr("Next Tab"), shortcut: "Ctrl+Tab", enabled: tabs.length > 1, reason: qsTr("Only one tab is open") },
+                { id: "previousTab", label: qsTr("Previous Tab"), shortcut: "Ctrl+Shift+Tab", enabled: tabs.length > 1, reason: qsTr("Only one tab is open") })
+
+        return inMenu("file", file).concat(inMenu("edit", edit), inMenu("view", view), inMenu("go", go))
+    }
+    // Side by side: the side the keyboard is in (SideFolder.qml), and the window's own
+    function sideEntries() {
+        const sides = sidesLoader.item
+        return sides.now.commandEntries().concat(
+            inMenu("file", [{ separator: true }, { id: "connectServer", label: qsTr("Connect to Server…"), words: qsTr("network share smb sftp") }]),
+            inMenu("edit", [{ separator: true }, commands.std("undo", { label: FileOps.undoText !== "" ? FileOps.undoText : qsTr("Undo"), enabled: FileOps.undoText !== "" && !FileOps.busy,
+                                                                        reason: FileOps.undoText !== "" ? qsTr("Wait for the copy to finish") : qsTr("Nothing to undo") })]),
+            inMenu("view", [{ separator: true },
+                            { id: "sort", label: qsTr("Sort By"), words: qsTr("order arrange"), submenu: sortEntries() },
+                            { id: "sideBySide", label: qsTr("Side by Side"), shortcut: "F3", checked: true, words: qsTr("one folder two folders dual pane") }]))
+    }
+
     function run(id) {
+        // (the names these had before, which tests and the right-click menus may still use)
+        const was = { newfolder: "newFolder", copypath: "copyPath", openwith: "openWith", quicklook: "quickLook", gopath: "goToPath",
+                      newtab: "openInNewTab", readnotes: "readInNotes", clearrecent: "clearRecent" }
+        if (was[id]) id = was[id]
         if (id.startsWith("size:")) { const s = id.slice(5).split("x"); win.width = s[0]; win.height = s[1]; return }   // (tests)
         if (id.startsWith("side:")) { if (sideBySide) sidesLoader.item.run(id.slice(5)); return }
         if (id.startsWith("sides:")) {   // (tests: "sides:RIGHT", this folder and that one side by side)
@@ -935,6 +1123,7 @@ Window {
             sidesLoader.item.rightPane.show(id.slice(6))
             return
         }
+        if (id.startsWith("versions:")) { if (versionsView.item) versionsView.item.run(id.slice(9)); return }
         if (id.startsWith("sort:")) { prefs.sortKey = id.slice(5); return }
         if (id.startsWith("crumb:")) { toolbar.clearSearch(); folder.path = id.slice(6); return }
         if (id.startsWith("drive:")) { driveAction(id, menuDrive); return }
@@ -946,6 +1135,19 @@ Window {
         if (id.startsWith("cloudpage:")) { showCloudPage(id.slice(10)); return }   // (tests: "cloudpage:all", "cloudpage:bin:<id>")
         if (id.startsWith("tag:")) { toggleTag(id.slice(4)); return }
         if (id.startsWith("wf:")) { const why = FileWorkflows.run(id.slice(3), workflowFiles); if (why) toast(why); return }
+        // Go's places, drives and cloud drives, by their place in the sidebar's lists
+        if (id.startsWith("place:")) {
+            const p = goPlaces()[Number(id.slice(6))]
+            if (p) { cloudPage = ""; toolbar.clearSearch(); folder.path = p.path; focusView() }
+            return
+        }
+        if (id.startsWith("openDrive:")) {
+            const d = FileOps.drives[Number(id.slice(10))]
+            if (d && d.state === "blank") formatDrive(d)
+            else if (d) driveAction("drive:open", d)
+            return
+        }
+        if (id.startsWith("openCloud:")) { const d = Clouds.drives[Number(id.slice(10))]; if (d && d.mounted) openCloud(d.mount); return }
         switch (id) {
         case "open": openRow(selectedRow); break
         case "viruses": { const why = FileOps.checkForViruses(selection); if (why) toast(why); break }
@@ -954,9 +1156,6 @@ Window {
         case "menu": itemMenu(600, 90); break        // (for tests)
         case "reveal": showInFolder(selection[0]); break
         case "versions": showVersions(selection[0], ""); break
-        case "versions:put": if (versionsView.item) versionsView.item.old.putBack(); break        // (these three for tests)
-        case "versions:first": if (versionsView.item) versionsView.item.old.index = 0; break
-        case "versions:now": if (versionsView.item) versionsView.item.old.index = 999; break
         case "rename": startRename(); break
         case "copy": FileOps.copy(selection); toast(selection.length === 1 ? qsTr("Copied. Paste it into another folder.") : qsTr("%1 items copied.").arg(selection.length)); break
         case "cut": FileOps.cut(selection); toast(qsTr("Ready to move. Paste it into another folder.")); break
@@ -965,36 +1164,60 @@ Window {
         case "restore": restoreSelection(); break
         case "delete": deleteSelection(); break
         case "empty": emptyTrash(); break
-        case "newfolder": newFolder(); break
-        case "gopath": toolbar.startPathEdit(""); break
+        case "newFolder": newFolder(); break
+        case "goToPath": toolbar.startPathEdit(""); break
         case "undo": undo(); break
         case "unpack": { const why = FileOps.unpack(selection[0]); if (why) toast(why); break }
         case "compress": { const why = FileOps.compress(selection); if (why) toast(why); break }
-        case "openwith": openWith.ask(selection[0]); break
+        case "openWith": openWith.ask(selection[0]); break
         case "similar": Meaning.findSimilar(selection[0]); break
         case "nearby": { const why = FileOps.sendNearby(selection); if (why) toast(why); break }
         case "wf-new": { const why = FileWorkflows.create(workflowFiles); if (why) toast(why); break }
-        case "newtab": newTab(selection[0]); break
+        case "newWorkflow": { const why = FileWorkflows.create(FileWorkflows.filesFor(selection)); if (why) toast(why); break }
+        case "openInNewTab": newTab(selection[0]); break
         case "pin": { const why = FileOps.pin(selection[0]); toast(why || qsTr("Pinned to the sidebar.")); break }
         case "terminal": { const why = FileOps.openInTerminal(selection[0]); if (why) toast(why); break }
-        case "readnotes": { const why = FileOps.readInNotes(selection[0]); if (why) toast(why); break }
+        case "readInNotes": { const why = FileOps.readInNotes(selection[0]); if (why) toast(why); break }
         case "terminalhere": { const why = FileOps.openInTerminal(folder.path); if (why) toast(why); break }
-        case "clearrecent": FileOps.clearRecent(); folder.refresh(); toast(qsTr("Recent is cleared.")); break
+        case "openInTerminal": run(selection.length === 1 && (folder.itemAt(selectedRow) || {}).isDir ? "terminal" : "terminalhere"); break
+        case "clearRecent": FileOps.clearRecent(); folder.refresh(); toast(qsTr("Recent is cleared.")); break
         case "unpin": { if (menuPlace) { const why = FileOps.unpin(menuPlace.path); if (why) toast(why) } break }
         case "placeterminal": { if (menuPlace) { const why = FileOps.openInTerminal(menuPlace.path); if (why) toast(why) } break }
-        case "quicklook": if (selection.length) quickLook.show(selection[0]); break
-        case "copypath": copyPaths(selection.length && !folder.isApps ? selection : (toolbar.canEditPath ? [folder.path] : [])); break
+        case "quickLook": if (selection.length) quickLook.show(selection[0]); break
+        case "copyPath": copyPaths(selection.length && !folder.isApps ? selection : (toolbar.canEditPath ? [folder.path] : [])); break
+        case "copyFolderPath": if (toolbar.canEditPath) copyPaths([folder.path]); break
         case "paste": FileOps.paste(folder.path); break
         case "hidden": folder.showHidden = !folder.showHidden; break
         case "uninstall": uninstallSelection(); break
         case "install": installPackages(selection); break
-        case "details": guideOn = false; detailsOn = !detailsOn; break
-        case "guide": guideOn = true; break
+        // (the guide has the details' place: Details takes it back)
+        case "details": if (guideOn) { guideOn = false; detailsOn = true } else detailsOn = !detailsOn; break
+        case "guide": guideOn = !guideOn; break
         case "guide:0": case "guide:1": case "guide:2": guideOn = true; guidePane.show(Number(id.slice(6))); break   // (tests)
         case "grid": setMode("grid"); break
         case "list": setMode("list"); break
         case "order:asc": prefs.sortDescending = false; break
         case "order:desc": prefs.sortDescending = true; break
+        case "newTab": newTab(""); break
+        case "close": closeTab(tab); break
+        case "nextTab": if (tabs.length > 1) switchTab((tab + 1) % tabs.length); break
+        case "previousTab": if (tabs.length > 1) switchTab((tab + tabs.length - 1) % tabs.length); break
+        case "selectAll": selectAll(); break
+        case "selectNone": setSelection([]); break
+        case "back": folder.back(); break
+        case "forward": folder.forward(); break
+        case "up": folder.up(); break
+        case "find": toolbar.focusSearch(); break
+        case "sideBySide": toggleSideBySide(); break
+        case "connectServer": connectToServer(""); break
+        case "ejectDrive": { const d = folderDrive(); if (d) ejectDrive(d); break }
+        case "formatDrive": { const d = folderDrive(); if (d) formatDrive(d); break }
+        case "allDrives": showCloudPage("all"); break
+        case "cloudBin": if (inCloud) showCloudPage("bin:" + cloudDrive.id); break
+        case "cloudSync": if (inCloud) cloudDriveAction("clouddrive:sync", cloudDrive); break
+        case "cloudPause": cloudDriveAction("clouddrive:pause", ({})); break
+        case "cloudAccounts": cloudDriveAction("clouddrive:accounts", ({})); break
+        case "addCloud": { const why = Clouds.openAccounts("add"); if (why) toast(why); break }
         }
     }
 
@@ -1014,6 +1237,7 @@ Window {
             active: win.active
             maximized: win.maximized
             radius: win.radius
+            commands: commands
             onCloseClicked: win.close()
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
@@ -1050,6 +1274,7 @@ Window {
                 width: parent.width
                 host: win
                 folder: folder
+                commands: commands
                 onEscapePressed: win.focusView()
             }
 

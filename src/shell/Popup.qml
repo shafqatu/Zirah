@@ -62,6 +62,8 @@ Window {
     // its own edge otherwise, as always
     property bool placed: false
     function placeUnder() {
+        // (a panel hung under something it knows better says so: the app's menus under a title, AppMenu.qml)
+        if (page && page.placesItself === true) return
         const p = Shell.barPlace(name)
         const fresh = p.at !== undefined && Date.now() - p.at < 2000
         if (fresh && (p.zone === "start" || p.zone === "middle")) {

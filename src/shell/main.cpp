@@ -12,6 +12,7 @@
 #include "diary.h"
 #include "emoji.h"
 #include "keysheet.h"
+#include "appcommands.h"
 #include "lookup.h"
 #include "typing.h"
 #include "activation.h"
@@ -266,6 +267,8 @@ static void takePicture()
     const QString open = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_OPEN");
     const QString typed = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_TYPE");
     QTimer::singleShot(600, [open, typed] {
+        // (first) The app menu's card with an app's list (appcommands.h): a file of the app's answer
+        if (const QString list = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_COMMANDS"); !list.isEmpty()) AppCommands::create(nullptr, nullptr)->sample(list);
         // (the made-up notifications first, so a panel opened next has them)
         if (const QString notify = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_NOTIFY"); !notify.isEmpty() && NotificationServer::instance())
             NotificationServer::instance()->sample(notify);

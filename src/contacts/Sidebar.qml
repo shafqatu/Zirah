@@ -93,6 +93,7 @@ Item {
                 primary: true
                 icon: "plus"
                 text: qsTr("New contact")
+                command: "newContact"
                 fontSize: 12.5
                 onClicked: side.newContact()
             }

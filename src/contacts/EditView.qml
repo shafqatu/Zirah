@@ -18,6 +18,7 @@ Item {
     signal done(string uid)
     signal cancelled()
     signal toast(string text)
+    signal command(string id)          // its links and buttons go through Main.qml's run, which comes back to act()
     readonly property var t: Theme.t
     readonly property bool fresh: !card.uid
     readonly property var writable: books.filter(b => !b.readOnly)
@@ -91,6 +92,25 @@ Item {
     onCardChanged: if (loadedFor !== (card.uid || "")) { loadedFor = card.uid || ""; load() }
     Component.onCompleted: if (loadedFor === "-") { loadedFor = card.uid || ""; load() }
 
+    // The editor's commands (Main.qml's list: Edit and Insert)
+    function act(id) {
+        switch (id) {
+        case "save": if (!saving) save(); break
+        case "cancelEdit": cancelled(); break
+        case "insertPhone": phones.append({ label: phones.count ? "work" : "mobile", value: "", pref: false }); break
+        case "insertEmail": emails.append({ label: emails.count ? "work" : "home", value: "", pref: false }); break
+        case "insertAddress": addresses.append({ label: "home", value: "", pref: false }); break
+        case "insertUrl": urls.append({ label: "web", value: "", pref: false }); break
+        case "insertBirthday": showBirthday = true; break
+        case "insertNickname": showNickname = true; break
+        case "insertNote": showNote = true; break
+        case "choosePicture":
+            fileDialog.openIn("open", Contacts.lastFolder, "", (path) => edit.choosePicture(path), ["jpg", "jpeg", "png", "webp", "gif", "bmp"])
+            break
+        case "takePicture": Contacts.takePicture(card.name || ""); break
+        case "removePicture": photoState = photoState === "remove" ? "keep" : "remove"; break
+        }
+    }
     function choosePicture(path) {
         const data = Pim.readPicture(path)
         const s = data ? Contacts.pictureSize(data) : {}
@@ -264,13 +284,15 @@ Item {
                     IconBtn {
                         width: edit.box
                         icon: "photo"; text: qsTr("Choose a picture…")
-                        onClicked: edit.fileDialog.openIn("open", Contacts.lastFolder, "", (path) => edit.choosePicture(path), ["jpg", "jpeg", "png", "webp", "gif", "bmp"])
+                        command: "choosePicture"
+                        onClicked: edit.command(command)
                     }
                     // Zirah Camera's one-picture sheet: Contacts gets only the picture kept
                     IconBtn {
                         width: edit.box
                         icon: "photo"; text: qsTr("Take one…")
-                        onClicked: Contacts.takePicture(edit.card.name || "")
+                        command: "takePicture"
+                        onClicked: edit.command(command)
                     }
                     Connections {
                         target: Contacts
@@ -283,7 +305,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         text: qsTr("Remove picture")
                         color: Look.tone("bad").ink; font.family: edit.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: edit.photoState = "remove" }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: edit.command("removePicture") }
                         Accessible.role: Accessible.Button
                         Accessible.name: text
                     }
@@ -293,7 +315,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                         text: qsTr("Put it back")
                         color: Look.accent; font.family: edit.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: edit.photoState = "keep" }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: edit.command("removePicture") }
                     }
                 }
 
@@ -421,9 +443,9 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
                                         const k = addLink.modelData.k
-                                        if (k === "phone") phones.append({ label: phones.count ? "work" : "mobile", value: "", pref: false })
-                                        else if (k === "email") emails.append({ label: emails.count ? "work" : "home", value: "", pref: false })
-                                        else if (k === "address") addresses.append({ label: "home", value: "", pref: false })
+                                        if (k === "phone") edit.command("insertPhone")
+                                        else if (k === "email") edit.command("insertEmail")
+                                        else if (k === "address") edit.command("insertAddress")
                                         else {
                                             const p = addLink.mapToItem(edit.menu, 0, addLink.height + 4)
                                             edit.menu.menuWidth = 180
@@ -519,8 +541,8 @@ Item {
                     id: buttons
                     anchors.right: parent.right
                     spacing: 8
-                    IconBtn { text: qsTr("Cancel"); onClicked: edit.cancelled() }
-                    IconBtn { text: edit.saving ? qsTr("Saving…") : qsTr("Save"); primary: true; enabled: !edit.saving; onClicked: edit.save() }
+                    IconBtn { text: qsTr("Cancel"); command: "cancelEdit"; onClicked: edit.command(command) }
+                    IconBtn { text: edit.saving ? qsTr("Saving…") : qsTr("Save"); command: "save"; primary: true; enabled: !edit.saving; onClicked: edit.command(command) }
                 }
             }
         }
@@ -539,12 +561,12 @@ Item {
         target: edit.menu
         function onChosen(id) {
             if (id.startsWith("label:") && edit.labelDone) { edit.labelDone(id.slice(6)); edit.labelDone = null }
-            else if (id === "more:birthday") edit.showBirthday = true
-            else if (id === "more:nickname") edit.showNickname = true
-            else if (id === "more:note") edit.showNote = true
-            else if (id === "more:url") urls.append({ label: "web", value: "", pref: false })
+            else if (id === "more:birthday") edit.command("insertBirthday")
+            else if (id === "more:nickname") edit.command("insertNickname")
+            else if (id === "more:note") edit.command("insertNote")
+            else if (id === "more:url") edit.command("insertUrl")
         }
     }
-    Shortcut { sequence: "Ctrl+S"; enabled: edit.visible; onActivated: edit.save() }
-    Keys.onEscapePressed: cancelled()
+    Shortcut { sequence: "Ctrl+S"; enabled: edit.visible; onActivated: edit.command("save") }
+    Keys.onEscapePressed: edit.command("cancelEdit")
 }

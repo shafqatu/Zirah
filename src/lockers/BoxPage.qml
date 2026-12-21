@@ -45,6 +45,8 @@ Item {
     // What it finds gets the room: the field goes to the top, the list under it
     property bool asked: false
     function find() { asked = true; Boxes.findPackages(pkgField.text) }
+    // Edit › Find Software in the Box (and the Find button): the words typed, or the field to type them in
+    function findSoftware() { if (pkgField.text.trim() !== "") find(); else pkgField.input.forceActiveFocus() }
     readonly property bool foundSome: asked && !Boxes.finding && Boxes.foundCount > 0
     onFoundSomeChanged: if (foundSome) Qt.callLater(() => {
         asked = false
@@ -89,10 +91,10 @@ Item {
         showTile: true; box: true; letter: page.row.letter || "?"; hue: page.row.hue || "#64748B"
         title: page.name
         sub: qsTr("%1 · Linux box · %2").arg(page.row.system || page.row.image || "").arg(page.row.running ? qsTr("running for %1").arg(page.row.since) : qsTr("stopped"))
-        PushButton { text: qsTr("Terminal in it"); onClicked: win.boxTerminal(page.name) }
-        PushButton { text: qsTr("Diary"); onClicked: Boxes.openDiary(page.name) }
-        PushButton { text: page.row.running ? qsTr("Stop") : qsTr("Start"); onClicked: page.row.running ? Lockers.stop(page.name) : Lockers.start(page.name) }
-        PushButton { text: qsTr("Remove…"); danger: true; onClicked: win.askRemove(page.row) }
+        PushButton { text: qsTr("Terminal in it"); readonly property string command: "terminal"; onClicked: win.run(command) }
+        PushButton { text: qsTr("Diary"); readonly property string command: "diary"; onClicked: win.run(command) }
+        PushButton { text: page.row.running ? qsTr("Stop") : qsTr("Start"); readonly property string command: page.row.running ? "stop" : "start"; onClicked: win.run(command) }
+        PushButton { text: qsTr("Remove…"); danger: true; readonly property string command: "remove"; onClicked: win.run(command) }
     }
 
     // Tabs: its apps (and the rest of the page), its copies in Zirah Backup
@@ -105,10 +107,11 @@ Item {
             height: parent.height
             spacing: 4
             Repeater {
-                model: [["overview", qsTr("Apps")], ["copies", qsTr("Copies")]]
+                model: [["overview", qsTr("Apps")], ["copies", qsTr("Copies", "Lockers: the saved copies (backups) of a locker")]]
                 delegate: Item {
                     required property var modelData
                     readonly property bool on: win.tab === modelData[0] || (modelData[0] === "overview" && win.tab !== "copies")
+                    readonly property string command: win.tabIds[modelData[0]]
                     width: tabText.implicitWidth + 24; height: parent.height
                     Text {
                         id: tabText
@@ -118,7 +121,7 @@ Item {
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: parent.on ? Font.DemiBold : Font.Normal
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: parent.on ? Look.accent : "transparent" }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.tab = modelData[0] }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run(parent.command) }
                     Accessible.role: Accessible.PageTab; Accessible.name: modelData[1]
                 }
             }
@@ -200,7 +203,7 @@ Item {
                                 }
                                 Text { width: parent.width; wrapMode: Text.Wrap; text: page.cmds.count > 0 || BoxCommands.reading || page.row.running ? qsTr("Found when you type them. Nothing to add here.") : qsTr("Start the box once, and they are found."); color: Theme.c.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5) }
                             }
-                            PushButton { id: seeThem; anchors.verticalCenter: parent.verticalCenter; text: qsTr("See them"); fontSize: 12; enabled: page.cmds.count > 0; onClicked: { BoxCommands.show = "all"; win.go("commands") } }
+                            PushButton { id: seeThem; anchors.verticalCenter: parent.verticalCenter; text: qsTr("See them"); fontSize: 12; enabled: page.cmds.count > 0; onClicked: { BoxCommands.show = "all"; win.run("goCommands") } }
                         }
                         Flow {
                             visible: page.cmds.chosen !== undefined && page.cmds.chosen.length > 0
@@ -300,7 +303,7 @@ Item {
                 Row {
                     spacing: 8
                     Field { id: pkgField; width: leftCol.width - findButton.width - 8; placeholder: qsTr("A program or package, such as freecad"); onAccepted: if (findButton.enabled) page.find() }
-                    PushButton { id: findButton; text: qsTr("Find"); enabled: Boxes.packageManager !== "" && page.row.running === true; onClicked: page.find() }
+                    PushButton { id: findButton; text: qsTr("Find"); enabled: Boxes.packageManager !== "" && page.row.running === true; readonly property string command: "findSoftware"; onClicked: win.run(command) }
                 }
                 Rectangle {
                     id: logCard
@@ -487,7 +490,8 @@ Item {
                                 text: qsTr("Open in Files")
                                 color: Look.accent; font.family: Theme.t.font; font.pixelSize: Theme.fs(12)
                                 Accessible.role: Accessible.Button; Accessible.name: qsTr("Open in Files")
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally("file://" + (page.row.boxHome || Boxes.homeOf(page.name))) }
+                                readonly property string command: "openBoxHome"
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run(parent.command) }
                             }
                         }
                     }

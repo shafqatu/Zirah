@@ -29,15 +29,16 @@ Item {
     PageHeader {
         id: head
         x: 18; y: 14; width: parent.width - 36
-        title: qsTr("Copies")
+        title: qsTr("Copies", "Lockers: the saved copies (backups) of a locker")
         sub: page.job.id ? qsTr("Lockers kept in Zirah Backup by the job “%1” in Zirah Jobs").arg(page.job.name)
                          : qsTr("Lockers kept in Zirah Backup: make a job to keep them every night")
         PushButton {
             text: qsTr("Back up now")
             enabled: !Copies.busy && page.backUpList().length > 0 && Copies.problem === ""
-            onClicked: Copies.backUpNow(page.backUpList())
+            readonly property string command: "backUpNow"
+            onClicked: win.run(command)
         }
-        PushButton { text: page.job.id ? qsTr("Open in Jobs") : qsTr("Schedule…"); primary: true; onClicked: Copies.openJob() }
+        PushButton { text: page.job.id ? qsTr("Open in Jobs") : qsTr("Schedule…"); primary: true; readonly property string command: "scheduleBackup"; onClicked: win.run(command) }
     }
 
     Flickable {
@@ -201,7 +202,8 @@ Item {
                     anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("Control Panel › Backup")
                     color: Look.accent; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Copies.openBackupSettings() }
+                    readonly property string command: "backupSettings"
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run(parent.command) }
                 }
             }
 

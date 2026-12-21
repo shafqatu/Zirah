@@ -3,12 +3,15 @@ import Zirah.Ui
 
 // A secondary button with a line icon, a label or both (the design's Undo,
 // Copy text, Pin, Copy, Send). checkable ones show the selection colour
-// while on; `menu` adds the little down arrow.
+// while on; `menu` adds the little down arrow. A button that runs a command
+// of its window's list (`command`) names it and its keys in the tip, the
+// window's tipOf(id) asked only while the tip shows (then words and all).
 Item {
     id: button
     property string icon: ""
     property string text: ""
     property string tip: text
+    property string command: ""
     property bool checked: false
     property bool menu: false
     property bool enabled: true
@@ -93,15 +96,23 @@ Item {
         onClicked: button.clicked()
     }
     Glass {
+        id: tipCard
         kind: "menu"
-        visible: !button.labelled && mouse.containsMouse && tipTimer.done && button.tip !== ""
+        readonly property bool showing: mouse.containsMouse && tipTimer.done
+        readonly property string words: {
+            if (!showing) return ""
+            const w = button.Window.window
+            const own = button.command !== "" && w && typeof w.tipOf === "function" ? w.tipOf(button.command) : ""
+            return own !== "" ? own : (button.labelled ? "" : button.tip)
+        }
+        visible: showing && words !== ""
         z: 50
         x: (parent.width - width) / 2; y: parent.height + 8
         width: tipText.implicitWidth + 16; height: tipText.implicitHeight + 8
         Text {
             id: tipText
             anchors.centerIn: parent
-            text: button.tip
+            text: tipCard.words
             color: button.t.text; font.family: button.t.font; font.pixelSize: Theme.fs(12)
         }
     }

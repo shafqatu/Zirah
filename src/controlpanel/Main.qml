@@ -129,10 +129,57 @@ Window {
     function toast(text) { message = text; toastTimer.restart() }
     Timer { id: toastTimer; interval: 6000; onTriggered: win.message = "" }
 
-    Shortcut { sequence: "Ctrl+F"; onActivated: { win.goHome(); home.focusSearch() } }
+    // ---- every command in one list (src/ui/CommandList.qml): the menu button and F10,
+    // the top bar's menus, search and the check. Pages keep their own buttons for now.
+    function run(id) {
+        // (an id has no "/": "go.security:viruses" is Security Center › Viruses)
+        if (id.startsWith("go.")) { open(id.slice(3).replace(":", "/")); return }
+        switch (id) {
+        case "find": goHome(); home.focusSearch(); break
+        case "showGrid": showGrid(); break
+        case "showList": showList(); break
+        case "back": back(); break
+        case "home": goHome(); break
+        }
+    }
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Control Panel")
+        appId: "org.zirah.ControlPanel"
+        helpAbout: win.helpFor              // as F1: the page's own help on a page
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"), commands.stdMenu("tools")]
+        entries: () => win.commandEntries()
+        onTriggered: (id) => win.run(id)
+    }
+    function commandEntries() {
+        const list = [
+            commands.std("find", { label: qsTr("Search the Control Panel"), words: qsTr("find look for settings") }),
+            { id: "showGrid", menu: "view", label: qsTr("Grid"), checked: page === "", words: qsTr("tiles everything") },
+            { id: "showList", menu: "view", label: qsTr("List"), checked: page !== "", words: qsTr("sidebar") },
+            { id: "back", menu: "go", label: qsTr("Back"), shortcut: "Alt+Left", enabled: page !== "" || trail.length > 0, reason: qsTr("Nothing to go back to") },
+            { id: "home", menu: "go", label: qsTr("All Settings"), shortcut: "Alt+Home", enabled: page !== "", reason: qsTr("All settings are showing"), words: qsTr("home grid everything") },
+            { separator: true, menu: "go" }
+        ]
+        // Go: every page, in its group, and the pages inside them after a line;
+        // the tools with a window of their own are in Tools
+        const entry = (it) => ({ id: "go." + it.id.replace("/", ":"), label: it.label, checked: it.id.indexOf("/") > 0 ? place === it.id : page === it.id,
+                                 words: Items.keywords[it.id] || it.words || "" })
+        Items.groups.forEach((g, n) => {
+            const sub = Items.items.filter(it => it.group === g && !it.app).map(entry)
+            const parts = Items.parts.filter(it => it.group === g).map(entry)
+            if (parts.length) sub.push({ separator: true }, ...parts)
+            list.push({ id: "group" + n, menu: "go", label: Items.groupName(g), submenu: sub })
+        })
+        for (const it of Items.items) if (it.app) list.push(Object.assign(entry(it), { menu: "tools", checked: undefined }))
+        return list
+    }
+
+    Shortcut { sequence: "Ctrl+F"; onActivated: win.run("find") }
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Alt+Home"; onActivated: win.goHome() }
-    Shortcut { sequences: ["Alt+Left", "Back"]; enabled: win.page !== "" || win.trail.length > 0; onActivated: win.back() }
+    Shortcut { sequence: "Alt+Home"; onActivated: win.run("home") }
+    Shortcut { sequences: ["Alt+Left", "Back"]; enabled: win.page !== "" || win.trail.length > 0; onActivated: win.run("back") }
     // A sheet over the page (NetSheet, FirmwareSheet, DiskDialog…) is closed by Esc,
     // unless it's in the middle of something (its close() knows); without one, back
     function topSheet() {
@@ -166,6 +213,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
             // Back, beside the window buttons, on a page
             readonly property color ink: clear && win.t.titleClear ? win.t.winText : win.t.toolText
             leading: TitlePill {
@@ -175,7 +223,8 @@ Window {
                     ink: titleBar.ink
                     icon: "M15 6l-6 6l6 6"; lineWidth: 2.2
                     label: qsTr("Back (Alt+Left)")
-                    onClicked: win.back()
+                    command: "back"; commands: commands
+                    onClicked: win.run("back")
                 }
             }
             // The grid or the list, at the right
@@ -188,23 +237,25 @@ Window {
                     icon: "M4.5 4.5h6v6h-6z M13.5 4.5h6v6h-6z M4.5 13.5h6v6h-6z M13.5 13.5h6v6h-6z"
                     lineWidth: 1.9
                     label: qsTr("Grid")
+                    command: "showGrid"; commands: commands
                     checkable: true; checked: win.page === ""
-                    onClicked: win.showGrid()
+                    onClicked: win.run("showGrid")
                 }
                 TitleTool {
                     ink: titleBar.ink
                     icon: "M9 6h11 M9 12h11 M9 18h11 M4.5 6h.01 M4.5 12h.01 M4.5 18h.01"
                     lineWidth: 2.1
                     label: qsTr("List")
+                    command: "showList"; commands: commands
                     checkable: true; checked: win.page !== ""
-                    onClicked: win.showList()
+                    onClicked: win.run("showList")
                 }
             }
         }
         // The mouse's back button, anywhere in the window
         TapHandler {
             acceptedButtons: Qt.BackButton
-            onTapped: win.back()
+            onTapped: win.run("back")
         }
 
         Panel {

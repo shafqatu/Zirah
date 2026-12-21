@@ -14,9 +14,7 @@ FocusScope {
     signal opened(int index)
     signal pickToggled(string path)
     signal pickRange(int from, int to)
-    signal convertPicked()
-    signal comparePicked()
-    signal printPicked()
+    signal action(string id)             // a command of the window's list
 
     Row {
         id: head
@@ -37,13 +35,14 @@ FocusScope {
             delegate: PillButton {
                 required property var modelData
                 text: modelData.t + (PicturesApp.folder.sortBy === modelData.id ? (PicturesApp.folder.descending ? " ↓" : " ↑") : "")
+                command: "sort:" + modelData.id
                 on: PicturesApp.folder.sortBy === modelData.id
-                onClicked: PicturesApp.setSort(modelData.id)
+                onClicked: grid.action(command)
             }
         }
         PillSep {}
-        PillButton { path: Icons.ic.zoomOut; label: qsTr("Smaller tiles"); onClicked: grid.tile = Math.max(96, grid.tile - 30) }
-        PillButton { path: Icons.ic.zoomIn; label: qsTr("Bigger tiles"); onClicked: grid.tile = Math.min(300, grid.tile + 30) }
+        PillButton { path: Icons.ic.zoomOut; label: qsTr("Smaller tiles"); command: "smallerTiles"; onClicked: grid.action(command) }
+        PillButton { path: Icons.ic.zoomIn; label: qsTr("Bigger tiles"); command: "biggerTiles"; onClicked: grid.action(command) }
     }
 
     GridView {
@@ -137,10 +136,10 @@ FocusScope {
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 10
         Text { anchors.verticalCenter: parent.verticalCenter; text: "  " + qsTr("%n picked", "", grid.picked.length) + "  "; font.family: Tokens.font; font.pixelSize: Theme.fs(12); font.weight: Font.DemiBold; color: Tokens.pillInk }
         PillSep {}
-        PillButton { path: Icons.ic.compare; text: qsTr("Compare"); label: qsTr("Compare"); enabled: grid.picked.length >= 2 && grid.picked.length <= 4; onClicked: grid.comparePicked() }
-        PillButton { path: Icons.ic.export; text: qsTr("Convert…"); label: qsTr("Convert…"); onClicked: grid.convertPicked() }
-        PillButton { path: Icons.ic.print; text: qsTr("Print…"); label: qsTr("Print…"); onClicked: grid.printPicked() }
+        PillButton { path: Icons.ic.compare; text: qsTr("Compare"); label: qsTr("Compare"); command: "compare"; enabled: grid.picked.length >= 2 && grid.picked.length <= 4; onClicked: grid.action(command) }
+        PillButton { path: Icons.ic.export; text: qsTr("Convert…"); label: qsTr("Convert…"); command: "convert"; onClicked: grid.action(command) }
+        PillButton { path: Icons.ic.print; text: qsTr("Print…"); label: qsTr("Print…"); command: "print"; onClicked: grid.action(command) }
         PillSep {}
-        PillButton { path: Icons.ic.close; label: qsTr("Pick none"); onClicked: grid.picked = [] }
+        PillButton { path: Icons.ic.close; label: qsTr("Pick none"); command: "pickNone"; onClicked: grid.action(command) }
     }
 }

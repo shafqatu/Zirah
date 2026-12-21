@@ -61,26 +61,173 @@ Window {
         function onFlashed() { picture.flash() }
     }
 
+    // ---- commands: one list (CommandList.qml) for the menu button, F10, the top bar and the check ----
+    // What can be done with a code that was read: CodePanel.qml's buttons (l), and
+    // Edit's entries (m, the same in Title Case)
+    function codeActions(kind) {
+        const copy = (l, m) => ({ a: "copy", l: l, m: m })
+        return ({
+            wifi: [{ a: "join", l: qsTr("Join…"), m: qsTr("Join…"), p: true }],
+            url: [{ a: "open", l: qsTr("Open in Firefox"), m: qsTr("Open in Firefox"), p: true },
+                  { a: "copyAddress", l: qsTr("Copy the address"), m: qsTr("Copy the Address") }],
+            contact: [{ a: "contact", l: qsTr("Add to Contacts…"), m: qsTr("Add to Contacts…"), p: true }, copy(qsTr("Copy as text"), qsTr("Copy as Text"))],
+            event: [{ a: "event", l: qsTr("Add to Calendar…"), m: qsTr("Add to Calendar…"), p: true }, copy(qsTr("Copy as text"), qsTr("Copy as Text"))],
+            email: [{ a: "mail", l: qsTr("Write in Mail…"), m: qsTr("Write in Mail…"), p: true }, copy(qsTr("Copy the address"), qsTr("Copy the Address"))],
+            place: [{ a: "map", l: qsTr("Show on a map in Firefox"), m: qsTr("Show on a Map in Firefox"), p: true },
+                    copy(qsTr("Copy the place"), qsTr("Copy the Place"))],
+            secret: [Object.assign(copy(qsTr("Copy the secret"), qsTr("Copy the Secret")), { p: true })]
+        })[kind] || [Object.assign(copy(qsTr("Copy"), qsTr("Copy")), { p: true })]
+    }
+    CommandList {
+        id: commands
+        window: root
+        appName: qsTr("Camera")
+        helpAbout: "app:org.zirah.Camera"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"),
+                { id: "camera", title: qsTr("Camera"), icon: "M4 8h3l2-3h6l2 3h3v11H4z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" }]
+        entries: () => {
+            const mode = CameraApp.mode
+            const live = CameraApp.state === "live"
+            const cam = CameraApp.state
+            const notLive = cam === "off" ? qsTr("The camera is off") : cam === "none" ? qsTr("No camera is connected") : qsTr("The camera isn’t ready")
+            const last = CameraApp.shots.last
+            const hasCode = CameraApp.code.kind !== undefined
+            const counting = CameraApp.countdown > 0
+            const rec = CameraApp.recording
+            const filming = qsTr("Only while filming")
+            const list = []
+            // File
+            if (root.taking)
+                list.push({ id: "cancelTake", menu: "file", label: qsTr("Cancel"), shortcut: "Esc", words: qsTr("close contacts") })
+            list.push(
+                { id: "openLast", menu: "file", label: qsTr("Open the Last Shot"), enabled: last.path !== undefined, reason: qsTr("No photos yet"),
+                  words: qsTr("photo picture video pictures") },
+                { id: "showLast", menu: "file", label: qsTr("Show the Last Shot in Files"), enabled: last.path !== undefined, reason: qsTr("No photos yet"),
+                  words: qsTr("folder") })
+            if (!root.taking) list.push(
+                { id: "readPicture", menu: "file", label: qsTr("Read a Code from a Picture"), enabled: mode === "qr", reason: qsTr("Only in QR code mode"),
+                  words: qsTr("qr barcode drop file") })
+            list.push({ separator: true, menu: "file" },
+                { id: "openPrivacy", menu: "file", label: qsTr("Open Privacy…"), enabled: cam === "off", reason: qsTr("The camera is on"),
+                  words: qsTr("turn on camera control panel") },
+                { id: "tryAgain", menu: "file", label: qsTr("Try Again"), enabled: cam === "error", reason: qsTr("The camera works"),
+                  words: qsTr("retry restart") })
+            // Edit: what a code holds
+            if (!root.taking) {
+                const acts = root.codeActions(hasCode ? CameraApp.code.kind : "")
+                for (const a of acts)
+                    list.push({ id: "code:" + a.a, menu: "edit", label: a.m, enabled: hasCode,
+                                reason: qsTr("Point the camera at a code first"), words: qsTr("qr code") })
+                list.push({ id: "dismissCode", menu: "edit", label: qsTr("Not Now"), shortcut: "Esc", enabled: hasCode,
+                            reason: qsTr("Point the camera at a code first"), words: qsTr("qr code dismiss close") })
+            }
+            // View
+            if (!root.taking) list.push(
+                { id: "grid", menu: "view", label: qsTr("Grid"), shortcut: "G", checked: CameraApp.grid, enabled: mode !== "qr",
+                  reason: qsTr("Not in QR code mode"), words: qsTr("thirds lines") },
+                { id: "flip", menu: "view", label: qsTr("Flip"), shortcut: "F", checked: CameraApp.flip, enabled: mode === "photo" || mode === "video",
+                  reason: qsTr("Only for photos and films"), words: qsTr("mirror turn round") },
+                { id: "light", menu: "view", label: qsTr("Screen Light"), checked: mode === "mirror", enabled: mode === "qr" || mode === "mirror",
+                  reason: qsTr("Only in QR code and Mirror"), words: qsTr("light your face") })
+            // Camera
+            const shutterLabel = mode === "video" && !root.taking ? (rec ? qsTr("Stop Filming") : qsTr("Start Filming"))
+                               : counting ? qsTr("Stop the Timer") : qsTr("Take a Photo")
+            list.push(
+                { id: "shutter", menu: "camera", label: shutterLabel, shortcut: "Space",
+                  enabled: root.taking || (live && mode !== "qr" && mode !== "mirror"),
+                  reason: !live ? notLive : mode === "qr" ? qsTr("QR code mode reads codes by itself") : qsTr("Mirror takes no photos"),
+                  words: qsTr("shutter photo picture record film video") })
+            if (!root.taking) list.push(
+                { id: "pauseFilming", menu: "camera", label: CameraApp.paused ? qsTr("Go On Filming") : qsTr("Pause Filming"), enabled: rec,
+                  reason: filming, words: qsTr("resume") },
+                { id: "takePhoto", menu: "camera", label: qsTr("Take a Photo While Filming"), enabled: rec, reason: filming, words: qsTr("still") },
+                { separator: true, menu: "camera" },
+                { id: "modePhoto", menu: "camera", label: qsTr("Photo"), shortcut: "P", checked: mode === "photo", words: qsTr("mode picture") },
+                { id: "modeVideo", menu: "camera", label: qsTr("Video"), shortcut: "V", checked: mode === "video", words: qsTr("mode film record") },
+                { id: "modeQr", menu: "camera", label: qsTr("QR Code"), shortcut: "Q", checked: mode === "qr", words: qsTr("mode barcode scan read") },
+                { id: "modeMirror", menu: "camera", label: qsTr("Mirror"), shortcut: "M", checked: mode === "mirror", words: qsTr("mode look") })
+            list.push({ separator: true, menu: "camera" },
+                { id: "timer", menu: "camera", label: qsTr("Timer"), shortcut: "T", enabled: root.taking || mode === "photo", reason: qsTr("Only for photos"),
+                  words: qsTr("delay countdown self"),
+                  submenu: [{ id: "timer:0", label: qsTr("Off"), checked: CameraApp.timer === 0 },
+                            { id: "timer:3", label: qsTr("3 Seconds"), checked: CameraApp.timer === 3 },
+                            { id: "timer:10", label: qsTr("10 Seconds"), checked: CameraApp.timer === 10 }] },
+                { id: "cancelTimer", menu: "camera", label: qsTr("Stop the Timer"), shortcut: "Esc", enabled: counting, reason: qsTr("No timer is counting"),
+                  words: qsTr("countdown cancel") })
+            if (!root.taking) list.push(
+                { separator: true, menu: "camera" },
+                { id: "cameras", menu: "camera", label: qsTr("Cameras"), enabled: CameraApp.cameras.length > 0,
+                  reason: qsTr("No camera is connected"), words: qsTr("webcam usb switch"),
+                  submenu: CameraApp.cameras.map((c, i) => ({ id: "camera:" + i, label: c.label || c.name, checked: c.name === CameraApp.camera,
+                                                              enabled: c.infrared !== true, reason: c.sub || "" })) },
+                { id: "sound", menu: "camera", label: qsTr("Record Sound"), checked: CameraApp.sound, enabled: mode === "video" && !rec,
+                  reason: rec ? qsTr("Can’t change while filming") : qsTr("Only for films"), words: qsTr("microphone audio mute") },
+                { separator: true, menu: "camera" },
+                { id: "photoSettings", menu: "camera", label: qsTr("Photo Settings…"), enabled: panels.sideShown,
+                  reason: qsTr("Make the window wider"), words: qsTr("size quality preferences") },
+                { id: "filmSettings", menu: "camera", label: qsTr("Film Settings…"), enabled: panels.sideShown,
+                  reason: qsTr("Make the window wider"), words: qsTr("video codec size preferences") },
+                { id: "soundSettings", menu: "camera", label: qsTr("Sound Settings…"), enabled: panels.sideShown,
+                  reason: qsTr("Make the window wider"), words: qsTr("microphone preferences") })
+            return list
+        }
+        onTriggered: (id) => root.run(id)
+    }
+    function tipOf(id) { return commands.tipOf(id) }
+    function run(id) {
+        const [what, n] = id.split(":")
+        switch (what) {
+        case "cancelTake": CameraApp.cancelTake(); break
+        case "openLast": if (CameraApp.shots.last.path !== undefined) CameraApp.openShot(CameraApp.shots.last.path); break
+        case "showLast": if (CameraApp.shots.last.path !== undefined) CameraApp.showShot(CameraApp.shots.last.path); break
+        case "readPicture": CameraApp.message(qsTr("Drop a picture with a code on the window.")); break
+        case "openPrivacy": CameraApp.openPrivacy(); break
+        case "tryAgain": CameraApp.tryAgain(); break
+        case "code": if (CameraApp.code.kind !== undefined) CameraApp.codeAction(n); break
+        case "dismissCode": CameraApp.dismissCode(); break
+        case "grid": CameraApp.grid = !CameraApp.grid; break
+        case "flip": CameraApp.flip = !CameraApp.flip; break
+        case "light": CameraApp.mode = CameraApp.mode === "mirror" ? "photo" : "mirror"; break
+        case "shutter": if (root.taking) CameraApp.takeAndHandOver(); else CameraApp.shutter(); break
+        case "pauseFilming": CameraApp.togglePause(); break
+        case "takePhoto": CameraApp.takePhoto(); break
+        case "modePhoto": CameraApp.mode = "photo"; break
+        case "modeVideo": CameraApp.mode = "video"; break
+        case "modeQr": CameraApp.mode = "qr"; break
+        case "modeMirror": CameraApp.mode = "mirror"; break
+        case "timer":
+            if (n !== undefined) CameraApp.timer = Number(n)
+            else CameraApp.timer = CameraApp.timer === 0 ? 3 : CameraApp.timer === 3 ? 10 : 0
+            break
+        case "cancelTimer": CameraApp.cancelTimer(); break
+        case "camera": if (CameraApp.cameras[Number(n)]) CameraApp.camera = CameraApp.cameras[Number(n)].name; break
+        case "sound": if (!CameraApp.recording) CameraApp.sound = !CameraApp.sound; break
+        case "photoSettings": prefOpen = "photos"; break
+        case "filmSettings": prefOpen = "films"; break
+        case "soundSettings": prefOpen = "sound"; break
+        }
+    }
+
     // ---- keys ---------------------------------------------------------------------------------------
     readonly property bool typing: activeFocusItem !== null && activeFocusItem.hasOwnProperty("cursorPosition")
     component Key: Shortcut { enabled: !root.typing && !root.demoMode }
-    Key { sequence: "Space"; onActivated: root.taking ? CameraApp.takeAndHandOver() : CameraApp.shutter() }
-    Key { sequence: "Return"; onActivated: root.taking ? CameraApp.takeAndHandOver() : CameraApp.shutter() }
-    Key { sequence: "P"; enabled: !root.taking; onActivated: CameraApp.mode = "photo" }
-    Key { sequence: "V"; enabled: !root.taking; onActivated: CameraApp.mode = "video" }
-    Key { sequence: "Q"; enabled: !root.taking; onActivated: CameraApp.mode = "qr" }
-    Key { sequence: "M"; enabled: !root.taking; onActivated: CameraApp.mode = "mirror" }
-    Key { sequence: "T"; onActivated: CameraApp.timer = CameraApp.timer === 0 ? 3 : CameraApp.timer === 3 ? 10 : 0 }
-    Key { sequence: "F"; onActivated: CameraApp.flip = !CameraApp.flip }
-    Key { sequence: "G"; onActivated: CameraApp.grid = !CameraApp.grid }
+    Key { sequence: "Space"; onActivated: root.run("shutter") }
+    Key { sequence: "Return"; onActivated: root.run("shutter") }
+    Key { sequence: "P"; enabled: !root.taking; onActivated: root.run("modePhoto") }
+    Key { sequence: "V"; enabled: !root.taking; onActivated: root.run("modeVideo") }
+    Key { sequence: "Q"; enabled: !root.taking; onActivated: root.run("modeQr") }
+    Key { sequence: "M"; enabled: !root.taking; onActivated: root.run("modeMirror") }
+    Key { sequence: "T"; onActivated: root.run("timer") }
+    Key { sequence: "F"; onActivated: root.run("flip") }
+    Key { sequence: "G"; onActivated: root.run("grid") }
     Shortcut {
         sequence: "Escape"
         onActivated: {
             if (root.camerasOpen) root.camerasOpen = false
             else if (root.prefOpen !== "") root.prefOpen = ""
-            else if (CameraApp.countdown > 0) CameraApp.cancelTimer()
-            else if (CameraApp.code.kind !== undefined) CameraApp.dismissCode()
-            else if (root.taking) CameraApp.cancelTake()
+            else if (CameraApp.countdown > 0) root.run("cancelTimer")
+            else if (CameraApp.code.kind !== undefined) root.run("dismissCode")
+            else if (root.taking) root.run("cancelTake")
         }
     }
 
@@ -94,6 +241,7 @@ Window {
             id: titleBar
             width: parent.width
             title: root.title
+            commands: commands
             clear: true
             active: root.active || root.demoMode
             maximized: root.maximized

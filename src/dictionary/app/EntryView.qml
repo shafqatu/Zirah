@@ -32,6 +32,8 @@ Item {
     property bool showAllWebster: false
 
     function go(w) { if (!w) return; Dictionary.query = ""; Dictionary.open(w) }
+    // The word said aloud: the headword, or a FreeDict entry's first head
+    function sayIt() { Dictionary.say(english || zirah ? e.word : (e.blocks && e.blocks.length ? e.blocks[0].head : e.word)) }
     function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
     // A word as a link without an underline (it cuts through Nastaliq's letters)
     // English inside an Urdu or Pashto line (and the other way round) keeps its own order and full stops
@@ -110,8 +112,8 @@ Item {
         Row {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
-            IconBtn { icon: "back"; tip: qsTr("Back (Alt+Left)"); enabled: Dictionary.canBack; onClicked: Dictionary.back() }
-            IconBtn { icon: "forward"; tip: qsTr("Forward (Alt+Right)"); enabled: Dictionary.canForward; onClicked: Dictionary.forward() }
+            IconBtn { command: "back"; icon: "back"; tip: qsTr("Back (Alt+Left)"); enabled: Dictionary.canBack; onClicked: Dictionary.back() }
+            IconBtn { command: "forward"; icon: "forward"; tip: qsTr("Forward (Alt+Right)"); enabled: Dictionary.canForward; onClicked: Dictionary.forward() }
         }
         Row {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -122,8 +124,8 @@ Item {
                 text: qsTr("Offline only")
                 color: Theme.c.muted; font.family: view.t.font; font.pixelSize: Theme.fs(11.5)
             }
-            IconBtn { icon: "copy"; tip: qsTr("Copy the meanings (Ctrl+Shift+C)"); enabled: view.found; onClicked: view.copyAll() }
-            IconBtn { icon: "gear"; tip: qsTr("Dictionary settings (Ctrl+,)"); onClicked: view.openSettings() }
+            IconBtn { command: "copyAll"; icon: "copy"; tip: qsTr("Copy the meanings (Ctrl+Shift+C)"); enabled: view.found; onClicked: view.copyAll() }
+            IconBtn { command: "preferences"; icon: "gear"; tip: qsTr("Dictionary settings (Ctrl+,)"); onClicked: view.openSettings() }
         }
     }
 
@@ -167,7 +169,7 @@ Item {
                         text: Dictionary.speechState === "getting" ? (Dictionary.speechProgress > 0 ? qsTr("Getting speech… %1%").arg(Dictionary.speechProgress) : qsTr("Getting speech…")) : ""
                         tip: Dictionary.speech ? qsTr("Say “%1”").arg(view.e.word) : qsTr("Say it (speech comes as an add-on, about 11 MB, the first time)")
                         enabled: Dictionary.speechState !== "getting"
-                        onClicked: Dictionary.say(view.english || view.zirah ? view.e.word : (view.e.blocks && view.e.blocks.length ? view.e.blocks[0].head : view.e.word))
+                        onClicked: view.sayIt()
                     }
                 }
                 Text {
@@ -833,7 +835,7 @@ Item {
                     Row {
                         visible: !Dictionary.online && (view.web.state || "") === ""
                         spacing: 8
-                        IconBtn { icon: "globe"; text: qsTr("Ask Wiktionary this once"); onClicked: Dictionary.lookOnline() }
+                        IconBtn { command: "lookOnline"; icon: "globe"; text: qsTr("Ask Wiktionary this once"); onClicked: Dictionary.lookOnline() }
                         IconBtn { icon: "gear"; text: qsTr("Settings"); onClicked: view.openSettings() }
                     }
                     Repeater {

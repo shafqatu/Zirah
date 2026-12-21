@@ -10,6 +10,7 @@ Item {
     property string tool: "brush"
     signal chosen(string id)
     signal colourClicked()
+    signal swapClicked()
     implicitWidth: 50
 
     readonly property var names: ({
@@ -39,6 +40,7 @@ Item {
                     anchors.fill: parent
                     path: parent.modelData ? parent.modelData.path : ""
                     label: parent.modelData ? rail.names[parent.modelData.id] + (parent.modelData.key ? "  (" + parent.modelData.key + ")" : "") : ""
+                    command: parent.modelData ? "tool:" + parent.modelData.id : ""
                     on: parent.modelData ? (rail.tool === parent.modelData.id || (parent.modelData.id === "wand" && rail.tool === "samecolour")) : false
                     onClicked: rail.chosen(parent.modelData.id)
                 }
@@ -59,7 +61,7 @@ Item {
             border.width: 1; border.color: Tokens.mono ? Tokens.ink : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.22)
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Second colour; swap the two (X)")
-            MouseArea { anchors.fill: parent; onClicked: PaintApp.swapColours() }
+            MouseArea { anchors.fill: parent; onClicked: rail.swapClicked() }
         }
         Item {
             width: 24; height: 24

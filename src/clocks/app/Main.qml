@@ -59,12 +59,147 @@ Window {
     Timer { id: toastTimer; interval: 5000; onTriggered: win.message = "" }
     Connections { target: Clocks; function onProblem(words) { win.toast(words) } }
 
+    // ---- commands: one list (CommandList.qml) for the menu button, F10, the top bar and the check ----
+    // Ctrl+N makes what the page shows: a timer, a city, else an alarm
+    readonly property string newKind: page === "timers" ? "newTimer" : page === "world" ? "addCity" : "newAlarm"
+    // The timer the big ring shows (as TimersPage.qml picks it): ringing first, then the one that ends first
+    function leadTimer() {
+        const left = (x) => x.state === "running" ? Math.max(0, x.endsAt - Date.now()) : x.state === "paused" ? x.left : 0
+        const active = (st.timers || []).filter(x => x.state !== "idle" && x.state !== "done")
+        active.sort((a, b) => (a.state === "ringing" ? -1 : 0) - (b.state === "ringing" ? -1 : 0) || left(a) - left(b))
+        return active.length ? active[0] : null
+    }
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Clocks")
+        helpAbout: "app:org.zirah.Clocks"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("go"),
+                { id: "alarm", title: qsTr("Alarm"), icon: Look.icons.alarm },
+                { id: "timer", title: qsTr("Timer"), icon: Look.icons.timer },
+                { id: "stopwatch", title: qsTr("Stopwatch"), icon: Look.icons.stopwatch },
+                { id: "world", title: qsTr("World"), icon: Look.icons.world }]
+        entries: () => {
+            const ready = Clocks.connected && win.st.alarms !== undefined
+            const waiting = qsTr("Waiting for the alarm keeper")
+            const alarms = win.st.alarms || []
+            const timers = win.st.timers || []
+            const world = win.st.world || []
+            const lead = win.leadTimer()
+            const sw = win.st.stopwatch || { state: "idle", laps: [] }
+            const running = sw.state === "running"
+            const inPanel = world.filter(p => p.panel !== false).length
+            const alarmName = (a) => Look.hmOf(a.hour, a.minute) + (a.name ? "  " + a.name : "")
+            const timerName = (x) => x.name + "  " + Look.clockOf(x.seconds)
+            const page = (id, label, key, words) => ({ id: id, menu: "go", label: label, shortcut: key, checked: win.page === id, words: words })
+            const noAlarms = ready ? qsTr("No alarms yet") : waiting
+            const noTimers = ready ? qsTr("No timers yet") : waiting
+            const noCities = ready ? qsTr("Add a city first") : waiting
+            return [
+                { id: "newAlarm", menu: "file", label: qsTr("New Alarm…"), shortcut: win.newKind === "newAlarm" ? "Ctrl+N" : "", words: qsTr("add wake up") },
+                { id: "newTimer", menu: "file", label: qsTr("New Timer…"), shortcut: win.newKind === "newTimer" ? "Ctrl+N" : "", words: qsTr("add countdown") },
+                { id: "addCity", menu: "file", label: qsTr("Add a City…"), shortcut: win.newKind === "addCity" ? "Ctrl+N" : "",
+                  words: qsTr("new place time zone world clock") },
+                page("alarms", qsTr("Alarms"), "Ctrl+1", qsTr("wake")),
+                page("timers", qsTr("Timers"), "Ctrl+2", qsTr("countdown")),
+                page("stopwatch", qsTr("Stopwatch"), "Ctrl+3", qsTr("laps")),
+                page("world", qsTr("World Clocks"), "Ctrl+4", qsTr("time zones cities")),
+                { separator: true, menu: "go" },
+                page("wake", qsTr("This Computer and Alarms"), "", qsTr("sleep wake lid shut down")),
+
+                { id: "editAlarm", menu: "alarm", label: qsTr("Change Alarm"), enabled: alarms.length > 0, reason: noAlarms, words: qsTr("edit"),
+                  submenu: alarms.map((a, i) => ({ id: "editAlarm:" + i, label: alarmName(a) })) },
+                { id: "alarmOn", menu: "alarm", label: qsTr("Alarms On"), enabled: alarms.length > 0, reason: noAlarms, words: qsTr("off switch"),
+                  submenu: alarms.map((a, i) => ({ id: "alarmOn:" + i, label: alarmName(a), checked: !!a.on })) },
+                { id: "deleteAlarm", menu: "alarm", label: qsTr("Delete Alarm"), enabled: alarmSheet.visible && !!alarmSheet.editing,
+                  reason: qsTr("Open an alarm first: Alarm › Change Alarm"), words: qsTr("remove") },
+                { separator: true, menu: "alarm" },
+                { id: "testWaking", menu: "alarm", label: qsTr("Test Waking…"), enabled: !ClocksApp.testing, reason: qsTr("Testing now"),
+                  words: qsTr("sleep wake computer") },
+
+                { id: "timerGo", menu: "timer",
+                  label: !lead ? qsTr("Pause Timer") : lead.state === "running" ? qsTr("Pause “%1”").arg(lead.name)
+                         : lead.state === "ringing" ? qsTr("Start “%1” Again").arg(lead.name) : qsTr("Go On with “%1”").arg(lead.name),
+                  enabled: !!lead, reason: qsTr("Nothing running"), words: qsTr("pause resume continue") },
+                { id: "addMinute", menu: "timer", label: qsTr("Add 1 Minute"), enabled: !!lead, reason: qsTr("Nothing running"), words: qsTr("more longer +1 min") },
+                { id: "stopTimer", menu: "timer", label: lead ? qsTr("Stop “%1”").arg(lead.name) : qsTr("Stop Timer"), enabled: !!lead,
+                  reason: qsTr("Nothing running"), words: qsTr("end silence") },
+                { separator: true, menu: "timer" },
+                { id: "startTimer", menu: "timer", label: qsTr("Start a Timer"), enabled: timers.length > 0, reason: noTimers,
+                  submenu: timers.map((x, i) => ({ id: "startTimer:" + i, label: timerName(x), enabled: x.state === "idle" || x.state === "paused",
+                                                   reason: x.state === "running" ? qsTr("Running") : qsTr("Stop it first") })) },
+                { id: "changeTimer", menu: "timer", label: qsTr("Change Timer"), enabled: timers.length > 0, reason: noTimers, words: qsTr("edit"),
+                  submenu: timers.map((x, i) => ({ id: "changeTimer:" + i, label: timerName(x), enabled: x.state === "idle",
+                                                   reason: qsTr("Stop it first") })) },
+                { id: "deleteTimer", menu: "timer", label: qsTr("Delete Timer"), enabled: timerSheet.visible && !!timerSheet.editing,
+                  reason: qsTr("Open a timer first: Timer › Change Timer"), words: qsTr("remove") },
+
+                { id: "startStopwatch", menu: "stopwatch", label: running ? qsTr("Stop") : sw.state === "paused" ? qsTr("Go On") : qsTr("Start"),
+                  enabled: ready, reason: waiting, words: qsTr("stopwatch start stop pause resume") },
+                { id: "lap", menu: "stopwatch", label: qsTr("Lap"), enabled: running, reason: qsTr("Start the stopwatch first"), words: qsTr("split") },
+                { id: "resetStopwatch", menu: "stopwatch", label: qsTr("Reset"), enabled: sw.state !== "idle", reason: qsTr("Nothing to reset"),
+                  words: qsTr("stopwatch clear zero") },
+                { separator: true, menu: "stopwatch" },
+                { id: "copyLaps", menu: "stopwatch", label: qsTr("Copy the Laps as Text"), enabled: (sw.laps || []).length > 0, reason: qsTr("No laps yet"),
+                  words: qsTr("clipboard") },
+
+                { id: "showInPanel", menu: "world", label: qsTr("In the Clock Panel"), enabled: world.length > 0, reason: noCities,
+                  words: qsTr("top bar show pin"),
+                  submenu: world.map((p, i) => ({ id: "showInPanel:" + i, label: p.name, checked: p.panel !== false,
+                                                  enabled: p.panel !== false || inPanel < 3, reason: qsTr("Three cities show already") })) },
+                { id: "removeCity", menu: "world", label: qsTr("Remove City"), enabled: world.length > 0, reason: noCities, words: qsTr("delete"),
+                  submenu: world.map((p, i) => ({ id: "removeCity:" + i, label: p.name })) },
+                { separator: true, menu: "world" },
+                { id: "makeEvent", menu: "world", label: qsTr("Make an Event in Calendar"), enabled: world.length > 0, reason: noCities,
+                  words: qsTr("meeting find a time") }]
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    function run(id) {
+        const [what, n] = id.split(":")
+        const i = Number(n)
+        const timers = st.timers || []
+        const lead = leadTimer()
+        switch (what) {
+        case "newAlarm": alarmSheet.open(null); break
+        case "newTimer": timerSheet.open(null); break
+        case "addCity": citySheet.open(); break
+        case "alarms": case "timers": case "stopwatch": case "world": case "wake": page = what; break
+        case "editAlarm": if ((st.alarms || [])[i]) alarmSheet.open(st.alarms[i]); break
+        case "alarmOn": {
+            const a = (st.alarms || [])[i]
+            if (a) Clocks.send("setAlarmOn", { alarmId: a.id, on: !a.on })
+            break
+        }
+        case "deleteAlarm": alarmSheet.remove(); break
+        case "testWaking":
+            page = "wake"
+            if (pageLoader.item) pageLoader.item.asking = true
+            break
+        case "timerGo": if (lead) Clocks.send("timer", { timerId: lead.id, action: lead.state === "running" ? "pause" : "start" }); break
+        case "addMinute": if (lead) Clocks.send("timer", { timerId: lead.id, action: "add", seconds: 60 }); break
+        case "stopTimer": if (lead) Clocks.send("timer", { timerId: lead.id, action: "stop" }); break
+        case "startTimer": if (timers[i]) Clocks.send("timer", { timerId: timers[i].id, action: "start" }); break
+        case "changeTimer": if (timers[i]) timerSheet.open(timers[i]); break
+        case "deleteTimer": timerSheet.remove(); break
+        case "startStopwatch": Clocks.send("stopwatch", { action: (st.stopwatch || {}).state === "running" ? "pause" : "start" }); break
+        case "lap": Clocks.send("stopwatch", { action: "lap" }); break
+        case "resetStopwatch": Clocks.send("stopwatch", { action: "reset" }); break
+        case "copyLaps": ClocksApp.copy(Look.lapsText(st.stopwatch)); toast(qsTr("The laps are on the clipboard.")); break
+        // The city's commands on World clocks, where they show
+        case "showInPanel": page = "world"; if (pageLoader.item) pageLoader.item.togglePanel(i); break
+        case "removeCity": page = "world"; if (pageLoader.item) pageLoader.item.remove(i); break
+        case "makeEvent": page = "world"; if (pageLoader.item) pageLoader.item.makeEvent(); break
+        }
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.page === "timers" ? timerSheet.open(null) : win.page === "world" ? citySheet.open() : alarmSheet.open(null) }
-    Shortcut { sequence: "Ctrl+1"; onActivated: win.page = "alarms" }
-    Shortcut { sequence: "Ctrl+2"; onActivated: win.page = "timers" }
-    Shortcut { sequence: "Ctrl+3"; onActivated: win.page = "stopwatch" }
-    Shortcut { sequence: "Ctrl+4"; onActivated: win.page = "world" }
+    Shortcut { sequence: "Ctrl+N"; onActivated: win.run(win.newKind) }
+    Shortcut { sequence: "Ctrl+1"; onActivated: win.run("alarms") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: win.run("timers") }
+    Shortcut { sequence: "Ctrl+3"; onActivated: win.run("stopwatch") }
+    Shortcut { sequence: "Ctrl+4"; onActivated: win.run("world") }
 
     Item {
         id: frame
@@ -78,6 +213,7 @@ Window {
             id: titleBar
             width: parent.width
             title: win.title
+            commands: commands
             clear: true
             active: win.active
             maximized: win.maximized
@@ -117,6 +253,7 @@ Window {
                 color: Theme.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(14)
             }
             Loader {
+                id: pageLoader
                 anchors.fill: parent
                 active: Clocks.connected && win.st.alarms !== undefined
                 sourceComponent: ({ alarms: alarmsPage, timers: timersPage, stopwatch: watchPage, world: worldPage, wake: wakePage })[win.page] || alarmsPage

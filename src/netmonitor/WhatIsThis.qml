@@ -24,14 +24,22 @@ Glass {
         return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     }
     function rule(appKey, verdict) {
-        Network.setSiteRule(appKey, appKey === "*" ? "" : pop.appName, site.host || site.ip, verdict)
+        ruleFor(site, appKey, appName, verdict)
         closeAsked()
+    }
+    // (also the window's Site menu, for the site open here or chosen in the list)
+    function ruleFor(s, appKey, name, verdict) {
+        Network.setSiteRule(appKey, appKey === "*" ? "" : name, s.host || s.ip, verdict)
     }
     // Allowed or waiting: block it. Blocked by you: allow it again. Blocked by
     // a list, or by Cloud drives' own walls (only its drives' servers):
     // nothing here. Waiting: either.
-    readonly property bool canBlock: site.action !== "deny"
-    readonly property bool canAllow: (site.action === "deny" && !String(site.why || "").startsWith("list:") && site.why !== "clouds") || site.action === "wait"
+    function canBlockSite(s) { return !!s && s.action !== "deny" }
+    function canAllowSite(s) {
+        return !!s && ((s.action === "deny" && !String(s.why || "").startsWith("list:") && s.why !== "clouds") || s.action === "wait")
+    }
+    readonly property bool canBlock: canBlockSite(site)
+    readonly property bool canAllow: canAllowSite(site)
     // The first link takes the keyboard when opened from it
     function focusFirst() { (canBlock ? blockApp : (canAllow ? allowApp : pop)).forceActiveFocus() }
 

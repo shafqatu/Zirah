@@ -52,6 +52,7 @@ Item {
                 id: item
                 required property var modelData
                 required property int index
+                readonly property string command: modelData.id   // (the window's list has them all)
                 readonly property bool lit: mouse.containsMouse || (bar.highlightFirst && index === 0)
                 width: inner.implicitWidth + 16; height: 26
                 Accessible.role: Accessible.Button

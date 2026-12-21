@@ -87,7 +87,8 @@ PageBody {
 
     note: qsTr("Your friend decides what you may see.")
     link: naming.visible ? "" : Give.me === "" ? qsTr("Say who you are") : qsTr("They’ll read your name as “%1”").arg(FriendLook.plain(Give.me))
-    onLinkClicked: { naming.text = Give.me; naming.visible = true; naming.input.forceActiveFocus(); naming.input.selectAll() }
+    function sayName() { naming.text = Give.me; naming.visible = true; naming.input.forceActiveFocus(); naming.input.selectAll() }
+    onLinkClicked: sayName()
     extra: [
         Field {
             id: naming
@@ -336,10 +337,11 @@ PageBody {
     Shortcut {
         sequences: [StandardKey.Paste]
         enabled: !word.activeFocus && !number.activeFocus && !naming.input.activeFocus
-        onActivated: { paste.text = ""; paste.paste(); if (!page.whole(paste.text) && page.gap < 3 && !page.numbering) { word.forceActiveFocus(); word.text = paste.text.trim(); page.eat(word.text) } }
+        onActivated: page.pasteCode()
     }
+    function pasteCode() { paste.text = ""; paste.paste(); if (!page.whole(paste.text) && page.gap < 3 && !page.numbering) { word.forceActiveFocus(); word.text = paste.text.trim(); page.eat(word.text) } }
     buttons: [
-        PushButton { text: qsTr("Back"); onClicked: Give.back() },
-        PushButton { id: go; primary: true; enabled: Give.whole; text: qsTr("Ask to come in"); onClicked: page.ask() }
+        PushButton { text: qsTr("Back"); property string command: "back"; onClicked: Give.back() },
+        PushButton { id: go; primary: true; enabled: Give.whole; text: qsTr("Ask to come in"); property string command: "askToComeIn"; onClicked: page.ask() }
     ]
 }

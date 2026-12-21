@@ -104,7 +104,7 @@ Rectangle {
                 color: am.containsMouse ? side.t.sideHover : "transparent"
                 PathIcon { x: 8; anchors.verticalCenter: parent.verticalCenter; size: 15; path: Icons.plus; color: side.t.sideMuted }
                 Text { x: 30; anchors.verticalCenter: parent.verticalCenter; text: qsTr("Add a folder…"); color: side.t.sideMuted; font.family: side.t.font; font.pixelSize: Theme.fs(12) }
-                MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: side.win.addFolderDialog() }
+                MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; onClicked: side.win.run("addFolder") }
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Add a folder to the library")
             }

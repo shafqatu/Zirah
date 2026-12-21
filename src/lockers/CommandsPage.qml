@@ -9,6 +9,8 @@ import Zirah.Lockers
 Item {
     id: page
     readonly property bool folders: win.tab === "folders"
+    // View › Show Commands (and the switch beside "Find a command")
+    function showOnly(v) { findField.text = ""; BoxCommands.find = ""; BoxCommands.show = v }
     readonly property var boxes: BoxCommands.boxes
     readonly property color teal: "#0F766E"
     readonly property color blue: "#2563EB"
@@ -27,7 +29,7 @@ Item {
         x: 18; y: 14; width: parent.width - 36
         title: qsTr("Terminal commands")
         sub: qsTr("What you type in Zirah Terminal, and which box answers")
-        PushButton { text: qsTr("Open Terminal"); onClicked: Lockers.openTerminal() }
+        PushButton { text: qsTr("Open Terminal"); readonly property string command: "openTerminalApp"; onClicked: win.run(command) }
     }
 
     Item {
@@ -52,7 +54,8 @@ Item {
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5); font.weight: parent.on ? Font.DemiBold : Font.Normal
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: parent.on ? Look.accent : "transparent" }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.tab = modelData[0] }
+                    readonly property string command: modelData[0] === "folders" ? "tabFolders" : "tabCommands"
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.run(parent.command) }
                     Accessible.role: Accessible.PageTab; Accessible.name: modelData[1]
                 }
             }
@@ -77,7 +80,8 @@ Item {
             visible: !(Lockers.totals.boxes > 0)
             anchors.horizontalCenter: parent.horizontalCenter
             text: qsTr("New Linux box"); primary: true
-            onClicked: win.go("newBox")
+            readonly property string command: "newBox"
+            onClicked: win.run(command)
         }
     }
 
@@ -223,7 +227,7 @@ Item {
                 options: (page.boxes.length > 1 ? [{ label: qsTr("Often used"), value: "often" }, { label: qsTr("In more than one"), value: "two" }] : [{ label: qsTr("Often used"), value: "often" }])
                     .concat([{ label: qsTr("All %1").arg(BoxCommands.total.toLocaleString(Qt.locale(), "f", 0)), value: "all" }])
                 current: BoxCommands.show
-                onPicked: (v) => { findField.text = ""; BoxCommands.find = ""; BoxCommands.show = v }
+                onPicked: (v) => win.run("show:" + v)
             }
             Text {
                 anchors.left: seg.right; anchors.leftMargin: 12; anchors.right: parent.right
@@ -523,7 +527,7 @@ Item {
                                 anchors.right: parent.right; anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 icon: "x"; label: qsTr("Forget this folder")
-                                onClicked: BoxCommands.forgetFolder(fRow.modelData.path)
+                                onClicked: win.run("forgetFolder:" + fRow.index)
                             }
                         }
                     }

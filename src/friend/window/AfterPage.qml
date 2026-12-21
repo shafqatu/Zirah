@@ -107,7 +107,7 @@ PageBody {
         ScrollBar { flickable: list; visible: list.interactive; anchors { right: parent.right; rightMargin: 4; top: parent.top; bottom: parent.bottom; topMargin: 6; bottomMargin: 6 } }
     }
     buttons: [
-        PushButton { text: qsTr("See all in Security Center"); onClicked: Asked.openSecurity() },
+        PushButton { text: qsTr("See all in Security Center"); property string command: "pastVisits"; onClicked: Asked.openSecurity() },
         PushButton { primary: true; text: qsTr("Done"); onClicked: Asked.close() }
     ]
 }

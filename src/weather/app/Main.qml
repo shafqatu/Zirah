@@ -57,13 +57,71 @@ Window {
     Timer { id: toastTimer; interval: 6000; onTriggered: win.message = "" }
     Connections { target: Weather; function onMessage(text) { win.toast(text) } }
 
+    // ---- commands: one list (src/ui/CommandList.qml) for the menu button, F10,
+    // the top bar's card and the check; every key and button runs run(id) ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Weather")
+        helpAbout: "app:org.zirah.Weather"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"),
+                { id: "place", title: qsTr("Place"), icon: Look.icons.pin }]
+        entries: () => {
+            const has = Weather.status.hasPlaces === true
+            const noPlace = qsTr("Add a place first")
+            const n = Weather.places.length
+            const cur = Weather.current
+            const p = cur >= 0 && cur < n ? Weather.places[cur] : null
+            const out = [
+                { id: "addPlace", menu: "file", label: qsTr("Add a Place…"), shortcut: "Ctrl+N", words: qsTr("new town city location") },
+                commands.std("preferences", { words: qsTr("settings units preferences top bar") }),
+                { id: "today", menu: "view", label: qsTr("Today"), shortcut: "Ctrl+1", enabled: has, reason: noPlace, checked: has && win.page === "today" },
+                { id: "week", menu: "view", label: qsTr("Week Ahead"), shortcut: "Ctrl+2", enabled: has, reason: noPlace, checked: has && win.page === "week", words: qsTr("days forecast") },
+                { id: "rain", menu: "view", label: qsTr("Rain and Wind"), shortcut: "Ctrl+3", enabled: has, reason: noPlace, checked: has && win.page === "rain" },
+                { id: "warning", menu: "view", label: qsTr("Warning"), enabled: has && Weather.warnings.length > 0,
+                  reason: has ? qsTr("No warnings now") : noPlace, checked: has && win.page === "warning", words: qsTr("alert storm") },
+                { separator: true, menu: "view" },
+                { id: "refresh", menu: "view", label: qsTr("Refresh"), shortcut: "F5", enabled: has && !Weather.fetching,
+                  reason: has ? qsTr("Asking MET Norway already") : noPlace, words: qsTr("reload update again forecast") }
+            ]
+            for (let i = 0; i < n; ++i)
+                out.push({ id: "place:" + i, menu: "go", label: Weather.places[i].name, checked: i === cur })
+            out.push(
+                { id: "here", menu: "place", label: qsTr("This Is Where I Am"), enabled: !!p && !p.here,
+                  reason: p ? qsTr("It is Here already") : noPlace, words: qsTr("here home my location") },
+                { id: "moveUp", menu: "place", label: qsTr("Move Up"), enabled: !!p && cur > 0, reason: p ? qsTr("It is first already") : noPlace },
+                { id: "moveDown", menu: "place", label: qsTr("Move Down"), enabled: !!p && cur < n - 1, reason: p ? qsTr("It is last already") : noPlace },
+                { separator: true, menu: "place" },
+                { id: "removePlace", menu: "place", label: p ? qsTr("Remove %1").arg(p.name) : qsTr("Remove Place"), enabled: !!p,
+                  reason: noPlace, words: qsTr("delete forget") })
+            return out
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    function run(id) {
+        const cur = Weather.current
+        switch (id) {
+        case "addPlace": addSheet.open(); break
+        case "preferences": settingsSheet.open(); break
+        case "refresh": Weather.refresh(); break
+        case "today": case "week": case "rain": case "warning": showPage(id); break
+        case "here": Weather.setHere(cur); break
+        case "moveUp": Weather.movePlace(cur, cur - 1); break
+        case "moveDown": Weather.movePlace(cur, cur + 1); break
+        case "removePlace": Weather.removePlace(cur); break
+        default:
+            if (id.startsWith("place:")) Weather.select(Number(id.slice(6)))
+        }
+    }
+
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: Weather.refresh() }
-    Shortcut { sequence: "Ctrl+N"; onActivated: addSheet.open() }
-    Shortcut { sequence: "Ctrl+,"; onActivated: settingsSheet.open() }
-    Shortcut { sequence: "Ctrl+1"; onActivated: win.page = "today" }
-    Shortcut { sequence: "Ctrl+2"; onActivated: win.page = "week" }
-    Shortcut { sequence: "Ctrl+3"; onActivated: win.page = "rain" }
+    Shortcut { sequences: ["F5", "Ctrl+R"]; onActivated: win.run("refresh") }
+    Shortcut { sequence: "Ctrl+N"; onActivated: win.run("addPlace") }
+    Shortcut { sequence: "Ctrl+,"; onActivated: win.run("preferences") }
+    Shortcut { sequence: "Ctrl+1"; onActivated: win.run("today") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: win.run("week") }
+    Shortcut { sequence: "Ctrl+3"; onActivated: win.run("rain") }
 
     Item {
         id: frame
@@ -85,6 +143,7 @@ Window {
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
             onDragStarted: WindowControl.startMove(win)
+            commands: commands
         }
 
         Panel {
@@ -95,8 +154,9 @@ Window {
             height: frame.height - y - frame.gap
             Sidebar {
                 anchors.fill: parent
-                onAddPlace: addSheet.open()
-                onShowWarning: win.page = "warning"
+                onAddPlace: win.run("addPlace")
+                onShowWarning: win.run("warning")
+                onCommand: (id) => win.run(id)
             }
         }
 
@@ -129,8 +189,8 @@ Window {
                         text: qsTr("Asking MET Norway…")
                         color: Theme.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12)
                     }
-                    IconBtn { icon: "refresh"; tip: qsTr("Refresh (asks again only once the forecast has expired)"); enabled: !Weather.fetching; onClicked: Weather.refresh() }
-                    IconBtn { icon: "gear"; tip: qsTr("Weather settings"); onClicked: settingsSheet.open() }
+                    IconBtn { icon: "refresh"; command: "refresh"; commands: commands; tip: qsTr("Refresh (asks again only once the forecast has expired)"); enabled: !Weather.fetching; onClicked: win.run("refresh") }
+                    IconBtn { icon: "gear"; command: "preferences"; commands: commands; tip: qsTr("Weather settings"); onClicked: win.run("preferences") }
                 }
             }
 
@@ -166,7 +226,7 @@ Window {
                                                        : qsTr("It comes as soon as this computer is online.")
                             color: Theme.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12.5)
                         }
-                        IconBtn { anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; text: qsTr("Try now"); enabled: !Weather.fetching; onClicked: Weather.refresh() }
+                        IconBtn { anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; command: "refresh"; text: qsTr("Try now"); enabled: !Weather.fetching; onClicked: win.run("refresh") }
                     }
                 }
             }
@@ -188,7 +248,7 @@ Window {
                             text: qsTr("Pick a town from the list on this computer, or type coordinates. Weather never guesses where you are from your internet address.")
                             color: Theme.c.muted; font.family: win.t.font; font.pixelSize: Theme.fs(12.5)
                         }
-                        IconBtn { anchors.horizontalCenter: parent.horizontalCenter; primary: true; icon: "plus"; text: qsTr("Add a place"); onClicked: addSheet.open() }
+                        IconBtn { anchors.horizontalCenter: parent.horizontalCenter; primary: true; icon: "plus"; command: "addPlace"; text: qsTr("Add a place"); onClicked: win.run("addPlace") }
                     }
                 }
             }

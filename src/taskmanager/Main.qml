@@ -79,11 +79,60 @@ Window {
         }
     }
 
-    Shortcut { sequence: "Ctrl+F"; onActivated: { win.tab = "processes"; search.input.forceActiveFocus() } }
+    Shortcut { sequence: "Ctrl+F"; onActivated: win.run("find") }
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "Ctrl+1"; onActivated: win.showTab("processes") }
-    Shortcut { sequence: "Ctrl+2"; onActivated: win.showTab("performance") }
-    Shortcut { sequence: "Ctrl+3"; onActivated: win.showTab("services") }
+    Shortcut { sequence: "Ctrl+1"; onActivated: win.run("processes") }
+    Shortcut { sequence: "Ctrl+2"; onActivated: win.run("performance") }
+    Shortcut { sequence: "Ctrl+3"; onActivated: win.run("services") }
+
+    // ---- commands: one list (src/ui/CommandList.qml) for the menu button, F10,
+    // the top bar's card and the check ----
+    CommandList {
+        id: commands
+        window: win
+        appName: qsTr("Task Manager")
+        helpAbout: "app:org.zirah.TaskManager"
+        closeKey: "Ctrl+W"
+        menus: [commands.stdMenu("edit"), commands.stdMenu("view"), commands.stdMenu("go"),
+                { id: "process", title: qsTr("Process"), icon: "M4 5h16v14H4z M4 9h16 M9 13l2 2-2 2 M13 17h3" }]
+        entries: () => {
+            const r = win.selectedRow
+            const onList = win.tab === "processes"
+            const list = [
+                commands.std("find"),
+                // The sidebar's order, each with its own key (Ctrl+2 is Performance)
+                { id: "processes", menu: "go", label: qsTr("Processes"), shortcut: "Ctrl+1", checked: win.tab === "processes", words: qsTr("apps tasks programs running") },
+                { id: "services", menu: "go", label: qsTr("Services"), shortcut: "Ctrl+3", checked: win.tab === "services", words: qsTr("daemons systemd units") },
+                { id: "performance", menu: "go", label: qsTr("Performance"), shortcut: "Ctrl+2", checked: win.tab === "performance", words: qsTr("graphs usage") },
+                { separator: true, menu: "go" } ]
+            for (const res of Monitor.resources)
+                list.push({ id: "resource:" + res.id, menu: "go", label: res.label, checked: win.tab === "performance" && win.resource === res.id,
+                            words: qsTr("performance graph usage") })
+            // Sorting, as the column headers do (the largest first; Energy doesn't sort)
+            const sorts = [["name", qsTr("Sort by Name")], ["cpu", qsTr("Sort by CPU")], ["mem", qsTr("Sort by Memory")], ["disk", qsTr("Sort by Disk")]]
+            for (const x of sorts)
+                list.push({ id: "sort:" + x[0], menu: "view", label: x[1], checked: Monitor.sortBy === x[0], words: qsTr("order column") })
+            list.push({ separator: true, menu: "view" },
+                      { id: "refresh", menu: "view", label: qsTr("Refresh"), enabled: win.tab === "services",
+                        reason: qsTr("Processes and Performance update by themselves"), words: qsTr("reload services") },
+                      { id: "endTask", menu: "process", label: qsTr("End Task"), shortcut: "Del", enabled: onList && !!r.canEnd,
+                        reason: !onList || !r.key ? qsTr("Select a process in Processes first") : qsTr("Part of Zirah or the system"),
+                        words: qsTr("kill quit stop close process") })
+            return list
+        }
+        onTriggered: (id) => win.run(id)
+    }
+    // Every command, from the menus, the buttons, the sidebar and the keys
+    function run(id) {
+        if (id.startsWith("resource:")) { resource = id.slice(9); tab = "performance"; return }
+        if (id.startsWith("sort:")) { Monitor.sortBy = id.slice(5); return }
+        switch (id) {
+        case "find": tab = "processes"; search.input.forceActiveFocus(); break
+        case "processes": case "services": case "performance": showTab(id); break
+        case "refresh": Monitor.refreshServices(); break
+        case "endTask": endSelected(); break
+        }
+    }
 
     // A row in the sidebar: a view (Processes, Services) with its count
     component NavRow: Rectangle {
@@ -163,6 +212,7 @@ Window {
             active: win.active
             maximized: win.maximized
             radius: win.radius
+            commands: commands
             onCloseClicked: win.close()
             onMinimizeClicked: WindowControl.minimize(win)
             onMaximizeClicked: WindowControl.toggleMaximize(win)
@@ -236,7 +286,7 @@ Window {
                         icon: "M4 6h16 M4 12h16 M4 18h16 M8 4v4 M8 10v4 M8 16v4"
                         count: String(Monitor.processCount)
                         on: win.tab === "processes"
-                        onActivated: win.showTab("processes")
+                        onActivated: win.run("processes")
                     }
                     NavRow {
                         label: qsTr("Services")
@@ -244,7 +294,7 @@ Window {
                         count: win.failedServices > 0 ? String(win.failedServices) : ""
                         alert: win.failedServices > 0
                         on: win.tab === "services"
-                        onActivated: win.showTab("services")
+                        onActivated: win.run("services")
                     }
 
                     Text {
@@ -271,7 +321,7 @@ Window {
                             Accessible.role: Accessible.PageTab
                             Accessible.name: modelData.label + ", " + modelData.short
                             Accessible.selected: on
-                            function activate() { win.resource = modelData.id; win.tab = "performance" }
+                            function activate() { win.run("resource:" + modelData.id) }
                             Keys.onReturnPressed: activate()
                             Keys.onSpacePressed: activate()
                             Rectangle {
@@ -362,16 +412,18 @@ Window {
                         }
                     }
                     PushButton {
+                        property string command: "endTask"
                         visible: win.tab === "processes"
                         text: qsTr("End task")
                         danger: !!win.selectedRow.canEnd
                         enabled: !!win.selectedRow.canEnd
-                        onClicked: win.endSelected()
+                        onClicked: win.run(command)
                     }
                     PushButton {
+                        property string command: "refresh"
                         visible: win.tab === "services"
                         text: qsTr("Refresh")
-                        onClicked: Monitor.refreshServices()
+                        onClicked: win.run(command)
                     }
                 }
             }
@@ -381,7 +433,8 @@ Window {
                 visible: win.tab === "processes"
                 anchors.top: toolbar.bottom; anchors.bottom: statusBar.top
                 width: parent.width
-                onEndRequested: win.endSelected()
+                onEndRequested: win.run("endTask")
+                onAsked: (id) => win.run(id)
             }
             PerformanceView {
                 visible: win.tab === "performance"
