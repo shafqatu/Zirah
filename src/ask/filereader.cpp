@@ -27,7 +27,7 @@ QString kindWord(const QString &name, const QString &kind)
 {
     const QString ext = QFileInfo(name).suffix().toLower();
     if (ext == QLatin1String("pdf")) return FileReader::tr("PDF");
-    if (ext == QLatin1String("docx") || ext == QLatin1String("docm") || ext == QLatin1String("dotx")) return FileReader::tr("Word");
+    if (ext == QLatin1String("docx") || ext == QLatin1String("docm") || ext == QLatin1String("dotx")) return QStringLiteral("Word"); // the product's name: never translated (Control Panel's "Word" is a word)
     if (ext == QLatin1String("odt") || ext == QLatin1String("rtf")) return FileReader::tr("Document");
     if (ext == QLatin1String("xlsx") || ext == QLatin1String("xlsm") || ext == QLatin1String("ods") || ext == QLatin1String("csv") || ext == QLatin1String("tsv"))
         return FileReader::tr("Spreadsheet");
