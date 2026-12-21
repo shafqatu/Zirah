@@ -143,7 +143,10 @@ Item {
         let all = []
         try { all = (typeof entries === "function" ? entries() : entries) || [] } catch (err) { console.warn("CommandList:", err) }
         all = all.filter(e => !!e && e.menu !== "window")
-        return spelling ? all.concat(spellEntries()) : all
+        if (!spelling) return all
+        // (after the app's own Edit entries, with a line between)
+        const spell = spellEntries()
+        return all.concat(all.some(e => e.menu === "edit" && !e.separator) ? spell : spell.slice(1))
     }
 
     // ---- spell check's commands (SpellCheck.qml) ----

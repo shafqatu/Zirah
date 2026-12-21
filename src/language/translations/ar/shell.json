@@ -26,7 +26,6 @@
  "%1 shows banners again.": "يعرض %1 اللافتات من جديد.",
  "%1 to download.": "%1 للتنزيل.",
  "%1 · Ctrl+Space switches": "%1 · Ctrl+Space للتبديل",
- "%1's own menus are in its window.": "قوائم %1 الخاصة في نافذته.",
  "%1, right here, with the case open": "%1، هنا بالقرب، والعلبة مفتوحة",
  "%1×": "%1×",
  "%n this week": [
@@ -110,6 +109,8 @@
  "It was put into your box %1 by hand, not by the box’s software manager, so Zirah can’t uninstall it there.": "وُضع في صندوقك %1 يدويا، لا بواسطة مدير البرامج في الصندوق، لذلك لا يستطيع زره إلغاء تثبيته هناك.",
  "Its Bluetooth can’t listen for the case in the background. Connect them with one click in Quick settings.": "لا يستطيع Bluetooth فيه الاستماع إلى العلبة في الخلفية. وصلها بنقرة واحدة من الإعدادات السريعة.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "لم يعد صندوقه %1 موجودا. لم يبق سوى إزالة مكانه في التطبيقات وشريط التطبيقات.",
+ "Its commands are under the Menus button in its window.": "أوامره تحت زر «القوائم» في نافذته.",
+ "Its own menus are in its window.": "قوائمه الخاصة في نافذته.",
  "Its place in Applications": "مكانه في التطبيقات",
  "Its settings are still in the box’s home.": "ما زالت إعداداته في المجلد الرئيسي للصندوق.",
  "It’s already gone from your box %1. Only its place in Applications and on the dock is left to clear.": "لم يعد موجودا في صندوقك %1. لم يبق سوى إزالة مكانه في التطبيقات وشريط التطبيقات.",

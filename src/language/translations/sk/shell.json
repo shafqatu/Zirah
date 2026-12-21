@@ -116,7 +116,6 @@
  "%1 → %2, port %3": "%1 → %2, port %3",
  "%1% battery left.": "Zostáva %1 % batérie.",
  "%1% left. Save your work now.": "Zostáva %1 %. Uložte si prácu teraz.",
- "%1's own menus are in its window.": "Vlastné ponuky aplikácie %1 sú v jej okne.",
  "%1, %n new": [
   "%1, %n nová",
   "%1, %n nové",
@@ -563,8 +562,10 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Jeho Rosenpass neodpovedal, takže cez VPN nič neprejde, kým neodpovie. Zirah to skúša ďalej.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Jeho Rosenpass neodpovedal, takže VPN pokračuje s vlastným kľúčom WireGuard. Zirah to skúša ďalej.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "Jej box %1 už neexistuje. Zostáva len upratať jej miesto v Aplikáciách a v Docku.",
+ "Its commands are under the Menus button in its window.": "Príkazy sú v jej okne pod tlačidlom Ponuky.",
  "Its entry goes to the Trash, so you can still put it back.": "Jeho záznam ide do koša, takže ho môžete ešte vrátiť.",
  "Its file was replaced %1": "Jeho súbor bol nahradený %1",
+ "Its own menus are in its window.": "Vlastné ponuky sú v jej okne.",
  "Its place in Applications": "Jej miesto v Aplikáciách",
  "Its settings and data are in the Trash.": "Jeho nastavenia a údaje sú v koši.",
  "Its settings are still in the box’s home.": "Jej nastavenia sú stále v domovskom priečinku boxu.",

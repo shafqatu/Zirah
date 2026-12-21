@@ -2358,6 +2358,47 @@ Someone you trust sees your screen and shows you how. You ask for help, read a n
 
 **Tested** on 18 December in an arm64 test machine (with AppArmor and the seals on), with the help page in a browser and between two Zirah windows, against a mailbox server of our own on the same Mac. Then one visit through the public meeting point and Cloudflare's server, both ends on one computer: the code after 2 seconds, connected after 7. Light and dark, Urdu from right to left, the desktop crashed on purpose in mid-visit. Not tested: two homes behind two routers, x86-64, a real graphics card.
 
+### Every command findable (designed 21 December, built 21–22 December 2026)
+
+A person couldn't find Reader's commands: only Notes had menus. Now every Zirah app keeps **one list of its commands** (src/ui/CommandList.qml), and everything that shows commands reads it:
+- **the menu button** beside the window buttons (F10), which opens a card: the menus down the side, the chosen menu's commands beside them, and a search field over all of them;
+- **the app card on the top bar**, opened from the app's name;
+- **menus on the top bar**, off unless the person puts "The app’s menus" on the bar (arranging the top bar); a title opens its menu under it, and Left and Right move along;
+- an app's **More** button, when its toolbar is too narrow (src/ui/OverflowRow.qml);
+- its **tooltips**, which say "Name (Key)" (src/ui/HoverTip.qml);
+- `make check-commands` (scripts/check-commands.py).
+
+**The menus.** Each app has the usual menus where it has such commands (File, Edit, View, Go, Insert, Format, Tools) and its own (Playback, Chat, Page…). Window and Help are built in.
+- **Window:** Minimize, Maximize, Close Window.
+- **Help:** the app's help pages, Search Help…, and Report a Problem… where the report server is set up.
+- **Spelling:** in the 13 apps whose text boxes check spelling, Edit ends with Next Misspelt Word (F7), Check Spelling Here (ticked, for the box in use) and Spelling Settings…, all on the box last used (src/ui/SpellCheck.qml).
+- Report a problem has its own list (Look at the Report, Send Report, Don’t Send, Privacy Settings…), and Console's File has Send a Report… for a crash, greyed with "Problem reports are off on this computer." until reports go somewhere.
+
+**Every entry** carries its keys and is ticked where it's a setting. A command that can't run now stays in place, greyed, with a reason ("Pick a file first"). Search also matches other words for a command ("exit" finds Quit), in every language. Entries that keep their way in right-to-left (a play triangle) say `upright: true`. A menu is as wide as its longest entry and its keys need, so a long name in Urdu never runs into its key.
+
+**The shell and apps.** Each app answers on its own socket, `$XDG_RUNTIME_DIR/zirah-commands/<pid>.sock`, in JSON lines.
+- The shell trusts nothing in a list. It takes plain text only, within limits: labels ≤ 80 characters, ≤ 400 entries, simple ids.
+- It drops any menu named Window.
+- It only takes a list from the focused window's own process, from this user (SO_PEERCRED), and only from an org.zirah.* program under /usr. Web apps, Linux boxes and Windows apps never get one.
+- It only ever sends back `{"run": id}`, with an id from the current list. An app answers only the protected shell (its name and its group).
+- AppArmor lets each confined app open just its own socket.
+- **Sealed apps** (Reader, Scan, Mail, Pictures, Camera, Office's editor) live behind zirah-seal, where their /run/user is their own and the shell's group can't be seen. So the top bar doesn't get their lists: it shows Window and, under it, "Its commands are under the Menus button in its window." (the card's heading names the app, so no language has to bend the app's name), and their Menus button has every command. A program that isn't Zirah's (a box app, a Windows program, Firefox) gets "Its own menus are in its window."; Welcome and Install Zirah, which have no menus, get no line. The line wraps, and the card grows with it, in all 34 languages (Urdu's two lines checked in QEMU, and all six themes).
+
+**Exceptions.**
+- Terminal leaves F10, F1 and Alt+letters to the program inside, so its card opens only from the button or the top bar. Its list is built from its key table (src/terminal/Actions.js) with the person's own keys.
+- Install Zirah has no menu on the USB stick.
+- Welcome has none at all.
+
+**Every app was gone through:** 40 apps with about 1,770 commands, plus the windows that open on their own (the package installer, the weekly report, Lockers' machine window, the file chooser, Report a problem). `make check-commands` checks that each command has a place. On the way:
+- hidden commands got a place;
+- icon-only buttons got tooltips;
+- wrong key hints were fixed;
+- shortcuts that only worked in one view now work wherever the command is offered.
+
+Commands that apps lack (for example Open… in Office, Pictures and Audio, and Control Panel pages' own actions) are listed as follow-ups, not added.
+
+**Tested** on 22 December in an arm64 test machine with AppArmor and the seals on, with release-0.9.6's top bar, spell check and problem reports merged in: the menu button in Notes, Reader, Console and Report a problem; the top bar's card in Notes, Report a problem and Audio (confined), with search and commands run from it; the top bar's menus put on the bar, each title's menu under it, Left and Right; the spelling entries in Notes, and F7 from the menu; Notes in Urdu from right to left; a fake app on Notes' socket got only the Window part and was never asked. Not tested: x86-64, Install Zirah on a stick, the other 34 apps by hand (only by `make check-commands`).
+
 ### Problem reports (designed and built 21 December 2026, 0.9.6)
 
 Canvas: ReportProblem, ReportsAround. The user's choices: "Option B only", then "Receiver only", then "Build it as drawn" (21 December). Code: `src/problems`; how the parts talk to each other, and how to switch it on, is in `src/problems/CONTRACT.md`. The receiver is `src/problems/receiver/` (Node, no packages).

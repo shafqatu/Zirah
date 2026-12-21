@@ -26,6 +26,23 @@ Item {
     property var entries: []
     property int current: -1
     property real menuWidth: 230
+    // As wide as its longest row needs (a long label and its keys, as in Urdu),
+    // never narrower than menuWidth nor wider than the window
+    property real fitWidth: menuWidth
+    TextMetrics { id: labelMetrics; font.family: menu.t.font; font.pixelSize: Theme.fs(13) }
+    TextMetrics { id: keyMetrics; font.family: menu.t.font; font.pixelSize: Theme.fs(11) }
+    function fit(list) {
+        const room = icons ? 24 : 0
+        let w = menuWidth
+        for (const e of list) {
+            if (!e || e.separator) continue
+            labelMetrics.text = (e.checked !== undefined ? "✓  " : "") + (e.label || "")
+            keyMetrics.text = e.shortcut || ""
+            const card = (room ? 34 : 10) + labelMetrics.advanceWidth + (e.shortcut ? 24 + keyMetrics.advanceWidth : 0) + (e.submenu ? 28 : 0) + 12
+            w = Math.max(w, Math.ceil(card) - room)
+        }
+        return width > 0 ? Math.min(w, Math.max(menuWidth, width - 8 - room)) : w
+    }
     property real submenuWidth: 270
     // Areas that keep the menu open when pressed (a menu bar handles them)
     property Item passThrough: null
@@ -66,6 +83,7 @@ Item {
         subTimer.stop()
         subOf = -1; subEntries = []; subCurrent = -1; subLists = ({})
         entries = list
+        fitWidth = fit(list)
         current = fromKeyboard ? step(-1, 1) : -1
         visible = true
         col.forceLayout()   // the real height, before placing the card
@@ -192,7 +210,7 @@ Item {
     Glass {
         id: card
         kind: "menu"
-        width: menu.menuWidth + (menu.icons ? 24 : 0)   // icons bring their own room
+        width: menu.fitWidth + (menu.icons ? 24 : 0)   // icons bring their own room
         height: col.implicitHeight + 12
         focus: true
         Accessible.role: Accessible.PopupMenu
@@ -285,6 +303,8 @@ Item {
                         Text {
                             id: labelText
                             x: menu.icons ? 34 : 10
+                            width: Math.min(implicitWidth, parent.width - x - (keysText.text ? keysText.implicitWidth + 24 : 10) - (entry.modelData.submenu ? 28 : 0))
+                            elide: Text.ElideRight
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.verticalCenterOffset: entry.modelData.detail ? -Math.round(detailText.implicitHeight / 2) : 0
                             text: (entry.modelData.checked ? "✓  " : (entry.modelData.checked === false ? "     " : "")) + (entry.modelData.label || "")
@@ -306,6 +326,7 @@ Item {
                             font.family: menu.t.font; font.pixelSize: Theme.fs(11)
                         }
                         Text {
+                            id: keysText
                             anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
                             text: entry.modelData.shortcut || ""
                             color: entry.lit && parent.strong ? menu.t.cSelText : menu.t.muted

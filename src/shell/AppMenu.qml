@@ -38,6 +38,8 @@ Item {
     Component.onCompleted: ask()
     readonly property bool hasMenus: !site && (AppCommands.state === "ready" || AppCommands.state === "asking") && AppCommands.menus.length > 0
     readonly property bool drop: hasMenus && AppCommands.dropMenu !== "" && !AppCommands.dropWhole
+    // Under a title of the bar's menus it places itself (place()); Popup.qml then leaves it there
+    readonly property bool placesItself: drop || AppCommands.dropWhole
 
     // ---- a web app's browsers, read again each time it opens ----
     property var hosts: []
@@ -107,8 +109,17 @@ Item {
     }
     function entriesOf(menuId) { return allEntries.filter(e => e.menu === menuId) }
     readonly property string mode: site ? "site" : drop ? "drop" : hasMenus ? "whole" : "plain"
+    // Where the rest is (the heading names the app): a Zirah app that gave no list (a sealed
+    // one: its /run/user is its own, docs/design.md) has it under its Menus button; Welcome
+    // and Install Zirah have no menus at all; anything else has menus of its own
+    readonly property string plainNote: {
+        const id = Shell.focused.app || ""
+        if (id === "org.zirah.Welcome" || id === "org.zirah.InstallZirah") return ""
+        return id.startsWith("org.zirah.") ? qsTr("Its commands are under the Menus button in its window.")
+                                           : qsTr("Its own menus are in its window.")
+    }
     readonly property var plainRows: appName === "" ? windowPart("")
-        : [{ heading: appName }].concat(windowPart(""), [{ separator: true }, { note: qsTr("%1's own menus are in its window.").arg(appName) }])
+        : [{ heading: appName }].concat(windowPart(""), plainNote === "" ? [] : [{ separator: true }, { note: plainNote }])
 
     function fill() {
         if (mode === "site") card.load([], siteRows(), "")

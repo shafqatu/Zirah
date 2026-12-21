@@ -49,7 +49,7 @@ Window {
         helpAbout: "app:org.zirah.Mail"
         spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
         closeKey: "Ctrl+W"
-        menus: [commands.stdMenu("file"), { id: "compose", title: qsTr("Compose"), icon: Icons.drafts }]
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit"), { id: "compose", title: qsTr("Compose"), icon: Icons.drafts }]
         entries: () => [
             { id: "addAccount", menu: "file", label: qsTr("Add Account…"), words: qsTr("gmail outlook imap sign in") },
             { id: "closeMessage", menu: "file", label: qsTr("Close"), shortcut: "Esc", words: qsTr("cancel") }

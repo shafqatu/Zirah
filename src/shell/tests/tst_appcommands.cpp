@@ -139,7 +139,7 @@ private slots:
     {
         AppCommands::anyProgramForTests(true);
         serve(::getpid());
-        AppCommands c;
+        AppCommands c(nullptr);
         QSignalSpy spy(&c, &AppCommands::changed);
         c.load(::getpid(), QStringLiteral("org.zirah.Fake"));
         QTRY_COMPARE(c.state(), QStringLiteral("ready"));
@@ -166,7 +166,7 @@ private slots:
         AppCommands::anyProgramForTests(true);
         const pid_t other = ::getppid();
         serve(other);
-        AppCommands c;
+        AppCommands c(nullptr);
         c.load(other, QStringLiteral("org.zirah.Fake"));
         QTRY_VERIFY(c.state() != QStringLiteral("asking"));
         QCOMPARE(c.state(), QStringLiteral("none"));
@@ -182,7 +182,7 @@ private slots:
         QLocalServer quiet;
         QLocalServer::removeServer(socketPath(::getpid()));
         QVERIFY(quiet.listen(socketPath(::getpid())));
-        AppCommands c;
+        AppCommands c(nullptr);
         QElapsedTimer t;
         t.start();
         c.load(::getpid(), QStringLiteral("org.zirah.Fake"));

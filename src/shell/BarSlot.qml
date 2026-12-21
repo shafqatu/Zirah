@@ -172,7 +172,8 @@ Item {
             readonly property real planWidth: named ? Math.ceil(appName.advanceWidth) + 10 + 2 * 9 + 6 : 0
             visible: named || slot.arrange
             width: named || slot.arrange ? implicitWidth : 0
-            active: Shell.openPanel === "appmenu"
+            // (lit for its own card, not for a menu opened from the bar's menus: AppMenuBar.qml)
+            active: Shell.openPanel === "appmenu" && AppCommands.dropMenu === "" && !AppCommands.dropWhole
             onClicked: slot.act("appmenu", appButton)
             TextMetrics { id: appName; text: Shell.focused.name || ""; font.family: slot.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }
             Text { visible: slot.level < 3; text: Shell.focused.name || (slot.arrange ? BarItems.name("app") : ""); color: slot.t.barText; font.family: slot.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold }

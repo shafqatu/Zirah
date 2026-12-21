@@ -112,7 +112,6 @@
  "%1 → %2, port %3": "%1 → %2, port %3",
  "%1% battery left.": "%1% bateri lagi.",
  "%1% left. Save your work now.": "%1% lagi. Simpan kerja anda sekarang.",
- "%1's own menus are in its window.": "Menu %1 sendiri berada dalam tetingkapnya.",
  "%1, %n new": [
   "%1, %n baharu"
  ],
@@ -533,8 +532,10 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Rosenpassnya belum menjawab, jadi tiada apa-apa melalui VPN sehingga ia menjawab. Zirah terus mencuba.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Rosenpassnya belum menjawab, jadi VPN diteruskan dengan kunci WireGuard sendiri. Zirah terus mencuba.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "Kotaknya %1 sudah tiada. Hanya tempatnya dalam Aplikasi dan pada Dock yang tinggal untuk dibersihkan.",
+ "Its commands are under the Menus button in its window.": "Arahannya berada di bawah butang Menu dalam tetingkapnya.",
  "Its entry goes to the Trash, so you can still put it back.": "Entrinya masuk ke tong sampah, jadi anda masih boleh meletakkannya semula.",
  "Its file was replaced %1": "Failnya diganti %1",
+ "Its own menus are in its window.": "Menunya sendiri berada dalam tetingkapnya.",
  "Its place in Applications": "Tempatnya dalam Aplikasi",
  "Its settings and data are in the Trash.": "Tetapan dan datanya berada dalam tong sampah.",
  "Its settings are still in the box’s home.": "Tetapannya masih ada dalam rumah kotak.",

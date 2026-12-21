@@ -114,7 +114,6 @@
  "%1 → %2, port %3": "%1 → %2, पोर्ट %3",
  "%1% battery left.": "%1% बैटरी बाकी।",
  "%1% left. Save your work now.": "%1% बाकी। अभी अपना काम सहेजें।",
- "%1's own menus are in its window.": "%1 के अपने मेनू उसकी विंडो में हैं।",
  "%1, %n new": [
   "%1, %n नया",
   "%1, %n नए"
@@ -547,8 +546,10 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "इसके Rosenpass ने जवाब नहीं दिया, इसलिए जब तक वह जवाब न दे VPN से कुछ नहीं जाता। Zirah कोशिश करता रहता है।",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "इसके Rosenpass ने जवाब नहीं दिया, इसलिए VPN WireGuard की अपनी कुंजी से चलता रहता है। Zirah कोशिश करता रहता है।",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "इसका बॉक्स %1 अब नहीं है। अब सिर्फ़ ऐप्लिकेशन और डॉक में इसकी जगह हटानी बाकी है।",
+ "Its commands are under the Menus button in its window.": "इसके कमांड इसकी विंडो में मेन्यू बटन के नीचे हैं।",
  "Its entry goes to the Trash, so you can still put it back.": "इसकी एंट्री ट्रैश में जाती है, इसलिए आप उसे वापस रख सकते हैं।",
  "Its file was replaced %1": "इसकी फ़ाइल %1 बदली गई थी",
+ "Its own menus are in its window.": "इसके अपने मेनू इसकी विंडो में हैं।",
  "Its place in Applications": "ऐप्लिकेशन में इसकी जगह",
  "Its settings and data are in the Trash.": "इसकी सेटिंग और डेटा ट्रैश में हैं।",
  "Its settings are still in the box’s home.": "इसकी सेटिंग अब भी बॉक्स के होम में हैं।",

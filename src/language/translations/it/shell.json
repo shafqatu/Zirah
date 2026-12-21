@@ -114,7 +114,6 @@
  "%1 → %2, port %3": "%1 → %2, porta %3",
  "%1% battery left.": "Resta il %1% di batteria.",
  "%1% left. Save your work now.": "Resta il %1%. Salva subito il tuo lavoro.",
- "%1's own menus are in its window.": "I menu di %1 sono nella sua finestra.",
  "%1, %n new": [
   "%1, %n nuovo",
   "%1, %n nuovi"
@@ -547,8 +546,10 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "Il suo Rosenpass non ha risposto, quindi nulla passa dalla VPN finché non risponde. Zirah continua a riprovare.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "Il suo Rosenpass non ha risposto, quindi la VPN prosegue con la chiave di WireGuard. Zirah continua a riprovare.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "Il suo box %1 non c’è più. Resta solo da toglierla da Applicazioni e dal Dock.",
+ "Its commands are under the Menus button in its window.": "I suoi comandi sono nella sua finestra, sotto il pulsante Menu.",
  "Its entry goes to the Trash, so you can still put it back.": "La sua voce va nel Cestino, quindi puoi ancora rimetterla a posto.",
  "Its file was replaced %1": "Il suo file è stato sostituito %1",
+ "Its own menus are in its window.": "I suoi menu sono nella sua finestra.",
  "Its place in Applications": "Il suo posto in Applicazioni",
  "Its settings and data are in the Trash.": "Le sue impostazioni e i suoi dati sono nel Cestino.",
  "Its settings are still in the box’s home.": "Le sue impostazioni sono ancora nella home del box.",

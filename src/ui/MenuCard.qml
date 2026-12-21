@@ -160,7 +160,10 @@ FocusScope {
         return most
     }
     readonly property real railHeight: menus.length * 32 + 8
-    readonly property real bodyHeight: single ? steadyList : Math.max(railHeight, steadyList, 160)
+    // (a note wraps to as many lines as its language needs, taller in Urdu's Nastaliq: its rows as drawn)
+    readonly property bool hasNote: rows.some(r => !!r && !!r.note)
+    readonly property real bodyHeight: single ? (hasNote ? Math.max(steadyList, col.implicitHeight) : steadyList)
+                                              : Math.max(railHeight, steadyList, 160)
     TextMetrics { id: railWords; font.family: card.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.DemiBold
         text: card.menus.reduce((w, m) => m && m.title && m.title.length > w.length ? m.title : w, "") }
     readonly property real railWidth: single || searching ? 0 : Math.min(200, Math.max(140, Math.ceil(railWords.advanceWidth) + 64))

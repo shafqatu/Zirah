@@ -61,7 +61,7 @@ Window {
         helpAbout: "app:org.zirah.Nearby"
         spelling: true     // Edit › Next Misspelt Word, Check Spelling Here (SpellCheck.qml)
         closeKey: "Ctrl+W"
-        menus: [commands.stdMenu("file")]
+        menus: [commands.stdMenu("file"), commands.stdMenu("edit")]
         entries: () => [
             { id: "send", menu: "file",
               label: form.chosen.length > 1 ? win.plural(form.chosen.length, qsTr("Send to %1 Device"), qsTr("Send to %1 Devices")) : qsTr("Send"),

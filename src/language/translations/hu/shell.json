@@ -112,7 +112,6 @@
  "%1 → %2, port %3": "%1 → %2, %3. port",
  "%1% battery left.": "%1% akkumulátor maradt.",
  "%1% left. Save your work now.": "%1% maradt. Mentse most a munkáját.",
- "%1's own menus are in its window.": "A(z) %1 saját menüi az ablakában vannak.",
  "%1, %n new": [
   "%1, %n új"
  ],
@@ -531,8 +530,10 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "A Rosenpassa nem válaszolt, ezért semmi nem megy át a VPN-en, amíg nem válaszol. A Zirah próbálkozik tovább.",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "A Rosenpassa nem válaszolt, ezért a VPN a WireGuard saját kulcsával folytatja. A Zirah próbálkozik tovább.",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "A doboza (%1) már nincs meg. Csak a helyét kell még törölni az Alkalmazásokból és a Dockból.",
+ "Its commands are under the Menus button in its window.": "A parancsai az ablakában, a Menük gomb alatt vannak.",
  "Its entry goes to the Trash, so you can still put it back.": "A bejegyzése a Kukába kerül, így még visszateheti.",
  "Its file was replaced %1": "A fájlja %1 lecserélődött",
+ "Its own menus are in its window.": "A saját menüi az ablakában vannak.",
  "Its place in Applications": "A helye az Alkalmazásokban",
  "Its settings and data are in the Trash.": "A beállításai és adatai a Kukában vannak.",
  "Its settings are still in the box’s home.": "A beállításai még a doboz saját mappájában vannak.",

@@ -112,7 +112,6 @@
  "%1 → %2, port %3": "%1 → %2，端口 %3",
  "%1% battery left.": "电池还剩 %1%。",
  "%1% left. Save your work now.": "还剩 %1%。现在请保存你的工作。",
- "%1's own menus are in its window.": "%1 自己的菜单在它的窗口中。",
  "%1, %n new": [
   "%1，%n 条新消息"
  ],
@@ -533,8 +532,10 @@
  "Its Rosenpass hasn’t answered, so nothing goes through the VPN until it does. Zirah keeps trying.": "它的 Rosenpass 没有响应，因此在响应之前不会有任何内容通过 VPN。Zirah 会继续尝试。",
  "Its Rosenpass hasn’t answered, so the VPN goes on with WireGuard’s own key. Zirah keeps trying.": "它的 Rosenpass 没有响应，因此 VPN 会继续使用 WireGuard 自己的密钥。Zirah 会继续尝试。",
  "Its box %1 isn’t there any more. Only its place in Applications and on the dock is left to clear.": "它所在的盒子 %1 已经不存在了。只剩下它在“应用”和程序坞中的位置需要清除。",
+ "Its commands are under the Menus button in its window.": "它的命令在其窗口的“菜单”按钮下。",
  "Its entry goes to the Trash, so you can still put it back.": "它的条目会移到回收站，因此你仍可以放回。",
  "Its file was replaced %1": "它的文件在 %1 被替换",
+ "Its own menus are in its window.": "它自己的菜单在它的窗口中。",
  "Its place in Applications": "它在“应用”中的位置",
  "Its settings and data are in the Trash.": "它的设置和数据在回收站中。",
  "Its settings are still in the box’s home.": "它的设置仍在盒子的主文件夹中。",
