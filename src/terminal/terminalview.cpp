@@ -1,5 +1,7 @@
 #include "terminalview.h"
 
+#include <functional>
+
 #include <QClipboard>
 #include <QCursor>
 #include <QDBusConnection>
@@ -382,6 +384,63 @@ void TerminalView::unwrapTopRow()
     if (info) const_cast<VTermLineInfo *>(info)->continuation = 0;
 }
 
+// libvterm rewraps the screen's lines to a new width, so a line of the screen
+// may start on another row after a resize, and the commands' marks (absolute
+// lines) must go with them. libvterm lays the lines out upwards from the one
+// the cursor is on, each taking as many rows as its cells need at the new
+// width; rows that no longer fit go into the history as they were, and the
+// history's own lines keep their numbers. So each line's new place is counted
+// up from where the cursor is after the resize. Taken before vterm_set_size,
+// run after it.
+std::function<void()> TerminalView::blockMover(int oldCols, int oldRows, int newCols)
+{
+    if (m_blocks.isEmpty() || m_altScreen || oldCols <= 0 || oldRows <= 0 || newCols <= 0) return [] {};
+    const qint64 base = m_dropped + m_scrollback.size();
+    VTermState *state = vterm_obtain_state(m_vt);
+    QList<int> start, width;          // each line of the screen: its first row, and its cells as libvterm counts them
+    QList<bool> cont(oldRows, false);
+    for (int r = 1; r < oldRows; ++r) {
+        const VTermLineInfo *info = vterm_state_get_lineinfo(state, r);
+        cont[r] = info && info->continuation;
+    }
+    for (int r = 0; r < oldRows; ++r) {
+        if (!cont[r]) { start.append(r); width.append(0); }
+        int used = oldCols;                                   // libvterm's popcount: up to the last cell written
+        while (used > 0 && cellAt(base + r, used - 1).chars[0] == 0) --used;
+        width.last() += r + 1 < oldRows && cont[r + 1] ? oldCols : used;
+    }
+    VTermPos cur;
+    vterm_state_get_cursorpos(state, &cur);
+    int ci = 0;
+    while (ci + 1 < start.size() && start.at(ci + 1) <= cur.row) ++ci;
+    const qint64 cursorCells = qint64(cur.row - start.at(ci)) * oldCols + cur.col;
+    return [this, base, start, width, ci, cursorCells, oldCols, newCols] {
+        const qint64 now = m_dropped + m_scrollback.size();   // the new screen's first line
+        const qint64 pushed = qMax<qint64>(0, now - base);      // old rows moved into the history as they were
+        VTermPos at;
+        vterm_state_get_cursorpos(vterm_obtain_state(m_vt), &at);
+        auto rows = [&](int i) { return qMax(1, int((width.at(i) + newCols - 1) / newCols)); };
+        QList<qint64> first(start.size());
+        first[ci] = now + at.row - cursorCells / newCols;
+        for (int i = ci - 1; i >= 0; --i) first[i] = first.at(i + 1) - rows(i);
+        for (int i = ci + 1; i < start.size(); ++i) first[i] = first.at(i - 1) + rows(i - 1);
+        auto moved = [&](qint64 line) -> qint64 {
+            if (line < base) return line;
+            const int r = int(line - base);
+            if (r < pushed) return line;
+            int i = 0;
+            while (i + 1 < start.size() && start.at(i + 1) <= r) ++i;
+            const qint64 row = qMin(qint64(r - start.at(i)) * oldCols / newCols, qint64(rows(i) - 1));
+            return qMax(now, first.at(i) + row);
+        };
+        for (Block &b : m_blocks)
+            for (qint64 *l : {&b.prompt, &b.input, &b.output, &b.end})
+                if (*l >= 0) *l = moved(*l);
+        emit blocksChanged();
+        repaintAll();
+    };
+}
+
 QSGNode *TerminalView::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
 {
     if (!m_fillBackground || m_bg.alpha() == 0 || !window()) { delete old; return nullptr; }
@@ -436,10 +495,13 @@ void TerminalView::resizeTerminal()
     const int rows = qMax(1, int((height() - 2 * m_padding) / m_cellH));
     if (cols == m_cols && rows == m_rows) return;
     m_resize.stop();
+    const int oldCols = m_cols, oldRows = m_rows;
+    unwrapTopRow();
+    const auto moveMarks = blockMover(oldCols, oldRows, cols);   // reads the rows at the old size
     m_cols = cols;
     m_rows = rows;
-    unwrapTopRow();
     vterm_set_size(m_vt, rows, cols);
+    moveMarks();
     vterm_screen_flush_damage(m_screen);
     if (m_master >= 0) {
         winsize ws{};

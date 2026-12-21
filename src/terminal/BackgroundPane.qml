@@ -440,8 +440,8 @@ Item {
                     width: parent.width
                     height: 34
                     readonly property var values: readCard.r && readCard.r.curve ? readCard.r.curve : []
-                    readonly property real top: Math.max(12.5, Math.max.apply(null, values.length ? values : [0]) * 1.1)
-                    function yOf(v) { return height - 2 - Math.max(0, Math.min(v, top)) / top * (height - 4) }
+                    readonly property real peak: Math.max(12.5, Math.max.apply(null, values.length ? values : [0]) * 1.1)
+                    function yOf(v) { return height - 2 - Math.max(0, Math.min(v, peak)) / peak * (height - 4) }
                     readonly property string line: {
                         if (values.length < 2) return ""
                         const st = width / (values.length - 1)

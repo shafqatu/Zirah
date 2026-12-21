@@ -62,7 +62,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: "❯"
             color: head.failed ? (head.look.palette ? head.look.palette[1] : "red") : (head.look.palette ? head.look.palette[2] : "green")
-            font.family: head.view ? head.view.fontFamily : head.t.monoFont; font.pixelSize: 12.5
+            font.family: head.view ? head.view.fontFamily : head.t.monoFont; font.pixelSize: 13
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter
@@ -71,7 +71,7 @@ Rectangle {
             textFormat: Text.PlainText
             text: (head.info.command || "").split("\n")[0]
             color: head.fg
-            font.family: head.view ? head.view.fontFamily : head.t.monoFont; font.pixelSize: 12.5; font.weight: Font.DemiBold
+            font.family: head.view ? head.view.fontFamily : head.t.monoFont; font.pixelSize: 13; font.weight: Font.DemiBold
         }
         Text {
             id: timeText
