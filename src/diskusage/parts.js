@@ -18,12 +18,15 @@ function colors(cls, t, c) {
         wsys: dark ? "#4C8F8A" : "#7AA9A4",
         new: dark ? "#93C5FD" : "#60A5FA",
         plain: t.style === "unix" ? "#6B5B95" : "#7C3AED",
+        // Zirah's own swap part (0.9.6): its accent, lighter
+        swap: mix(hex(String(t.accent)), dark ? "#0F172A" : "#FFFFFF", 0.42),
         other: dark ? "#7C8799" : "#8A94A6"
     }[cls]
     if (!base) return { bg: "transparent", light: "transparent", ink: c.muted, lightInk: c.muted, line: c.muted }
     const solid = hex(base)
-    const light = cls === "sys" || cls === "wsys" ? solid : mix(solid, hex(String(card)), 0.54)
-    return { bg: solid, light: light, ink: "#FFFFFF", lightInk: dark || cls === "sys" || cls === "wsys" ? "#FFFFFF" : mix(solid, "#000000", 0.55),
+    const light = cls === "sys" || cls === "wsys" || cls === "swap" ? solid : mix(solid, hex(String(card)), 0.54)
+    return { bg: solid, light: light, ink: cls === "swap" && !dark ? mix(solid, "#000000", 0.6) : "#FFFFFF",
+             lightInk: cls === "swap" && !dark ? mix(solid, "#000000", 0.6) : dark || cls === "sys" || cls === "wsys" ? "#FFFFFF" : mix(solid, "#000000", 0.55),
              line: "rgba(255,255,255,0.3)" }
 }
 // "#RRGGBB" from any colour string Qt gives ("#AARRGGBB" too)
@@ -105,4 +108,23 @@ function setUp(total, names, first, kind) {
     if (names.length < 2) return [{ key: "new", kind: "part", role: "place", cls: cls, name: names[0], size: total, used: -1, locked: false }]
     return [{ key: "new", kind: "part", role: "place", cls: cls, name: names[0], size: first, used: -1, locked: false },
             { key: "new2", kind: "part", role: "place", cls: cls, name: names[1], size: total - first, used: -1, locked: false }]
+}
+// Zirah's swap part made `bytes` big, its end where it is: the empty space
+// before it grows or shrinks; 0 removes it (into that empty space)
+function swapResized(segs, bytes, emptyWords) {
+    const out = copy(segs)
+    const i = out.findIndex(s => s.role === "zirah-swap")
+    if (i < 0) return out
+    const before = i > 0 && out[i - 1].kind === "gap" ? out[i - 1] : null
+    const room = out[i].size + (before ? before.size : 0)
+    const freed = room - bytes
+    if (bytes > 0) out[i].size = bytes
+    else out.splice(i, 1)
+    if (before) {
+        if (freed > 16e6) before.size = freed
+        else out.splice(i - 1, 1)
+    } else if (freed > 16e6) {
+        out.splice(i, 0, { key: "gap:swap", kind: "gap", role: "gap", cls: "free", name: emptyWords, size: freed, used: -1, locked: false })
+    }
+    return out
 }

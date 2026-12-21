@@ -154,9 +154,10 @@ Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the cho
   Up to four **places**: Shared (exFAT, made by the installer so Windows can use it at once) or Zirah only (made
   blank, encrypted and formatted as Disks makes places once Welcome has made the first account, which owns them).
   Always the same: the start-up part (only when none stays or the one that stays is too small: 1 GB, XBOOTLDR
-  beside another start-up partition), the two sealed copies, no swap part.
+  beside another start-up partition) and the two sealed copies. The swap part's size has a card of its own (see
+  Swap below): any size that leaves Your files its 30 GB, or none.
 - **The helper** (`install DISK own 0 CODE`, the layout as lines on standard input: remove=, shrink=, room=,
-  format=, files=, place=) checks everything again, then: Windows made smaller, the parts removed (`sfdisk
+  format=, files=, swap=, place=) checks everything again, then: Windows made smaller, the parts removed (`sfdisk
   --delete`), Zirah's parts added at exact places in the room with one `sfdisk --append` (systemd-repart would put
   them in the smallest empty piece that fits, anywhere on the disk), copy A written and checked as Erase does, the
   shared places formatted, the start files set up. With Windows removed, its folder on a kept start-up partition
@@ -169,10 +170,41 @@ Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the cho
   the piece the installer left and leaves the chosen space empty after it); every later start keeps SizeMaxBytes,
   so Your files never grows into that space by itself. Disks grows it when asked (`grow-files`: resize2fs for ext4,
   systemd-growfs for btrfs and XFS) and shows its kind ("Encrypted · btrfs").
-- **Swap:** none is made, and `systemd.swap=no` is on the sealed command line now, so a swap partition another
-  system left on the disk is never turned on (it would be unencrypted). Zirah turns on no swap of its own either:
-  no zram, no swap file, no hibernation (nothing in mkosi/ sets one up, checked 21 Dec). Whoever adds swap later
-  must make it encrypted and say so here, and know that systemd.swap=no stops swap units made from fstab/GPT.
+- **Swap** (the user's decisions, 22 December 2026; it was "none" until then): **zram first, then an encrypted
+  swap part.**
+  - **zram:** `systemd-zram-generator` (Debian 1.2.1, 741 KB, OK'd) with `/usr/lib/systemd/zram-generator.conf.d/50-zirah.conf`:
+    `zram0`, half the memory and at most 8 GB, zstd, priority 100. Compressed memory is used before anything on
+    the disk.
+  - **The swap part's size:** as big as the memory (MemTotal up to whole GiB, then that many GB, so a 16 GB laptop
+    gets "16 GB"), at most a quarter of the disk and what leaves Your files its 30 GB; under 1 GB, none. The
+    automatic ways (the whole disk, beside Windows) show it as a row on Where's summary (`SwapSize.qml`) with a
+    slider set to that choice: smaller, or none, but not bigger. "Choose my own" has a card with any size that
+    leaves Your files its least, or none (default: the same rule). The app sends `swap=BYTES` on standard input
+    (only when changed, for the automatic ways; always for Choose my own); every `install` now reads standard
+    input to its end, so the app always closes it.
+  - **Where:** right after the room Your files gets at the first start (the disk's end when erasing, the end of the
+    room beside Windows, before the places in Choose my own), so Disks can give it to Your files. Erase and beside
+    Windows add it with `sfdisk --append` after systemd-repart (which can't put a part at an area's end); the size
+    is checked before anything changes. Type Linux swap with GUID:63 ("no-auto"), name `zirah-swap`, the first MiB
+    zeroed and checked blank with `blkid -p`. No mkswap: nothing on the raw part says "swap". Its PARTUUID goes in
+    the install mark (`swap=`).
+  - **Every start** (`zirah-swap.service` → `zirah-parts-helper swap-start`; `swap-stop` at shutdown): the first
+    start writes the mark's PARTUUID down in `/var/lib/zirah/disk/swap` (on the encrypted Your files), once
+    (`swap-taken`); later marks are never read for it. Then, only if that part is on the disk Zirah runs from, still
+    of the swap type, of the size written down, unused, unmounted and blank to `blkid -p`, it's encrypted with a new
+    random key (plain dm-crypt, aes-xts-plain64, 512-bit key from getrandom, 4096-byte sectors, through
+    libcryptsetup; no header, the key only in memory), `mkswap`'d inside and turned on at priority 10, below zram.
+    Nothing in it survives a restart. If a check fails it stays off and Disks says why (`/run/zirah-swap-off`).
+  - **Never another system's swap:** `systemd.swap=no` stays on the sealed command line, so fstab's and the GPT
+    type's swap units (systemd-gpt-auto-generator) never come; Zirah's own unit isn't one of those, and the zram
+    generator's units aren't either (checked in QEMU). The part is found by the PARTUUID the installer wrote, never
+    by a label or type alone.
+  - **No hibernation:** Secure Boot's kernel lockdown refuses it, and the sealed command line has `noresume` (the
+    user's decision, 3 December). A swap part with a new key at every start couldn't be resumed from anyway.
+  - **Disks** shows it ("Swap · encrypted with a new key at every start", how full) and can change its size or
+    remove it (`swap-size BYTES`, `org.zirah.disks.swap-size`): its end stays, its start moves, so a smaller part
+    leaves empty space right after Your files (Grow) and a bigger one takes empty space before it. What's in it goes
+    back into memory first (refused when it wouldn't fit), then the table, the part made blank, on again.
 - **The start-up's tools:** mkfs.btrfs was in the initrd already; mkfs.xfs was not (the xfsprogs package pulls in
   Python and ICU). The user OK'd (21 Dec) xfsprogs as a *build* package of the sealed initrd: its build script copies
   only `mkfs.xfs` and the two libraries it needs (libinih, liburcu), about 1 MB (0.4 MB packed); the main image
@@ -183,6 +215,8 @@ Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the cho
   in the app, 36 in the partition table, 11 in an exFAT label.
 - **Sizes in GB, parts in MiB:** the app counts in GB (Your files' least is 30,000,000,000 bytes, a place's
   1,000,000,000); the helper rounds each size *up* to whole MiB, so the least the app offers is never refused.
+  Disks' "split into two places" does the same since 22 December: the app sends the first place's size in bytes
+  (it used to round down to MiB) and `layOut` rounds it up and asks for 1 GB each, so the slider's 1 GB end works.
 - **Tested (22 December, arm64 QEMU, a clone of the development image with the new programs, an 80 GB test disk
   and a stand-in stick):** a part marked like Zirah's own (root-arm64) kept → refused, nothing changed; removed →
   installed, with a shared and a Zirah-only place at the end and `format=btrfs` in the mark. Through the app, a

@@ -13,8 +13,8 @@ import Zirah.InstallZirah
 // else stays. Zirah's room is the biggest empty piece once the choices are
 // made; in it, from its start: Zirah's start-up (only when none stays or the
 // one that stays is too small), its two sealed copies, Your files (made at
-// the first start), empty space when Your files has a size of its own, and
-// the places at its end.
+// the first start), empty space when Your files has a size of its own, the
+// swap part (0.9.6) and the places at its end.
 QtObject {
     id: plan
     property var disk: null
@@ -24,6 +24,7 @@ QtObject {
     property bool ownSize: false          // false: all the room left
     property real filesBytes: 0
     property var places: []               // [{ kind: shared|zirah, name, bytes }]
+    property real swapAsked: -1           // the swap part's size; -1: Zirah's choice
     property bool ticked: false           // "I have copies of what I need"
 
     // Zirah's own parts, as the helper makes them: kUsrBytes, kVerityBytes,
@@ -44,6 +45,7 @@ QtObject {
         ownSize = false
         filesBytes = 0
         places = []
+        swapAsked = -1
         ticked = false
     }
     onDiskChanged: reset()
@@ -186,22 +188,33 @@ QtObject {
         const uki = (disk && disk.ukiBytes) || 100 * mib
         return espKept.free === undefined || espKept.free === null || espKept.free < 2 * uki + 32 * mib
     }
-    // Zirah's room, used: start-up, two copies, Your files (and empty), the places
+    // Zirah's room, used: start-up, two copies, Your files (and empty), the swap part, the places
     readonly property real fixed: (needBoot ? bootBytes : 0) + 2 * copyBytes
     readonly property real placesBytes: {
         let s = 0
         for (const p of places) s += p.bytes
         return s
     }
+    // The swap part: any size that leaves Your files its least, or none.
+    // Zirah's choice (install-helper's swapChoice): as big as the memory, at
+    // most a quarter of the disk and what fits; none under 1 GB. Whole MiB,
+    // as the helper makes it.
+    readonly property real swapRoom: Math.max(0, room.size - fixed - placesBytes - 8 * mib - slack - filesMin)
+    readonly property real swapMax: Math.floor(swapRoom / 1e9) * 1e9
+    readonly property real swapAuto: {
+        const s = Math.min(Setup.facts.memoryBytes || 0, Math.floor((disk ? disk.size : 0) / 4), Math.floor(swapRoom / mib) * mib)
+        return s < 1e9 ? 0 : s
+    }
+    readonly property real swap: Math.floor((swapAsked < 0 ? swapAuto : Math.min(swapAsked, swapMax)) / mib) * mib
     // What Your files may have: all of it but a little the first start leaves
-    readonly property real area: Math.max(0, room.size - fixed - placesBytes - 8 * mib)
+    readonly property real area: Math.max(0, room.size - fixed - placesBytes - swap - 8 * mib)
     readonly property real filesMax: Math.max(0, Math.floor((area - slack) / 1e9) * 1e9)
     readonly property real filesAll: Math.max(0, area - slack)
     readonly property real files: ownSize ? Math.max(filesMin, Math.min(filesMax, filesBytes)) : filesAll
     readonly property real empty: ownSize ? Math.max(0, area - files) : 0
     readonly property bool fits: roomBigEnough && area - slack >= filesMin
-    // The places may take what leaves Your files its least
-    readonly property real placesRoom: Math.max(0, room.size - fixed - 8 * mib - slack - filesMin)
+    // The places may take what leaves Your files its least, and the swap part its size
+    readonly property real placesRoom: Math.max(0, room.size - fixed - 8 * mib - slack - filesMin - swap)
     function placeMax(i) {
         let others = 0
         for (let j = 0; j < places.length; ++j) if (j !== i) others += places[j].bytes
@@ -282,13 +295,15 @@ QtObject {
     readonly property string kindName: ({ ext4: "ext4", btrfs: "btrfs", xfs: "XFS" })[format]
     function roomPieces(full) {
         const out = []
-        const big = files + empty + placesBytes
+        const big = files + empty + swap + placesBytes
         const rest = Math.max(1, big)
         const share = 100 - (needBoot ? 4 : 0) - 7
         if (needBoot) out.push(Look.piece("gold", 4, ""))
         out.push(Look.piece("sys", 7, "", { icon: full ? lockIcon : "" }))
         out.push(Look.piece("files", share * files / rest, full ? qsTr("Your files · %1 · %2").arg(kindName).arg(Setup.gb(files)) : qsTr("Your files")))
         if (empty >= 1e9) out.push(Look.piece("free", share * empty / rest, full ? qsTr("%1 empty").arg(Setup.gb(empty)) : ""))
+        if (swap > 0) out.push(Look.piece("swap", Math.max(2, share * swap / rest), full && share * swap / rest > 8 ? qsTr("Swap · %1").arg(Setup.gb(swap)) : "",
+                                          { icon: full && share * swap / rest > 4 ? lockIcon : "" }))
         for (const p of places)
             out.push(Look.piece(p.kind === "shared" ? "shared" : "files", share * p.bytes / rest, full ? qsTr("%1 · %2").arg(p.name).arg(Setup.gb(p.bytes)) : p.name,
                                 p.kind === "zirah" ? { icon: lockIcon } : {}))
@@ -329,6 +344,7 @@ QtObject {
         out.push("room=" + whole(room.start + room.size / 2))
         out.push("format=" + format)
         if (ownSize) out.push("files=" + whole(files))
+        out.push("swap=" + whole(swap))
         for (const p of places) out.push("place=" + p.kind + " " + whole(p.bytes) + " " + p.name.trim())
         return out
     }

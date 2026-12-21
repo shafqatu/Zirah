@@ -49,6 +49,22 @@ Window {
     property string mode: "erase"          // erase: the whole disk; beside: beside Windows; own: Choose my own
     property string diskPath: ""
     property real zirahBytes: 0
+    // The swap part (0.9.6): what the person chose on Where's summary, or -1 for Zirah's choice
+    property real swapAsked: -1
+    // Zirah's choice there (install-helper's swapChoice): as big as the memory,
+    // at most a quarter of the disk and what leaves Your files its least
+    // (30 GB); none under 1 GB. Beside Windows it counts Zirah's own start-up
+    // part, whether or not it's needed (the helper's may be a little more).
+    readonly property real swapAuto: {
+        if (!disk || ownMode) return 0
+        const mib = 1048576, gib = 1073741824
+        const room = mode === "beside" ? zirahBytes + (disk.windows && disk.windows.espFree < 300e6 ? 1e9 : 0) : disk.size
+        const need = gib + 2 * (4 * gib + 64 * mib + mib) + (disk.filesMinBytes || 30e9) + 16 * mib + 8 * mib
+        const s = Math.min(Setup.facts.memoryBytes || 0, Math.floor(disk.size / 4), Math.floor(Math.max(0, room - need) / mib) * mib)
+        return s < 1e9 ? 0 : s
+    }
+    readonly property real swapBytes: swapAsked < 0 ? swapAuto : Math.min(swapAsked, swapAuto)
+    onModeChanged: swapAsked = -1
     readonly property int stepNumber: ({ before: 1, where: 2, room: 2, parts: 2, check: 2, secureboot: 3, installing: 4, done: 5, restart: 5,
                                          repair: 0, copy: 0, smaller: 0 })[step] ?? 1
     // Choose my own: what was chosen for each part, Your files and the places
@@ -93,6 +109,7 @@ Window {
     }
     function choose(path) {
         diskPath = path
+        swapAsked = -1
         if (!disk || (mode === "beside" && !disk.canInstallBeside) || (mode === "own" && disk.canInstallOwn === false)) mode = "erase"
         zirahBytes = defaultShare(disk)
     }
@@ -114,7 +131,7 @@ Window {
         if (ownMode) { Setup.installOwn(disk.path, own.lines()); return }
         // Beside Windows, Zirah's own 1 GB start-up part comes on top when Windows' is too small
         const bootPart = disk.windows && disk.windows.espFree < 300e6 ? 1e9 : 0
-        Setup.install(disk.path, mode, mode === "beside" ? zirahBytes + bootPart : 0)
+        Setup.install(disk.path, mode, mode === "beside" ? zirahBytes + bootPart : 0, swapAsked < 0 ? -1 : Math.floor(swapBytes / 1e9) * 1e9)
     }
     function startRepair(path) {
         diskPath = path

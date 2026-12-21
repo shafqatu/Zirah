@@ -343,6 +343,17 @@ Item {
                 }
             }
 
+            // The swap part (0.9.6): Zirah's choice, or smaller, or none
+            SwapSize {
+                visible: !!page.disk && !page.own && page.disk.canInstall === true
+                width: parent.width
+                value: page.host ? page.host.swapBytes : 0
+                most: page.host ? page.host.swapAuto : 0
+                choice: most
+                onMoved: (bytes) => page.host.swapAsked = bytes
+                onReset: page.host.swapAsked = -1
+            }
+
             // Plainly: what goes (Choose my own: what comes next)
             Rectangle {
                 visible: !!page.disk
@@ -542,6 +553,17 @@ Item {
                         font.family: Theme.t.font; font.pixelSize: Theme.fs(11.5)
                     }
                 }
+            }
+
+            // The swap part (0.9.6), out of Zirah's share
+            SwapSize {
+                visible: page.canBeside
+                width: parent.width
+                value: page.host ? page.host.swapBytes : 0
+                most: page.host ? page.host.swapAuto : 0
+                choice: most
+                onMoved: (bytes) => page.host.swapAsked = bytes
+                onReset: page.host.swapAsked = -1
             }
 
             // Windows' checks, as tall as the tallest

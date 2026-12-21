@@ -44,6 +44,7 @@ class PartsModel : public QObject
     Q_INVOKABLE void setUp(const QString &disk, const QString &kind, const QString &name, double firstBytes, const QString &name2);
     Q_INVOKABLE void erase(const QString &disk, const QString &kind, const QString &name, const QString &password);
     Q_INVOKABLE void growFiles();
+    Q_INVOKABLE void swapSize(double bytes);
     Q_INVOKABLE void restartToStick(const QString &disk);
     Q_INVOKABLE void clearJob();
     /** Windows' part opened read-only (udisks2), then shown in Files */

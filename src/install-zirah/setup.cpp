@@ -206,6 +206,16 @@ void Setup::readFacts()
     f["version"] = osRelease(QStringLiteral("IMAGE_VERSION"));
     f["stick"] = QString();
     f["sealed"] = QFile::exists(QStringLiteral("/dev/mapper/usr"));
+    // The memory as it was sold, in GB: MemTotal (a little less than what's
+    // fitted) up to whole GiB, then that many GB. Zirah's swap part is as big
+    // (install-helper's swapChoice counts the same way).
+    {
+        QFile mi(QStringLiteral("/proc/meminfo"));
+        const QByteArray m = mi.open(QIODevice::ReadOnly) ? mi.read(8192) : QByteArray();
+        const int at = m.indexOf("MemTotal:");
+        const qint64 kb = at < 0 ? 0 : m.mid(at + 9, 32).trimmed().split(' ').value(0).toLongLong();
+        f["memoryBytes"] = double((kb * 1024 + (1ll << 30) - 1) >> 30) * 1e9;
+    }
     // beta or rc (scripts/release.conf): the first page says so
     f["stage"] = osRelease(QStringLiteral("ZIRAH_STAGE"));
     m_facts = f;
@@ -270,12 +280,14 @@ QByteArray Setup::carryInput() const
     return input;
 }
 
-void Setup::install(const QString &disk, const QString &mode, double bytesForZirah)
+void Setup::install(const QString &disk, const QString &mode, double bytesForZirah, double swapBytes)
 {
     if (m_running) return;
     QStringList args{disk, mode, QString::number(qint64(bytesForZirah)), m_code};
-    const QByteArray input = carryInput();
-    if (!input.isEmpty()) args << QStringLiteral("carry");
+    // The swap part's size, when the person changed it (else Zirah's choice)
+    const QByteArray carry = carryInput();
+    if (!carry.isEmpty()) args << QStringLiteral("carry");
+    const QByteArray input = (swapBytes >= 0 ? "swap=" + QByteArray::number(qint64(swapBytes)) + '\n' : QByteArray()) + carry;
     m_carried.clear();
     startHelper(QStringLiteral("install"), args, input);
 }
@@ -391,10 +403,10 @@ void Setup::startHelper(const QString &kind, const QStringList &args, const QByt
     const QString command = kind == QLatin1String("copy") ? QStringLiteral("copy-files") : kind == QLatin1String("room") ? QStringLiteral("files-room")
                           : kind == QLatin1String("shrink") ? QStringLiteral("shrink-files") : kind;
     startHelperProcess(m_helper, QStringList{command} + args);
-    if (!input.isEmpty()) {
-        m_helper->write(input);
-        m_helper->closeWriteChannel();
-    }
+    // Every install reads standard input to its end (swap=, the parts, the
+    // carry lines): it's closed even when there's nothing to say
+    if (!input.isEmpty()) m_helper->write(input);
+    m_helper->closeWriteChannel();
 }
 
 void Setup::readHelper()
@@ -500,7 +512,7 @@ void Setup::loadDemo()
     const double G = 1e9;
     m_code = QStringLiteral("472916");
     m_facts = {{"battery", QVariantMap{{"present", true}, {"percent", 84}, {"charging", true}, {"onPower", true}}},
-               {"uefi", true}, {"secureBoot", true}, {"secureBootCapable", true}, {"mokEnrolled", false},
+               {"uefi", true}, {"secureBoot", true}, {"secureBootCapable", true}, {"mokEnrolled", false}, {"memoryBytes", 16 * G},
                {"tpm", true}, {"tpmVersion", "2"}, {"version", "1.5"}, {"stick", "SanDisk Ultra"}, {"sealed", true}};
     // Pictures of Secure Boot's other cases: off now (Zirah gets the PC
     // ready), Zirah's key trusted already, and firmware without Secure Boot
