@@ -7,6 +7,9 @@
  "%1 recorded by %2": "%1 gravado por %2",
  "%1 to check": "%1 a verificar",
  "%1, until you turn it back on": "%1, até você ativá-la de novo",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, carregando",
+ "%1: battery %2%": "%1: bateria em %2%",
  "%n connected": [
   "%n conectado",
   "%n conectados"

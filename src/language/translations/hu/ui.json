@@ -7,6 +7,9 @@
  "%1 recorded by %2": "%1 rögzítése: %2",
  "%1 to check": "%1 ellenőrizendő",
  "%1, until you turn it back on": "%1, amíg vissza nem kapcsolja",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, töltődik",
+ "%1: battery %2%": "%1: akkumulátor %2%",
  "%n connected": [
   "%n csatlakoztatva"
  ],

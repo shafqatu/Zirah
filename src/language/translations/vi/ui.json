@@ -7,6 +7,9 @@
  "%1 recorded by %2": "%1 do %2 ghi",
  "%1 to check": "%1 cần kiểm tra",
  "%1, until you turn it back on": "%1, cho đến khi bạn bật lại",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, đang sạc",
+ "%1: battery %2%": "%1: pin %2%",
  "%n connected": [
   "%n đã kết nối"
  ],

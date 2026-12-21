@@ -10,7 +10,7 @@ if(APPLE)
     set(UI_QRCODE "")
     set(UI_KEYFACES "")
 endif()
-set_source_files_properties(Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(Theme.qml EarbudArt.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(zirahui
     URI Zirah.Ui
     VERSION 1.0
@@ -61,6 +61,13 @@ qt_add_qml_module(zirahui
         SpellCheck.qml
         SpellCard.qml
         inkmark.js
+        # Earbuds, drawn for Zirah: a bud, the case, a battery round them, a listening mode (src/earbuds)
+        Earbud.qml
+        EarbudCase.qml
+        EarbudBattery.qml
+        EarbudNoise.qml
+        EarbudArt.qml
+        earbud.js
         barmodel.js
     SOURCES
         wallpaperindex.cpp wallpaperindex.h

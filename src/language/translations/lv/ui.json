@@ -7,6 +7,9 @@
  "%1 recorded by %2": "%1 ieraksta %2",
  "%1 to check": "jāpārbauda: %1",
  "%1, until you turn it back on": "%1, līdz to atkal ieslēgsiet",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, lādējas",
+ "%1: battery %2%": "%1: akumulators %2%",
  "%n connected": [
   "%n savienota",
   "%n savienotas",

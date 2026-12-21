@@ -7,6 +7,9 @@
  "%1 recorded by %2": "%1 salvestab rakendus %2",
  "%1 to check": "%1 kontrollida",
  "%1, until you turn it back on": "%1, kuni selle uuesti sisse lülitate",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, laeb",
+ "%1: battery %2%": "%1: aku %2%",
  "%n connected": [
   "%n ühendatud",
   "%n ühendatud"

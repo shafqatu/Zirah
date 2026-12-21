@@ -29,15 +29,18 @@ Window {
     readonly property Item page: body.children.length > 0 ? body.children[0] : null
     readonly property int contentW: (page ? Math.ceil(page.width) : 0) + 2
     readonly property int contentH: (page ? Math.ceil(page.height) : 0) + 2
+    // A panel with pages behind it says how tall it can get (`mostH`): room for that is kept from the start
+    readonly property int roomForH: Math.max(contentH, page && page.mostH !== undefined ? Math.ceil(page.mostH) + 2 : 0)
     // Growth waits until the panel is off the screen: a resize while it is
     // shown leaves stale pixels. Panels keep a constant layout while open anyway.
     function grow() {
         if (open && visible) return
         if (contentW > width) width = contentW
-        if (contentH > height) height = contentH
+        if (roomForH > height) height = roomForH
     }
     onContentWChanged: { grow(); updateInput() }
     onContentHChanged: { grow(); updateInput() }
+    onRoomForHChanged: grow()
     visible: false
     readonly property var t: Theme.t
     readonly property bool open: Shell.openPanel === name
@@ -45,7 +48,7 @@ Window {
     property double shownAt: 0
 
     Component.onCompleted: {
-        width = contentW; height = contentH
+        width = contentW; height = roomForH
         Layer.setup(win, Layer.Overlay, Layer.AnchorTop | (edge === "right" ? Layer.AnchorRight : Layer.AnchorLeft),
                     0, Layer.KeyboardNone, "zirah-panel", 4, edge === "right" ? margin : 0, 0, edge === "left" ? margin : 0)
         updateInput()

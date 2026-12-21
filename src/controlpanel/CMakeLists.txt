@@ -70,6 +70,18 @@ qt_add_qml_module(zirah-control-panel
         BrowserTile.qml
         NetworkPage.qml
         BluetoothPage.qml
+        # Bluetooth › your earbuds: AirPods, Galaxy Buds and any other (src/earbuds; canvas board AirPods)
+        BudsPage.qml
+        BudsHero.qml
+        BudsListening.qml
+        BudsButtons.qml
+        BudsMic.qml
+        BudsPhone.qml
+        BudsAbout.qml
+        BudsConnect.qml
+        BudsFinger.qml
+        BudsGrid.qml
+        BudsTile.qml
         SoundPage.qml
         UsersPage.qml
         # Fingerprint login: Users' fingers, the administrator's card, Hardware's reader
@@ -273,7 +285,11 @@ qt_add_qml_module(zirah-control-panel
         ${CMAKE_SOURCE_DIR}/common/aiclient.cpp ${CMAKE_SOURCE_DIR}/common/aiclient.h
         ${CMAKE_SOURCE_DIR}/common/aihistory.cpp ${CMAKE_SOURCE_DIR}/common/aihistory.h
         ${CMAKE_SOURCE_DIR}/common/btcontrol.cpp ${CMAKE_SOURCE_DIR}/common/btcontrol.h
+        ${CMAKE_SOURCE_DIR}/earbuds/core/models.cpp ${CMAKE_SOURCE_DIR}/earbuds/core/models.h   # (it knows earbuds when it sees them)
         ${CMAKE_SOURCE_DIR}/common/audiocontrol.cpp ${CMAKE_SOURCE_DIR}/common/audiocontrol.h
+        # Bluetooth › your earbuds: what their service says, and the five-second microphone try
+        ${CMAKE_SOURCE_DIR}/earbuds/client/earbuds.cpp ${CMAKE_SOURCE_DIR}/earbuds/client/earbuds.h ${CMAKE_SOURCE_DIR}/earbuds/client/earbudsbus.h
+        mictry.cpp mictry.h
         software.cpp software.h
         displays.cpp displays.h
         certificates.cpp certificates.h
@@ -320,7 +336,7 @@ qt_add_qml_module(zirah-control-panel
         ${CMAKE_SOURCE_DIR}/backup/backupsecret.cpp ${CMAKE_SOURCE_DIR}/backup/backupsecret.h
         ${CMAKE_SOURCE_DIR}/common/shortcuts.h ${CMAKE_SOURCE_DIR}/common/wayfireini.h
 )
-target_include_directories(zirah-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/phone/client ${CMAKE_SOURCE_DIR}/backup ${CMAKE_SOURCE_DIR}/firmware ${CMAKE_SOURCE_DIR}/diskhealth ${CMAKE_SOURCE_DIR}/meaning/client ${CMAKE_CURRENT_SOURCE_DIR}
+target_include_directories(zirah-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/common ${CMAKE_SOURCE_DIR}/phone/client ${CMAKE_SOURCE_DIR}/earbuds/client ${CMAKE_SOURCE_DIR}/backup ${CMAKE_SOURCE_DIR}/firmware ${CMAKE_SOURCE_DIR}/diskhealth ${CMAKE_SOURCE_DIR}/meaning/client ${CMAKE_CURRENT_SOURCE_DIR}
     # Accounts: Mail's sign-in code, the shared accounts list and zirah-pim's socket (last, so their names never shadow ours)
     ${CMAKE_SOURCE_DIR}/mail ${CMAKE_SOURCE_DIR}/pim/core ${CMAKE_SOURCE_DIR}/pim/client
     ${CMAKE_SOURCE_DIR}/clouds/client ${CMAKE_SOURCE_DIR}/clouds/common)

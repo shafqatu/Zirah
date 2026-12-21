@@ -38,6 +38,8 @@ Window {
     // Zirah Phone's cards (PhoneCard.qml): Do Not Disturb holds texts and other apps'
     // notifications back (they stay in Phone); calls, pairing and what you did on the phone come through
     readonly property var phoneCards: PhoneLink.cards.filter(c => !(Notifications.quiet && (c.kind === "text" || c.kind === "note" || c.kind === "missed")))
+    // The earbuds' cards (EarbudCard.qml): a low battery waits while a microphone is in use or Do Not Disturb is on
+    readonly property var earbudCards: EarbudCards.cards.filter(c => !(c.kind === "low" && (Notifications.quiet || (Shell.privacy || {}).mic === true)))
     // The camera's questions and Wi-Fi codes from Zirah Camera (CameraCard.qml, cameraguard.h)
     readonly property var cameraCards: CameraGuard.cards
     // The helper's warning (Warnings, warnings.h): one at a time. While the clock's
@@ -61,7 +63,7 @@ Window {
         updateInput()
         presence.ready = true
     }
-    readonly property bool hasCards: list.length > 0 || banners.length > 0 || nearbyCards.length > 0 || printCards.length > 0 || phoneCards.length > 0 || cameraCards.length > 0 || hasWarning || hasWeekly || hasOffer
+    readonly property bool hasCards: list.length > 0 || banners.length > 0 || nearbyCards.length > 0 || printCards.length > 0 || phoneCards.length > 0 || earbudCards.length > 0 || cameraCards.length > 0 || hasWarning || hasWeekly || hasOffer
     Presence { id: presence; window: win; shown: win.hasCards }
     function updateInput() {
         if (!hasCards) Layer.setInputRect(win, 0, 0, 1, 1)
@@ -79,6 +81,7 @@ Window {
     onNearbyCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
     onPrintCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
     onPhoneCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
+    onEarbudCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
     onCameraCardsChanged: { Qt.callLater(updateInput); repaint.kick() }
     onHasWarningChanged: { Qt.callLater(updateInput); repaint.kick() }
 
@@ -579,6 +582,18 @@ Window {
                     x: cards.width - win.narrow
                     width: win.narrow
                     item: modelData
+                }
+            }
+
+            // The earbuds: their case, a bud out, a battery running low
+            Repeater {
+                model: win.earbudCards.slice(0, 3)
+                delegate: EarbudCard {
+                    required property var modelData
+                    x: cards.width - win.narrow
+                    width: win.narrow
+                    item: modelData
+                    onHeightChanged: Qt.callLater(win.updateInput)
                 }
             }
 

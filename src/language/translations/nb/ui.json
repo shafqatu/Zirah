@@ -7,6 +7,9 @@
  "%1 recorded by %2": "%1 tatt opp av %2",
  "%1 to check": "%1 å sjekke",
  "%1, until you turn it back on": "%1, til du slår den på igjen",
+ "%1: %2%": "%1: %2 %",
+ "%1: %2%, charging": "%1: %2 %, lader",
+ "%1: battery %2%": "%1: batteri %2 %",
  "%n connected": [
   "%n tilkoblet",
   "%n tilkoblet"

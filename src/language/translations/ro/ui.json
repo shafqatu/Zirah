@@ -7,6 +7,9 @@
  "%1 recorded by %2": "%1 înregistrat de %2",
  "%1 to check": "%1 de verificat",
  "%1, until you turn it back on": "%1, până când o reactivați",
+ "%1: %2%": "%1: %2%",
+ "%1: %2%, charging": "%1: %2%, se încarcă",
+ "%1: battery %2%": "%1: baterie %2%",
  "%n connected": [
   "%n conectat",
   "%n conectate",

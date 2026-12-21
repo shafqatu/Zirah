@@ -7,6 +7,9 @@
  "%1 recorded by %2": "%1 snema %2",
  "%1 to check": "Za pregled: %1",
  "%1, until you turn it back on": "%1, dokler ga znova ne vklopite",
+ "%1: %2%": "%1: %2 %",
+ "%1: %2%, charging": "%1: %2 %, polnjenje",
+ "%1: battery %2%": "%1: baterija %2 %",
  "%n connected": [
   "Povezano: %n",
   "Povezano: %n",

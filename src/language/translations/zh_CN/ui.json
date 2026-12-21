@@ -7,6 +7,9 @@
  "%1 recorded by %2": "%2 正在录制 %1",
  "%1 to check": "%1 项待检查",
  "%1, until you turn it back on": "%1，直到你重新开启为止",
+ "%1: %2%": "%1：%2%",
+ "%1: %2%, charging": "%1：%2%，正在充电",
+ "%1: battery %2%": "%1：电量 %2%",
  "%n connected": [
   "已连接 %n 个"
  ],

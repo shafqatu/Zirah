@@ -85,6 +85,9 @@ set(ZIRAH_PROGRAMS
                     # Zirah Phone: the phone link (Android over KDE Connect protocol 8, iPhones
                     # over Bluetooth): the window, its service (bridge) and its sealed engine
                     phone
+                    # Earbuds: AirPods, Galaxy Buds and other Bluetooth headphones (zirah-earbuds
+                    # and its microphone); the page is in Control Panel, the cards in the shell
+                    earbuds
                     # Zirah Audio: the music player (mpv's library, as Zirah Video),
                     # with its sealed tag and picture reader (zirah-audio-scan); Zirah
                     # Recorder: recordings from microphones and the computer's sound

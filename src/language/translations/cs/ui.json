@@ -7,6 +7,9 @@
  "%1 recorded by %2": "%1 nahrává aplikace %2",
  "%1 to check": "Ke kontrole: %1",
  "%1, until you turn it back on": "%1, dokud ji znovu nezapnete",
+ "%1: %2%": "%1: %2 %",
+ "%1: %2%, charging": "%1: %2 %, nabíjí se",
+ "%1: battery %2%": "%1: baterie %2 %",
  "%n connected": [
   "%n připojené",
   "%n připojená",

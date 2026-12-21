@@ -7,6 +7,9 @@
  "%1 recorded by %2": "%1 įrašo %2",
  "%1 to check": "Patikrinti: %1",
  "%1, until you turn it back on": "%1, kol vėl įjungsite",
+ "%1: %2%": "%1: %2 %",
+ "%1: %2%, charging": "%1: %2 %, kraunasi",
+ "%1: battery %2%": "%1: akumuliatorius %2 %",
  "%n connected": [
   "Prisijungė %n",
   "Prisijungė %n",
