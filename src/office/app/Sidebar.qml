@@ -87,7 +87,7 @@ Item {
             visible: !!side.viewing
             width: parent.width
             spacing: 10
-            NavRow { icon: "left"; label: qsTr("Home"); onClicked: side.back() }
+            NavRow { icon: "left"; label: qsTr("Home", "Zirah Office's start page with all your documents (not the home folder)"); onClicked: side.back() }
             Rectangle {
                 width: parent.width; height: fileRow.implicitHeight + 20
                 radius: Look.boxR; color: Look.card; border.width: 1; border.color: Look.cardBorder
@@ -183,7 +183,7 @@ Item {
                 NavRow { icon: "slides"; label: qsTr("Presentation"); onClicked: { side.newOpen = false; side.newKind("impress") } }
             }
             Item { width: 1; height: 8 }
-            NavRow { icon: "home"; label: qsTr("Home"); current: side.page === "home" && side.filter === ""; onClicked: side.picked("home", "") }
+            NavRow { icon: "home"; label: qsTr("Home", "Zirah Office's start page with all your documents (not the home folder)"); current: side.page === "home" && side.filter === ""; onClicked: side.picked("home", "") }
             NavRow { icon: "clock"; label: qsTr("Recent"); count: String(side.counts.recent || 0); onClicked: side.picked("home", "") }
             NavRow { icon: "templates"; label: qsTr("Templates"); count: String(Office.templates.length); current: side.page === "templates"; onClicked: side.picked("templates", "") }
             Section { text: qsTr("Places") }

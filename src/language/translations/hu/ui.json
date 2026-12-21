@@ -2,6 +2,7 @@
  " (click for Network Monitor)": " (kattintson a Hálózatfigyelőhöz)",
  " (click for Task Manager)": " (kattintson a Feladatkezelőhöz)",
  " (click for its panel)": " (kattintson a paneljéhez)",
+ "%1 Help": "Súgó: %1",
  "%1 in use by %2": "%1 használatban: %2",
  "%1 is down.": "A(z) %1 nem működik.",
  "%1 recorded by %2": "%1 rögzítése: %2",
@@ -45,12 +46,15 @@
  "Bluetooth: nothing connected": "Bluetooth: nincs csatlakoztatva semmi",
  "Check %1": "Ellenőrzés: %1",
  "Exit@@a Tailscale exit node": "Kilépő",
+ "Found by its other word “%1”": "Másik kulcsszó alapján: „%1”",
  "Graphics %1%": "Grafika %1%",
  "Hotspot on: %n device(s) joined": [
   "Hotspot bekapcsolva: %n eszköz csatlakozott"
  ],
  "Hotspot on: no devices yet": "Hotspot bekapcsolva: még nincs eszköz",
  "Memory %1": "Memória %1",
+ "Menus": "Menük",
+ "Menus (F10)": "Menük (F10)",
  "Mic": "Mikrofon",
  "Mic + sound": "Mikrofon + hang",
  "Network %1": "Hálózat %1",
@@ -66,7 +70,10 @@
   "A távoli hozzáférés be van kapcsolva · %n csatlakozott"
  ],
  "Remote@@remote access is on": "Távoli",
+ "Report a Problem…": "Probléma jelentése…",
  "Screen shared": "Képernyő megosztva",
+ "Search Help…": "Keresés a Súgóban…",
+ "Search Zirah Help for “%1”": "Keresés a Zirah Súgóban: „%1”",
  "Secure": "Biztonságos",
  "Security: %n thing(s) to check": [
   "Biztonság: %n ellenőrizendő"
@@ -80,6 +87,7 @@
  "Tailscale on: %1": "Tailscale bekapcsolva: %1",
  "Tailscale: everything goes through %1": "Tailscale: minden forgalom ezen megy át: %1",
  "The kill switch blocks the internet until it’s back": "A vészkapcsoló blokkolja az internetet, amíg vissza nem áll",
+ "This window has one size": "Ennek az ablaknak egy mérete van",
  "Touch the fingerprint reader, or type your password": "Érintse meg az ujjlenyomat-olvasót, vagy írja be a jelszavát",
  "Type your password": "Írja be a jelszavát",
  "VPN on": "VPN bekapcsolva",
@@ -90,7 +98,23 @@
  "VPN: waiting for you to sign in": "VPN: várakozás a bejelentkezésére",
  "VPN: waiting for you to sign in to %1": "VPN: várakozás a bejelentkezésére ide: %1",
  "Wi-Fi: %1, %2": "Wi-Fi: %1, %2",
+ "again": "újra ismét",
+ "another": "másik további",
+ "bigger larger magnify": "nagyobb nagyító",
+ "bug crash fault": "hiba összeomlás programhiba",
+ "copy rename": "másolat átnevezés",
+ "everything": "minden mind",
+ "keep store": "megőrzés tárolás",
+ "load file": "betöltés fájl",
+ "manual how to": "kézikönyv útmutató hogyan",
  "no signal": "nincs jel",
+ "preferences options": "opciók preferenciák",
+ "printer paper": "nyomtató papír",
+ "runs it": "futtatja",
+ "search": "keresés találat",
+ "search change": "keresés módosítás",
+ "smaller": "kisebb",
  "tries on this question": "próbálkozás ennél a kérdésnél",
- "waking up": "ébredezik"
+ "waking up": "ébredezik",
+ "whole screen": "egész képernyő"
 }

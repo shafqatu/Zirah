@@ -18,9 +18,9 @@ Item {
     property string search: ""
     function focusSearch() { searchField.input.forceActiveFocus(); searchField.input.selectAll() }
 
-    readonly property string heading: ({ "": qsTr("Home"), "Documents": qsTr("Documents"), "Desktop": qsTr("Desktop"), "Downloads": qsTr("Downloads"),
+    readonly property string heading: ({ "": qsTr("Home", "Zirah Office's start page with all your documents (not the home folder)"), "Documents": qsTr("Documents"), "Desktop": qsTr("Desktop"), "Downloads": qsTr("Downloads"),
                                          "Mail": qsTr("From Mail"), "document": qsTr("Text documents"), "sheet": qsTr("Spreadsheets"),
-                                         "slides": qsTr("Presentations") })[filter] || qsTr("Home")
+                                         "slides": qsTr("Presentations") })[filter] || qsTr("Home", "Zirah Office's start page with all your documents (not the home folder)")
     readonly property var shown: {
         const all = Office.files || []
         const s = search.trim().toLowerCase()
