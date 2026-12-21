@@ -20,10 +20,6 @@
   "%n ملے",
   "%n ملے"
  ],
- "%n hours ago": [
-  "%n گھنٹے پہلے",
-  "%n گھنٹے پہلے"
- ],
  "%n more are hard to read too.": [
   "%n مزید بھی پڑھنے میں مشکل ہیں۔",
   "%n مزید بھی پڑھنے میں مشکل ہیں۔"
@@ -267,7 +263,6 @@
  "Save a Command…": "کمانڈ محفوظ کریں…",
  "Save a command": "کمانڈ محفوظ کریں",
  "Save a command…": "کمانڈ محفوظ کریں…",
- "Saved as %1.": "%1 کے طور پر محفوظ ہوا۔",
  "Saved commands": "محفوظ کمانڈز",
  "Saved. It’s in Commands (%1).": "محفوظ ہو گیا۔ یہ “کمانڈز” (%1) میں ہے۔",
  "Saved. It’s in Commands (Ctrl+Shift+P).": "محفوظ ہو گیا۔ یہ “کمانڈز” (Ctrl+Shift+P) میں ہے۔",
