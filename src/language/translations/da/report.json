@@ -146,18 +146,6 @@
  "Disk health and crashes": "Diskens tilstand og nedbrud",
  "Earlier weeks": "Tidligere uger",
  "Every week": "Hver uge",
- "Zirah Backup isn’t set up": "Zirah Sikkerhedskopiering er ikke sat op",
- "Zirah Backup isn’t set up.": "Zirah Sikkerhedskopiering er ikke sat op.",
- "Zirah and %Ln apps": [
-  "Zirah og %Ln app",
-  "Zirah og %Ln apps"
- ],
- "Zirah and 1 app": "Zirah og 1 app",
- "Zirah doesn’t know whose it is.@@a site": "Zirah ved ikke, hvem det tilhører.",
- "Zirah had nothing to install": "Zirah havde intet at installere",
- "Zirah updated itself.": "Zirah opdaterede sig selv.",
- "Zirah’s firewall didn’t answer.": "Zirah’ firewall svarede ikke.",
- "Zirah’s firewall didn’t take it.": "Zirah’ firewall tog ikke imod det.",
  "Find what’s big…": "Find det store…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Fint. Han tager det ikke op igen.",
  "Firewall log": "Firewall-log",
@@ -378,6 +366,18 @@
  "You said these are fine": "Du sagde, at disse er fine",
  "Your cloud drive": "Dit clouddrev",
  "Your mail server": "Din mailserver",
+ "Zirah Backup isn’t set up": "Zirah Sikkerhedskopiering er ikke sat op",
+ "Zirah Backup isn’t set up.": "Zirah Sikkerhedskopiering er ikke sat op.",
+ "Zirah and %Ln apps": [
+  "Zirah og %Ln app",
+  "Zirah og %Ln apps"
+ ],
+ "Zirah and 1 app": "Zirah og 1 app",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah ved ikke, hvem det tilhører.",
+ "Zirah had nothing to install": "Zirah havde intet at installere",
+ "Zirah updated itself.": "Zirah opdaterede sig selv.",
+ "Zirah’s firewall didn’t answer.": "Zirah’ firewall svarede ikke.",
+ "Zirah’s firewall didn’t take it.": "Zirah’ firewall tog ikke imod det.",
  "a call on %1@@what the camera was on for": "et opkald på %1",
  "about as many as ever": "omtrent lige så mange som altid",
  "and %Ln more apps": [

@@ -44,8 +44,6 @@
  "Drop a picture on the window to read its code": "Jatuhkan gambar ke jendela untuk membaca kodenya",
  "Drop a picture with a code on the window.": "Jatuhkan gambar berisi kode ke jendela.",
  "E": "T",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalender terbuka dengan acara untuk diperiksa. Tidak ada yang ditambahkan sampai Anda menyetujuinya di sana.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera tidak dapat bergabung ke jaringan. Kode diserahkan ke bilah atas, yang bertanya kepada Anda, dan Wi-Fi menyimpan kata sandinya.",
  "Films": "Video",
  "Films without sound": "Video tanpa suara",
  "Films, as WebM": "Video, sebagai WebM",
@@ -162,5 +160,7 @@
  "Yes: https": "Ya: https",
  "Yes: it hides where it goes": "Ya: menyembunyikan tujuannya",
  "Your voice, as Opus": "Suara Anda, sebagai Opus",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalender terbuka dengan acara untuk diperiksa. Tidak ada yang ditambahkan sampai Anda menyetujuinya di sana.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera tidak dapat bergabung ke jaringan. Kode diserahkan ke bilah atas, yang bertanya kepada Anda, dan Wi-Fi menyimpan kata sandinya.",
  "a contact": "sebuah kontak"
 }

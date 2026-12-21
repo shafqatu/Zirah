@@ -146,18 +146,6 @@
  "Disk health and crashes": "Diskens hälsa och krascher",
  "Earlier weeks": "Tidigare veckor",
  "Every week": "Varje vecka",
- "Zirah Backup isn’t set up": "Zirah Säkerhetskopiering är inte inställd",
- "Zirah Backup isn’t set up.": "Zirah Säkerhetskopiering är inte inställd.",
- "Zirah and %Ln apps": [
-  "Zirah och %Ln app",
-  "Zirah och %Ln appar"
- ],
- "Zirah and 1 app": "Zirah och 1 app",
- "Zirah doesn’t know whose it is.@@a site": "Zirah vet inte vems den är.",
- "Zirah had nothing to install": "Zirah hade inget att installera",
- "Zirah updated itself.": "Zirah uppdaterade sig självt.",
- "Zirah’s firewall didn’t answer.": "Zirah brandvägg svarade inte.",
- "Zirah’s firewall didn’t take it.": "Zirah brandvägg tog inte emot det.",
  "Find what’s big…": "Hitta det som är stort…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Bra. Han tar inte upp det igen.",
  "Firewall log": "Brandväggslogg",
@@ -378,6 +366,18 @@
  "You said these are fine": "Du sa att de här är lugna",
  "Your cloud drive": "Din molnenhet",
  "Your mail server": "Din e-postserver",
+ "Zirah Backup isn’t set up": "Zirah Säkerhetskopiering är inte inställd",
+ "Zirah Backup isn’t set up.": "Zirah Säkerhetskopiering är inte inställd.",
+ "Zirah and %Ln apps": [
+  "Zirah och %Ln app",
+  "Zirah och %Ln appar"
+ ],
+ "Zirah and 1 app": "Zirah och 1 app",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah vet inte vems den är.",
+ "Zirah had nothing to install": "Zirah hade inget att installera",
+ "Zirah updated itself.": "Zirah uppdaterade sig självt.",
+ "Zirah’s firewall didn’t answer.": "Zirah brandvägg svarade inte.",
+ "Zirah’s firewall didn’t take it.": "Zirah brandvägg tog inte emot det.",
  "a call on %1@@what the camera was on for": "ett samtal i %1",
  "about as many as ever": "ungefär lika många som alltid",
  "and %Ln more apps": [

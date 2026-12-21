@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Se poistetaan lopullisesti tästä tietokoneesta. Siitä ei säilytetä mitään muuta.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Se lukee vain sen, minkä pudotit, nyt. Tietoturvaloki kirjaa koon, ei sanoja.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Se lukee nyt vain tämän yhden tiedoston eikä muuta kansiossa. Teksti, Markdown tai koodi, enintään 1 Mt. Tietoturvaloki kirjaa tiedoston nimen ja koon.",
+ "Made by AI": "Tekoälyn tekemä",
  "New question (Ctrl+N)": "Uusi kysymys (Ctrl+N)",
  "No answers with “%1”.": "Ei vastauksia haulla ”%1”.",
  "No model on this computer yet": "Tässä tietokoneessa ei vielä ole mallia",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "säilytetään historiassasi %1 päivää",
  "kept in your history for a day": "säilytetään historiassasi päivän",
  "kept in your history for a week": "säilytetään historiassasi viikon",
- "not kept: your keyring is locked": "ei säilytetä: avainnippusi on lukittu",
- "Made by AI": "Tekoälyn tekemä"
+ "not kept: your keyring is locked": "ei säilytetä: avainnippusi on lukittu"
 }

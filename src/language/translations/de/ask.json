@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Sie wird endgültig von diesem Computer gelöscht. Nichts anderes davon bleibt erhalten.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Er liest nur, was du abgelegt hast, jetzt. Das Sicherheitsprotokoll vermerkt die Größe, nie die Worte.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Er liest jetzt genau diese eine Datei und sonst nichts im Ordner. Text, Markdown oder Code, bis 1 MB. Das Sicherheitsprotokoll vermerkt Name und Größe der Datei.",
+ "Made by AI": "Von KI erstellt",
  "New question (Ctrl+N)": "Neue Frage (Strg+N)",
  "No answers with “%1”.": "Keine Antworten mit „%1“.",
  "No model on this computer yet": "Noch kein Modell auf diesem Computer",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "%1 Tage lang im Verlauf gespeichert",
  "kept in your history for a day": "einen Tag lang im Verlauf gespeichert",
  "kept in your history for a week": "eine Woche lang im Verlauf gespeichert",
- "not kept: your keyring is locked": "nicht gespeichert: Dein Schlüsselbund ist gesperrt",
- "Made by AI": "Von KI erstellt"
+ "not kept: your keyring is locked": "nicht gespeichert: Dein Schlüsselbund ist gesperrt"
 }

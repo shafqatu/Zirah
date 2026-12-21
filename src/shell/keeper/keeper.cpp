@@ -201,7 +201,7 @@ int main(int argc, char **argv)
                 wait = 15000;     // (it wasn't done: a desktop after all)
                 break;
             }
-            case kRestart: run({"systemctl", "reboot"}); wait = 60000; break;
+            case kRestart: run({"systemctl", "reboot", "--no-wall"}); wait = 60000; break;
             default: wait = 30000; break;      // nothing could be shown: never leave the screen empty for good
             }
             rules.again();

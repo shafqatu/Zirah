@@ -2,13 +2,6 @@
  "Added %1.": "%1 adăugat.",
  "Added %1; it comes in at the next restart.": "%1 adăugat; intră în vigoare la următoarea repornire.",
  "Downloading it stopped: %1": "Descărcarea s-a oprit: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 nu a putut fi pregătit.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 nu așteaptă suplimente.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 își așteaptă suplimentele; fără ele intră doar o corecție de securitate.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah nu a putut contacta serverul de actualizări. Încearcă din nou mai târziu.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah n-a putut ajunge la serverul de actualizări. Încercați din nou când acest computer este online.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah nu are niciun supliment numit „%1” pentru acest computer.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah a pornit cu grafică sigură, deci suplimentul a fost lăsat deoparte de data aceasta.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Nu mai este oferit pentru Zirah %1. Actualizați la Zirah %2, apoi luați-l.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Nu este semnat de Zirah, deci nu a fost folosit.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "A fost lăsat deoparte după %1 porniri la rând care nu au ajuns la birou.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Sistemul nu l-a preluat la pornire.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Încă nu există un supliment pentru Zirah %1. Zirah verifică în fiecare zi.",
  "This driver doesn’t support this card.": "Acest driver nu acceptă această placă.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "A intrat fără suplimente, cu grafică simplă până când sunt gata."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "A intrat fără suplimente, cu grafică simplă până când sunt gata.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 nu a putut fi pregătit.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 nu așteaptă suplimente.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 își așteaptă suplimentele; fără ele intră doar o corecție de securitate.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah nu a putut contacta serverul de actualizări. Încearcă din nou mai târziu.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah n-a putut ajunge la serverul de actualizări. Încercați din nou când acest computer este online.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah nu are niciun supliment numit „%1” pentru acest computer.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah a pornit cu grafică sigură, deci suplimentul a fost lăsat deoparte de data aceasta."
 }

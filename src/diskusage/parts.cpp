@@ -574,7 +574,7 @@ void PartsModel::finishJob(const QString &error, const QVariantMap &result)
     if (m_done) m_pct = 100;
     emit jobChanged();
     if (m_done && m_kind == QLatin1String("restart-to-stick")) {
-        QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot")});
+        QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot"), QStringLiteral("--no-wall")});
         return;
     }
     look();

@@ -124,17 +124,6 @@
  "Disk health and crashes": "Lemezállapot és összeomlások",
  "Earlier weeks": "Korábbi hetek",
  "Every week": "Minden héten",
- "Zirah Backup isn’t set up": "A Zirah Biztonsági mentés nincs beállítva",
- "Zirah Backup isn’t set up.": "A Zirah Biztonsági mentés nincs beállítva.",
- "Zirah and %Ln apps": [
-  "A Zirah és %Ln alkalmazás"
- ],
- "Zirah and 1 app": "A Zirah és 1 alkalmazás",
- "Zirah doesn’t know whose it is.@@a site": "A Zirah nem tudja, kié.",
- "Zirah had nothing to install": "A Zirahnek nem volt mit telepítenie",
- "Zirah updated itself.": "A Zirah magát frissítette.",
- "Zirah’s firewall didn’t answer.": "A Zirah tűzfala nem válaszolt.",
- "Zirah’s firewall didn’t take it.": "A Zirah tűzfala nem fogadta el.",
  "Find what’s big…": "Mi foglal sokat…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Rendben. Többé nem hozza fel.",
  "Firewall log": "Tűzfalnapló",
@@ -342,6 +331,17 @@
  "You said these are fine": "Ezeket rendben lévőnek mondta",
  "Your cloud drive": "Az Ön felhőtárhelye",
  "Your mail server": "Az Ön levelezőkiszolgálója",
+ "Zirah Backup isn’t set up": "A Zirah Biztonsági mentés nincs beállítva",
+ "Zirah Backup isn’t set up.": "A Zirah Biztonsági mentés nincs beállítva.",
+ "Zirah and %Ln apps": [
+  "A Zirah és %Ln alkalmazás"
+ ],
+ "Zirah and 1 app": "A Zirah és 1 alkalmazás",
+ "Zirah doesn’t know whose it is.@@a site": "A Zirah nem tudja, kié.",
+ "Zirah had nothing to install": "A Zirahnek nem volt mit telepítenie",
+ "Zirah updated itself.": "A Zirah magát frissítette.",
+ "Zirah’s firewall didn’t answer.": "A Zirah tűzfala nem válaszolt.",
+ "Zirah’s firewall didn’t take it.": "A Zirah tűzfala nem fogadta el.",
  "a call on %1@@what the camera was on for": "hívás ebben: %1",
  "about as many as ever": "nagyjából annyi, mint mindig",
  "and %Ln more apps": [

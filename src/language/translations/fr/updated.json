@@ -2,13 +2,6 @@
  "Added %1.": "%1 ajouté.",
  "Added %1; it comes in at the next restart.": "%1 ajouté ; il s’active au prochain redémarrage.",
  "Downloading it stopped: %1": "Le téléchargement s’est arrêté : %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 n’a pas pu être préparé.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 n’attend pas de modules complémentaires.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 attend ses modules complémentaires ; seul un correctif de sécurité passe sans eux.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah n’a pas pu joindre son serveur de mises à jour. Il réessaiera plus tard.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah n’a pas pu joindre son serveur de mises à jour. Réessayez quand cet ordinateur sera en ligne.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah n’a aucun module complémentaire nommé « %1 » pour cet ordinateur.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah a démarré avec les graphismes sécurisés, le module complémentaire a donc été écarté cette fois.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Il n’est plus proposé pour Zirah %1. Passez à Zirah %2, puis récupérez-le.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Il n’est pas signé par Zirah, il n’a donc pas été utilisé.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Il a été écarté après %1 démarrages de suite qui n’ont pas atteint le bureau.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Le système ne l’a pas pris en compte au démarrage.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Il n’existe pas encore de module complémentaire pour Zirah %1. Zirah vérifie chaque jour.",
  "This driver doesn’t support this card.": "Ce pilote ne prend pas en charge cette carte.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Démarré sans ses modules complémentaires, avec des graphismes simples jusqu’à ce qu’ils soient prêts."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Démarré sans ses modules complémentaires, avec des graphismes simples jusqu’à ce qu’ils soient prêts.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 n’a pas pu être préparé.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 n’attend pas de modules complémentaires.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 attend ses modules complémentaires ; seul un correctif de sécurité passe sans eux.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah n’a pas pu joindre son serveur de mises à jour. Il réessaiera plus tard.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah n’a pas pu joindre son serveur de mises à jour. Réessayez quand cet ordinateur sera en ligne.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah n’a aucun module complémentaire nommé « %1 » pour cet ordinateur.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah a démarré avec les graphismes sécurisés, le module complémentaire a donc été écarté cette fois."
 }

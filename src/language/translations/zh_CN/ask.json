@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "它会从本机永久删除，不会留下任何内容。",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "它现在只会读取你拖入的内容。安全日志只记录大小，不记录内容。",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "它现在只会读取这一个文件，不会读取文件夹中的其他内容。支持文本、Markdown 或代码，最大 1 MB。安全日志会记录文件名和大小。",
+ "Made by AI": "由 AI 生成",
  "New question (Ctrl+N)": "新问题（Ctrl+N）",
  "No answers with “%1”.": "没有包含“%1”的回答。",
  "No model on this computer yet": "本机还没有模型",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "在历史记录中保留 %1 天",
  "kept in your history for a day": "在历史记录中保留一天",
  "kept in your history for a week": "在历史记录中保留一周",
- "not kept: your keyring is locked": "未保留：你的密钥环已锁定",
- "Made by AI": "由 AI 生成"
+ "not kept: your keyring is locked": "未保留：你的密钥环已锁定"
 }

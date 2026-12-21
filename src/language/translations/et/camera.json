@@ -46,8 +46,6 @@
  "Drop a picture on the window to read its code": "Lasege pilt aknale, et selle kood lugeda",
  "Drop a picture with a code on the window.": "Lasege aknale pilt koodiga.",
  "E": "E",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalender avaneb kontrollitava sündmusega. Midagi ei lisata, enne kui seal nii ütlete.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kaamera ei saa võrkudega liituda. See annab koodi ülaribale, mis teilt küsib, ja Wi-Fi hoiab parooli.",
  "Films": "Filmid",
  "Films without sound": "Filmid ilma helita",
  "Films, as WebM": "Filmid WebM-ina",
@@ -164,5 +162,7 @@
  "Yes: https": "Jah: https",
  "Yes: it hides where it goes": "Jah: see peidab, kuhu see läheb",
  "Your voice, as Opus": "Teie hääl Opusena",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Kalender avaneb kontrollitava sündmusega. Midagi ei lisata, enne kui seal nii ütlete.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kaamera ei saa võrkudega liituda. See annab koodi ülaribale, mis teilt küsib, ja Wi-Fi hoiab parooli.",
  "a contact": "kontakt"
 }

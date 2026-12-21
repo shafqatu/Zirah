@@ -20,7 +20,7 @@ echo "--- $(date '+%T') compile $ARCH"
 
 # Wine builds its install folder (PREFIX) into a few parts: the loader,
 # wineserver and ntdll's Unix side. make doesn't compile them again when only
-# the folder changes (the rename from Ferrix, 21 Dec 2026, left the old one in
+# the folder changes (the rename of 21 Dec 2026 left the old one in
 # them), so parts that hold another install folder are removed and made again.
 drop_other_prefix() {   # in a Wine build folder
     grep -rlaE --include='*.o' '/usr/lib/[^/]+/windows' . 2>/dev/null | while IFS= read -r o; do

@@ -40,10 +40,12 @@ cmake --build "$BUILD" --parallel "$JOBS"
 # Installed without their debugging information (a 48 MB shell is 10 MB
 # without it); the build directory keeps the full programs for debugging
 DESTDIR="$DESTDIR" cmake --install "$BUILD" --strip
-# Zirah's Firefox add-ons as Mozilla signed them, where their files match
-# (src/firefox-signed); Firefox checks signatures once all are (zirah.cfg)
+# Zirah's Firefox add-ons as Mozilla signed them, where their files match,
+# and Firefox's enterprise policies (src/firefox-signed): Firefox checks
+# signatures once all are
 echo "Firefox add-ons:"
-python3 "$SRCDIR/zirah/firefox-signed/use_signed.py" "$DESTDIR/usr/share/zirah/firefox"
+python3 "$SRCDIR/zirah/firefox-signed/use_signed.py" "$DESTDIR/usr/share/zirah/firefox" \
+    "$DESTDIR/usr/share/firefox-esr/distribution/policies.json"
 
 # Zirah's wallpapers (branding/wallpapers), kept as WebP at 3840×2400: the
 # 3D renders (renders/, made by render/), lossless where they are dithered

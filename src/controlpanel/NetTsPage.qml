@@ -123,7 +123,7 @@ Column {
            : tp.st === "stopped" ? tp.ts.error || qsTr("Signed in, and off: your devices can’t reach this computer over the tailnet, nor it them.")
            : tp.st === "error" ? (tp.ts.error || qsTr("tailscaled stopped. Connecting again starts it."))
            : qsTr("Your devices, wherever they are, as if on one network. Sign in with your Tailscale account, or with your own control server.")
-        chips: tp.st === "absent" ? [{ icon: F.icons.shield, text: qsTr("Signed by Zirah") }, { icon: F.icons.down, text: P.mib(tp.addon.size || 0) }]
+        chips: tp.st === "absent" ? [{ icon: F.icons.shield, text: qsTr("Signed by Zirah") }, (tp.addon.size || 0) > 0 ? { icon: F.icons.down, text: P.mib(tp.addon.size) } : null].filter((x) => x !== null)
              : tp.on ? [{ icon: P.icons.mesh, text: tp.direct === 1 ? qsTr("Direct to 1 device") : qsTr("Direct to %1 devices").arg(tp.direct) },
                         { icon: F.icons.names, text: tp.settings.magicDns ? qsTr("Tailnet names only") : qsTr("Names as before") },
                         tp.exitPeer ? { icon: F.icons.globe, text: qsTr("Exit node: %1").arg(tp.exitPeer.name) } : null,
@@ -132,6 +132,7 @@ Column {
         button: tp.st === "absent" ? qsTr("Get Tailscale") : tp.on || tp.st === "starting" ? qsTr("Disconnect")
               : tp.signedIn && tp.st !== "login" ? qsTr("Connect") : qsTr("Sign in…")
         buttonPrimary: false
+        buttonEnabled: tp.st !== "absent" || tp.addon.available === true || tp.addon.offer === "asking" || tp.addon.offer === "unreachable"
         onAct: {
             if (tp.st === "absent") tp.page.addTailscale()
             else if (tp.on || tp.st === "starting") NetExtras.tailscaleDown()

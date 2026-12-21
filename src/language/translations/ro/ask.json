@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Dispare definitiv de pe acest computer. Nu se păstrează nimic din el.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Citește doar ce ați lăsat aici, acum. Jurnalul de securitate notează dimensiunea, niciodată cuvintele.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Citește acest fișier, acum, și nimic altceva din dosar. Text, Markdown sau cod, până la 1 MB. Jurnalul de securitate notează numele și dimensiunea fișierului.",
+ "Made by AI": "Creat de AI",
  "New question (Ctrl+N)": "Întrebare nouă (Ctrl+N)",
  "No answers with “%1”.": "Niciun răspuns cu „%1”.",
  "No model on this computer yet": "Încă nu există niciun model pe acest computer",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "păstrat în istoric %1 zile",
  "kept in your history for a day": "păstrat în istoric o zi",
  "kept in your history for a week": "păstrat în istoric o săptămână",
- "not kept: your keyring is locked": "nepăstrat: inelul de chei este blocat",
- "Made by AI": "Creat de AI"
+ "not kept: your keyring is locked": "nepăstrat: inelul de chei este blocat"
 }

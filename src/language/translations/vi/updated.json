@@ -2,13 +2,6 @@
  "Added %1.": "Đã thêm %1.",
  "Added %1; it comes in at the next restart.": "Đã thêm %1; nó có hiệu lực ở lần khởi động lại tới.",
  "Downloading it stopped: %1": "Quá trình tải xuống đã dừng: %1",
- "Zirah %1 couldn’t be made ready.": "Không chuẩn bị được Zirah %1.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 không chờ tiện ích bổ sung nào.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 chờ các tiện ích bổ sung của nó; chỉ bản vá bảo mật được cài mà không cần chúng.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah không kết nối được máy chủ cập nhật. Nó sẽ thử lại sau.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah không kết nối được tới máy chủ cập nhật. Hãy thử lại khi máy tính đã trực tuyến.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah không có tiện ích bổ sung nào tên “%1” cho máy tính này.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah đã khởi động với đồ họa an toàn nên lần này tiện ích bổ sung bị bỏ ra.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Không còn được cung cấp cho Zirah %1. Hãy cập nhật lên Zirah %2 rồi tải về.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Nó không được Zirah ký nên không được dùng.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Nó bị bỏ ra sau %1 lần khởi động liên tiếp không vào được màn hình nền.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Hệ thống không nhận nó khi khởi động.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Chưa có tiện ích bổ sung cho Zirah %1. Zirah kiểm tra mỗi ngày.",
  "This driver doesn’t support this card.": "Trình điều khiển này không hỗ trợ card này.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Đã cài mà không có tiện ích bổ sung, dùng đồ họa đơn giản cho đến khi chúng sẵn sàng."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Đã cài mà không có tiện ích bổ sung, dùng đồ họa đơn giản cho đến khi chúng sẵn sàng.",
+ "Zirah %1 couldn’t be made ready.": "Không chuẩn bị được Zirah %1.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 không chờ tiện ích bổ sung nào.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 chờ các tiện ích bổ sung của nó; chỉ bản vá bảo mật được cài mà không cần chúng.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah không kết nối được máy chủ cập nhật. Nó sẽ thử lại sau.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah không kết nối được tới máy chủ cập nhật. Hãy thử lại khi máy tính đã trực tuyến.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah không có tiện ích bổ sung nào tên “%1” cho máy tính này.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah đã khởi động với đồ họa an toàn nên lần này tiện ích bổ sung bị bỏ ra."
 }

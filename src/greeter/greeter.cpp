@@ -337,8 +337,8 @@ void Greeter::handle(const QJsonObject &r)
     }
 }
 
-void Greeter::restart() { QProcess::startDetached("systemctl", {"reboot"}); }
-void Greeter::shutDown() { QProcess::startDetached("systemctl", {"poweroff"}); }
+void Greeter::restart() { QProcess::startDetached("systemctl", {"reboot", "--no-wall"}); }
+void Greeter::shutDown() { QProcess::startDetached("systemctl", {"poweroff", "--no-wall"}); }
 
 void Greeter::tick()
 {

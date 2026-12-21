@@ -50,8 +50,6 @@
  "Drop a picture on the window to read its code": "Spustite sliko v okno, da preberete njeno kodo",
  "Drop a picture with a code on the window.": "Spustite sliko s kodo v okno.",
  "E": "V",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Koledar se odpre z dogodkom za pregled. Nič se ne doda, dokler tam tako ne rečete.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera se ne more povezovati v omrežja. Kodo preda zgornji vrstici, ki vas vpraša, geslo pa hrani Wi-Fi.",
  "Films": "Videoposnetki",
  "Films without sound": "Videoposnetki brez zvoka",
  "Films, as WebM": "Videoposnetki, kot WebM",
@@ -168,5 +166,7 @@
  "Yes: https": "Da: https",
  "Yes: it hides where it goes": "Da: skriva, kam pelje",
  "Your voice, as Opus": "Vaš glas v zapisu Opus",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Zirah Koledar se odpre z dogodkom za pregled. Nič se ne doda, dokler tam tako ne rečete.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Zirah Kamera se ne more povezovati v omrežja. Kodo preda zgornji vrstici, ki vas vpraša, geslo pa hrani Wi-Fi.",
  "a contact": "stik"
 }

@@ -44,8 +44,6 @@
  "Drop a picture on the window to read its code": "Húzzon egy képet az ablakra a kódja beolvasásához",
  "Drop a picture with a code on the window.": "Húzzon az ablakra egy kódot tartalmazó képet.",
  "E": "K",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "A Zirah Naptár megnyílik az ellenőrizendő eseménnyel. Semmi sem adódik hozzá, amíg ott nem mondja.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "A Zirah Kamera nem tud hálózatokhoz csatlakozni. A kódot átadja a felső sávnak, amely megkérdezi Önt, a jelszót pedig a Wi-Fi őrzi.",
  "Films": "Filmek",
  "Films without sound": "Hang nélküli filmek",
  "Films, as WebM": "Filmek, WebM-ként",
@@ -162,5 +160,7 @@
  "Yes: https": "Igen: https",
  "Yes: it hides where it goes": "Igen: elrejti, hová visz",
  "Your voice, as Opus": "A hangja, Opusként",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "A Zirah Naptár megnyílik az ellenőrizendő eseménnyel. Semmi sem adódik hozzá, amíg ott nem mondja.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "A Zirah Kamera nem tud hálózatokhoz csatlakozni. A kódot átadja a felső sávnak, amely megkérdezi Önt, a jelszót pedig a Wi-Fi őrzi.",
  "a contact": "egy névjegy"
 }

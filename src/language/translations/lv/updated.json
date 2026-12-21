@@ -2,13 +2,6 @@
  "Added %1.": "Pievienots: %1.",
  "Added %1; it comes in at the next restart.": "Pievienots: %1; tas stāsies spēkā nākamajā restartēšanā.",
  "Downloading it stopped: %1": "Lejupielāde apstājās: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 nevarēja sagatavot.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 negaida papildinājumus.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 gaida savus papildinājumus; bez tiem tiek ieviests tikai drošības labojums.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah nevarēja sasniegt savu atjauninājumu serveri. Tā mēģinās vēlreiz vēlāk.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah nevarēja sasniegt savu atjauninājumu serveri. Mēģiniet vēlreiz, kad dators būs tiešsaistē.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah nav papildinājuma „%1“ šim datoram.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah tika startēta ar drošo grafiku, tāpēc papildinājums šoreiz tika izlaists.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Tas vairs netiek piedāvāts sistēmai Zirah %1. Atjauniniet uz Zirah %2 un tad iegūstiet to.",
  "It isn’t signed by Zirah, so it wasn’t used.": "To nav parakstījusi Zirah, tāpēc tas netika izmantots.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Tas tika izlaists pēc %1 secīgām startēšanām, kas nenonāca līdz darbvirsmai.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Sistēma to startēšanas laikā nepieņēma.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Zirah %1 vēl nav papildinājuma. Zirah pārbauda katru dienu.",
  "This driver doesn’t support this card.": "Šis draiveris neatbalsta šo karti.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Ieviests bez papildinājumiem, ar vienkāršu grafiku, līdz tie būs gatavi."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Ieviests bez papildinājumiem, ar vienkāršu grafiku, līdz tie būs gatavi.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 nevarēja sagatavot.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 negaida papildinājumus.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 gaida savus papildinājumus; bez tiem tiek ieviests tikai drošības labojums.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah nevarēja sasniegt savu atjauninājumu serveri. Tā mēģinās vēlreiz vēlāk.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah nevarēja sasniegt savu atjauninājumu serveri. Mēģiniet vēlreiz, kad dators būs tiešsaistē.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah nav papildinājuma „%1“ šim datoram.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah tika startēta ar drošo grafiku, tāpēc papildinājums šoreiz tika izlaists."
 }
