@@ -1427,6 +1427,82 @@ buttons"; Zirah's own 14 schemes and Find, Split, Commands and Open in Files wer
   the selection or the last command from the zsh/bash history. At most 100, kept in terminal.conf.
 - **Open in Files** opens the shell's current folder in Files.
 
+### Zirah Terminal 0.9.6: looks and work (designed and built 21 December 2026)
+Wish 5 for 0.9.6: the Terminal "must beat any modern terminal" in themes, colours, background, fonts, looks, functions
+and usability. It was compared with Ghostty, WezTerm, Kitty, Warp, Windows Terminal and iTerm2 on the canvas boards
+TerminalLooks, TerminalWorks and TerminalCompare (y 105530), and the person chose "Build recommended": L1–L7 and
+F1–F14. Left out: Fira Code and Cascadia Code (L8, 17 MB), the drop-down terminal (F15), L9, L10 and F16–F19.
+- **Looks** (the palette button, now "Looks"; `LooksSheet.qml`) has three pages. **Colours** shows Zirah's 14 schemes
+  and the person's own, with the wallpaper's own colours offered first. **Background** offers Plain, See-through,
+  Wallpaper, Picture or Gradient. **Type** sets font, weight, size, line and letter spacing, joined symbols and
+  bold-is-bright, and the cursor's shape, colour, blinking and glide. Pointing at a choice tries it on the open
+  terminal, and a click keeps it.
+- **Own colours** (L2): the scheme editor (`SchemeEditor.qml`) changes any of the 16 colours, background, text, cursor
+  and selection, and shows each colour's contrast on the background, with **Fix** to lift it to 4.5:1. Colour files
+  are read and written in the common forms (`schemetools.cpp`): iTerm2 `.itermcolors`, Ghostty, Windows Terminal JSON,
+  kitty `.conf`, Alacritty and WezTerm TOML, Xresources and base16 YAML. **From the wallpaper** (L3) makes a scheme from the
+  picture's colours, dark or light, each colour readable on the background. Up to 60 of the person's own are kept in
+  terminal.conf (look/own).
+- **A picture behind the text** (L4): the wallpaper or any picture, faded (0–90%) and softened (blur 0–20 px), filled,
+  fitted, centred or tiled. SchemeTools prepares it for the page's size in a thread, and **fades it more only where text
+  over it would be hard to read**. Looks shows how readable the page is (the worst contrast left, before and after).
+  Pictures are chosen through the portal's file chooser.
+- **Type** (L5): Light, Regular, Medium or Bold (bold text is then Black), line spacing 1.0–1.6, letter spacing −1 to 3 px,
+  **joined symbols** (ligatures; off by default, `liga`/`calt`/`dlig` on the font) and bold text in bright colours.
+- **The cursor glides** (L6): a short fading trail when it jumps more than one cell (`CursorGlide.qml`), none with
+  Reduce motion. Its colour can be the person's own.
+- **Sides not typed in are dimmed** (L7, Settings › Behaviour, on by default; never in Mono).
+- **Command blocks** (F1, zsh only): `zirah.zsh` marks the prompt, the command and its end with OSC 133 (A, B,
+  C;cmdline_url=, D;exit) when `TERM_PROGRAM=zirah-terminal`. Each command gets a mark in an 18 px gutter: green ✓,
+  red ✗, blue ▶ while it runs (a square in Mono). How long it took sits at the right of its line ("exit 2 · 1 min 4 s"
+  when it failed). The block under the pointer is tinted, red when it failed. It has a bar of **Copy output**, **Copy
+  command**, **Type it again** (typed at the prompt, not run), **Explain** (failed only) and **Find in it**. While its
+  output is read, the command stays at the top with **↑ Go to its start**. Marks on the scroll bar show each command.
+  Ctrl+Shift+Up/Down go from command to command, and Ctrl+Shift+Y copies the last output. At most 3,000 commands are
+  kept per side.
+- **A long command that ends while you're elsewhere** (F2, over 30 s) sends a notification: "“build” finished" /
+  "“cmake --build build” worked, after 3 min 12 s, in the tab “build”." with **Show the tab**. Programs that report
+  progress (OSC 9;4: normal, error, busy, paused) show a thin bar on their tab, and the Dock shows the furthest-behind
+  window (com.canonical.Unity.LauncherEntry).
+- **Sides** (F3): split right and down as often as wanted (8 sides a tab at most), each with a header (where it is, what
+  runs). **Zoom This Side**, **Even Out the Sides**, **Swap with the Next Side**, **Move to a New Tab**, and **Type in All
+  Sides** (what you type goes to all of them). Ctrl+Shift+Left/Right go from side to side. Lines between sides drag,
+  and a double-click halves them.
+- **Profiles** (F4): the arrow beside the new-tab button opens a menu. It lists Zirah (zsh, home folder), the Lockers
+  boxes, the servers in `~/.ssh/config` and the person's own profiles: a name, one command, a folder, a scheme and a
+  background, up to 50. **Edit Profiles…** opens Settings › Profiles. A profile's scheme and background are its tab's
+  own.
+- **Root is red** (F5): while the program in front runs as root (its `/proc/<pid>/status` effective uid is 0) or the
+  title says `root@host`, the side gets a red edge and a badge, "You are root" or "You are root on web-server". Its
+  tab is tinted red. This can be switched off in Settings › Behaviour.
+- **Commands** (F6, Ctrl+Shift+P; `Palette.qml`) is one place for everything. It lists every action with its keys,
+  the saved commands (▢ marks a blank that Tab goes to), recent commands from the zsh/bash history, servers, boxes and
+  settings, all found by typing.
+- **Links** (F7): web links, `file:line`, commits and addresses are found on the screen, along with programs' own OSC 8
+  links. Ctrl+click opens them: web links in the browser (http, https and mailto only), files in Notes, folders in
+  Files, and other files in their app; a commit types `git show <hash>`. A program's link whose text doesn't show where
+  it goes asks first, naming the address. **Ctrl+Shift+O** (F8) puts a yellow letter on every link on the screen:
+  typing it opens the link, and with Shift it is copied.
+- **Tabs from last time** (F9, on by default): each tab's sides and their folders come back when Terminal is opened
+  plainly, not for a folder or a command. Programs don't start again, and tabs that ran a command of their own (a box,
+  a server) aren't kept. Kept in `~/.local/state/zirah/terminal-tabs.json`. Each Terminal process keeps the others'
+  windows, and the last window closed keeps its tabs.
+- **Paste with a look first** (F10, `Paste.js`, `PasteCard.qml`): more than one line, or a line that runs as root, runs a
+  script from the internet (`curl … | sh`), deletes widely, writes onto a disk, changes permissions of everything or
+  is the fork bomb, is shown first, each line numbered with its reason. **Paste all** pastes it, and **Paste line 1
+  only** just the first line.
+  A full-screen program gets its paste unasked.
+- **Find** (F11): **Whole words**, **patterns** (regular expressions, "Not a pattern" when it can't read one) and **Find
+  in it** (one command's output only).
+- **Settings** (F12, Ctrl+,; `SettingsDialog.qml`) is one window with five pages: Looks, Type, Profiles, Behaviour and
+  Keys. **Keys** lists every action (`Actions.js`, the one table that the window's shortcuts, menus, Commands and the
+  top bar's menus all read) and lets each be given other keys or none. F1, F10, Alt with a letter and Ctrl with a
+  letter (without Shift) always go to the program.
+- **A click moves the cursor** (F13) at the prompt (arrow keys are sent, never past the command typed).
+- **Explain** (F14) a failed command: Zirah's own AI, on this computer, is handed the command, its exit code and its
+  last 60 lines, and says in a few sentences what went wrong and what to try. It never goes online. It needs the AI on
+  and its leave to read text handed to it (Control Panel › Professor).
+
 ### Notes: Markdown, pictures and books (designed and built 10 December 2026)
 The person's todo.md asked for .md editing and viewing; later "read all images in the markdown linked" and "read multiple
 .md files as one document by opening a folder", the order from a common .md file. Chosen: layout B (side by side),
