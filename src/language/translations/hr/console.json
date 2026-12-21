@@ -49,6 +49,7 @@
  "Logged just before": "Zabilježeno neposredno prije",
  "Login and power": "Prijava i napajanje",
  "Logs and crash reports": "Dnevnici i izvješća o rušenjima",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Dnevnici ostaju na ovom računalu. Izvješće o problemu šalje se samo na način koji ste odabrali u Upravljačkoj ploči › Privatnost.",
  "Looking for crash reports…": "Traženje izvješća o rušenjima…",
  "No messages match “%1”.": "Nema poruka koje odgovaraju upitu „%1“.",
  "No stack was recorded. Programs built without debugging information leave none.": "Nije zabilježen stog. Programi izrađeni bez informacija za otklanjanje grešaka ne ostavljaju ga.",

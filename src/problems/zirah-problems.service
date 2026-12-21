@@ -24,8 +24,9 @@ IOSchedulingClass=idle
 # namespaces (zirah-seal), an AppArmor profile change and internet sockets.
 # So no NoNewPrivileges, RestrictNamespaces, RestrictAddressFamilies or
 # SystemCallFilter: the sender's walls and its AppArmor profile do that part.
-LockPersonality=yes
-RestrictRealtime=yes
+# Nor LockPersonality= or RestrictRealtime=: in a user service they turn on
+# NoNewPrivileges too, and AppArmor then refuses the sender's step into
+# zirah-seal ("no new privs"), so nothing sent by itself ever left (seen in QEMU).
 MemoryMax=512M
 TasksMax=32
 UMask=0077

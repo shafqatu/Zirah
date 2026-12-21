@@ -35,7 +35,6 @@ class ProblemsClient : public QObject
     Q_PROPERTY(QString error READ error NOTIFY changed)
 
   public:
-    explicit ProblemsClient(QObject *parent = nullptr);
     static ProblemsClient *create(QQmlEngine *, QJSEngine *);
 
     bool available() const;
@@ -63,6 +62,7 @@ class ProblemsClient : public QObject
     void changed();
 
   private:
+    explicit ProblemsClient(QObject *parent = nullptr);   // QML makes one through create()
     void watch();
     QFileSystemWatcher m_watcher;
     QVariantList m_reports;

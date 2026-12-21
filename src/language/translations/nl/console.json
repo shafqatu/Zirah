@@ -49,6 +49,7 @@
  "Logged just before": "Net daarvoor gelogd",
  "Login and power": "Inloggen en stroom",
  "Logs and crash reports": "Logboeken en crashrapporten",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Logboeken blijven op deze computer. Een probleemrapport wordt alleen verstuurd zoals je hebt gekozen in Configuratiescherm › Privacy.",
  "Looking for crash reports…": "Zoeken naar crashrapporten…",
  "No messages match “%1”.": "Geen berichten komen overeen met “%1”.",
  "No stack was recorded. Programs built without debugging information leave none.": "Er is geen stack vastgelegd. Programma’s die zonder foutopsporingsinformatie zijn gebouwd, laten er geen na.",

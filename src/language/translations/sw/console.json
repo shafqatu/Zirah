@@ -49,6 +49,7 @@
  "Logged just before": "Ilirekodiwa kabla tu",
  "Login and power": "Kuingia na umeme",
  "Logs and crash reports": "Kumbukumbu na ripoti za kuharibika",
+ "Logs stay on this computer. A problem report goes only the way you chose in Control Panel › Privacy.": "Kumbukumbu hubaki kwenye kompyuta hii. Ripoti ya matatizo hutumwa tu kwa njia uliyochagua katika Paneli Dhibiti › Faragha.",
  "Looking for crash reports…": "Inatafuta ripoti za kuharibika…",
  "No messages match “%1”.": "Hakuna jumbe zinazolingana na “%1”.",
  "No stack was recorded. Programs built without debugging information leave none.": "Hakuna stack iliyorekodiwa. Programu zilizojengwa bila taarifa za utatuzi hazioachi yoyote.",
