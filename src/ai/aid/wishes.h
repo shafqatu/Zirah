@@ -81,7 +81,8 @@ inline QString sheetRule()
 {
     return QStringLiteral("\n\nWhen they ask you to write something to keep (a letter, an email, a plan, a list, a document, or code longer "
                           "than a few lines), put that piece between <doc title=\"its short name\"> and </doc>, once, and say one short "
-                          "sentence about it outside the marks. Everything else, write as usual.");
+                          "sentence about it outside the marks. Never for an answer to a question, and never about a file they handed you. "
+                          "Everything else, write as usual.");
 }
 
 inline QString text(const QJsonObject &req)
@@ -127,6 +128,8 @@ inline QString tidyTitle(QString t)
     static const QRegularExpression marks(QStringLiteral("^[\"'\u201C\u2018*#\\s]+|[\"'\u201D\u2019*.\\s]+$"));
     t.remove(marks);
     if (t.size() > 60) t = t.left(60).section(QLatin1Char(' '), 0, -2).trimmed();
+    // "cover letter for a library job" → "Cover letter for a library job"
+    if (!t.isEmpty()) t[0] = t[0].toUpper();
     return t;
 }
 }

@@ -6,6 +6,7 @@
 #include "cloudsclient.h"
 #include "a11ykeys.h"
 #include "warnings.h"
+#include "plugins.h"
 #include "chromiumflags.h"
 #include "clipboard.h"
 #include "diary.h"
@@ -227,8 +228,11 @@ public slots:
     // From zirah-open (Zirah Camera read a Wi-Fi code): the card asks whether to join; "" or why not
     QString JoinWifiCode(const QString &code) { return CameraGuard::instance() ? CameraGuard::instance()->askWifi(code) : QStringLiteral("The desktop isn't ready."); }
     void SetSlideshow(const QString &interval, const QString &source) { m_c->setSlideshow(interval, source); }
-    // Top bar: style, activity, size, meter.NAME (on/off), item.NAME (symbol/reading/hidden)
+    // Top bar: style, activity, size, meter.NAME (on/off), item.NAME (symbol/reading), layout,
+    // preset, show.ITEM, light.NAME, keyboard (shell.h)
     void SetTopBar(const QString &key, const QString &value) { m_c->setTopBar(key, value); }
+    // Control Panel's "Arrange on the bar…": the bar becomes editable (ArrangeBar.qml)
+    void ArrangeTopBar() { m_c->arrangeBar(true); }
     // Ask to uninstall an app (Control Panel › Software): the shell's dialog takes it from there
     void Uninstall(const QString &appId)
     {
@@ -265,8 +269,13 @@ static void takePicture()
     QTimer::singleShot(600, [open, typed] {
         // (first) The app menu's card with an app's list (appcommands.h): a file of the app's answer
         if (const QString list = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_COMMANDS"); !list.isEmpty()) AppCommands::create(nullptr, nullptr)->sample(list);
-        // ("quick:bt": Quick settings, with the page behind a tile)
-        if (ShellController *c = ShellController::instance(); c && !open.isEmpty()) c->setOpenPanel(open.section(QLatin1Char(':'), 0, 0));
+        // (the made-up notifications first, so a panel opened next has them)
+        if (const QString notify = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_NOTIFY"); !notify.isEmpty() && NotificationServer::instance())
+            NotificationServer::instance()->sample(notify);
+        // "arrange": arranging the top bar (ArrangeBar.qml); "quick:bt": Quick settings, with the page
+        // behind a tile; a panel by its name otherwise
+        if (ShellController *c = ShellController::instance(); c && open == QLatin1String("arrange")) c->arrangeBar(true);
+        else if (ShellController *c = ShellController::instance(); c && !open.isEmpty()) c->setOpenPanel(open.section(QLatin1Char(':'), 0, 0));
         if (const QString face = open.section(QLatin1Char(':'), 1); open.startsWith(QLatin1String("quick:")))
             QTimer::singleShot(300, [face] {
                 for (QWindow *w : QGuiApplication::topLevelWindows())
@@ -298,6 +307,11 @@ static void takePicture()
             if (const QString guide = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_GUIDE"); !guide.isEmpty())
                 if (QObject *host = w->findChild<QObject *>(QStringLiteral("guideHost"))) QMetaObject::invokeMethod(host, "picture", Q_ARG(QVariant, guide));
             if (!explain.isEmpty() && type.startsWith(QLatin1String("SecurityPrompts"))) QMetaObject::invokeMethod(w, "explainQuestion", Q_ARG(QVariant, explain));
+            // A notification's "⋯" menu, on a banner or in the clock's list (NotifyMenu.qml)
+            if (qEnvironmentVariable("ZIRAH_SHELL_PICTURE_NOTIFY") == QLatin1String("menu") && type.startsWith(QLatin1String("SecurityPrompts")))
+                QMetaObject::invokeMethod(w, "pictureMenu");
+            if (qEnvironmentVariable("ZIRAH_SHELL_PICTURE_NOTIFY") == QLatin1String("list"))
+                if (QObject *panel = w->findChild<QObject *>(QStringLiteral("clockPanel"))) QMetaObject::invokeMethod(panel, "pictureMenu");
         }
     });
     const int delay = qEnvironmentVariableIntValue("ZIRAH_SHELL_PICTURE_DELAY") > 0 ? qEnvironmentVariableIntValue("ZIRAH_SHELL_PICTURE_DELAY") : 3000;
@@ -538,6 +552,10 @@ int main(int argc, char *argv[])
     TravelGuard *travelGuard = TravelGuard::create(nullptr, nullptr);
     // Help from a friend: the line, the covers, the key that stops it (src/friend)
     FriendHelp::create(nullptr, nullptr);
+    // Widgets on the desktop and plugins on the bar: the widget host, a child
+    // without the shell's group or descriptors (plugins.h, src/widgets/CONTRACT.md),
+    // once the desktop is drawn
+    QTimer::singleShot(4000, PluginHost::create(nullptr, nullptr), &PluginHost::start);
     // Drives you plug in are mounted for you (the desktop, Files, Backup)
     DriveMounter drives;
     QObject::connect(&drives, &DriveMounter::mounted, travelGuard, &TravelGuard::driveHere);

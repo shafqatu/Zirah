@@ -422,33 +422,50 @@ Item {
     // ---- one conversation with his card (professorchat.h) ----
     property string convId: ""
     property double sharedAt: 0
-    // His card's turns, carried on here ("Open in a window"): a new chat with them
+    // His card's turns, carried on here ("Open in a window"): a new chat with them,
+    // or, when the card had them from a chat of this window, that chat with what was
+    // asked on the card since (no second copy of it)
+    function cardTurn(x) {
+        const v = { answer: x.a || "", status: "", why: "", stopped: false, docs: [],
+                    suggestions: (x.place && (x.place.page || x.place.app) ? [x.place.page ? { do: "page", id: x.place.page } : { do: "app", id: x.place.app }] : [])
+                                 .map(a => ({ s: a, d: Ai.describe(a), used: false }))
+                                 .concat((x.buttons || []).map(b => ({ s: b.s, d: b.d, used: false }))),
+                    modelName: x.model || "", ms: 0, ref: "", did: x.did || [], help: x.help || "", src: x.src || "",
+                    paint: !!x.paint, pic: null, fromAi: !!x.fromAi, place: x.place || null, placeLabel: x.placeLabel || "" }
+        return showVersion({ question: x.q || "", handed: [], at: Math.round((x.at || Date.now()) / 1000), versions: [v] }, 0)
+    }
     function carryOn() {
         const c = Ask.conversation()
         if (!c.at || answering) return
-        newChat("")
+        const all = c.turns || []
+        let first = 0
+        const kept = c.chat ? AiHistory.openChat(c.chat) : null
+        if (kept && kept.id) {
+            openChat(c.chat)
+            first = Math.min(all.length, c.windowTurns || 0)
+        } else {
+            newChat("")
+        }
         convId = c.id || ""
         sharedAt = c.at
-        turns = (c.turns || []).map(x => {
-            const v = { answer: x.a || "", status: "", why: "", stopped: false, docs: [],
-                        suggestions: (x.place && (x.place.page || x.place.app) ? [x.place.page ? { do: "page", id: x.place.page } : { do: "app", id: x.place.app }] : [])
-                                     .map(a => ({ s: a, d: Ai.describe(a), used: false }))
-                                     .concat((x.buttons || []).map(b => ({ s: b.s, d: b.d, used: false }))),
-                        modelName: x.model || "", ms: 0, ref: "", did: x.did || [], help: x.help || "", src: x.src || "",
-                        paint: !!x.paint, pic: null, fromAi: !!x.fromAi, place: x.place || null, placeLabel: x.placeLabel || "" }
-            return showVersion({ question: x.q || "", handed: [], at: Math.round((x.at || Date.now()) / 1000), versions: [v] }, 0)
-        })
-        if (turns.length) { title = Ask.fileName(turns[0].question).slice(0, 48); created = turns[0].at; save() }
+        const added = all.slice(first).map(x => cardTurn(x))
+        if (added.length) {
+            turns = turns.concat(added)
+            if (first === 0) { title = Ask.fileName(turns[0].question).slice(0, 48); created = turns[0].at }
+            save()
+            if (first > 0) share()
+        }
         stick = true
-        const p = (c.turns || []).findIndex(x => x.paintNow)
-        if (p >= 0) Qt.callLater(() => view.paintTurn(p))
+        const p = all.findIndex((x, i) => i >= first && x.paintNow)
+        if (p >= 0) Qt.callLater(() => view.paintTurn(turns.length - all.length + p))
     }
     // What his card reads when it opens next (private chats aren't shared)
     function share() {
         if (privateChat) return
         if (convId === "") convId = Date.now().toString(36)
         sharedAt = Date.now()
-        Ask.saveConversation({ id: convId, at: sharedAt, from: "window",
+        const shared = turns.filter(t => (t.handed || []).length === 0 && t.status !== "failed")
+        Ask.saveConversation({ id: convId, at: sharedAt, from: "window", chat: chatId, windowTurns: shared.length,
                                turns: turns.filter(t => (t.handed || []).length === 0 && t.status !== "failed").map(t => ({
                                    q: t.question, a: t.answer, help: t.help || "", src: t.src || "", fromAi: t.fromAi !== false, at: Date.now(),
                                    paint: !!t.paint, place: t.place || null, placeLabel: t.placeLabel || "",
@@ -502,11 +519,28 @@ Item {
     function split(text, done) {
         const docs = []
         const re = /<doc(?:\s+title\s*=\s*"([^"]*)")?\s*>([\s\S]*?)(<\/doc>|$)/g
-        const rest = String(text).replace(re, (all, t, body, end) => {
-            docs.push({ title: (t || qsTr("Writing")).trim(), text: body.replace(/^\n+/, "").replace(/\s+$/, ""), done: done || end !== "" })
+        let rest = String(text).replace(re, (all, t, body, end) => {
+            // "cover_letter", "cover-letter" → "Cover letter" (a hyphen stays in "Follow-up email")
+            let name = (t || "").replace(/_+/g, " ").replace(/\s+/g, " ").trim()
+            if (name.indexOf(" ") < 0) name = name.replace(/-+/g, " ").replace(/([a-z])([A-Z])/g, (m, a, b) => a + " " + b.toLowerCase())
+            name = name ? name.charAt(0).toUpperCase() + name.slice(1) : qsTr("Writing")
+            docs.push({ title: name, text: body.replace(/^\n+/, "").replace(/\s+$/, ""), done: done || end !== "" })
             return ""
         }).replace(/<doc[^>]*$/, "").replace(/\n{3,}/g, "\n\n").trim()
         return { text: rest, docs: docs }
+    }
+    // A small model sometimes misuses the side sheet (seen with Qwen3 4B): one sentence
+    // between the marks and the writing outside them, or a line about a file handed to
+    // it beside a real answer. Asked to write, the writing goes to the sheet; asked
+    // anything else, the line goes.
+    function asksToWrite(q) {
+        return /^\W*(?:(?:please|pls|can you|could you|would you|will you|kindly|help me)[ ,]+)*(write|draft|compose|rewrite|reword|translate|summari[sz]e|proofread|polish|shorten|outline|brainstorm|make (?:me )?an?\b|plan\b)/i.test(String(q))
+    }
+    function settle(parts, question) {
+        const d = parts.docs.length === 1 ? parts.docs[0] : null
+        if (!d || d.text.indexOf("\n") >= 0 || d.text.length >= 200 || parts.text.length <= 3 * d.text.length || parts.text.indexOf("\n") < 0) return parts
+        if (asksToWrite(question)) return { text: d.text, docs: [Object.assign({}, d, { text: parts.text })] }
+        return { text: parts.text, docs: [] }
     }
     readonly property var liveSplit: split(liveText.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").replace(/^\s+/, ""), false)
     // A doc starting while it writes: the side sheet opens on it
@@ -520,7 +554,7 @@ Item {
     function finish(r) {
         const l = live
         const raw = String(r.text !== undefined && r.text !== "" ? r.text : liveText).replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim()
-        const parts = split(raw, true)
+        const parts = settle(split(raw, true), l ? l.question : "")
         const stopped = r.stopped === true
         const ms = r.ms !== undefined ? r.ms : Date.now() - liveStart
         const sugg = []
@@ -1091,10 +1125,17 @@ Item {
             }
         }
         Item { id: slot; width: parent.width; height: composer.implicitHeight }
-        // Starters
+        // Starters: as tall as the tallest one's words (Urdu's lines and a larger text size need more)
         Row {
+            id: starters
             width: parent.width
             spacing: 10
+            readonly property real tallest: {
+                let m = 0
+                for (let i = 0; i < children.length; ++i)
+                    if (children[i].need !== undefined) m = Math.max(m, children[i].need)
+                return m
+            }
             Repeater {
                 model: [
                     { id: "starterFile", title: qsTr("Explain a file"), sub: qsTr("Hand it a letter, a PDF or a picture of a page"), hue: "#2563EB", icon: Look.icons.doc, ask: "" },
@@ -1107,7 +1148,8 @@ Item {
                     required property var modelData
                     objectName: modelData.id
                     width: (wcol.width - 30) / 4
-                    height: 116
+                    height: Math.max(116, starters.tallest)
+                    readonly property real need: starterCol.implicitHeight + 28
                     radius: Look.square ? 0 : 10
                     readonly property color hue: modelData.hue
                     color: Look.mono ? Look.paper : Look.classic ? (starterMouse.containsMouse ? Look.hover : Look.tile)
@@ -1117,6 +1159,7 @@ Item {
                     Accessible.role: Accessible.Button
                     Accessible.name: modelData.title + ": " + modelData.sub
                     Column {
+                        id: starterCol
                         x: 13; y: 14
                         width: parent.width - 26
                         spacing: 6

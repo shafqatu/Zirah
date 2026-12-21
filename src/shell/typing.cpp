@@ -1,4 +1,5 @@
 #include "typing.h"
+#include "typingflags.h"
 
 #include "a11ykeys.h"
 #include "cjkfonts.h"
@@ -18,6 +19,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
+#include <QRegularExpression>
+#include <QSet>
+#include <QHash>
 #include <QPainter>
 #include <QPainterPath>
 #include <QProcess>
@@ -125,10 +130,18 @@ Typing::Typing(QObject *parent) : QObject(parent)
     // Pictures of the shell (ZIRAH_SHELL_PICTURE): made-up ways to type, and
     // Pinyin composing on the on-screen keyboard's strip
     if (!qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) {
-        for (const char *e : {"keyboard-gb\x1fKeyboard - English (UK)\x1f\x1f\x1f" "en", "pinyin\x1fPinyin\x1f拼音\x1f拼\x1fzh_CN",
-                              "mozc\x1fMozc\x1f\x1fあ\x1fja"})
-            m_methods.append(methodFrom(QString::fromUtf8(e)));
-        m_current = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_OPEN") == QLatin1String("keyboard-pinyin") ? QStringLiteral("pinyin") : QStringLiteral("keyboard-gb");
+        // (ZIRAH_SHELL_PICTURE_WAYS=pk: Urdu and Pashto, two from one country, and English)
+        if (qEnvironmentVariable("ZIRAH_SHELL_PICTURE_WAYS") == QLatin1String("pk")) {
+            for (const char *e : {"keyboard-pk-urd-crulp\x1fKeyboard - Urdu (CRULP)\x1f\x1f\x1fur", "m17n_ps_phonetic-pk\x1fPashto phonetic\x1f\x1fپښ\x1fps",
+                                  "keyboard-us\x1fKeyboard - English (US)\x1f\x1f\x1f" "en"})
+                m_methods.append(methodFrom(QString::fromUtf8(e)));
+        } else {
+            for (const char *e : {"keyboard-gb\x1fKeyboard - English (UK)\x1f\x1f\x1f" "en", "pinyin\x1fPinyin\x1f拼音\x1f拼\x1fzh_CN",
+                                  "mozc\x1fMozc\x1f\x1fあ\x1fja"})
+                m_methods.append(methodFrom(QString::fromUtf8(e)));
+        }
+        zirah::typingflags::addFlags(m_methods, QStringLiteral("pk"));
+        m_current = qEnvironmentVariable("ZIRAH_SHELL_PICTURE_OPEN") == QLatin1String("keyboard-pinyin") ? QStringLiteral("pinyin") : m_methods.first().toMap().value("id").toString();
         m_ready = true;
         if (m_current == QLatin1String("pinyin")) {
             m_textFocus = true;
@@ -535,6 +548,7 @@ void Typing::heard(const QStringList &f)
     } else if (what == QLatin1String("methods")) {
         QVariantList list;
         for (int i = 2; i < f.size(); ++i) list.append(methodFrom(f.at(i)));
+        zirah::typingflags::addFlags(list);
         m_methods = list;
         emit methodsChanged();
         setCurrent(f.value(1), false);
@@ -549,6 +563,7 @@ void Typing::heard(const QStringList &f)
     } else if (what == QLatin1String("available")) {
         QVariantList list;
         for (int i = 1; i < f.size(); ++i) list.append(methodFrom(f.at(i)));
+        zirah::typingflags::addFlags(list);
         m_available = list;
         emit availableChanged();
     } else if (what == QLatin1String("current")) {

@@ -1,0 +1,136 @@
+# Zirah: zirah-widget-walled (src/widgets/CONTRACT.md, src/widgets/walled).
+# One widget a person made or added from a file, Control Panel's live
+# pictures of one, or one bar script. Code from anyone runs here, so this
+# profile assumes it has been taken over: it may read its libraries, Qt's
+# modules and plugins, fonts and the widget's own folder; draw on the
+# desktop (Wayland); write only the previews' pictures; reach the network
+# only as a widget the person agreed may go online (the program itself keeps
+# that to the agreed hosts, TCP port 443); run only programs from /usr and
+# the bar scripts' folder (a bar script and what it calls); and never read
+# the rest of the home folder or reach the session bus.
+#
+# From inside it seals itself as well, before it reads a widget or runs a
+# script: Landlock (the same places, and the network ports), limits and
+# seccomp (no programs and no new sockets for a widget, no executable memory,
+# no namespaces, no tracing). `zirah-widget-walled --check-wall` shows them.
+#
+# The widget host (zirah.widgets) starts it under this profile (Px);
+# Control Panel's previews attach by path.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-widget-walled /usr/libexec/zirah/zirah-widget-walled {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/qt6>
+  include <abstractions/wayland>
+  include <abstractions/nameservice-strict>
+  include <abstractions/ssl_certs>
+  include <abstractions/private-files-strict>
+
+  # Online widgets: TCP to their hosts, and names looked up (UDP, the
+  # route netlink the C library asks). The program itself allows only
+  # port 443 to agreed hosts, and none of it to the others
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  network netlink raw,
+  # Wayland (the compositor's socket it starts with). As zirah.widgets
+  # explains, Debian 6.12's AppArmor doesn't check Unix sockets by path or
+  # D-Bus messages: the program makes no Unix socket once sealed, and these
+  # say what it needs for a kernel that does
+  network unix stream,
+  unix (connect, send, receive, getattr, getopt, setopt, shutdown) type=stream,
+  deny dbus,
+  deny owner @{run}/user/@{uid}/bus rw,
+  deny /run/dbus/system_bus_socket rw,
+
+  # ---- The program, its libraries, Qt ------------------------------------
+
+  /usr/libexec/zirah/zirah-widget-walled mr,
+  /etc/ld.so.cache r,
+  /usr/lib{,32,64}/ld-*.so* mr,
+  # Its libraries; Qt's plugins (Wayland and offscreen, the layer shell,
+  # picture formats, TLS) and QML modules (QtQuick, Shapes, Layouts) are
+  # loaded before it seals itself, and afterwards nothing more can be. (A bar
+  # script's interpreter, Python say, reads and loads its own from here too)
+  /usr/lib/ r,
+  /usr/lib/** mr,
+  /usr/lib/locale/** r,
+  /usr/share/** r,
+  /etc/** r,
+
+  # What the C library and Qt read about the machine, and the process about
+  # itself. Not "owner": it makes itself non-dumpable first thing, and then
+  # its /proc entries belong to root
+  @{sys}/devices/system/cpu/ r,
+  @{sys}/devices/system/cpu/** r,
+  @{sys}/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  @{PROC}/sys/vm/overcommit_memory r,
+  @{PROC}/sys/kernel/random/boot_id r,
+  @{PROC}/sys/crypto/fips_enabled r,
+  @{PROC}/@{pid}/{status,maps,auxv,stat,limits,mountinfo,cmdline} r,
+  @{PROC}/@{pid}/task/ r,
+  @{PROC}/@{pid}/fd/ r,
+  /dev/null rw,
+  /dev/urandom r,
+  /dev/random r,
+  /dev/zero r,
+
+  # The person's own fonts and pointer pictures, read only
+  owner @{HOME}/.fonts/ r,
+  owner @{HOME}/.fonts/** r,
+  owner @{HOME}/.fonts.conf r,
+  owner @{HOME}/.local/share/fonts/ r,
+  owner @{HOME}/.local/share/fonts/** r,
+  owner @{HOME}/.config/fontconfig/ r,
+  owner @{HOME}/.config/fontconfig/** r,
+  owner @{HOME}/.cache/fontconfig/ r,
+  owner @{HOME}/.cache/fontconfig/** r,
+  deny owner @{HOME}/.cache/fontconfig/** wkl,
+  owner @{HOME}/.icons/ r,
+  owner @{HOME}/.icons/** r,
+  owner @{HOME}/.local/share/icons/ r,
+  owner @{HOME}/.local/share/icons/** r,
+
+  # Wayland: the compositor's socket, and shared memory for the pictures
+  owner @{run}/user/@{uid}/wayland-[0-9]* rw,
+  owner @{run}/user/@{uid}/wayland-shm-* rw,
+  owner /dev/shm/wayland-shm-* rw,
+
+  # ---- Widgets, previews, bar scripts ---------------------------------------
+
+  # The widgets' folders: read, never mapped as code (no plugins from there)
+  owner @{HOME}/.local/share/zirah/widgets/ r,
+  owner @{HOME}/.local/share/zirah/widgets/** r,
+  # Control Panel's live pictures (zirah-widget-walled --preview DIR --out OUTDIR)
+  owner @{HOME}/.cache/zirah/widget-previews/ r,
+  owner @{HOME}/.cache/zirah/widget-previews/** rw,
+  # A bar script, and the programs it may call, in this same profile
+  owner @{HOME}/.local/share/zirah/bar-scripts/ r,
+  owner @{HOME}/.local/share/zirah/bar-scripts/* rix,
+  /usr/bin/{sh,bash,dash} ix,
+  /usr/bin/python3* ix,
+  /usr/bin/* ix,
+  /usr/local/bin/* ix,
+  # What bar scripts look at: the machine's load, memory, battery
+  @{PROC}/{cpuinfo,meminfo,loadavg,uptime,stat} r,
+  @{sys}/class/power_supply/ r,
+  @{sys}/devices/**/power_supply/** r,
+
+  # Nothing else of the home folder or the drives
+  deny @{HOME}/.ssh/** rwklx,
+  deny @{HOME}/.gnupg/** rwklx,
+  deny @{HOME}/.local/share/keyrings/** rwklx,
+  deny @{HOME}/.config/zirah/** rwklx,
+  deny /media/** rwklx,
+  deny /run/media/** rwklx,
+
+  # The host (or Control Panel) stops it; it and its script signal each other
+  signal (receive) set=(kill, term) peer=zirah-widgets,
+  signal (receive) set=(kill, term) peer=unconfined,
+  signal (send, receive) peer=zirah-widget-walled,
+
+  include if exists <local/zirah.widget-walled>
+}

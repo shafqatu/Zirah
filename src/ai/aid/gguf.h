@@ -33,6 +33,7 @@ struct Info {
     QString license;        // general.license
     QString author;         // general.organization, else general.author
     qint64 ctx = 0;         // <arch>.context_length
+    bool shaped = false;    // <arch>.context_length, .embedding_length and .block_count: llama.cpp loads no model without them
     QString chatTemplate;   // tokenizer.chat_template
     int splitCount = 0;     // split.count: a model in several files
     qint64 headerBytes = 0; // how far the keys went
@@ -143,7 +144,7 @@ inline Info read(QIODevice &dev, qint64 size)
     const quint64 keys = r.num<quint64>();
     if (keys > quint64(kMaxKeys)) r.bad = true;
     QString ctxKey;
-    QHash<QString, qint64> numbers;     // every "*.context_length", till the architecture is known
+    QHash<QString, qint64> numbers;     // every "*.context_length" and the like, till the architecture is known
     for (quint64 k = 0; k < keys && !r.bad; ++k) {
         const QString key = QString::fromUtf8(r.bytes(qint64(r.num<quint64>()), kMaxKeyName));
         const quint32 t = r.num<quint32>();
@@ -161,7 +162,9 @@ inline Info read(QIODevice &dev, qint64 size)
         else if (key == u"general.organization" || (key == u"general.author" && info.author.isEmpty())) text(info.author, 4096);
         else if (key == u"tokenizer.chat_template") text(info.chatTemplate, kMaxString);
         else if (key == u"split.count") info.splitCount = int(detail::integer(r, t));
-        else if (key.endsWith(QLatin1String(".context_length"))) numbers.insert(key, detail::integer(r, t));
+        else if (key.endsWith(QLatin1String(".context_length")) || key.endsWith(QLatin1String(".embedding_length"))
+                 || key.endsWith(QLatin1String(".block_count")))
+            numbers.insert(key, detail::integer(r, t));
         else detail::skipAny(r, t, 0);
     }
     if (r.bad) {
@@ -169,6 +172,8 @@ inline Info read(QIODevice &dev, qint64 size)
         return info;
     }
     info.ctx = numbers.value(info.arch + QStringLiteral(".context_length"));
+    info.shaped = !info.arch.isEmpty() && numbers.contains(info.arch + QStringLiteral(".context_length"))
+                  && numbers.contains(info.arch + QStringLiteral(".embedding_length")) && numbers.contains(info.arch + QStringLiteral(".block_count"));
     info.headerBytes = dev.pos();
     info.ok = true;
     return info;
@@ -188,6 +193,8 @@ inline QString refusal(const Info &i)
         return QStringLiteral("This .gguf file doesn’t say what kind of model it is.");
     if (i.arch.contains(QLatin1String("bert")) || i.arch == u"t5encoder")
         return QStringLiteral("This model turns words into numbers for searching; it can’t hold a conversation.");
+    if (!i.shaped)
+        return QStringLiteral("This .gguf file lacks what every model file has (its size and layers), so it can’t be loaded.");
     if (i.chatTemplate.trimmed().isEmpty())
         return QStringLiteral("This model has no chat format, so it can’t hold a conversation. Look for its “Instruct” or “Chat” file.");
     return {};

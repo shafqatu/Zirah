@@ -77,6 +77,8 @@ class ShellController : public QObject
     // "activity" is what the bar shows; what was chosen (auto by default) is in shell.json
     // and in "activityChoice": auto is graphs with a GPU and off without one (barActivity())
     Q_PROPERTY(QVariantMap topBar READ topBar NOTIFY settingsChanged)
+    // The top bar is being arranged on the bar itself (ArrangeBar.qml): right-click › Arrange the top bar…
+    Q_PROPERTY(bool arrangingBar READ arrangingBar NOTIFY arrangingBarChanged)
     // Control Panel › Desktop & Dock, Accessibility, Language & Region: flat keys
     // ("dock.size", "corner.tl", "a11y.invert"…), see prefSpecs() in shell.cpp
     Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY settingsChanged)
@@ -195,8 +197,16 @@ public:
     int barHeight() const;
     QVariantMap activity() const;
     QVariantMap privacy() const { return m_privacyView; }
-    /** Change one top-bar setting: style, activity, size, meter.NAME (on/off) or item.NAME (symbol/reading/hidden). */
+    /** Change one top-bar setting: style, activity, size, meter.NAME (on/off), item.NAME (symbol/reading),
+        layout (JSON: {start, middle, end}), preset (own, clock, basics), show.ITEM (on/off), light.NAME (on/off)
+        or keyboard (flag, letters). */
     Q_INVOKABLE void setTopBar(const QString &key, const QString &value);
+    bool arrangingBar() const { return m_arrangingBar; }
+    Q_INVOKABLE void arrangeBar(bool on);
+    // Where a top-bar item that opens a panel is, so the panel opens under it
+    // (Popup.qml): {x, w, zone} in the bar's own terms; set before the panel opens
+    Q_INVOKABLE void setBarPlace(const QString &panel, const QVariantMap &place) { m_barPlaces.insert(panel, place); }
+    Q_INVOKABLE QVariantMap barPlace(const QString &panel) const { return m_barPlaces.value(panel).toMap(); }
     QString userName() const;
     QString fullName() const;
     QString hostName() const;
@@ -285,6 +295,7 @@ public slots:
 
 signals:
     void settingsChanged();
+    void arrangingBarChanged();
     void powerChanged();
     void appsChanged();
     void windowsChanged();
@@ -413,6 +424,8 @@ private:
     QString m_wifiIface;
     qint64 m_wifiAt = 0, m_btAt = 0;
     QVariantMap m_topBar;
+    bool m_arrangingBar = false;
+    QVariantMap m_barPlaces;
     QVariantMap m_prefs;
     ActivityMonitor *m_activity = nullptr;
     PrivacyMonitor *m_privacy = nullptr;

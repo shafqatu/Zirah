@@ -11,6 +11,8 @@ if(APPLE)
     set(UI_KEYFACES "")
 endif()
 set_source_files_properties(Theme.qml CommandHub.qml EarbudArt.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# What can be on the top bar, for the shell and Control Panel (0.9.6)
+set_source_files_properties(BarItems.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(zirahui
     URI Zirah.Ui
     VERSION 1.0
@@ -48,6 +50,8 @@ qt_add_qml_module(zirahui
         AppIcon.qml
         BarIcon.qml
         StatusRow.qml
+        BarItems.qml
+        BarPicture.qml
         # "Touch the reader": fingerprint login's ring, for every screen that offers a finger
         FingerZone.qml
         # Zirah's helper, the professor (branding/professor)
@@ -86,6 +90,7 @@ qt_add_qml_module(zirahui
         spellclient.cpp spellclient.h
         spellwatcher.cpp spellwatcher.h
         spelling.h
+        flagpicture.cpp flagpicture.h       # a keyboard's flag, from Noto Color Emoji (the top bar, typing)
         ${UI_QRCODE}
         ${UI_KEYFACES}
 )

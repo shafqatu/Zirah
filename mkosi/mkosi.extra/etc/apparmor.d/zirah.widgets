@@ -1,0 +1,111 @@
+# Zirah: the widget host (src/widgets/CONTRACT.md). The shell starts it as a
+# child without its group; it draws Zirah's own widgets and the "Add widgets"
+# sheet, keeps widgets.json, unpacks widget files a person agreed to add, and
+# starts each person's widget and bar script walled off in
+# zirah-widget-walled (its own profile). It never goes online, reads only what
+# Zirah's widgets show (the battery, the processor, Zirah's weather and
+# clocks, the calendar's service, the last note, a picture), and can't write
+# anything that runs later.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile zirah-widgets /usr/libexec/zirah/zirah-widgets {
+  include <abstractions/base>
+  include <abstractions/fonts>
+  include <abstractions/freedesktop.org>
+  include <abstractions/qt6>
+  include <abstractions/wayland>
+  include <abstractions/mesa>
+  include <abstractions/dri-enumerate>
+  include <abstractions/nameservice-strict>
+  include <abstractions/private-files-strict>
+
+  # Wayland, the session bus (org.zirah.Widgets), Calendar's and Clocks'
+  # sockets. (Debian 6.12's AppArmor doesn't check Unix sockets by path or
+  # D-Bus messages; these say what it needs for a kernel that does.)
+  network unix,
+  unix,
+  dbus,
+  # Never online: a widget that may be runs in its own walled program
+  deny network inet,
+  deny network inet6,
+
+  # ---- The system --------------------------------------------------------
+
+  /usr/libexec/zirah/zirah-widgets mr,
+  /usr/share/** r,
+  /usr/lib/@{multiarch}/** mr,
+  /etc/** r,
+  /dev/dri/ r,
+  /dev/dri/* rw,
+  /dev/nvidia* rw,
+  @{sys}/devices/** r,
+  @{sys}/class/** r,
+  @{sys}/bus/** r,
+  @{PROC}/@{pid}/** r,
+  # This computer's widget: the processor and memory use
+  @{PROC}/stat r,
+  @{PROC}/meminfo r,
+  @{PROC}/sys/kernel/** r,
+
+  # ---- What Zirah's widgets show, and widget files ------------------------
+
+  # The visible files (a widget file to add from Downloads, the note written
+  # last, a picture for the photo frame); the secret dotfiles are refused by
+  # private-files-strict
+  owner @{HOME}/ r,
+  owner @{HOME}/[^.]** r,
+  # The look and the person's settings (Appearance, Notes' folder, the
+  # weather's places), the weather's cache
+  owner @{HOME}/.config/zirah/{,**} r,
+  owner @{HOME}/.cache/zirah/weather/{,**} r,
+  # Calendar's and Clocks' services
+  owner @{run}/user/@{uid}/ r,
+  owner @{run}/user/@{uid}/zirah-pim/socket rw,
+  owner @{run}/user/@{uid}/zirah-clocks*/{,**} rw,
+  owner @{run}/user/@{uid}/zirah-clocks* rw,
+  # Wayland buffers, if Qt can't make them in memory; the session bus
+  owner @{run}/user/@{uid}/wayland-shm-* rw,
+  owner @{run}/user/@{uid}/bus rw,
+
+  # ---- Its own files -----------------------------------------------------
+
+  # widgets.json, saved through an unnamed file Qt then names
+  owner @{HOME}/.config/zirah/ rw,
+  owner @{HOME}/.config/zirah/#[0-9]*[0-9] rw,
+  owner @{HOME}/.config/zirah/widgets.json rwl -> @{HOME}/.config/zirah/#[0-9]*[0-9],
+  owner @{HOME}/.config/zirah/widgets.json.?????? rwl -> @{HOME}/.config/zirah/#[0-9]*[0-9],
+  # Widgets: the person's own (read; removed to the Trash), shared ones
+  # (unpacked from a file they agreed to, removed)
+  owner @{HOME}/.local/share/ r,
+  owner @{HOME}/.local/share/zirah/ r,
+  owner @{HOME}/.local/share/zirah/widgets/{,own/,own/**} r,
+  owner @{HOME}/.local/share/zirah/widgets/ w,
+  owner @{HOME}/.local/share/zirah/widgets/shared/{,**} rwl,
+  owner @{HOME}/.local/share/zirah/widgets/own/* w,
+  owner @{HOME}/.local/share/zirah/bar-scripts/{,*} r,
+  owner @{HOME}/.local/share/Trash/{,**} rw,
+
+  # ---- Never what runs later, or another app's data ----------------------
+
+  deny @{HOME}/[^.]** wl,
+  deny /**.desktop wl,
+  deny @{HOME}/.config/{systemd,environment.d,autostart,containers}/{,**} wl,
+  deny @{HOME}/.local/bin/{,**} wl,
+  deny @{HOME}/.local/share/applications/{,**} wl,
+  deny @{HOME}/.local/share/zirah/bar-scripts/{,**} wl,
+  deny @{run}/user/@{uid}/{systemd,gnupg,podman,doc,dconf,zirah-keyring}{,/**} rw,
+  deny @{run}/user/@{uid}/{docker.sock,openssh_agent,wayfire-*.socket} rw,
+  deny @{HOME}/.local/share/zirah/{mail,certificates,passwords,keyring,boxes}/{,**} rwkl,
+  deny @{HOME}/.config/zirah/{passwords.json,mail.json,lockers.json} rwkl,
+
+  # ---- Other programs ----------------------------------------------------
+
+  # Each person's widget and bar script, walled off
+  /usr/libexec/zirah/zirah-widget-walled Px,
+  signal (send) set=(term, kill) peer=zirah-widget-walled,
+  # "Make a widget…": Control Panel, started as every app is (systemd-run --user)
+  /usr/bin/systemd-run ix,
+
+  include if exists <local/zirah.widgets>
+}

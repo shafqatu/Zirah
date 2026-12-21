@@ -92,6 +92,8 @@ application/appx=org.zirah.Installer.desktop
 # Whiteboard boards (.fxboard) open in Whiteboard.
 application/x-zirah-board=org.zirah.Whiteboard.desktop
 application/x-zirah-workflow=org.zirah.Workflows.desktop
+# Widget files (.zwidget) open in the widget host's card, which asks first (src/widgets)
+application/x-zirah-widget=org.zirah.WidgetFile.desktop
 # Layered pictures (OpenRaster, .ora) open in Paint; Paint is offered for the
 # others in Open With.
 image/openraster=org.zirah.Paint.desktop

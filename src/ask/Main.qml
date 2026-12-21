@@ -546,6 +546,8 @@ Window {
         OptionsPopover { id: options; view: chat; menu: menu }
         FilePicker {
             id: picker
+            // above the sheets: Add a model opens it from inside its own sheet
+            z: 133
             onPicked: (path) => {
                 picker.close()
                 const to = win.pickedTo

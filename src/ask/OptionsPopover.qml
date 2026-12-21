@@ -13,7 +13,15 @@ Pop {
     property ContextMenu menu: null
     readonly property var o: view ? view.options : ({})
     property bool editingOwn: false
-    onClosed: if (editingOwn) { AiHistory.setProfile(AiHistory.about, ownField.text); editingOwn = false }
+    // Your own words: saved 600 ms after the last key, on leaving the box and on
+    // closing; only while the box is being edited (it may hold nothing else)
+    function saveOwn() {
+        ownTimer.stop()
+        if (editingOwn && ownField.text !== AiHistory.ownStyle) AiHistory.setProfile(AiHistory.about, ownField.text)
+    }
+    onClosed: { saveOwn(); editingOwn = false }
+    Component.onDestruction: saveOwn()
+    Timer { id: ownTimer; interval: 600; onTriggered: opts.saveOwn() }
 
     // The answer languages: the one they write in, English, and Zirah's own
     readonly property var languages: {
@@ -106,19 +114,23 @@ Pop {
                 id: ownFlick
                 x: 10; y: 8
                 width: parent.width - 20; height: parent.height - 16
-                contentHeight: ownField.implicitHeight
+                contentHeight: ownField.height
                 clip: true
                 TextEdit {
                     id: ownField
                     objectName: "ownStyle"
                     width: ownFlick.width
+                    // the whole frame: a click below the last line still lands in it
+                    height: Math.max(implicitHeight, ownFlick.height)
                     wrapMode: TextEdit.Wrap
                     textFormat: TextEdit.PlainText
                     color: Theme.c.fieldText
                     selectByMouse: true
                     font.family: Theme.t.font; font.pixelSize: Theme.fs(12.5)
                     Accessible.name: qsTr("Your own style")
-                    onTextChanged: if (length > 500) remove(500, length)
+                    onTextChanged: { if (length > 500) remove(500, length); if (activeFocus) ownTimer.restart() }
+                    // typing keeps the box open, also once the words are saved
+                    onActiveFocusChanged: if (activeFocus) opts.editingOwn = true; else opts.saveOwn()
                     Text { anchors.fill: parent; visible: ownField.text === ""; wrapMode: Text.Wrap; text: qsTr("How you like answers, e.g. “Warm and short, with a list when there are steps. Call me Sam.”"); color: Look.muted; font: ownField.font }
                 }
             }

@@ -25,19 +25,23 @@ struct Writer {
         for (int i = 0; i < n; ++i) num<quint32>(0x3f000000);   // 0.5f
     }
 };
-QByteArray model(const QByteArray &arch, const QByteArray &tmpl, int keysExtra = 0)
+QByteArray model(const QByteArray &arch, const QByteArray &tmpl, int keysExtra = 0, bool shaped = true)
 {
     Writer w;
     w.b = "GGUF";
     w.num<quint32>(3);
     w.num<quint64>(0);                // tensors
-    w.num<quint64>(quint64(7 + keysExtra));
+    w.num<quint64>(quint64(7 + keysExtra + (shaped ? 2 : 0)));
     w.kvString("general.architecture", arch);
     w.kvString("general.name", "Tiny Chat 1B Instruct");
     w.kvString("general.size_label", "1B");
     w.kvStrings("tokenizer.ggml.tokens", {"<s>", "</s>", "hello", "world"});
     w.kvFloats("tokenizer.ggml.scores", 4);
     w.kvU32(arch + ".context_length", 32768);
+    if (shaped) {
+        w.kvU32(arch + ".embedding_length", 2048);
+        w.kvU32(arch + ".block_count", 16);
+    }
     w.kvString("tokenizer.chat_template", tmpl);
     if (keysExtra) w.kvU32("split.count", 3);
     return w.b;
@@ -78,6 +82,7 @@ private slots:
         QCOMPARE(aiwishes::tidyTitle(QStringLiteral("Title: \"Camping by the sea\".")), QStringLiteral("Camping by the sea"));
         QCOMPARE(aiwishes::tidyTitle(QStringLiteral("<think>hmm</think>\nGarden plan for spring\nmore")), QStringLiteral("Garden plan for spring"));
         QVERIFY(aiwishes::tidyTitle(QString(200, u'a') + QStringLiteral(" b")).size() <= 60);
+        QCOMPARE(aiwishes::tidyTitle(QStringLiteral("cover letter for a library job")), QStringLiteral("Cover letter for a library job"));
     }
 
     void readsAChatModel()
@@ -104,6 +109,7 @@ private slots:
         QVERIFY(!gguf::refusal(readOf(model("clip", "x"))).isEmpty());          // a picture-reading part
         QVERIFY(!gguf::refusal(readOf(model("bert", "x"))).isEmpty());          // for searching
         QVERIFY(!gguf::refusal(readOf(model("llama", "x", 1))).isEmpty());      // in three files
+        QVERIFY(!gguf::refusal(readOf(model("llama", "x", 0, false))).isEmpty()); // no size or layers: llama.cpp can't load it
         QVERIFY(!gguf::refusal(readOf(QByteArray("PK\x03\x04 not a model"))).isEmpty());
     }
     void refusesDamagedFiles()

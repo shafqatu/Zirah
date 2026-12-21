@@ -338,7 +338,8 @@ Window {
                                             accessibility: "AccessibilityPage.qml", updates: "UpdatesPage.qml", privacy: "PrivacyPage.qml",
                                             printers: "PrintersPage.qml", backup: "BackupPage.qml",
                                             webapps: "WebAppsPage.qml", browser: "BrowserPage.qml", ai: "AiPage.qml", accounts: "AccountsPage.qml",
-                                            search: "SearchPage.qml", phones: "PhonesPage.qml", travel: "TravelPage.qml" }
+                                            search: "SearchPage.qml", phones: "PhonesPage.qml", travel: "TravelPage.qml",
+                                            widgets: "WidgetsPage.qml" }
                             // Keyboard & Mouse › Typing: clipboard history and emoji (KeyTypingPage.qml)
                             if (win.page === "input" && win.subPage === "typing") return "KeyTypingPage.qml"
                             // Bluetooth › your earbuds, by their address (BudsPage.qml)
