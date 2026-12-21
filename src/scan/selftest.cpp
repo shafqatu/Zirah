@@ -187,13 +187,16 @@ void testFinding(const QString &dir)
     {
         const QImage tilted = scannedPage({"Inventory", "Two chairs, one table, a lamp.", "Kitchen: oven, fridge, kettle.", "Bedroom: bed, wardrobe."}, 200, 3);
         int blanks = 0;
-        const QList<QImage> pages = Scanner::finish(tilted, {{"colours", "colour"}, {"skipBlank", true}}, QImage(), 75, 200, &blanks);
+        const QList<QImage> pages = Scanner::finish(tilted, {{"colours", "colour"}, {"feeder", true}, {"skipBlank", true}}, QImage(), 75, 200, &blanks);
         const std::optional<double> left = pages.isEmpty() ? std::nullopt : ScanImaging::deskewDegrees(pages.first());
         check(pages.size() == 1 && left && qAbs(*left) < 0.35, QString("a page from the feeder is straightened: %1° left").arg(left ? QString::number(*left, 'f', 2) : QString("?")));
         QImage blank(tilted.size(), QImage::Format_RGB32);
         blank.fill(QColor(250, 250, 248));
-        const QList<QImage> none = Scanner::finish(blank, {{"colours", "colour"}, {"skipBlank", true}}, QImage(), 75, 200, &blanks);
+        const QList<QImage> none = Scanner::finish(blank, {{"colours", "colour"}, {"feeder", true}, {"skipBlank", true}}, QImage(), 75, 200, &blanks);
         check(none.isEmpty() && blanks == 1, "a blank back is left out");
+        // A plain page on the glass is kept: it was put there to be scanned
+        const QList<QImage> kept = Scanner::finish(blank, {{"colours", "colour"}, {"skipBlank", true}}, QImage(), 75, 200, &blanks);
+        check(kept.size() == 1 && blanks == 1, "a plain page on the glass is kept");
     }
     // Two photos on the glass become two pages
     {

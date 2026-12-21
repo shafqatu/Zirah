@@ -808,8 +808,10 @@ QList<QImage> Scanner::finish(const QImage &scan, const QVariantMap &how, const 
         }
         if (const std::optional<ScanImaging::Item> paper = ScanImaging::findPaper(preview)) return {inLook(ScanImaging::cutOut(scan, *paper, scale))};
     }
-    // Pages from the feeder, or the whole glass: straightened by their lines
-    if (blanks && how.value("skipBlank").toBool() && ScanImaging::isBlank(scan)) {
+    // Pages from the feeder, or the whole glass: straightened by their lines.
+    // Blank backs are left out of the feeder's pages only: a page put on the
+    // glass is scanned because it's wanted, however plain it is
+    if (blanks && how.value("feeder").toBool() && how.value("skipBlank").toBool() && ScanImaging::isBlank(scan)) {
         ++*blanks;
         return out;
     }
