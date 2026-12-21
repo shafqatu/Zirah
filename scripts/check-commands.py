@@ -59,6 +59,7 @@ KEYS = {
                  "Ctrl+-": "Zoom Out's other key (-)", "0": "Fit to Window's other key (F)", "Ctrl+L": "Slideshow's other key (F5)",
                  "Ctrl+Y": "Redo's other key (editing)"},
     "paint": {"Ctrl+Y": "Redo's other key", "Ctrl+D": "Select Nothing's other key", "Ctrl+=": "Zoom In's other key"},
+    "terminal": {"Ctrl++": "Zoom In's other key (Actions.js)"},
 }
 # What an app opens with for the check, so its lists are whole ({md}: a Markdown file)
 ARGS = {"notes": ["{md}"], "friend": ["--give"],   # (zirah-friend alone asks the desktop; --give is its own window)

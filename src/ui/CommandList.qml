@@ -102,7 +102,9 @@ Item {
     })
 
     // ---- the whole list, Window and Help included ----
+    // (F1 isn't Help where it belongs to the window's content, nor in the apps that start before a desktop: helpmark.h)
     readonly property bool helpKey: !(window && window.helpOff === true)
+                                    && !["org.zirah.Terminal", "org.zirah.Welcome", "org.zirah.InstallZirah"].includes(appId)
     function windowEntries(given) {
         const out = []
         if (canNewWindow && !given.some(e => e && e.id === "newWindow"))
