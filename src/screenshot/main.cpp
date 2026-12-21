@@ -171,7 +171,7 @@ int main(int argc, char *argv[])
         && bus.interface()->isServiceRegistered(name))
         return forward(request);
 
-    ShotSettings settings;
+    ShotSettings settings{QString()};
     ScreenshotApp shots(&settings);
     Service service(&shots);
     if (!service.registerOnBus()) {

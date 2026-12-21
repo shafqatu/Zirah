@@ -50,7 +50,8 @@ class ProblemsApp : public QObject
     Q_PROPERTY(QVariantMap seen READ seen NOTIFY changed)       // a report kept here
 
   public:
-    explicit ProblemsApp(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit ProblemsApp(QObject *parent);
     static ProblemsApp *instance();
     static ProblemsApp *create(QQmlEngine *, QJSEngine *);
     void start(const QStringList &args);

@@ -61,7 +61,8 @@ class FriendHelp : public QObject
     Q_PROPERTY(QString stopKeys READ stopKeys CONSTANT)
 
 public:
-    explicit FriendHelp(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit FriendHelp(QObject *parent);
     ~FriendHelp() override;
     static FriendHelp *instance();
     static FriendHelp *create(QQmlEngine *, QJSEngine *);

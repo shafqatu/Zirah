@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJSEngine>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -206,7 +207,14 @@ AiClient::AiClient(QObject *parent)
 
 AiClient *AiClient::instance()
 {
-    static AiClient *client = new AiClient;
+    static AiClient *client = new AiClient(nullptr);
+    return client;
+}
+
+AiClient *AiClient::create(QQmlEngine *, QJSEngine *)
+{
+    AiClient *client = instance();
+    QJSEngine::setObjectOwnership(client, QJSEngine::CppOwnership);
     return client;
 }
 

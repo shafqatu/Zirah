@@ -50,7 +50,8 @@ class WeatherApp : public QObject
     Q_PROPERTY(QString userAgent READ userAgentText CONSTANT)
 
   public:
-    explicit WeatherApp(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit WeatherApp(QObject *parent);
     static WeatherApp *instance();
     static WeatherApp *create(QQmlEngine *, QJSEngine *);
 

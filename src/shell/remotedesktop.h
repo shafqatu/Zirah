@@ -36,7 +36,8 @@ class RemoteDesktop : public QObject
     Q_PROPERTY(QVariantList sessions READ sessions NOTIFY changed)
 
 public:
-    explicit RemoteDesktop(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit RemoteDesktop(QObject *parent);
     ~RemoteDesktop() override;
     static RemoteDesktop *instance();
     static RemoteDesktop *create(QQmlEngine *, QJSEngine *);

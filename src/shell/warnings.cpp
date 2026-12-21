@@ -241,7 +241,7 @@ Warnings *Warnings::instance() { return s_instance; }
 
 Warnings *Warnings::create(QQmlEngine *, QJSEngine *)
 {
-    if (!s_instance) new Warnings;
+    if (!s_instance) new Warnings(nullptr);
     QQmlEngine::setObjectOwnership(s_instance, QQmlEngine::CppOwnership);
     return s_instance;
 }

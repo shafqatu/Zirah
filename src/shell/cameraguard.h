@@ -35,7 +35,8 @@ class CameraGuard : public QObject
     Q_PROPERTY(QVariantMap rules READ rules NOTIFY rulesChanged)
 
   public:
-    explicit CameraGuard(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit CameraGuard(QObject *parent);
     static CameraGuard *instance();
     static CameraGuard *create(QQmlEngine *, QJSEngine *);
     QVariantList cards() const { return m_cards; }

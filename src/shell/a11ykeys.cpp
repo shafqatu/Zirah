@@ -65,7 +65,7 @@ A11yKeys *A11yKeys::instance() { return s_instance; }
 
 A11yKeys *A11yKeys::create(QQmlEngine *, QJSEngine *)
 {
-    if (!s_instance) new A11yKeys;
+    if (!s_instance) new A11yKeys(nullptr);
     QQmlEngine::setObjectOwnership(s_instance, QQmlEngine::CppOwnership);
     return s_instance;
 }

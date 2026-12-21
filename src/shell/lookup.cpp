@@ -45,7 +45,7 @@ LookUpCard::LookUpCard(QObject *parent) : QObject(parent)
 
 LookUpCard *LookUpCard::instance()
 {
-    if (!s_instance) new LookUpCard;
+    if (!s_instance) new LookUpCard(nullptr);
     return s_instance;
 }
 

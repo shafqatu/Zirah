@@ -24,7 +24,8 @@ class WifiAgent : public QObject, protected QDBusContext
     Q_PROPERTY(QVariantMap request READ request NOTIFY requestChanged)
 
 public:
-    explicit WifiAgent(QObject *parent = nullptr);
+    // (no default: QML would make a default-constructible singleton itself, not through create())
+    explicit WifiAgent(QObject *parent);
     static WifiAgent *instance();
     static WifiAgent *create(QQmlEngine *, QJSEngine *);
     QVariantMap request() const { return m_request; }

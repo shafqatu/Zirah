@@ -170,7 +170,8 @@ FriendHelp *FriendHelp::instance() { return s_instance; }
 
 FriendHelp *FriendHelp::create(QQmlEngine *, QJSEngine *)
 {
-    if (!s_instance) new FriendHelp;
+    // The program's child, so its destructor still stops the mirror and closes the line at the end
+    if (!s_instance) new FriendHelp(QCoreApplication::instance());
     QQmlEngine::setObjectOwnership(s_instance, QQmlEngine::CppOwnership);
     return s_instance;
 }

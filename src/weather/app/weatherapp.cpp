@@ -4,6 +4,7 @@
 #include "places.h"
 
 #include <QCoreApplication>
+#include <QJSEngine>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
@@ -103,11 +104,16 @@ WeatherApp::WeatherApp(QObject *parent) : QObject(parent)
 
 WeatherApp *WeatherApp::instance()
 {
-    static WeatherApp *app = new WeatherApp;
+    static WeatherApp *app = new WeatherApp(nullptr);
     return app;
 }
 
-WeatherApp *WeatherApp::create(QQmlEngine *, QJSEngine *) { return instance(); }
+WeatherApp *WeatherApp::create(QQmlEngine *, QJSEngine *)
+{
+    WeatherApp *app = instance();
+    QJSEngine::setObjectOwnership(app, QJSEngine::CppOwnership);
+    return app;
+}
 
 void WeatherApp::runFetch(const QString &why)
 {
