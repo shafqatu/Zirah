@@ -393,7 +393,16 @@ void Host::watchOwn()
 {
     if (!m_ownWatch->directories().isEmpty()) m_ownWatch->removePaths(m_ownWatch->directories());
     if (!m_ownWatch->files().isEmpty()) m_ownWatch->removePaths(m_ownWatch->files());
-    if (!QFileInfo(Store::ownDir()).isDir()) return;
+    if (!QFileInfo(Store::ownDir()).isDir()) {
+        // Not there yet (Control Panel makes it with the first widget): the
+        // nearest folder above it that is, until it comes
+        for (QString up = QFileInfo(Store::ownDir()).absolutePath(); up.size() > QDir::homePath().size(); up = QFileInfo(up).absolutePath())
+            if (QFileInfo(up).isDir()) {
+                m_ownWatch->addPath(up);
+                break;
+            }
+        return;
+    }
     QStringList paths{Store::ownDir()};
     for (const QString &name : QDir(Store::ownDir()).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         if (!zwidget::isFolderName(name)) continue;

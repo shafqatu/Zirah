@@ -203,7 +203,7 @@ Card {
         id: tiles
         width: parent.width
         spacing: 8
-        readonly property real tile: Math.max(56, Math.min(112, Math.floor((width - 6 * spacing) / 7)))
+        readonly property real tile: Math.max(96, Math.min(112, Math.floor((width - 6 * spacing) / 7)))   // (four a row in a narrow window: big enough to read)
         Repeater {
             model: [{ file: "frosted", label: "Frosted" }, { file: "glass", label: "Glass" }, { file: "gel", label: "Gel" },
                     { file: "unix", label: "Unix" }, { file: "gray", label: "Gray" }, { file: "mono", label: "Mono" },

@@ -61,7 +61,8 @@ Item {
         radius: add.square ? 0 : Math.max(add.t.popRadius, 14)
         color: add.t.popSolid
         border.width: add.t.style === "unix" ? 2 : 1
-        border.color: add.t.popBorder
+        // (a light look's own border is white: over the white sheet the card's top would melt into it)
+        border.color: add.t.dark || add.square ? add.t.popBorder : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.16)
     }
 
     Column {

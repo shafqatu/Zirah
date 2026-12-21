@@ -10,6 +10,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QImage>
+#include <QJSValue>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkProxy>
@@ -318,6 +319,17 @@ QString folderProblem(const QString &dir)
     return {};
 }
 
+namespace {
+QColor backdropOf(QQmlEngine &engine)
+{
+    QObject *theme = engine.singletonInstance<QObject *>("Zirah.Ui", "Theme");
+    QVariant t = theme ? theme->property("t") : QVariant();
+    if (t.canConvert<QJSValue>()) t = t.value<QJSValue>().toVariant();
+    const QColor c(t.toMap().value(QStringLiteral("winSolid")).toString());
+    return c.isValid() ? c : QColor(0xE6, 0xEC, 0xF5);
+}
+} // namespace
+
 Preview::Preview(QQmlEngine &engine, QQuickWindow &view, const QString &dir, const QString &out, QObject *parent)
     : QObject(parent), m_engine(engine), m_view(view), m_dir(dir), m_out(out)
 {
@@ -395,6 +407,9 @@ void Preview::draw()
     for (const Look &l : looks) {
         applyLook(m_engine, {{QStringLiteral("name"), QString::fromLatin1(l.name)}, {QStringLiteral("level"), QStringLiteral("Full")},
                              {QStringLiteral("night"), false}, {QStringLiteral("rtl"), l.rtl}, {QStringLiteral("textScale"), 1.0}});
+        // On the look's own backdrop, as a window shows it: an offscreen picture
+        // has no see-through parts, and a glassy card would be drawn on black
+        m_view.setColor(backdropOf(m_engine));
         QCoreApplication::processEvents();
         const QImage picture = m_view.grabWindow();
         const QString done = m_out + u'/' + QLatin1StringView(l.file) + QStringLiteral(".png");

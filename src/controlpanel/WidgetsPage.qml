@@ -22,6 +22,17 @@ Column {
     readonly property var own: rows.filter(w => w.kind === "own")
     property string editing: ""          // the own widget open in the editor (its folder's name)
     property bool naming: false          // "Make a widget" asks for its name
+    // Scrolls the page (the nearest Flickable above it) until the item shows:
+    // the name's card opens below the list, often under the window's edge
+    function bringIntoView(item) {
+        let f = page.parent
+        while (f && f.contentY === undefined) f = f.parent
+        if (!f || !item) return
+        const p = item.mapToItem(f.contentItem, 0, 0)
+        const bottom = p.y + item.height + 16
+        if (bottom > f.contentY + f.height) f.contentY = Math.min(bottom - f.height, Math.max(0, f.contentHeight - f.height))
+        else if (p.y < f.contentY) f.contentY = Math.max(0, p.y - 16)
+    }
 
     function tell(why) { if (why && page.host) page.host.toast(why) }
     // The first of yours opens in the editor, as on the board
@@ -272,13 +283,14 @@ Column {
                 PushButton {
                     primary: true
                     text: qsTr("Make a widget")
-                    onClicked: { page.naming = true; nameField.input.forceActiveFocus() }
+                    onClicked: { page.naming = true; nameField.input.forceActiveFocus(); Qt.callLater(() => page.bringIntoView(nameCard)) }
                 }
                 PushButton { text: qsTr("Add from a file…"); onClicked: page.pickFile() }
             }
 
             // "Make a widget": its name first
             Card {
+                id: nameCard
                 width: parent.width
                 visible: page.naming
                 padding: 14

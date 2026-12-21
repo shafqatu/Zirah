@@ -74,6 +74,8 @@ Item {
         BarButton {
             id: plugButton
             readonly property var p: Plugins.items[slot.item] || null
+            // (a plugin that is gone, or not there yet, keeps its place and shows nothing)
+            visible: p !== null
             width: p ? implicitWidth : 0
             tip: p ? p.from : ""
             active: Shell.openPanel === "pluginmenu" && Plugins.menuFor === slot.item

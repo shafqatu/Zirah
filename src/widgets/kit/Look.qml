@@ -64,7 +64,9 @@ QtObject {
     // Menus inside a widget's card (WidgetWindow's right-click menu)
     readonly property color menuBg: t.popSolid
     readonly property color menuInk: t.text
-    readonly property color menuBorder: square ? (mono ? t.text : "#000000") : t.popBorder
+    // (in the light looks the menu is as white as the card under it: a border that shows, and a shadow)
+    readonly property color menuBorder: square ? (mono ? t.text : "#000000") : dark ? t.popBorder : Qt.rgba(15 / 255, 23 / 255, 42 / 255, 0.16)
+    readonly property color menuShadow: Qt.rgba(0, 0, 0, dark ? 0.45 : 0.14)
 
     function pick(normal, monoValue) { return mono ? monoValue : normal }
 }

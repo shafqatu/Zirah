@@ -154,6 +154,15 @@ Window {
             onLongPressed: menu.openAt(point.position.x, point.position.y)
         }
 
+        // The menu's shadow (none in the square looks, whose border is black)
+        Rectangle {
+            visible: menu.visible && !Look.square
+            z: 99
+            x: menu.x - 1; y: menu.y + 1
+            width: menu.width + 2; height: menu.height + 3
+            radius: menu.radius + 1
+            color: Look.menuShadow
+        }
         Rectangle {
             id: menu
             visible: false
