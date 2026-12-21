@@ -160,8 +160,10 @@ Item {
                     width: parent.width - 32
                     spacing: 10
                     Text { text: qsTr("New project"); color: Look.ink; font.family: Theme.t.font; font.pixelSize: Theme.fs(14); font.weight: Font.DemiBold }
-                    Field { id: newName; objectName: "newProjectName"; width: parent.width; placeholder: qsTr("Its name, e.g. Garden"); name: qsTr("Project name"); onAccepted: page.create(newName.text, newAbout.text) }
-                    Field { id: newAbout; objectName: "newProjectAbout"; width: parent.width; placeholder: qsTr("A line about it (if you like)"); name: qsTr("About the project"); onAccepted: page.create(newName.text, newAbout.text) }
+                    Field { id: newName; objectName: "newProjectName"; width: parent.width; placeholder: qsTr("Its name, e.g. Garden"); name: qsTr("Project name"); onAccepted: page.create(newName.text, newAbout.text)
+                            spellcheck: true; spellField: "ask/projects"; spellPlace: qsTr("Ask Professor’s projects"); spellApp: "Ask Professor" }
+                    Field { id: newAbout; objectName: "newProjectAbout"; width: parent.width; placeholder: qsTr("A line about it (if you like)"); name: qsTr("About the project"); onAccepted: page.create(newName.text, newAbout.text)
+                             spellcheck: true; spellField: "ask/projects"; spellPlace: qsTr("Ask Professor’s projects"); spellApp: "Ask Professor" }
                     Row {
                         spacing: 8
                         Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Colour"); color: Look.muted; font.family: Theme.t.font; font.pixelSize: Theme.fs(12); rightPadding: 4 }
@@ -334,6 +336,7 @@ Item {
                                 Accessible.name: qsTr("Instructions")
                                 onTextChanged: { if (length > 2000) remove(2000, length); insTimer.restart() }
                                 onActiveFocusChanged: if (!activeFocus) page.saveInstructions()
+                                SpellCheck { field: "ask/projects"; place: qsTr("Ask Professor’s projects"); app: "Ask Professor" }
                                 Text {
                                     anchors.fill: parent
                                     visible: ins.text === ""

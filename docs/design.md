@@ -2062,9 +2062,11 @@ Zirah, the other languages' lists in their language packs.
   or signs, and Mail's quoted lines. Fields that are checked: Notes (Markdown and plain text, its own menu and a
   "to look at" chip), Mail (subject and message), Calendar (titles and notes, not places), Contacts' notes,
   Phone's messages, Workflows' sticky notes, Nearby Share's messages, Paint's and Whiteboard's text, Reader's notes
-  and PDF forms, Passwords' notes, and any `Field` with `spellcheck: true`. The AI window's typing boxes (the
-  question, projects, About you, your own style) get theirs once ai-window-0.9.6 is merged: it replaces Ask's
-  `ChatView.qml`, so the line was taken out of this branch. Mail and
+  and PDF forms, Passwords' notes, Ask Professor's question, projects (name, line and instructions), About you
+  and your own answer style, the person's words in Report a problem (what happened, what they expected, a crash's
+  words), and any `Field` with `spellcheck: true`. Boxes that save when they lose the focus and then end the
+  editing (Paint's and Whiteboard's text, Reader's forms) wait while the spelling menu is open, since it takes the
+  focus for a moment; Ask's boxes save while typing, so a save then only keeps what's written. Mail and
   Reader are walled: their spec (`src/seal`) and AppArmor profile let them reach the spelling socket and nothing
   else of it.
 - **Control Panel › Language & Region › Spelling**: the switch "Check spelling as I write" (`spelling.on`), a line
