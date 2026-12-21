@@ -40,6 +40,8 @@ const QHash<QString, QString> &sealedApps()
         // Zirah's "Open this website?" (zirah-office-link, in the editor's walls)
         {QStringLiteral("/usr/libexec/zirah-office-link"), QStringLiteral("zirah-office")},
         {QStringLiteral("/usr/bin/zirah-camera"), QStringLiteral("zirah-camera")},
+        // Zirah Scan: its pages handed back to Zirah Reader, links and Files
+        {QStringLiteral("/usr/bin/zirah-scan"), QStringLiteral("zirah-scan")},
     };
     return apps;
 }

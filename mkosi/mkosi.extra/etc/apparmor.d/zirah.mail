@@ -174,7 +174,7 @@ profile zirah-mail /usr/bin/zirah-mail {
   deny @{HOME}/.cache/mesa_shader_cache{,_db}/** w,
   deny @{HOME}/.cache/Zirah/{,**} rwkl,
   # Other apps' sockets and data
-  deny @{run}/user/@{uid}/{systemd,gnupg,podman,pipewire-*,pulse,doc,dconf,zirah-reader,zirah-pim}{,/**} rw,
+  deny @{run}/user/@{uid}/{systemd,gnupg,podman,pipewire-*,pulse,doc,dconf,zirah-scan,zirah-scan-out,zirah-pim}{,/**} rw,
   deny @{run}/user/@{uid}/{docker.sock,openssh_agent,wayfire-*.socket} rw,
   deny @{HOME}/.local/share/zirah/{pdf,passwords,keyring,boxes,pim}/{,**} rwkl,
   deny @{HOME}/.config/zirah/{passwords.json,pdf.conf,reader.conf,lockers.json} rwkl,

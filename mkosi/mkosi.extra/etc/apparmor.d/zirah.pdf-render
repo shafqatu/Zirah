@@ -1,16 +1,18 @@
-# Zirah: zirah-pdf-render, the safe PDF reader (src/reader/render). Zirah Reader
-# and Files never parse a PDF themselves: they start this with one socket and
-# send it a document's bytes; it sends back pictures of pages, text and
-# changed bytes. Poppler and qpdf run here on PDFs from anyone, so this
-# profile assumes a PDF has taken it over: it may read its libraries, Qt's
-# offscreen plugin, fonts and Poppler's data, and nothing else. It can't
-# write anywhere, can't use the network or make a socket (only talk on the
-# one it was started with), can't read the home folder (only the fonts in
-# it), can't start programs and can't signal anyone. From inside it seals
-# itself as well (seccomp, Landlock, limits) before it reads a PDF.
+# Zirah: zirah-pdf-render, the safe PDF reader (src/reader/render). Zirah
+# Reader, Zirah Scan and Files never parse a PDF themselves: they start this
+# with one socket and send it a document's bytes; it sends back pictures of
+# pages, text and changed bytes. Poppler and qpdf run here on PDFs from
+# anyone, so this profile assumes a PDF has taken it over: it may read its
+# libraries, Qt's offscreen plugin, fonts and Poppler's data, and nothing
+# else. It can't write anywhere, can't use the network or make a socket
+# (only talk on the one it was started with), can't read the home folder
+# (only the fonts in it), can't start programs and can't signal anyone. From
+# inside it seals itself as well (seccomp, Landlock, limits) before it reads
+# a PDF.
 #
-# Zirah Reader starts it under this profile (zirah.reader: Px); Files has no
-# profile, and this one attaches by path when Files starts it.
+# Zirah Reader and Zirah Scan start it under this profile (zirah.reader,
+# zirah.scan: Px); Files has no profile, and this one attaches by path when
+# Files starts it.
 #
 # Signatures: Zirah Reader only shows whether a PDF is signed, which Poppler
 # reads from the file; it never verifies one, so NSS and its certificate
@@ -100,6 +102,8 @@ profile zirah-pdf-render /usr/libexec/zirah-pdf-render {
   # The app that started it may stop it (a request past its time); it may
   # signal itself (abort), and its own alarm ends it if nobody can
   signal (receive) set=(kill, term) peer=zirah-reader,
+  # Zirah Scan, which makes its PDFs here
+  signal (receive) set=(kill, term) peer=zirah-scan,
   # The print sheet's pages (src/common/print) in Pictures and Mail
   signal (receive) set=(kill, term) peer=zirah-pictures,
   signal (receive) set=(kill, term) peer=zirah-mail,

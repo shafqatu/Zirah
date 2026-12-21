@@ -9,8 +9,8 @@ import "Paint.js" as Paint
 // its toner or ink, its queue and a test page); what's printing now, with a
 // way to stop it; and printers and scanners found on this network or plugged
 // in by USB, most needing no driver (IPP Everywhere, AirPrint, eSCL). Looking
-// only listens; this computer never announces itself. Scanning opens its own
-// dialog (ScanDialog.qml).
+// only listens; this computer never announces itself. Scanning is Zirah
+// Scan's: Scan… opens it, with that scanner picked on a scanner's card.
 Column {
     id: page
     property var host
@@ -44,9 +44,12 @@ Column {
     // Text in a state's colour, readable on the page; and its pale wash
     function ink(col) { return c.mono ? c.text : dark ? Paint.mix(col, "#FFFFFF", 0.35) : Paint.mix(col, "#000000", 0.25) }
     function soft(col) { return c.mono ? c.bg : Paint.alpha(col, dark ? 0.2 : 0.13) }
-    // For the cards: the queue, and the scan dialog
+    // For the cards: the queue, and Zirah Scan (with the card's scanner picked)
     function showQueue() { if (host && jobsCard.visible) host.scrollToItem(jobsCard) }
-    function scan(hint) { scanDialog.openFor(hint) }
+    function scan(hint) {
+        const why = ControlPanel.openAppWith("org.zirah.Scan", hint ? ["--device", hint] : [], "zirah-scan")
+        if (why && host) host.toast(why)
+    }
     function printerNamed(name) {
         for (const p of Printing.printers) if (p.name === name) return p
         return null
@@ -712,7 +715,7 @@ Column {
             Row {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 spacing: 16
-                LinkText { font.pixelSize: Theme.fs(12); text: qsTr("Scan…"); onClicked: scanDialog.openFor("") }
+                LinkText { font.pixelSize: Theme.fs(12); text: qsTr("Scan…"); onClicked: page.scan("") }
                 LinkText { font.pixelSize: Theme.fs(12); text: qsTr("Add one by its address…"); onClicked: page.dialog = "address" }
             }
         }
@@ -747,9 +750,6 @@ Column {
             color: page.c.muted; font.family: page.t.font; font.pixelSize: Theme.fs(11)
         }
     }
-
-    // ================= Scan =================
-    ScanDialog { id: scanDialog; host: page.host }
 
     // ================= Add one by its address =================
     Item {

@@ -9,6 +9,9 @@
 // Who may ask there: the zirah-open program itself (its executable), run by
 // one of the sealed apps (the parent's executable and its AppArmor profile);
 // a request for the printers page from any of them (it passes nothing on).
+// Which app asked goes on with the request (Request::caller): scanning's
+// requests are each for one app only (Zirah Reader's scan-into, Zirah Scan's
+// scanned, main.cpp).
 // Told by SO_PEERCRED and SO_PEERPIDFD, the process still alive after its
 // details were read, so its number wasn't reused meanwhile.
 //
@@ -36,7 +39,7 @@ struct Request
 {
     QStringList args;
     QString token;
-    QString caller;   // the app that asked, for the journal
+    QString caller;   // the app that asked ("zirah-reader"), for the journal and the requests of one app only; never "" once checked
     QString error;    // refused before looking at the request: why
 };
 

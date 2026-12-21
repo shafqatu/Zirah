@@ -29,6 +29,8 @@ set(ZIRAH_PROGRAMS
                     versions
                     shell greeter lock decoration desktop-plugin a11y-plugin input-plugin files notes terminal controlpanel taskmanager console diskusage
                     calculator reader mail open admin keyring passwords passwords-firefox installer securityd netmonitor
+                    # Zirah Scan: scanners and phones (after reader: it makes PDFs with Reader's safe reader)
+                    scan
                     # zirah-seal: the walls Zirah Reader, Mail and Pictures start behind (src/common/seal.h)
                     seal
                     # Typing: Zirah's add-on inside Fcitx 5, the shell's private link to it

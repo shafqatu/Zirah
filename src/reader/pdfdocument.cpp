@@ -1361,6 +1361,33 @@ QVariantMap PdfDocument::insertFiles(const QStringList &paths, int at)
     });
 }
 
+QVariantMap PdfDocument::insertScanned(const QString &path, const QString &where, int page)
+{
+    const int count = pageCount();
+    if (page < 1 || page > count) return fail(tr("That page isn't in this PDF any more."));
+    QFile f(path);
+    if (f.size() > pdfrender::kMaxPdfBytes || !f.open(QIODevice::ReadOnly)) return fail(tr("The scanned pages couldn't be read."));
+    const QByteArray other = f.readAll();
+    QString error;
+    const int added = pdfops::pageCount(other, {}, &error);
+    if (added < 1) return fail(error.isEmpty() ? tr("The scanned pages couldn't be read.") : error);
+    const bool instead = where == QLatin1String("instead");
+    // The index the new pages go before
+    const int at = where == QLatin1String("after") ? page : page - 1;
+    return reshape(added == 1 ? tr("Put In Scanned Page") : tr("Put In Scanned Pages"), [&](const QByteArray &pdf, QString *err) {
+        pdfops::Result r = pdfops::insert(pdf, m_password, other, at);
+        if (r.ok() && instead) {
+            // The page they replace now comes right after them
+            QList<int> order;
+            for (int i = 0; i < count + added; ++i)
+                if (i != at + added) order << i;
+            r = pdfops::reorder(r.bytes, m_password, order);
+        }
+        *err = r.error;
+        return r.ok() ? r.bytes : QByteArray();
+    });
+}
+
 QVariantMap PdfDocument::straightenPage(int page, double degrees, bool fillCorners)
 {
     if (page < 0 || page >= pageCount()) return fail(tr("Choose a page first."));

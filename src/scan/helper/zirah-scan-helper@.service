@@ -1,0 +1,14 @@
+# One scan helper for one Zirah Scan window (src/scan/helper), under its
+# own AppArmor profile (zirah.scan-helper). It ends when Zirah Scan
+# closes the connection.
+[Unit]
+Description=Zirah Scan's helper
+CollectMode=inactive-or-failed
+
+[Service]
+ExecStart=/usr/bin/zirah-scan-helper
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK

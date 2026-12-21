@@ -6,9 +6,7 @@
 #include "pageprovider.h"
 #include "pdfdocument.h"
 #include "pdfops.h"
-#include "scanimaging.h"
-#include "scanner.h"
-#include "scansession.h"
+#include "scanocr.h"
 
 #include <QBuffer>
 #include <QCborArray>
@@ -263,152 +261,92 @@ QImage scannedPage(const QStringList &lines, int dpi, double degrees = 0)
     return img;
 }
 
-void testScanPages(const QString &dir)
+// A PDF scanned elsewhere (pictures, no text) made searchable; scanning
+// itself is Zirah Scan's (src/scan/selftest.cpp)
+void testMadeSearchable(const QString &dir)
 {
-    out << "Scanned pages into a PDF\n";
-    ScanSession *session = ScanSession::create(nullptr, nullptr);
-    session->clear();
-    session->addPicture(scannedPage({"Tenancy agreement", "Sam Lee pays a deposit before moving in.", "Rent is paid on the first day of each month."}, 300), 300, "glass");
-    session->addPicture(scannedPage({"Repairs", "Alex keeps the roof and the heating in good repair."}, 300), 300, "feeder");
-    session->addPicture(scannedPage({"Page three", "This page is moved to the front."}, 200), 200, "glass");
-    check(session->count() == 3, "three pages in the scan");
-    session->move(2, 0);
-    check(session->data(session->index(0), ScanSession::SourceRole).toString() == "glass" && session->pictureDpis().first() == 200, "a page moved to the front");
-    session->turn(1, 90);
-    check(session->data(session->index(1), ScanSession::WidthRole).toInt() > session->data(session->index(1), ScanSession::HeightRole).toInt(), "a page turned a quarter");
-    session->turn(1, -90);
-    session->addPicture(scannedPage({"Delete me"}, 150), 150, "feeder");
-    session->remove(3);
-    check(session->count() == 3, "a page deleted");
-
-    session->setSearchable(true);
-    QEventLoop loop;
-    QString madePath, madeError;
-    QObject::connect(session, &ScanSession::made, &loop, [&](const QString &path, const QString &error) { madePath = path; madeError = error; loop.quit(); });
-    QElapsedTimer clock;
-    clock.start();
-    session->make();
-    QTimer::singleShot(240000, &loop, &QEventLoop::quit);
-    loop.exec();
-    check(!madePath.isEmpty(), "the PDF is made" + (madeError.isEmpty() ? QString() : ": " + madeError) + QString(" (%1 s, with the text read)").arg(clock.elapsed() / 1000.0, 0, 'f', 1));
-    if (madePath.isEmpty()) return;
-    QFile f(madePath);
-    f.open(QIODevice::ReadOnly);
-    const QByteArray pdf = f.readAll();
-    writeFile(dir + "/scan.pdf", pdf);
-    render(pdf, 1, dir + "/scan-page2.png");
-    Inspect d(pdf);
-    check(d.ok() && d.pages() == 3, QString("%1 pages").arg(d.pages()));
-    if (!d.ok()) return;
-    const QSizeF size = d.size(1);
-    check(qAbs(size.width() - 419.5) < 2 && qAbs(size.height() - 595.3) < 2, QString("each page its real size: A5 is 420 × 595 pt, this is %1 × %2").arg(size.width(), 0, 'f', 1).arg(size.height(), 0, 'f', 1));
-    if (session->canRead()) {
-        const QString text = pageText(pdf, 1);
-        check(text.contains("deposit") && text.contains("Tenancy"), "the scanned words can be found and copied: " + text.simplified().left(60));
-    } else {
-        out << "  --    Tesseract's English isn't here: searchable text not checked\n";
+    out << "Scanned PDFs\n";
+    const QString pic = dir + "/elsewhere.png";
+    scannedPage({"Meter readings", "Electricity and water on moving day."}, 300).save(pic);
+    QString err;
+    const QByteArray plain = pdfops::fromScans({pdfops::ScanPicture{pic, 300}}, &err);
+    const QString path = dir + "/elsewhere.pdf";
+    writeFile(path, plain);
+    PdfDocument doc;
+    doc.load(path);
+    check(doc.pagesWithoutText() == 1, "a scanned PDF from elsewhere has a page without text");
+    if (!scanocr::hasLanguage(QStringLiteral("eng"))) {
+        out << "  --    Tesseract's English isn't here: Make Text Searchable not checked\n";
+        return;
     }
-    // A PDF scanned elsewhere (pictures, no text) made searchable
-    {
-        const QString pic = dir + "/elsewhere.png";
-        scannedPage({"Meter readings", "Electricity and water on moving day."}, 300).save(pic);
-        QString err;
-        const QByteArray plain = pdfops::fromScans({pdfops::ScanPicture{pic, 300}}, &err);
-        const QString path = dir + "/elsewhere.pdf";
-        writeFile(path, plain);
-        PdfDocument doc;
-        doc.load(path);
-        check(doc.pagesWithoutText() == 1, "a scanned PDF from elsewhere has a page without text");
-        if (session->canRead()) {
-            QEventLoop wait;
-            QString readError = "(not done)";
-            QObject::connect(&doc, &PdfDocument::readDone, &wait, [&](const QString &e) { readError = e; wait.quit(); });
-            doc.makeSearchable();
-            QTimer::singleShot(120000, &wait, &QEventLoop::quit);
-            wait.exec();
-            check(readError.isEmpty() && doc.pageText(0).contains("Electricity"), "Make Text Searchable: its words can be found now: " + (readError.isEmpty() ? doc.pageText(0).simplified().left(50) : readError));
-            check(doc.undoLabel() == "Make Text Searchable", "one undo step");
-        }
-    }
-    const QString saved = dir + "/Scan saved.pdf";
-    check(session->saveCopy(madePath, saved).isEmpty() && QFileInfo(saved).size() == pdf.size(), "saved as a new PDF");
+    QEventLoop wait;
+    QString readError = "(not done)";
+    QObject::connect(&doc, &PdfDocument::readDone, &wait, [&](const QString &e) { readError = e; wait.quit(); });
+    doc.makeSearchable();
+    QTimer::singleShot(120000, &wait, &QEventLoop::quit);
+    wait.exec();
+    check(readError.isEmpty() && doc.pageText(0).contains("Electricity"), "Make Text Searchable: its words can be found now: " + (readError.isEmpty() ? doc.pageText(0).simplified().left(50) : readError));
+    check(doc.undoLabel() == "Make Text Searchable", "one undo step");
 }
 
-void testFinding(const QString &dir)
+// Zirah Scan's pages put into the open PDF (--insert-scan): after, before or
+// in place of a page, each one change that one Undo takes out again
+void testPuttingScansIn(const QString &dir)
 {
-    out << "Finding and straightening pages\n";
-    // The Straighten sheet's Auto: the angle measured from the page's lines
-    {
-        const QString path = dir + "/measure.pdf";
-        writeFile(path, textPdf({"Tenancy agreement", "Sam Lee pays a deposit of two months' rent before moving in.",
-                                 "The deposit is kept in a protected scheme and paid back", "within ten days of the tenancy ending.",
-                                 "Rent is paid on the first day of each month by bank transfer.", "Alex sends a receipt for each payment."}, -4));
-        PdfDocument doc;
-        doc.load(path);
-        const QVariant m = doc.measuredAngle(0);
-        check(m.isValid() && qAbs(m.toDouble() + 4) < 0.3, QString("Auto measures the lines: %1° to straighten a page leaning 4°").arg(m.isValid() ? QString::number(m.toDouble(), 'f', 1) : QString("none")));
+    out << "Scanned pages put in from Zirah Scan\n";
+    // The document's pages are small (half A5), the scanned ones A5: their widths tell them apart
+    QList<pdfops::ScanPicture> small, scans;
+    for (int i = 0; i < 3; ++i) {
+        const QString pic = dir + QString("/doc-%1.png").arg(i + 1);
+        scannedPage({QString("Page %1").arg(i + 1)}, 150).save(pic);
+        small << pdfops::ScanPicture{pic, 300};
     }
-    // A page from the feeder, a few degrees off: straightened as it comes in
-    {
-        const QImage tilted = scannedPage({"Inventory", "Two chairs, one table, a lamp.", "Kitchen: oven, fridge, kettle.", "Bedroom: bed, wardrobe."}, 200, 3);
-        int blanks = 0;
-        const QList<QImage> pages = Scanner::finish(tilted, {{"colours", "colour"}, {"skipBlank", true}}, QImage(), 75, 200, &blanks);
-        const std::optional<double> left = pages.isEmpty() ? std::nullopt : ScanImaging::deskewDegrees(pages.first());
-        check(pages.size() == 1 && left && qAbs(*left) < 0.35, QString("a page from the feeder is straightened: %1° left").arg(left ? QString::number(*left, 'f', 2) : QString("?")));
-        QImage blank(tilted.size(), QImage::Format_RGB32);
-        blank.fill(QColor(250, 250, 248));
-        const QList<QImage> none = Scanner::finish(blank, {{"colours", "colour"}, {"skipBlank", true}}, QImage(), 75, 200, &blanks);
-        check(none.isEmpty() && blanks == 1, "a blank back is left out");
+    for (int i = 0; i < 2; ++i) {
+        const QString pic = dir + QString("/scan-%1.png").arg(i + 1);
+        scannedPage({QString("Scanned %1").arg(i + 1)}, 150).save(pic);
+        scans << pdfops::ScanPicture{pic, 150};
     }
-    // Two photos on the glass become two pages
-    {
-        const int pw = 425, ph = 585, scale = 3;
-        QImage preview(pw, ph, QImage::Format_RGB32), full(pw * scale, ph * scale, QImage::Format_RGB32);
-        for (QImage *img : {&preview, &full}) {
-            const double k = double(img->width()) / pw;
-            img->fill(QColor(236, 236, 232));   // the lid's white
-            QPainter p(img);
-            p.setRenderHint(QPainter::Antialiasing);
-            auto photo = [&](QPointF c, QSizeF sz, double deg, QColor sky) {
-                p.save();
-                p.translate(c * k);
-                p.rotate(deg);
-                const QRectF r(-sz.width() * k / 2, -sz.height() * k / 2, sz.width() * k, sz.height() * k);
-                p.fillRect(r, sky);
-                p.fillRect(QRectF(r.left(), r.center().y(), r.width(), r.height() / 2), QColor("#15803D"));
-                p.restore();
-            };
-            photo(QPointF(120, 110), QSizeF(150, 100), -5, QColor("#38BDF8"));
-            photo(QPointF(300, 330), QSizeF(140, 95), 4, QColor("#F97316"));
-            p.end();
-        }
-        const QList<QImage> items = Scanner::finish(full, {{"colours", "colour"}, {"whole", true}, {"separate", true}}, preview, 75, 225, nullptr);
-        bool sized = items.size() == 2;
-        for (const QImage &i : items) sized = sized && qAbs(i.width() - 150 * scale) < 30 + 150 * scale * 0.1 && i.height() > 80 * scale;
-        check(items.size() == 2, QString("two photos on the glass become %1 pages").arg(items.size()));
-        if (!items.isEmpty()) items.first().save(dir + "/item-1.png");
-        check(sized, "each one cut out about its own size");
-    }
-    // A page in a phone photo, on a desk, in perspective
-    {
-        QImage photo(1600, 1200, QImage::Format_RGB32);
-        photo.fill(QColor("#8A6239"));
-        QPainter p(&photo);
-        p.setRenderHint(QPainter::Antialiasing);
-        const QPolygonF page({QPointF(420, 160), QPointF(1180, 120), QPointF(1260, 1080), QPointF(330, 1110)});
-        p.setBrush(QColor("#F3EFE7"));
-        p.setPen(Qt::NoPen);
-        p.drawPolygon(page);
-        p.end();
-        QPolygonF corners;
-        int dpi = 0;
-        bool found = false;
-        const QImage flat = ScanSession::pageFromPhoto(photo, &corners, "colour", &dpi, &found);
-        const double ratio = flat.isNull() ? 0 : double(flat.height()) / flat.width();
-        check(found && corners.size() == 4, "the page's corners are found in a phone photo");
-        check(qAbs(ratio - 1.4142) < 0.06, QString("lifted out square-on, in A4's proportions (%1)").arg(ratio, 0, 'f', 3));
-        if (!flat.isNull()) flat.save(dir + "/phone-flat.png");
-    }
+    QString err;
+    const QString path = dir + "/put-in.pdf", scanned = dir + "/put-in-scan.pdf";
+    writeFile(path, pdfops::fromScans(small, &err));
+    writeFile(scanned, pdfops::fromScans(scans, &err));
+    PdfDocument doc;
+    check(doc.load(path) && doc.pageCount() == 3, "a PDF of 3 pages opens");
+    auto widths = [&] {
+        QString w;
+        for (int i = 0; i < doc.pageCount(); ++i) w += doc.pageSize(i).width() > 300 ? "S" : "p";
+        return w;
+    };
+    QVariantMap r = doc.insertScanned(scanned, "after", 2);
+    check(r.value("ok").toBool() && widths() == "ppSSp", "2 scanned pages after page 2: " + widths());
+    check(doc.undoLabel() == "Put In Scanned Pages", "one undo step, called Put In Scanned Pages");
+    doc.undo();
+    check(widths() == "ppp", "Undo takes them both out: " + widths());
+    r = doc.insertScanned(scanned, "before", 1);
+    check(r.value("ok").toBool() && widths() == "SSppp", "before page 1: " + widths());
+    doc.undo();
+    r = doc.insertScanned(scanned, "instead", 2);
+    check(r.value("ok").toBool() && widths() == "pSSp", "in place of page 2: " + widths());
+    doc.undo();
+    r = doc.insertScanned(scanned, "after", 4);
+    check(!r.value("ok").toBool() && widths() == "ppp", "a page that isn't there is refused");
+    writeFile(dir + "/not-a-pdf.pdf", "hello");
+    r = doc.insertScanned(dir + "/not-a-pdf.pdf", "after", 1);
+    check(!r.value("ok").toBool() && widths() == "ppp", "a file that isn't a PDF is refused");
+}
+
+// The Straighten sheet's Auto: the angle measured from the page's lines
+void testMeasuring(const QString &dir)
+{
+    out << "Straightening pages\n";
+    const QString path = dir + "/measure.pdf";
+    writeFile(path, textPdf({"Tenancy agreement", "Sam Lee pays a deposit of two months' rent before moving in.",
+                             "The deposit is kept in a protected scheme and paid back", "within ten days of the tenancy ending.",
+                             "Rent is paid on the first day of each month by bank transfer.", "Alex sends a receipt for each payment."}, -4));
+    PdfDocument doc;
+    doc.load(path);
+    const QVariant m = doc.measuredAngle(0);
+    check(m.isValid() && qAbs(m.toDouble() + 4) < 0.3, QString("Auto measures the lines: %1° to straighten a page leaning 4°").arg(m.isValid() ? QString::number(m.toDouble(), 'f', 1) : QString("none")));
 }
 
 
@@ -799,8 +737,9 @@ int runSelftest(const QString &dir)
     QDir().mkpath(dir);
     testStraighten(dir);
     testFolder(dir);
-    testScanPages(dir);
-    testFinding(dir);
+    testMadeSearchable(dir);
+    testPuttingScansIn(dir);
+    testMeasuring(dir);
     testSafeReader(dir);
     out << "\n" << g_passed << " passed, " << g_failed << " failed\n";
     return g_failed == 0 ? 0 : 1;

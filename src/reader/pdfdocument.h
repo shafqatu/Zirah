@@ -157,6 +157,9 @@ class PdfDocument : public QObject
     Q_INVOKABLE QVariantMap movePages(const QVariantList &pages, int before);
     /** Insert another PDF's pages, or pictures, before page `at`. */
     Q_INVOKABLE QVariantMap insertFiles(const QStringList &paths, int at);
+    /** Zirah Scan's pages (one PDF) after, before or in place of page @p page (from 1),
+     *  as one change: one Undo takes them out again (and puts back the page they replaced). */
+    Q_INVOKABLE QVariantMap insertScanned(const QString &path, const QString &where, int page);
     // Straighten a page: turn its content by `degrees` (anticlockwise as shown), white or
     // enlarged corners; one undo step. measuredAngle: the turn that would straighten it,
     // measured from its lines of text, or undefined when it has too few lines to tell.
