@@ -30,10 +30,13 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # The name in the languages written in Arabic script (the user, 21 Dec 2026:
-# "keep زرہ ... when its Urdu, Arabic, Persian, Pashto"). As the user wrote it,
-# with Urdu's ہ (U+06C1); Arabic, Persian and Pashto usually end the word with
-# ه (U+0647): change those three here if the user agrees to زره.
-NATIVE = {"ur": "زرہ", "ar": "زرہ", "fa": "زرہ", "ps": "زرہ"}
+# "keep زرہ ... when its Urdu, Arabic, Persian, Pashto", then "زره in
+# ar/fa/ps"): Urdu ends the word with its own ہ (U+06C1); Arabic, Persian and
+# Pashto with ه (U+0647). The first sweep wrote زرہ in all four, so in those
+# three the Urdu spelling is turned into theirs too (ہ isn't one of their
+# letters, so every زرہ there is the name).
+NATIVE = {"ur": "زرہ", "ar": "زره", "fa": "زره", "ps": "زره"}
+URDU_SPELLING = "زرہ"
 
 # Files left as they are: what was published under the old name
 SKIP_FILES = re.compile(r"^(docs/release-notes/v0\.9\.[0-5][^/]*\.md|scripts/rename-zirah\.py)$")
@@ -111,7 +114,11 @@ def new_text(path, text):
 
     def value(v):
         if isinstance(v, str):
-            return swap(v.replace("Ferrix", native), path) if native else swap(v, path)
+            if native:
+                v = v.replace("Ferrix", native)
+                if native != URDU_SPELLING:
+                    v = v.replace(URDU_SPELLING, native)
+            return swap(v, path)
         if isinstance(v, dict):
             return {swap(k, path): value(x) for k, x in v.items()}
         if isinstance(v, list):
@@ -135,7 +142,9 @@ def main():
             text = data.decode("utf-8")
         except UnicodeDecodeError:
             continue
-        if not OLD.search(text):
+        lang = translation_lang(f)
+        respell = lang and NATIVE.get(lang.split("_")[0], URDU_SPELLING) != URDU_SPELLING and URDU_SPELLING in text
+        if not OLD.search(text) and not respell:
             continue
         new = new_text(f, text)
         if check:

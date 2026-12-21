@@ -2140,7 +2140,7 @@ Zirah as an app on a Mac (asked 16 December: "provide ability to install zirah a
 
 | Item | Decision |
 |---|---|
-| Name | Zirah (`zirah` for commands and packages), زرہ in Urdu, Arabic, Persian and Pashto: armour, the mail shirt. Until 21 December 2026 the system was called Ferrix; another operating system had used that name first, so it was renamed while hardly anyone used it |
+| Name | Zirah (`zirah` for commands and packages), زرہ in Urdu and زره in Arabic, Persian and Pashto (each language's own spelling, the user's choice of 21 December 2026): armour, the mail shirt. Until 21 December 2026 the system was called Ferrix; another operating system had used that name first, so it was renamed while hardly anyone used it |
 | Logo | The door shield (21 December 2026, with the name Zirah): the vault door, anodized blue with its handle, set in a riveted heater shield of shiny steel; a rusted-iron version is the extra look. `branding/mark.py` writes every file (`zirah-mark-metal`, `-rust`, `-flat`, `-flat-small`), drawn only with gradients and masks so Qt, rsvg-convert and browsers show it alike; a thin light edge keeps it apart from dark backdrops. Until then: a solid vault door in blue steel |
 | Logo usage | The metal version for large uses (boot, login, Welcome, app icon). The flat version below about 40 px (top bar, favicon) |
 | Wordmark | Sora 600, tight tracking, for the brand name only |
