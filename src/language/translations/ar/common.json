@@ -6974,6 +6974,7 @@
  "Speech and IPA, in the speech add-on. GPL 3.": "النطق وIPA، في إضافة النطق. GPL 3.",
  "Speech comes as an add-on on an installed Zirah; this one can’t fetch add-ons.": "يأتي النطق كإضافة على زره المثبّت؛ وهذا لا يستطيع جلب الإضافات.",
  "Speed": "السرعة",
+ "Spelling": "الإملاء",
  "Split here": "تقسيم هنا",
  "Split in two: “%1” is the second part.": "قُسم إلى جزأين: «%1» هو الجزء الثاني.",
  "Split into two at the playhead": "التقسيم إلى جزأين عند مؤشر التشغيل",

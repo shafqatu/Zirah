@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "Varmenne voimassa asti: %1 %2",
  "Choose a .vcf or .csv file": "Valitse .vcf- tai .csv-tiedosto",
  "Choose a file": "Valitse tiedosto",
+ "Contacts’ notes": "Yhteystietojen muistiinpanot",
  "Copied %1.": "Kopioitu: %1.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "Kopioi kaiken kohteeseen %1 ja poistaa kortin %2 sieltä. Palvelimella tätä ei voi kumota.",
  "Delete %1?": "Poistetaanko %1?",

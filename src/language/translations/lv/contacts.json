@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "Sertifikāts derīgs līdz %1 %2",
  "Choose a .vcf or .csv file": "Izvēlieties .vcf vai .csv failu",
  "Choose a file": "Izvēlēties failu",
+ "Contacts’ notes": "Piezīmes lietotnē Kontaktpersonas",
  "Copied %1.": "Nokopēts: %1.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "Visu nokopē uz %1 un izdzēš tur esošo %2 kartīti. Serverī to nevar atsaukt.",
  "Delete %1?": "Vai dzēst %1?",

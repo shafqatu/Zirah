@@ -2,6 +2,9 @@
  "%1 chapters changed since you opened them": "%1 bölüm siz açtıktan sonra değişti",
  "%1 chapters have changes. If you don't save, they will be lost.": "%1 bölümde değişiklikler var. Kaydetmezseniz kaybolacaklar.",
  "%1 — Notes": "%1 — Notlar",
+ "%n to look at · F7": [
+  "Bakılacak %n sözcük · F7"
+ ],
  "A chapter can't go inside itself.": "Bir bölüm kendi içine giremez.",
  "A picture inside the note": "Notun içinde bir resim",
  "Added to SUMMARY.md": "SUMMARY.md’ye eklendi",
@@ -12,6 +15,7 @@
  "Another program saved newer versions. Save yours over them?": "Başka bir program daha yeni sürümler kaydetti. Sizinkiler üzerlerine kaydedilsin mi?",
  "Book: %1": "Kitap: %1",
  "Bulleted List": "Madde işaretli liste",
+ "Check Spelling": "Yazımı denetle",
  "Checklist": "Yapılacaklar listesi",
  "Choose a Picture": "Resim seç",
  "Choose where to save it first.": "Önce nereye kaydedileceğini seçin.",
@@ -47,6 +51,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "Henüz bölüm yok. Bu klasöre koyduğunuz Markdown dosyaları burada görünür.",
  "Not in the contents": "İçindekiler’de yok",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Notlar, geçen seferden kaydedilmemiş değişikliklerinizi sakladı. Kaydedin veya kapatıp gitmesine izin verin.",
+ "Notes’ text": "Notlar’daki metin",
  "Numbered List": "Numaralı liste",
  "Open Folder as a Book…": "Klasörü kitap olarak aç…",
  "Open a Folder as a Book": "Klasörü kitap olarak aç",

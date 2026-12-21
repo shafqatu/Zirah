@@ -2,6 +2,9 @@
  "%1 chapters changed since you opened them": "%1 bab berubah sejak anda membukanya",
  "%1 chapters have changes. If you don't save, they will be lost.": "%1 bab mempunyai perubahan. Jika anda tidak menyimpan, ia akan hilang.",
  "%1 — Notes": "%1 — Nota",
+ "%n to look at · F7": [
+  "%n untuk disemak · F7"
+ ],
  "A chapter can't go inside itself.": "Bab tidak boleh masuk ke dalam dirinya sendiri.",
  "A picture inside the note": "Gambar di dalam nota",
  "Added to SUMMARY.md": "Ditambah pada SUMMARY.md",
@@ -12,6 +15,7 @@
  "Another program saved newer versions. Save yours over them?": "Atur cara lain menyimpan versi yang lebih baharu. Simpan milik anda di atasnya?",
  "Book: %1": "Buku: %1",
  "Bulleted List": "Senarai berpeluru",
+ "Check Spelling": "Semak ejaan",
  "Checklist": "Senarai semak",
  "Choose a Picture": "Pilih gambar",
  "Choose where to save it first.": "Pilih tempat menyimpannya dahulu.",
@@ -47,6 +51,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "Belum ada bab. Fail Markdown yang anda letakkan dalam folder ini dipaparkan di sini.",
  "Not in the contents": "Tiada dalam kandungan",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Nota menyimpan perubahan anda yang belum disimpan kali lepas. Simpan, atau tutup untuk melepaskannya.",
+ "Notes’ text": "Teks dalam Nota",
  "Numbered List": "Senarai bernombor",
  "Open Folder as a Book…": "Buka folder sebagai buku…",
  "Open a Folder as a Book": "Buka folder sebagai buku",

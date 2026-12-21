@@ -39,6 +39,7 @@
  "Certificate until %1 %2": "Sertifikatas galioja iki: %1 %2",
  "Choose a .vcf or .csv file": "Pasirinkite .vcf arba .csv failą",
  "Choose a file": "Pasirinkti failą",
+ "Contacts’ notes": "Pastabos programoje Kontaktai",
  "Copied %1.": "Nukopijuota: %1.",
  "Copies everything into %1 and deletes the %2 card there. Can’t be undone on the server.": "Viską nukopijuoja į %1 ir ištrina %2 kortelę ten. Serveryje anuliuoti negalima.",
  "Delete %1?": "Ištrinti: %1?",

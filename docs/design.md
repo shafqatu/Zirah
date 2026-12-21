@@ -1872,8 +1872,9 @@ Desktop). Stage 3, the person's "make a better attempt", OK'd 13 Dec: typing eve
   examples, "In Urdu" / "In Pashto" for English words, and the other language's words matched through English;
   Urdu in Nastaliq, Pashto in Naskh. Urdu words are said in eSpeak NG's Urdu voice; it has no Pashto one, so Pashto
   words have no speaker. The Look Up card (Super+Shift+D) reads Urdu and Pashto words too.
-- **Not done**: spell checking (no Pashto word list is free and usable; Urdu's widely shipped list draws mostly on
-  CRULP's non-commercial list), Roman Urdu typing, captions and voice typing in Urdu or Pashto.
+- **Not done**: spell checking in Urdu and Pashto (no Pashto word list is free and usable; Urdu's widely shipped
+  list draws mostly on CRULP's non-commercial list; see "Spell check everywhere": their words are never marked),
+  Roman Urdu typing, captions and voice typing in Urdu or Pashto.
 
 ### Many languages (30 more, from 14 December 2026)
 
@@ -2011,6 +2012,79 @@ A plain-text rules file maps those facts to an effects level (Full, Balanced or 
 - Dock badges, progress on dock icons, dock context menus.
 - Optional sounds, a motion system, full keyboard navigation.
 - Screenshot and recording, clipboard history, emoji picker, Night Light.
+
+### Spell check everywhere (0.9.6, designed and built 21 December 2026)
+
+The person asked for spell checking in all of Zirah's apps ("its fine if some languages have no good free sources
+leave them out"). Two canvas boards (SpellingAround A and B: the apps, the menu, the F7 card, Help, Control Panel's
+Spelling card, Words I added, Add a language) were approved on 21 Dec 2026 with "Build it as drawn": English in
+Zirah, the other languages' lists in their language packs.
+
+- **One checker, one list of your own words.** `zirah-spelld` (`src/spell`), a user service started by its socket
+  (`zirah-spell.socket`, `$XDG_RUNTIME_DIR/zirah-spell/socket`, JSON lines), checks words in **all of the person's
+  languages at once** (Control Panel's `region.languages`): a word is right if any of their lists knows it. It opens
+  Hunspell (`libhunspell-1.7.so.0`) and, for Finnish, Voikko (`libvoikko.so.1`) with `dlopen`, so a missing library
+  only means "no list". It quits after two quiet minutes. Words in a script none of the person's lists covers
+  (Cyrillic for someone with English and German, Arabic letters for someone with Urdu) are never marked; Arabic's
+  list is left out when Urdu, Pashto, Persian or Sindhi is among the languages, since it would mark their words.
+- **Your words.** "Add to my words" in any app goes into one list (`~/.config/zirah/spelling/words`, with the
+  app and the day), which the service keeps in step with Zirah Office's (`user/wordbook/standard.dic` of Office's
+  profile) and Firefox's (`persdict.dat` of each profile, under `~/.config/mozilla/firefox`, where Firefox 147 and
+  later keep them, Zirah's 153 ESR among them, or the older `~/.mozilla/firefox-esr` and `~/.mozilla/firefox`): a
+  word added in one is accepted in all three, and a word removed in Control Panel goes from all three (a "removed"
+  list stops it coming back from Office or Firefox). Only profiles that exist are written; one made later gets the
+  words when the service next starts.
+  Only Control Panel (`/usr/bin/zirah-control-panel`, by the caller's program) may list or remove words.
+- **In the apps.** `Zirah.Ui`'s `SpellCheck` (with `spellwatcher.cpp` and `spellclient.cpp`) sits inside a
+  TextEdit or TextInput, draws wavy lines under unknown words (one textured strip per word, drawn by the scene
+  graph as image nodes under one transform node, in the theme's "bad" colour, so Qt's software renderer draws
+  them too: on a computer without a GPU, as in QEMU, apps draw in software, which skips custom geometry nodes and
+  places the children of a plain node at the window's corner), and offers the menu on a right-click, Shift+F10 or the Menu key:
+  suggestions (the first in bold), Add “word” to my words, Ignore it here, Don’t check spelling here (that field,
+  until it's turned back on in Control Panel), Spelling languages (which lists are used, which come with a pack,
+  which don't exist) and Language & Region… (through `zirah-open spelling`, so walled apps can open it too).
+  F7 opens the card: the word, "Did you mean", Change, Change all, Add to my words, Skip, and Esc; the keyboard
+  stays in the text. Never checked: the word being written, passwords, addresses, file names, words with digits
+  or signs, and Mail's quoted lines. Fields that are checked: Notes (Markdown and plain text, its own menu and a
+  "to look at" chip), Mail (subject and message), Calendar (titles and notes, not places), Contacts' notes,
+  Phone's messages, Workflows' sticky notes, Nearby Share's messages, Paint's and Whiteboard's text, Reader's notes
+  and PDF forms, Passwords' notes, and any `Field` with `spellcheck: true`. The AI window's typing boxes (the
+  question, projects, About you, your own style) get theirs once ai-window-0.9.6 is merged: it replaces Ask's
+  `ChatView.qml`, so the line was taken out of this branch. Mail and
+  Reader are walled: their spec (`src/seal`) and AppArmor profile let them reach the spelling socket and nothing
+  else of it.
+- **Control Panel › Language & Region › Spelling**: the switch "Check spelling as I write" (`spelling.on`), a line
+  to try it on, each language with its list or the reason it has none, British or American English
+  (`spelling.english`; by default American for English of the United States, Canada and the Philippines, British elsewhere), Words I added (a sheet to add, find and remove,
+  with where and when each came from) and the fields where it was turned off. **Add a language** is now a sheet
+  that says what each language brings (spelling everywhere, spelling in Zirah's apps only, or "Zirah has no
+  spelling list for it yet": also for languages with a good free list but no Zirah pack, such as Russian) and how big
+  its pack is (from zirah-updated). Help has "Fix a misspelt word" and "Check spelling in my languages"; the
+  shortcut sheet lists F7 and Shift+F10.
+- **Lists.** English (Debian's hunspell-en-us and hunspell-en-gb, about 2.1 MB) is in the image, copied in by
+  `mkosi.build.chroot` with its notices, so dictionaries-common and the Perl it needs never come in;
+  libhunspell-1.7-0 is in the image (about 0.6 MB). The other languages' lists ride in their `lang-*` packs
+  (`scripts/language-addons.py`: only `/usr/share/hunspell`'s files of each hunspell package, not Chromium's `.bdic`
+  copies, not Nynorsk's, Finland's Swedish or Valencian lists); Finnish brings Voikko (libvoikko1, libhfstospell11,
+  voikko-fi, about 4.5 MB) and is checked in Zirah's apps only; Swahili has a new pack, `lang-sw`, with its list
+  alone (Zirah isn't in Swahili yet). Turkish's list is the big one (about 37 MB installed). **Left out**: Urdu,
+  Pashto, Malay and Filipino (no good free list; we never make our own), Chinese (no spelling to check).
+- **Office and the browsers.** Zirah Office (LibreOffice) reads `/usr/share/hunspell`, so it checks every
+  language whose pack is there. Debian's Firefox ESR already looks there (`spellchecker.dictionary_path`), so it
+  needs nothing from us. Chrome, Edge, Brave and Chromium check with their own lists; a managed policy
+  (`zirah-spelling.json`, `SpellCheckServiceEnabled: false`) keeps "Enhanced spell check", which sends what you
+  type to Google, off. Their language can't follow each person (a policy is for the whole computer), so they use
+  their own setting.
+- **Not done**: grammar; checking in the Terminal, Lockers and code (on purpose); the switch in Control Panel
+  doesn't turn off Office's or Firefox's own checking (each keeps its own switch).
+- **Tried in QEMU** (arm64, 22 Dec, a copy of the legal-0.9.6 image with the service, the English lists and the
+  rebuilt apps put in): Notes (waves, the chip, the menu, F7, Add to my words, in English and Urdu), Mail behind its
+  wall (subject and message, quoted lines skipped, Don't check spelling here and Turn back on from Control Panel),
+  Calendar (title and notes), Control Panel's card and sheets in all six themes and in Urdu, and Firefox both ways
+  (a word added in Control Panel reaches its profile; one added in Firefox shows in Words I added). Found and fixed
+  there: no waves at all under the software renderer, the first word of a text never checked, "1 words", and
+  Firefox's new profile folder. Not tried yet: the lists in the language packs, Office's word list and Chrome's
+  policy (they need the combined image).
 
 ### Start-up on slow disks (15 Dec 2026)
 

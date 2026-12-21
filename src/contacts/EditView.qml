@@ -402,6 +402,7 @@ Item {
                                 font.family: edit.t.font; font.pixelSize: Theme.fs(13)
                                 onTextChanged: if (activeFocus) edit.note = text
                                 Accessible.name: qsTr("Notes")
+                                SpellCheck { field: "contacts/notes"; place: qsTr("Contacts’ notes"); app: "Contacts" }
                             }
                         }
                     }

@@ -118,7 +118,9 @@ const std::vector<Spec> &specs()
         // Zirah Reader: no network; the pages Zirah Scan hands over, to read
         // (zirah-scan-out: Zirah Scan writes there, the helper never)
         {"reader", "/usr/bin/zirah-reader", true, false,
-         {{"zirah-scan-out", false, true}, {"zirah-open", false, false}, {"zirah-print-jobs", true, true}, {"zirah-mail", false, true}}},
+         {{"zirah-scan-out", false, true}, {"zirah-open", false, false}, {"zirah-print-jobs", true, true}, {"zirah-mail", false, true},
+          // Spell check everywhere (src/spell): notes and PDF forms
+          {"zirah-spell", false, false}}},
         // Zirah Scan: no network (scanners' and phones' part runs as its own
         // service: zirah-scan-helper.socket); its folder, shared with that
         // helper; the hand-off folder Zirah Reader reads finished pages from
@@ -128,7 +130,9 @@ const std::vector<Spec> &specs()
         {"mail", "/usr/bin/zirah-mail", true, true,
          {{"zirah-mail", true, true}, {"zirah-keyring", false, false}, {"zirah-open", false, false}, {"zirah-print-jobs", true, true},
           // Calendar and Contacts' service, its narrow door for Mail only (src/pim/core/wire.h)
-          {"zirah-pim-mail", false, true}}},
+          {"zirah-pim-mail", false, true},
+          // Spell check everywhere (src/spell): the subject and the message
+          {"zirah-spell", false, false}}},
         // Calendar and Contacts' service (src/pim): no screen; the network to the
         // person's account servers, its two sockets' folders, the keyring's socket
         {"pim", "/usr/libexec/zirah-pim", false, true,

@@ -2,6 +2,10 @@
  "%1 chapters changed since you opened them": "%1 capitoli sono cambiati da quando li hai aperti",
  "%1 chapters have changes. If you don't save, they will be lost.": "%1 capitoli hanno modifiche. Se non salvi, andranno perse.",
  "%1 — Notes": "%1 — Note",
+ "%n to look at · F7": [
+  "%n parola da controllare · F7",
+  "%n parole da controllare · F7"
+ ],
  "A chapter can't go inside itself.": "Un capitolo non può andare dentro se stesso.",
  "A picture inside the note": "Un’immagine dentro la nota",
  "Added to SUMMARY.md": "Aggiunto a SUMMARY.md",
@@ -12,6 +16,7 @@
  "Another program saved newer versions. Save yours over them?": "Un altro programma ha salvato versioni più recenti. Salvare le tue sopra di esse?",
  "Book: %1": "Libro: %1",
  "Bulleted List": "Elenco puntato",
+ "Check Spelling": "Controlla ortografia",
  "Checklist": "Elenco di controllo",
  "Choose a Picture": "Scegli un’immagine",
  "Choose where to save it first.": "Scegli prima dove salvarlo.",
@@ -47,6 +52,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "Ancora nessun capitolo. I file Markdown che metti in questa cartella compaiono qui.",
  "Not in the contents": "Non nell’indice",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Note ha conservato le modifiche non salvate dell’ultima volta. Salvale, oppure chiudi per scartarle.",
+ "Notes’ text": "Testo di Note",
  "Numbered List": "Elenco numerato",
  "Open Folder as a Book…": "Apri cartella come libro…",
  "Open a Folder as a Book": "Apri una cartella come libro",

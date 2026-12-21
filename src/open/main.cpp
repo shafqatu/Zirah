@@ -17,6 +17,8 @@
 //   zirah-open language            Control Panel › Language & Region at its Typing card, where the
 //                                   fonts for Chinese, Japanese and Korean are got (Zirah Reader:
 //                                   a book needs them); fixed, nothing of the caller's is passed on
+//   zirah-open spelling            Control Panel › Language & Region at its Spelling card (any app's
+//                                   "Spelling languages › Language & Region…"); fixed, like language
 //   zirah-open wallpaper PATH      a picture, as the desktop's wallpaper (Zirah Pictures' "Set as
 //                                   wallpaper"), handed to the shell
 //   zirah-open wifi CODE           a Wi-Fi code (WIFI:S:…;;) Zirah Camera read, handed to the shell,
@@ -133,7 +135,7 @@ void cleanEnvironment()
 
 Outcome usage()
 {
-    return say(WrongUse, QStringLiteral("usage: zirah-open [--dry-run] url URL | url-from-new-sender URL | file PATH | folder PATH [ITEM] | versions PATH | edit PATH | share PATH | with APP PATH | printers | language | wallpaper PATH | wifi CODE | contact VCARD | event ICS | privacy | search | help ABOUT | scan | scan-into TOKEN PAGES PAGE SIGNED TITLE | scanned FILE TOKEN WHERE PAGE"));
+    return say(WrongUse, QStringLiteral("usage: zirah-open [--dry-run] url URL | url-from-new-sender URL | file PATH | folder PATH [ITEM] | versions PATH | edit PATH | share PATH | with APP PATH | printers | language | spelling | wallpaper PATH | wifi CODE | contact VCARD | event ICS | privacy | search | help ABOUT | scan | scan-into TOKEN PAGES PAGE SIGNED TITLE | scanned FILE TOKEN WHERE PAGE"));
 }
 
 QString programPath(const QString &program)
@@ -253,6 +255,9 @@ Outcome handle(QStringList args, const QString &activationToken, const QString &
         // Zirah Reader's "Get the fonts…": one fixed page of Control Panel (the
         // page and the place on it chosen here, not by the app)
         appId = QStringLiteral("org.zirah.ControlPanel");
+    } else if (what == QLatin1String("spelling") && args.size() == 1) {
+        // Spell check's "Language & Region…" (src/ui/SpellCheck.qml), the same way
+        appId = QStringLiteral("org.zirah.ControlPanel");
     } else if (what == QLatin1String("wallpaper") && args.size() == 2) {
         // Zirah Pictures' "Set as wallpaper": a picture from an allowed place, handed to
         // the shell (which copies it among the person's wallpapers)
@@ -336,6 +341,7 @@ Outcome handle(QStringList args, const QString &activationToken, const QString &
     QStringList command = zirah::appCommand(appId, target);
     if (what == QLatin1String("printers") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("printers");
     if (what == QLatin1String("language") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("language/fonts");
+    if (what == QLatin1String("spelling") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("language/spelling");
     if (!older.isEmpty() && !command.isEmpty()) command << QStringLiteral("--older-versions") << older;
     if (what == QLatin1String("privacy") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("privacy/camera");
     if (what == QLatin1String("search") && !command.isEmpty()) command << QStringLiteral("--page") << QStringLiteral("search");

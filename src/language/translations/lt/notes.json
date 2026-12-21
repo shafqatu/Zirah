@@ -2,6 +2,11 @@
  "%1 chapters changed since you opened them": "Skyrių, pasikeitusių nuo jų atidarymo: %1",
  "%1 chapters have changes. If you don't save, they will be lost.": "Skyrių su pakeitimais: %1. Jei neišsaugosite, jie bus prarasti.",
  "%1 — Notes": "%1 — Užrašai",
+ "%n to look at · F7": [
+  "%n žodis peržiūrai · F7",
+  "%n žodžiai peržiūrai · F7",
+  "%n žodžių peržiūrai · F7"
+ ],
  "A chapter can't go inside itself.": "Skyrius negali patekti į save patį.",
  "A picture inside the note": "Paveikslėlis užrašo viduje",
  "Added to SUMMARY.md": "Pridėta prie SUMMARY.md",
@@ -12,6 +17,7 @@
  "Another program saved newer versions. Save yours over them?": "Kita programa išsaugojo naujesnes versijas. Išsaugoti savo viršuje jų?",
  "Book: %1": "Knyga: %1",
  "Bulleted List": "Sąrašas su ženkleliais",
+ "Check Spelling": "Tikrinti rašybą",
  "Checklist": "Kontrolinis sąrašas",
  "Choose a Picture": "Pasirinkti paveikslėlį",
  "Choose where to save it first.": "Pirmiausia pasirinkite, kur išsaugoti.",
@@ -47,6 +53,7 @@
  "No chapters yet. Markdown files you put in this folder show here.": "Skyrių dar nėra. Čia rodomi į šį aplanką įdėti Markdown failai.",
  "Not in the contents": "Nėra turinyje",
  "Notes kept your unsaved changes from last time. Save them, or close to let them go.": "Užrašai išsaugojo jūsų neišsaugotus pakeitimus nuo praėjusio karto. Išsaugokite juos arba uždarykite, kad jų atsisakytumėte.",
+ "Notes’ text": "Tekstas programoje Užrašai",
  "Numbered List": "Numeruotas sąrašas",
  "Open Folder as a Book…": "Atidaryti aplanką kaip knygą…",
  "Open a Folder as a Book": "Atidaryti aplanką kaip knygą",
