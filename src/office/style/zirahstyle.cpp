@@ -57,7 +57,7 @@ ZirahLook zirahLook(const QString &theme, bool dark, const QString &accent)
     l.bevel = l.theme == QLatin1String("Unix Classic") || l.theme == QLatin1String("Gray Classic");
     l.mono = l.theme == QLatin1String("Mono");
     l.font = l.theme == QLatin1String("Unix Classic") ? QStringLiteral("IBM Plex Sans") : l.theme == QLatin1String("Gray Classic") ? QStringLiteral("Chivo")
-           : l.theme == QLatin1String("Mono") ? QStringLiteral("Pixelify Sans") : QStringLiteral("Inter");
+           : l.theme == QLatin1String("Mono") ? QStringLiteral("Atkinson Hyperlegible") : QStringLiteral("Inter");
     const Colors &k = colorsFor(l.theme, dark);
     QPalette p;
     const QColor highlight = (l.theme == QLatin1String("Frosted") && !accent.isEmpty() && QColor(accent).isValid()) ? QColor(accent) : c(k.highlight);
