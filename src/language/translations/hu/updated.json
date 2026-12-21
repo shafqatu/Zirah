@@ -31,6 +31,6 @@
  "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "A Zirah %1 megvárja a bővítményeit; csak a biztonsági javítás kerül be nélkülük.",
  "Zirah couldn’t reach its update server. It tries again later.": "A Zirah nem érte el a frissítési kiszolgálóját. Később újra megpróbálja.",
  "Zirah couldn’t reach its update server. Try again once this computer is online.": "A Zirah nem érte el a frissítési kiszolgálóját. Próbálja újra, amint a számítógép online lesz.",
- "Zirah has no add-on called “%1” for this computer.": "A Zirahnek nincs „%1” nevű bővítménye ehhez a számítógéphez.",
+ "Zirah has no add-on called “%1” for this computer.": "A Zirahnak nincs „%1” nevű bővítménye ehhez a számítógéphez.",
  "Zirah was started with safe graphics, so the add-on was left out this time.": "A Zirah csökkentett grafikával indult, ezért a bővítmény most ki lett hagyva."
 }

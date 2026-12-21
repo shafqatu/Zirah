@@ -194,7 +194,7 @@
  "Zirah couldn’t find any words there. Bigger, sharper text reads better.": "Zirah orada sözcük bulamadı. Daha büyük ve daha net metin daha iyi okunur.",
  "Zirah lost its place: scroll back up a little, to where it stopped joining.": "Zirah yerini kaybetti: birleştirmenin durduğu yere kadar biraz yukarı kaydırın.",
  "Zirah screenshots: an area, a window or the screen; scrolling, text and colours": "Zirah ekran görüntüleri: bir alan, bir pencere veya ekran; kaydırma, metin ve renkler",
- "Zirah’s screen capture isn’t running (the zirah-capture plugin), so the screen can’t be read.": "Zirah’in ekran yakalaması çalışmıyor (zirah-capture eklentisi), bu yüzden ekran okunamıyor.",
+ "Zirah’s screen capture isn’t running (the zirah-capture plugin), so the screen can’t be read.": "Zirah’ın ekran yakalaması çalışmıyor (zirah-capture eklentisi), bu yüzden ekran okunamıyor.",
  "circle": "daire",
  "ffmpeg could not be started (%1).": "ffmpeg başlatılamadı (%1).",
  "ffmpeg couldn't be started. %1": "ffmpeg başlatılamadı. %1",

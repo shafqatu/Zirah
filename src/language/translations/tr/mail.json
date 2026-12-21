@@ -234,7 +234,7 @@
  "Sign in with Google": "Google ile oturum aç",
  "Sign in with Microsoft": "Microsoft ile oturum aç",
  "Sign-in didn't finish. You can close this tab and try again in Mail.": "Oturum açma tamamlanmadı. Bu sekmeyi kapatıp Posta’da yeniden deneyebilirsiniz.",
- "Sign-in happens in a window from your mail provider where Zirah is registered with it. Mail gets permission to read and send your mail, never your password.": "Oturum açma, posta sağlayıcınızın Zirah’in kayıtlı olduğu bir pencerede yapılır. Posta, postanızı okuma ve gönderme izni alır; parolanızı asla almaz.",
+ "Sign-in happens in a window from your mail provider where Zirah is registered with it. Mail gets permission to read and send your mail, never your password.": "Oturum açma, posta sağlayıcınızın Zirah’ın kayıtlı olduğu bir pencerede yapılır. Posta, postanızı okuma ve gönderme izni alır; parolanızı asla almaz.",
  "Sign-in took too long, so Mail stopped waiting.": "Oturum açma çok uzun sürdü, bu yüzden Posta beklemeyi bıraktı.",
  "Sign-in was cancelled.": "Oturum açma iptal edildi.",
  "Signed": "İmzalı",
