@@ -3,6 +3,8 @@
 #
 # Stage 2 (13 Dec 2026): the desktop
 zirah-shell ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
+zirah-widgets ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
+zirah-widget-walled ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-files ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-greeter ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi
 zirah-wait-screen ur ps sv da nb fi de nl fr es ca it pt pt_BR pl cs sk hu ro hr sl et lv lt tr id ms vi fil sw af zh_CN ar hi

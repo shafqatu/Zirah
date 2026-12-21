@@ -401,7 +401,7 @@ Card {
                                 path: row.locked ? BarItems.icons.lock : "M5 12.5l4.5 4.5L19 7.5"
                             }
                         }
-                        PathIcon { x: 26; anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 1.9; color: card.c.text; path: BarItems.icons[row.modelData] || "" }
+                        PathIcon { x: 26; anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 1.9; color: card.c.text; path: BarItems.iconOf(row.modelData) }
                         Text {
                             x: 50; anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - x - whereText.implicitWidth - 12

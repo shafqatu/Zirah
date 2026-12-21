@@ -22,8 +22,11 @@ const QStringList &extras();
 const QStringList &staysOn();
 // The lights that come and go which may be switched off; the others always show
 const QStringList &lightsOff();
-// Every item that can be on the bar
+// Every item of Zirah's that can be on the bar
 QStringList items();
+// A plugin's item ("plugin:" and the plugin's id, src/widgets/CONTRACT.md): kept
+// in the layout even while its plugin isn't running, so it comes back where it was
+bool isPlugin(const QString &id);
 
 QVariantMap layoutOf(const QStringList &start, const QStringList &middle, const QStringList &end);
 QStringList zoneOf(const QVariantMap &layout, const QString &zone);

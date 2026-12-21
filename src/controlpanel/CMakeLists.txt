@@ -35,6 +35,9 @@ qt_add_qml_module(zirah-control-panel
         Items.js
         Tile.qml
         TopBarCard.qml
+        # Widgets & plugins (src/widgets/CONTRACT.md): the list, the scripts switch, the editor
+        WidgetsPage.qml
+        WidgetEditor.qml
         Home.qml
         Nav.qml
         TitleTool.qml
@@ -270,6 +273,8 @@ qt_add_qml_module(zirah-control-panel
         powersettings.cpp powersettings.h
         inputsettings.cpp inputsettings.h
         screenshotsettings.cpp screenshotsettings.h
+        # Widgets & plugins: the widget host's door (org.zirah.Widgets), own widgets, live pictures, code colours
+        widgetsettings.cpp widgetsettings.h codecolours.cpp codecolours.h
         notifysettings.cpp notifysettings.h
         # Accessibility › Screen reader's settings (~/.config/zirah/reader.json), sample and voices
         readersettings.cpp readersettings.h

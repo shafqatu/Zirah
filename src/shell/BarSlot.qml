@@ -29,6 +29,7 @@ Item {
         id: loader
         anchors.verticalCenter: parent.verticalCenter
         sourceComponent: {
+            if (BarItems.isPlugin(slot.item)) return slot.arrange ? picture : plugin
             switch (slot.item) {
             case "start": return start
             case "over": return over
@@ -62,6 +63,42 @@ Item {
             onLoaded: {
                 if ("sz" in item) item.sz = Qt.binding(() => slot.sz)
                 if ("level" in item) item.level = Qt.binding(() => slot.level)
+            }
+        }
+    }
+
+    // A plugin's item (src/widgets): its symbol and a few words, drawn here from
+    // what the plugin said (Plugins, pluginitems.cpp); a click opens its menu
+    Component {
+        id: plugin
+        BarButton {
+            id: plugButton
+            readonly property var p: Plugins.items[slot.item] || null
+            width: p ? implicitWidth : 0
+            tip: p ? p.from : ""
+            active: Shell.openPanel === "pluginmenu" && Plugins.menuFor === slot.item
+            Accessible.role: Accessible.Button
+            Accessible.name: p ? (p.text !== "" ? p.from + ", " + p.text : p.from) : ""
+            onClicked: {
+                if (Shell.openPanel === "pluginmenu" && Plugins.menuFor !== slot.item) Shell.closePanels()
+                Plugins.menuFor = slot.item
+                slot.act("pluginmenu", plugButton)
+            }
+            PathIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                size: Math.min(17, slot.sz.icon)
+                color: slot.t.barText
+                lineWidth: 1.9
+                path: BarItems.symbolPath(plugButton.p ? plugButton.p.symbol : "puzzle")
+            }
+            Text {
+                visible: plugButton.p !== null && plugButton.p.text !== "" && slot.level < 3
+                anchors.verticalCenter: parent.verticalCenter
+                // (isolated: a plugin's words never turn the bar's own around)
+                text: plugButton.p ? "\u2068" + plugButton.p.text + "\u2069" : ""
+                color: slot.t.barText
+                font.family: slot.t.font; font.pixelSize: Theme.fs(slot.sz.font); font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
             }
         }
     }

@@ -28,7 +28,7 @@ Item {
             size: pic.sz.icon - 1
             color: pic.ink
             lineWidth: 1.9
-            path: BarItems.icons[pic.item] || ""
+            path: BarItems.iconOf(pic.item)
         }
         Repeater {
             model: pic.item === "lights" ? ["music", "timer", "phone"] : []

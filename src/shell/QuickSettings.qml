@@ -96,15 +96,19 @@ Item {
     property bool btTile: false
     property bool hotspotTile: false
     property bool laidOut: false // (the panel is made when it's first opened, so that time it's asked for already)
+    // Plugins' tiles (src/widgets: a widget's QuickTile), by id; drawn here from their data
+    property var pluginTileIds: []
     function relayout() {
         if (shown && laidOut) return
         laidOut = true
         btTile = Bluetooth.present
+        pluginTileIds = Plugins.tiles.map(t => t.id)
         // (a card that can't be a hotspot, or none: Control Panel says so)
         hotspotTile = NetExtras.present && (NetExtras.hotspot.on === true || (Network.wifiPresent && NetExtras.hotspot.why !== "no-ap"))
     }
     Component.onCompleted: relayout()
     Connections { target: Bluetooth; function onChanged() { panel.relayout() } }
+    Connections { target: Plugins; function onTilesChanged() { panel.relayout() } }
     Connections { target: Network; function onChanged() { panel.relayout() } }
     Connections {
         target: NetExtras
@@ -115,7 +119,7 @@ Item {
     }
     // An odd number of tiles leaves a place beside the last: Block all network
     // takes it. With an even number it has a row of its own, with more words
-    readonly property int tileCount: 5 + (NetExtras.present ? 1 : 0) + (btTile ? 1 : 0) + (hotspotTile ? 1 : 0)
+    readonly property int tileCount: 5 + (NetExtras.present ? 1 : 0) + (btTile ? 1 : 0) + (hotspotTile ? 1 : 0) + pluginTileIds.length
     readonly property bool canBlock: Security.status.level !== undefined
     readonly property bool hotspotFace: NetExtras.present && NetExtras.hotspot.on === true
     function toggleHotspot() {
@@ -501,6 +505,22 @@ Item {
                 more: true
                 sub: live.length > 1 ? qsTr("%n screens", "", live.length) : live.length === 1 ? live[0].screenName : qsTr("Show on a TV")
                 onClicked: Shell.togglePanel("cast")
+            }
+            // A plugin's tile: its symbol and words, and which plugin it is; a click
+            // goes to the plugin as just that (plugins.h)
+            Repeater {
+                model: panel.pluginTileIds
+                delegate: Tile {
+                    required property string modelData
+                    readonly property var p: Plugins.tiles.find(t => t.id === modelData) || null
+                    label: p ? "\u2068" + p.text + "\u2069" : qsTr("A plugin")
+                    icon: BarItems.symbolPath(p ? p.symbol : "puzzle")
+                    on: p !== null && p.on
+                    available: p !== null
+                    sub: p ? "\u2068" + (p.sub !== "" ? p.sub : p.from) + "\u2069" : qsTr("Not running")
+                    Accessible.description: p ? qsTr("From %1, a plugin").arg(p.from) : ""
+                    onClicked: if (p) Plugins.clickTile(p.id)
+                }
             }
             BlockTile {
                 visible: panel.canBlock && panel.tileCount % 2 === 1

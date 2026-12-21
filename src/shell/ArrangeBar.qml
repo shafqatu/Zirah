@@ -77,7 +77,7 @@ Window {
     // What isn't on the bar and could be: not a battery without one, nor the
     // professor when he is off
     readonly property var offBar: {
-        const all = BarItems.startOwn.concat(BarItems.endOwn, BarItems.extras)
+        const all = BarItems.startOwn.concat(BarItems.endOwn, BarItems.extras, Plugins.itemIds)
         return all.filter(k => !BarItems.onBar(layout, k)
                                && !(k === "bat" && Shell.battery.present !== true)
                                && !(k === "professor" && Shell.prefs["professor.show"] === false))
@@ -300,7 +300,7 @@ Window {
                                     y: 10
                                     size: 20
                                     color: win.t.text
-                                    path: BarItems.icons[trayTile.modelData] || ""
+                                    path: BarItems.iconOf(trayTile.modelData)
                                 }
                                 Text {
                                     x: 4; y: 36

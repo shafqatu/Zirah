@@ -18,6 +18,47 @@ QtObject {
     readonly property var endOwn: ["lights", "flag", "professor", "sec", "upd", "act", "net", "sound", "bt", "bat", "alarm", "bell", "weather", "clock", "power"]
     readonly property var extras: ["menus", "shot", "clip", "emoji", "search", "spaces", "desk", "dnd"]
 
+    // Plugins' items ("plugin:" and the plugin's id, src/widgets/CONTRACT.md):
+    // the shell (Plugins.names) and Control Panel (the widget host's list) fill these in
+    property var pluginNames: ({})
+    property var pluginSymbols: ({})
+    function isPlugin(id) { return typeof id === "string" && id.indexOf("plugin:") === 0 }
+    function iconOf(id) { return isPlugin(id) ? symbolPath(pluginSymbols[id] || "puzzle") : (icons[id] || "") }
+
+    // The symbols a plugin or a widget may use (the Widgets kit's Symbol, the
+    // shell's pluginitems.cpp has the same names); Zirah's own (the shield, the
+    // network, the camera, the lock) are never among them
+    readonly property var symbols: ({
+        tomato: "M12 7.5c-4.4 0-7.5 2.9-7.5 6.6S7.6 20.5 12 20.5s7.5-2.7 7.5-6.4S16.4 7.5 12 7.5z M12 7.5V4.5 M9 6.2c1.2.9 2 1.2 3 1.3 1-.1 1.8-.4 3-1.3",
+        timer: "M12 8v5l3 2 M12 4.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17z M10 2h4",
+        clock: "M12 7v5.5l3.5 2 M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z",
+        star: "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z",
+        heart: "M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z",
+        sun: "M12 1.8v2.4 M12 19.8v2.4 M1.8 12h2.4 M19.8 12h2.4 M4.8 4.8l1.7 1.7 M17.5 17.5l1.7 1.7 M4.8 19.2l1.7-1.7 M17.5 6.5l1.7-1.7 M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10z",
+        moon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
+        cloud: "M7 18h10.5a4 4 0 0 0 .6-7.95a5.5 5.5 0 0 0-10.6-1.2A4.6 4.6 0 0 0 7 18z",
+        rain: "M7 14.5h10.5a4 4 0 0 0 .6-7.95a5.5 5.5 0 0 0-10.6-1.2A4.6 4.6 0 0 0 7 14.5z M8.5 17.5l-1 3 M12.5 17.5l-1 3 M16.5 17.5l-1 3",
+        snow: "M12 3v18 M4.2 7.5l15.6 9 M4.2 16.5l15.6-9 M9.5 4.5L12 6.5l2.5-2 M9.5 19.5L12 17.5l2.5 2",
+        music: "M9 18V5.5l11-2v12.5 M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0z M20 16a3 3 0 1 1-6 0a3 3 0 1 1 6 0z",
+        book: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z M4 20.5A2.5 2.5 0 0 0 6.5 21H20",
+        cup: "M5 8h11v6a5 5 0 0 1-10 0z M16 9.5h1.5a2.5 2.5 0 0 1 0 5H16 M8 3.5v2 M11 3.5v2",
+        ball: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M5.6 6.6c2.6 1.6 2.6 9.2 0 10.8 M18.4 6.6c-2.6 1.6-2.6 9.2 0 10.8",
+        leaf: "M5 19c0-8 5-14 15-14 0 10-6 15-14 15 M5 19l7-7",
+        flag: "M5 21V4 M5 4h11l-2 4 2 4H5",
+        bolt: "M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z",
+        home: "M3.5 11L12 4l8.5 7 M6 9.5V20h12V9.5 M10 20v-5h4v5",
+        chart: "M5 19v-6 M10 19V7 M15 19v-4 M20 19V9",
+        check: "M5 12.5l4.5 4.5L19 7.5",
+        pause: "M8 5v14 M16 5v14",
+        play: "M7 4.5l12 7.5-12 7.5z",
+        skip: "M5 5l9 7-9 7z M18 5v14",
+        plus: "M12 5v14 M5 12h14",
+        minus: "M5 12h14",
+        "bell-off": "M6 16.4V11a6 6 0 0 1 9.4-4.9 M18 11v5.4l1.8 1.8H8 M10 20.4a2 2 0 0 0 4 0 M3 3l18 18",
+        puzzle: "M5 7h3.5a2 2 0 1 1 4 0H16v3.5a2 2 0 1 1 0 4V19H5v-4.5a2 2 0 1 0 0-4z"
+    })
+    function symbolPath(name) { return symbols[name] || symbols.puzzle }
+
     readonly property var icons: ({
         start: "M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z M12 8v8 M8.5 12h7",
         over: "M3 4.5h10v7.5H3z M10 11h11v8.5H10z",
@@ -46,6 +87,7 @@ QtObject {
         desk: "M3 5h18v12H3z M8 21h8 M12 17v4",
         dnd: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
         // (marks of the arranging, and the lights' own)
+        plug: "M9 3v5 M15 3v5 M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0z M12 17v4",
         pin: "M12 16.5v5 M9 3h6l-.8 5.2 3.3 2.8v2H6.5v-2l3.3-2.8z",
         lock: "M7.5 11V8a4.5 4.5 0 0 1 9 0v3 M5.5 11h13v9.5h-13z",
         grip: "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01",
@@ -94,6 +136,7 @@ QtObject {
         case "desk": return qsTr("Show desktop");
         case "dnd": return qsTr("Do Not Disturb");
         }
+        if (isPlugin(id)) return pluginNames[id] || qsTr("A plugin");
         return id;
     }
 

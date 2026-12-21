@@ -1,7 +1,9 @@
 // The top bar's order (barlayout.h) and the QML that arranges it
 // (../../ui/BarItems.qml) keep the same rules, and the keyboard's flags
-// (typingflags.h): make tests APP=barlayout
+// (typingflags.h), and what a plugin may put on the bar (pluginitems.h):
+// make tests APP=barlayout
 #include "barlayout.h"
+#include "pluginitems.h"
 #include "typingflags.h"
 
 #include <QFile>
@@ -12,6 +14,7 @@
 
 namespace bl = zirah::barlayout;
 namespace tf = zirah::typingflags;
+namespace pi = zirah::pluginitems;
 
 static QString zones(const QVariantMap &l)
 {
@@ -167,6 +170,68 @@ private slots:
         tf::addFlags(u, "us");
         QCOMPARE(u[0].toMap().value("tag").toString(), QString());
         QCOMPARE(u[1].toMap().value("tag").toString(), QStringLiteral("DV"));
+    }
+
+    // A plugin's item keeps its place, comes and goes like any item, and never more than 20
+    void pluginsOnTheBar()
+    {
+        QVERIFY(bl::isPlugin("plugin:own/pomodoro"));
+        QVERIFY(bl::isPlugin("plugin:script/cpu.5s.sh"));
+        QVERIFY(!bl::isPlugin("plugin:"));
+        QVERIFY(!bl::isPlugin("plugin:Own/Pomodoro"));
+        QVERIFY(!bl::isPlugin("plugin:own/../x"));
+        QVERIFY(!bl::isPlugin("rocket"));
+        const QVariantMap mid = bl::clean(bl::layoutOf({"start", "app"}, {"plugin:own/pomodoro"}, {"sec", "net", "power"}));
+        QCOMPARE(zones(mid), QStringLiteral("start app | plugin:own/pomodoro | lights sec net power"));
+        QVariantMap l = bl::withItem(bl::preset("own"), "plugin:own/pomodoro", true);
+        QCOMPARE(bl::zoneOf(l, "end").mid(0, 4).join(' '), QStringLiteral("lights flag professor plugin:own/pomodoro"));
+        QCOMPARE(bl::withItem(l, "plugin:own/pomodoro", false), bl::preset("own"));
+        QStringList many;
+        for (int i = 0; i < 25; ++i) many << QStringLiteral("plugin:p%1").arg(i);
+        QCOMPARE(bl::clean(bl::layoutOf({}, many, {})).value("middle").toList().size(), 20);
+    }
+
+    // What the shell keeps of a plugin's words and symbols
+    void pluginWords()
+    {
+        QCOMPARE(pi::text(QStringLiteral("  18:42 \n left "), 24), QStringLiteral("18:42 left"));
+        QCOMPARE(pi::text(QStringLiteral("abcdefghij"), 5), QStringLiteral("abcd\u2026"));
+        // Direction-changing and control characters never get through
+        QCOMPARE(pi::text(QStringLiteral("a\u202Eb\u2066c\u200Fd\u0007"), 24), QStringLiteral("abcd"));
+        QCOMPARE(pi::symbol("tomato"), QStringLiteral("tomato"));
+        QCOMPARE(pi::symbol("shield"), QStringLiteral("puzzle"));   // Zirah's own
+        QCOMPARE(pi::symbol("lock"), QStringLiteral("puzzle"));
+        QCOMPARE(pi::symbol("rocket"), QStringLiteral("puzzle"));
+        for (const QString &z : pi::zirahOnly()) QVERIFY(!pi::symbols().contains(z));
+        QCOMPARE(pi::id("own/pomodoro"), QStringLiteral("own/pomodoro"));
+        QCOMPARE(pi::id("../etc"), QString());
+    }
+
+    void pluginLines()
+    {
+        pi::Line l;
+        QVERIFY(pi::read(R"({"t":"item","id":"own/pomodoro","from":"Pomodoro","symbol":"camera","text":"18:42","head":"Pomodoro",)"
+                         R"("rows":[{"line":true},{"name":"pause","label":"Pause","symbol":"pause"},{"line":true},{"line":true},)"
+                         R"({"name":"m25","label":"25 minutes","radio":true,"on":true},{"line":true}]})", &l));
+        QCOMPARE(l.kind, QStringLiteral("item"));
+        QCOMPARE(l.value.value("symbol").toString(), QStringLiteral("puzzle"));
+        const QVariantList rows = l.value.value("rows").toList();
+        // (no line first or last, and never two together)
+        QCOMPARE(rows.size(), 3);
+        QCOMPARE(rows[0].toMap().value("name").toString(), QStringLiteral("pause"));
+        QVERIFY(rows[1].toMap().value("line").toBool());
+        QVERIFY(rows[2].toMap().value("radio").toBool());
+        QVERIFY(rows[2].toMap().value("on").toBool());
+        QVERIFY(pi::read(R"({"t":"gone","id":"own/pomodoro","kind":"tile"})", &l));
+        QCOMPARE(l.goneKind, QStringLiteral("tile"));
+        QVERIFY(!pi::read(R"({"t":"item","id":"../x"})", &l));
+        QVERIFY(!pi::read(R"({"t":"run","id":"own/x","command":"rm"})", &l));
+        QVERIFY(!pi::read("not json", &l));
+        QVERIFY(!pi::read(QByteArray(9000, ' '), &l));
+        QStringList thirteen;
+        for (int i = 0; i < 13; ++i) thirteen << QStringLiteral(R"({"name":"r%1","label":"Row %1"})").arg(i);
+        QVERIFY(pi::read((R"({"t":"item","id":"x","rows":[)" + thirteen.join(',') + "]}").toUtf8(), &l));
+        QCOMPARE(l.value.value("rows").toList().size(), 12);
     }
 };
 

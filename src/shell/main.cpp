@@ -6,6 +6,7 @@
 #include "cloudsclient.h"
 #include "a11ykeys.h"
 #include "warnings.h"
+#include "plugins.h"
 #include "chromiumflags.h"
 #include "clipboard.h"
 #include "diary.h"
@@ -542,6 +543,10 @@ int main(int argc, char *argv[])
     TravelGuard *travelGuard = TravelGuard::create(nullptr, nullptr);
     // Help from a friend: the line, the covers, the key that stops it (src/friend)
     FriendHelp::create(nullptr, nullptr);
+    // Widgets on the desktop and plugins on the bar: the widget host, a child
+    // without the shell's group or descriptors (plugins.h, src/widgets/CONTRACT.md),
+    // once the desktop is drawn
+    QTimer::singleShot(4000, PluginHost::create(nullptr, nullptr), &PluginHost::start);
     // Drives you plug in are mounted for you (the desktop, Files, Backup)
     DriveMounter drives;
     QObject::connect(&drives, &DriveMounter::mounted, travelGuard, &TravelGuard::driveHere);

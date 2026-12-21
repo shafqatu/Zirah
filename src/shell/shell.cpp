@@ -27,6 +27,7 @@
 #include "clipboard.h"
 #include "lookup.h"
 #include "keysheet.h"
+#include "plugins.h"
 #include <QScreen>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -1106,7 +1107,7 @@ void ShellController::setTopBar(const QString &key, const QString &value)
         b["layout"] = bl::clean(doc.object().toVariantMap());
     } else if (key == "preset") {
         b["layout"] = bl::preset(value);
-    } else if (key.startsWith("show.") && bl::items().contains(key.mid(5))) {
+    } else if (key.startsWith("show.") && (bl::items().contains(key.mid(5)) || bl::isPlugin(key.mid(5)))) {
         b["layout"] = bl::withItem(b.value("layout").toMap(), key.mid(5), value == "on" || value == "true");
     } else if (key.startsWith("light.") && kLightsOff.contains(key.mid(6))) {
         QStringList off = b.value("lightsOff").toStringList();
@@ -2195,6 +2196,7 @@ void ShellController::inputAction(const QString &what)
     else if (act == "emoji") openEmoji();
     else if (act == "taskmanager") openTaskManager();
     else if (act == "shortcuts") { if (KeySheet *s = KeySheet::instance()) s->keep(); }
+    else if (act == "widgets") { if (PluginHost *p = PluginHost::instance()) p->showSheet(); }
     else if (act == "dnd") { if (NotificationServer *n = NotificationServer::instance()) n->setDoNotDisturb(!n->doNotDisturb()); }
     else if (act == "desktop-left") { if (m_workspace > 0) setWorkspace(m_workspace - 1); }
     else if (act == "desktop-right") { if (m_workspace + 1 < m_workspaceCount) setWorkspace(m_workspace + 1); }

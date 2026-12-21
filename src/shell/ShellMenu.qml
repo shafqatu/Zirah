@@ -7,7 +7,8 @@ import Zirah.Shell
 // notification's "⋯" (NotifyMenu.qml). Rows:
 //   { label, d (a line icon), hint, sub (a second line), act, gap (a line before),
 //     radio (true: a choice, with checked), toggle (true: a switch, with checked),
-//     heading (true: a small title, no click), enabled }
+//     heading (true: a small title, no click), title (true: a bold title with sub
+//     under it, no click), foot (true: a quiet last row, small and muted), enabled }
 // Up and Down move, Enter picks, Esc closes (Popup.qml).
 Item {
     id: menu
@@ -20,7 +21,7 @@ Item {
     height: col.implicitHeight + 12
     focus: true
     property int current: -1
-    function pickable(i) { const r = rows[i]; return r && !r.heading && r.enabled !== false }
+    function pickable(i) { const r = rows[i]; return r && !r.heading && !r.title && r.enabled !== false }
     function step(by) {
         for (let n = 0, i = current; n < rows.length; ++n) {
             i = (i + by + rows.length) % rows.length
@@ -49,6 +50,31 @@ Item {
                 width: col.width
                 Rectangle { visible: row.r.gap === true; width: parent.width - 8; x: 4; height: 1; color: menu.t.divider }
                 Item { visible: row.r.gap === true; width: 1; height: 4 }
+                // A title: the plugin's own words (PluginMenu.qml), isolated so they
+                // never turn the menu's around
+                Column {
+                    visible: row.r.title === true
+                    width: parent.width
+                    topPadding: 4; bottomPadding: 6
+                    spacing: 2
+                    Text {
+                        leftPadding: 10; rightPadding: 10
+                        width: parent.width
+                        text: row.r.title === true ? "\u2068" + row.r.label + "\u2069" : ""
+                        color: menu.t.text
+                        font.family: menu.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Bold
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        visible: (row.r.sub || "") !== ""
+                        leftPadding: 10; rightPadding: 10
+                        width: parent.width
+                        text: row.r.title === true ? "\u2068" + (row.r.sub || "") + "\u2069" : ""
+                        color: menu.t.muted
+                        font.family: menu.t.font; font.pixelSize: Theme.fs(11.5)
+                        wrapMode: Text.Wrap
+                    }
+                }
                 Text {
                     visible: row.r.heading === true
                     leftPadding: 10; topPadding: 4; bottomPadding: 4
@@ -60,9 +86,9 @@ Item {
                 }
                 Rectangle {
                     id: rowBg
-                    visible: row.r.heading !== true
+                    visible: row.r.heading !== true && row.r.title !== true
                     width: parent.width
-                    height: Math.max(32, lines.implicitHeight + 12)
+                    height: Math.max(row.r.foot === true ? 26 : 32, lines.implicitHeight + 12)
                     radius: menu.square ? 0 : 6
                     readonly property bool lit: (mouse.containsMouse || menu.current === row.index) && row.r.enabled !== false
                     readonly property color ink: lit && menu.mono ? menu.t.popSolid : menu.t.text
@@ -94,8 +120,8 @@ Item {
                         id: icon
                         visible: row.r.radio !== true && (row.r.d || "") !== ""
                         x: 10; anchors.verticalCenter: parent.verticalCenter
-                        size: 17
-                        color: rowBg.ink
+                        size: row.r.foot === true ? 14 : 17
+                        color: row.r.foot === true && !(rowBg.lit && menu.mono) ? menu.t.muted : rowBg.ink
                         path: row.r.d || ""
                     }
                     Column {
@@ -107,8 +133,9 @@ Item {
                         Text {
                             width: parent.width
                             text: row.r.label
-                            color: rowBg.ink
-                            font.family: menu.t.font; font.pixelSize: Theme.fs(13); font.weight: Font.Medium
+                            color: row.r.foot === true && !(rowBg.lit && menu.mono) ? menu.t.muted : rowBg.ink
+                            font.family: menu.t.font; font.pixelSize: Theme.fs(row.r.foot === true ? 11.5 : 13)
+                            font.weight: row.r.foot === true ? Font.Normal : Font.Medium
                             wrapMode: Text.Wrap
                         }
                         Text {

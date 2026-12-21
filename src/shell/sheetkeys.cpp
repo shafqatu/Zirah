@@ -28,6 +28,7 @@ const QList<Words> &words()
         {"files", QT_TRANSLATE_NOOP("KeySheet", "Files"), QT_TRANSLATE_NOOP("KeySheet", "Files"), "app:org.zirah.Files", "open", "folder folders documents"},
         {"terminal", QT_TRANSLATE_NOOP("KeySheet", "Terminal"), QT_TRANSLATE_NOOP("KeySheet", "Terminal"), "app:org.zirah.Terminal", "open", "shell command console"},
         {"clipboard", QT_TRANSLATE_NOOP("KeySheet", "Clipboard"), QT_TRANSLATE_NOOP("KeySheet", "Clipboard history"), "pic:clip", "open", "copied copies paste"},
+        {"widgets", QT_TRANSLATE_NOOP("KeySheet", "Widgets"), QT_TRANSLATE_NOOP("KeySheet", "Add widgets"), "pic:widgets", "open", "widget desktop clock weather plugin"},
         {"emoji", QT_TRANSLATE_NOOP("KeySheet", "Emoji"), QT_TRANSLATE_NOOP("KeySheet", "Emoji and symbols"), "pic:smile", "open", "smiley signs"},
         {"lock", QT_TRANSLATE_NOOP("KeySheet", "Lock"), QT_TRANSLATE_NOOP("KeySheet", "Lock the screen"), "pic:lock", "open", "away secure"},
         {"professor", QT_TRANSLATE_NOOP("KeySheet", "Professor"), QT_TRANSLATE_NOOP("KeySheet", "Ask Professor"), "face", "open", "help question ai assistant"},

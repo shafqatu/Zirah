@@ -60,6 +60,11 @@ Item {
     Popup { id: p13; name: "barmenu"; edge: "right"; margin: 6;   screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p13); BarMenu {} }
     // A right click on the bell: Do Not Disturb for a while, which apps may notify (BellMenu.qml)
     Popup { id: p14; name: "bellmenu"; edge: "right"; margin: 6;  screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p14); BellMenu {} }
+    // A plugin's item on the bar: its menu, drawn here from its data (PluginMenu.qml, plugins.h)
+    Popup { id: p15; name: "pluginmenu"; edge: "right"; margin: 6; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(p15); PluginMenu {} }
+    // The plugins' names and symbols, for the arranging and wherever the bar is drawn
+    Binding { target: BarItems; property: "pluginNames"; value: Plugins.names }
+    Binding { target: BarItems; property: "pluginSymbols"; value: Plugins.symbols }
     property bool arrangeSaved: false
     Lazy { when: Shell.arrangingBar || parts.arrangeSaved; sourceComponent: Component { ArrangeBar { id: arrangeBar; onSavedChanged: parts.arrangeSaved = saved; screen: parts.host.screen; x: parts.host.x; y: parts.host.y; transientParent: parts.host; Component.onCompleted: Shell.prepareWindow(arrangeBar) } } }
     // Security questions (apps going online, USB devices), top right; they never take the keyboard

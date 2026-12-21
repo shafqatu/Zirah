@@ -64,6 +64,9 @@ inline const QList<Entry> &all()
         {"lookup", "apps", "Look up the selected word", "", "<super> <shift> KEY_D", "zirah-shell --look-up", true},
         // Accessibility › Invert colours, at any time
         {"invert", "apps", "Invert colours", "", "<super> <ctrl> KEY_I", "zirah-shell --invert", true},
+        // Widgets on the desktop: the widget host's "Add widgets" (src/widgets). Super+W shows
+        // all windows side by side (Wayfire's scale), so Shift is added
+        {"widgets", "apps", "Add widgets", "", "<super> <shift> KEY_W", "zirah-shell --input-action widgets", true},
         // Accessibility › Screen reader, at any time (the shell's reader, reader.cpp)
         {"reader", "apps", "Screen reader on or off", "", "<super> <alt> KEY_S", "busctl --user call org.zirah.Shell /org/zirah/Shell/Reader org.zirah.Shell.Reader Toggle", true},
         // The keyboard's media keys, to the player in use over MPRIS (Zirah Video,
