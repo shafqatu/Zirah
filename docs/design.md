@@ -147,6 +147,52 @@ Asked for on 21 December 2026 ("users should have a choice to check this, and re
 - **Only when I check, a month later:** after 30 days without a check (from the last check, or from when the choice was made), one card says so, with Check now.
 - **The power menu while a version is ready:** Update and restart (puts it in), Restart (without the update, this once), Update and shut down, Shut down (without it, this once). "Without" asks the service (`KeepForNextStart`) to set systemd-boot's one-shot entry to the entry that started now (`LoaderEntrySelected`, `bootctl set-oneshot`) just before the computer goes down; the ready version keeps its tries and goes in at the start after. If that can't be set, nothing restarts and a card says so, so the update never goes in against the choice.
 
+### Choose my own: the disk's parts and Your files' kind (designed and built 21 December 2026, 0.9.6)
+
+Wish 6 of 0.9.6, board **InstallerOwn** on the canvas, approved as drawn. Today's two ways stay as they were and
+first: Where gets a third card, **Choose my own** ("More choices"), with three short pages inside Where (Room,
+Parts, Check; `OwnRoomPage.qml`, `OwnPartsPage.qml`, `OwnCheckPage.qml`, the choices in `OwnPlan.qml`).
+- **Room:** every part of the disk gets Keep, Make smaller (Windows only, with the same checks as beside Windows)
+  or Remove. Windows' reserved part and Recovery go with Windows; a start-up partition stays while anything else
+  stays. Zirah's room is the biggest empty piece once the choices are made (at least 40 GB); a part "marked the way
+  Zirah marks its own" (the DPS root, /usr, verity, XBOOTLDR, home, srv, var and tmp types: GNOME OS, ParticleOS,
+  another Zirah) must be removed, or Zirah's first start would take it for its own. Old-style (MBR) disks with
+  parts, read-only disks and the stick can't be chosen ("ownWhy").
+- **Parts:** Your files is **ext4** (as before, and the first choice), **btrfs** (zstd compression set at the first
+  start on every folder there is, by `zirah-files-compress.service` in the initrd; new files and folders inherit it)
+  or **XFS** (never shrinks: Disks offers no Make smaller, Repair refuses with errorKind "xfs"). Its size is all the
+  room left (as before) or a size of its own (30 GB at least); the rest stays empty for Disks to grow it into.
+  Up to four **places**: Shared (exFAT, made by the installer so Windows can use it at once) or Zirah only (made
+  blank, encrypted and formatted as Disks makes places once Welcome has made the first account, which owns them).
+  Always the same: the start-up part (only when none stays or the one that stays is too small: 1 GB, XBOOTLDR
+  beside another start-up partition), the two sealed copies, no swap part.
+- **The helper** (`install DISK own 0 CODE`, the layout as lines on standard input: remove=, shrink=, room=,
+  format=, files=, place=) checks everything again, then: Windows made smaller, the parts removed (`sfdisk
+  --delete`), Zirah's parts added at exact places in the room with one `sfdisk --append` (systemd-repart would put
+  them in the smallest empty piece that fits, anywhere on the disk), copy A written and checked as Erase does, the
+  shared places formatted, the start files set up. With Windows removed, its folder on a kept start-up partition
+  goes, its fallback copy becomes Zirah's and its firmware entries go. Other Linux systems that stay get an entry
+  in Zirah's menu (`zirah-also-*.conf`: their shim or GRUB on the kept start-up partition, when their grub.cfg
+  names a kept part).
+- **The first start** reads the install mark's extra lines (`format=`, `files-min=`, `files-max=`, `files-pad=`,
+  `place=`; up to 2048 bytes now): `zirah-data-partition` writes copies of the data partition's definitions to
+  `/run/zirah-repart/` with Format= and, the first time, SizeMinBytes and PaddingMinBytes (so systemd-repart picks
+  the piece the installer left and leaves the chosen space empty after it); every later start keeps SizeMaxBytes,
+  so Your files never grows into that space by itself. Disks grows it when asked (`grow-files`: resize2fs for ext4,
+  systemd-growfs for btrfs and XFS) and shows its kind ("Encrypted · btrfs").
+- **Swap:** none is made, and `systemd.swap=no` is on the sealed command line now, so a swap partition another
+  system left on the disk is never turned on (it would be unencrypted). Zirah turns on no swap of its own either:
+  no zram, no swap file, no hibernation (nothing in mkosi/ sets one up, checked 21 Dec). Whoever adds swap later
+  must make it encrypted and say so here, and know that systemd.swap=no stops swap units made from fstab/GPT.
+- **The start-up's tools:** mkfs.btrfs was in the initrd already; mkfs.xfs was not (the xfsprogs package pulls in
+  Python and ICU). The user OK'd (21 Dec) xfsprogs as a *build* package of the sealed initrd: its build script copies
+  only `mkfs.xfs` and the two libraries it needs (libinih, liburcu), about 1 MB (0.4 MB packed); the main image
+  is unchanged.
+- **Long words:** the pages scroll when a language's words don't fit (`PageBody.qml`, also on Where), rows and
+  labels grow for tall letters (Urdu's Nastaliq), and a label that doesn't fit its piece of a bar isn't shown. In
+  right-to-left languages the bars are mirrored with the window (they weren't in 0.9.5). Place names: 40 letters
+  in the app, 36 in the partition table, 11 in an exFAT label.
+
 ### Firmware updates and disk health (designed and built 4 Dec 2026)
 
 The canvas boards "Firmware updates" and "Disk health" (v162); the user's answers of 4 Dec 2026: firmware checks are asked in Welcome with **"Once a day" picked**, an **administrator's password for every firmware install** (plugged-in parts too), **bolt** for Thunderbolt docks, the disk warning for **everyone who signs in**, and after a firmware or Secure Boot list update the chip **skips its PCR 7 check for that one restart** and Zirah seals it again at once (**Strict still asks for the PIN**).
@@ -692,6 +738,7 @@ Zirah PDF became **Zirah Reader**, one app for PDF, Markdown and EPUB books (can
   - **The Look's type** (C059, P052, Liberation Serif, Inter) can't reach MuPDF's book layout by name (1.25 asks the system for fonts only for PDFs), so the helper reads those font files before sealing and puts them beside each book as an archive of their own (`/zirah-fonts/…`) named in `@font-face` rules. MuPDF reads stylesheets when it opens a book, so a new Look opens the book again from the same bytes in the helper (milliseconds).
   - **Places survive any layout:** "chapter + character", the number of non-space characters before the place in its chapter (and the chapter's file name), plus the quoted words. The probe (`zirah-reader-book-probe`) checks that a place lands on the same word after a new size, font and page shape.
 - **The library** (`booklibrary.cpp`): every EPUB and PDF in Documents › Books and added folders (watched; three folders deep), covers, titles and chapters read by the safe readers and cached in `~/.cache/zirah/reader` (`library.json`, `covers/`; a PDF's cover is its whole first page, as tall as the cover and centred on a paper card with a thin edge, never cropped); shelves Reading now, All books, Not started, Finished, Highlights & notes; Documents (Recent, PDFs, Markdown); the "Continue reading" card; a book's details (sessions, marks, file); drop to add (copied into Documents › Books, each book's result shown); Remove moves the file to the Trash; this week's reading chart from `~/.local/share/zirah/reader/reading.json`, kept on this computer only.
+  - **The toolbar stays over the library** (fixed 21 Dec 2026 for 0.9.6; the user's choice). From 5 Dec the library stood in whenever nothing was open and hid the toolbar, so with no document open Scan, Combine, Convert and Make a PDF from Pictures couldn't be reached and the start panel (Open, Combine, Scan) never showed. Now Zirah Reader still opens on its library, but the toolbar stays over it with **Library** lit; Open, Combine, Scan and Convert work there, and what needs a document (Save, Undo, Rotate, Pages, Fill & Sign, Search, Night, Finalize, Inspector, Convert's document items) waits for one, never acting on a document the library covers. **Library** (or Ctrl+L) with nothing open shows the start panel, and again comes back to the library; a new document (Combine, pictures, a scan) shows over the library, and closing the last one comes back to it. While the library covers an open document, its markup tools and its page count hide too, and clicking its tab (or Ctrl+Tab) brings it back. Confirmed in QEMU before the fix (arm64, 17 Dec image) and tested after it on the first Zirah image (arm64, 21 Dec 17:25).
 - **The reading view** (`BookView.qml`): two pages when the window is wide, one page, or scrolling (each chapter one long column, drawn in strips); Look (Paper, Sepia, Grey, Night or the desktop's own; the book's type or C059, P052, Liberation Serif, Inter; 12–32 px; lines; margins; layout; justify; "Use the book's own fonts and colours"); contents with chapters read ticked and minutes per chapter at your pace; bookmarks (the ribbon); five highlight colours (Mono draws five kinds of underline) and notes; search with the "where it appears" strip; "Back where you were"; Export as Markdown. **Marks** live in `~/.local/share/zirah/reader/books/<id>.json` (`<id>` from the book's own identifier, `sha256` there tells editions apart); the book file never changes.
 - **PDF night colours** (toolbar › Night): each pixel's lightness turned round with its hue kept, between Night's paper and ink (`image://pagenight/…`).
 - **Markdown's web pictures:** Zirah Reader has no network (sealed), so "Load images from the internet" couldn't work; the banner's button is now **Open them in Firefox** (through zirah-open), and each picture's place says "Picture on example.com, not fetched".
@@ -1400,6 +1447,82 @@ buttons"; Zirah's own 14 schemes and Find, Split, Commands and Open in Files wer
   the selection or the last command from the zsh/bash history. At most 100, kept in terminal.conf.
 - **Open in Files** opens the shell's current folder in Files.
 
+### Zirah Terminal 0.9.6: looks and work (designed and built 21 December 2026)
+Wish 5 for 0.9.6: the Terminal "must beat any modern terminal" in themes, colours, background, fonts, looks, functions
+and usability. It was compared with Ghostty, WezTerm, Kitty, Warp, Windows Terminal and iTerm2 on the canvas boards
+TerminalLooks, TerminalWorks and TerminalCompare (y 105530), and the person chose "Build recommended": L1–L7 and
+F1–F14. Left out: Fira Code and Cascadia Code (L8, 17 MB), the drop-down terminal (F15), L9, L10 and F16–F19.
+- **Looks** (the palette button, now "Looks"; `LooksSheet.qml`) has three pages. **Colours** shows Zirah's 14 schemes
+  and the person's own, with the wallpaper's own colours offered first. **Background** offers Plain, See-through,
+  Wallpaper, Picture or Gradient. **Type** sets font, weight, size, line and letter spacing, joined symbols and
+  bold-is-bright, and the cursor's shape, colour, blinking and glide. Pointing at a choice tries it on the open
+  terminal, and a click keeps it.
+- **Own colours** (L2): the scheme editor (`SchemeEditor.qml`) changes any of the 16 colours, background, text, cursor
+  and selection, and shows each colour's contrast on the background, with **Fix** to lift it to 4.5:1. Colour files
+  are read and written in the common forms (`schemetools.cpp`): iTerm2 `.itermcolors`, Ghostty, Windows Terminal JSON,
+  kitty `.conf`, Alacritty and WezTerm TOML, Xresources and base16 YAML. **From the wallpaper** (L3) makes a scheme from the
+  picture's colours, dark or light, each colour readable on the background. Up to 60 of the person's own are kept in
+  terminal.conf (look/own).
+- **A picture behind the text** (L4): the wallpaper or any picture, faded (0–90%) and softened (blur 0–20 px), filled,
+  fitted, centred or tiled. SchemeTools prepares it for the page's size in a thread, and **fades it more only where text
+  over it would be hard to read**. Looks shows how readable the page is (the worst contrast left, before and after).
+  Pictures are chosen through the portal's file chooser.
+- **Type** (L5): Light, Regular, Medium or Bold (bold text is then Black), line spacing 1.0–1.6, letter spacing −1 to 3 px,
+  **joined symbols** (ligatures; off by default, `liga`/`calt`/`dlig` on the font) and bold text in bright colours.
+- **The cursor glides** (L6): a short fading trail when it jumps more than one cell (`CursorGlide.qml`), none with
+  Reduce motion. Its colour can be the person's own.
+- **Sides not typed in are dimmed** (L7, Settings › Behaviour, on by default; never in Mono).
+- **Command blocks** (F1, zsh only): `zirah.zsh` marks the prompt, the command and its end with OSC 133 (A, B,
+  C;cmdline_url=, D;exit) when `TERM_PROGRAM=zirah-terminal`. Each command gets a mark in an 18 px gutter: green ✓,
+  red ✗, blue ▶ while it runs (a square in Mono). How long it took sits at the right of its line ("exit 2 · 1 min 4 s"
+  when it failed). The block under the pointer is tinted, red when it failed. It has a bar of **Copy output**, **Copy
+  command**, **Type it again** (typed at the prompt, not run), **Explain** (failed only) and **Find in it**. While its
+  output is read, the command stays at the top with **↑ Go to its start**. Marks on the scroll bar show each command.
+  Ctrl+Shift+Up/Down go from command to command, and Ctrl+Shift+Y copies the last output. At most 3,000 commands are
+  kept per side.
+- **A long command that ends while you're elsewhere** (F2, over 30 s) sends a notification: "“build” finished" /
+  "“cmake --build build” worked, after 3 min 12 s, in the tab “build”." with **Show the tab**. Programs that report
+  progress (OSC 9;4: normal, error, busy, paused) show a thin bar on their tab, and the Dock shows the furthest-behind
+  window (com.canonical.Unity.LauncherEntry).
+- **Sides** (F3): split right and down as often as wanted (8 sides a tab at most), each with a header (where it is, what
+  runs). **Zoom This Side**, **Even Out the Sides**, **Swap with the Next Side**, **Move to a New Tab**, and **Type in All
+  Sides** (what you type goes to all of them). Ctrl+Shift+Left/Right go from side to side. Lines between sides drag,
+  and a double-click halves them.
+- **Profiles** (F4): the arrow beside the new-tab button opens a menu. It lists Zirah (zsh, home folder), the Lockers
+  boxes, the servers in `~/.ssh/config` and the person's own profiles: a name, one command, a folder, a scheme and a
+  background, up to 50. **Edit Profiles…** opens Settings › Profiles. A profile's scheme and background are its tab's
+  own.
+- **Root is red** (F5): while the program in front runs as root (its `/proc/<pid>/status` effective uid is 0) or the
+  title says `root@host`, the side gets a red edge and a badge, "You are root" or "You are root on web-server". Its
+  tab is tinted red. This can be switched off in Settings › Behaviour.
+- **Commands** (F6, Ctrl+Shift+P; `Palette.qml`) is one place for everything. It lists every action with its keys,
+  the saved commands (▢ marks a blank that Tab goes to), recent commands from the zsh/bash history, servers, boxes and
+  settings, all found by typing.
+- **Links** (F7): web links, `file:line`, commits and addresses are found on the screen, along with programs' own OSC 8
+  links. Ctrl+click opens them: web links in the browser (http, https and mailto only), files in Notes, folders in
+  Files, and other files in their app; a commit types `git show <hash>`. A program's link whose text doesn't show where
+  it goes asks first, naming the address. **Ctrl+Shift+O** (F8) puts a yellow letter on every link on the screen:
+  typing it opens the link, and with Shift it is copied.
+- **Tabs from last time** (F9, on by default): each tab's sides and their folders come back when Terminal is opened
+  plainly, not for a folder or a command. Programs don't start again, and tabs that ran a command of their own (a box,
+  a server) aren't kept. Kept in `~/.local/state/zirah/terminal-tabs.json`. Each Terminal process keeps the others'
+  windows, and the last window closed keeps its tabs.
+- **Paste with a look first** (F10, `Paste.js`, `PasteCard.qml`): more than one line, or a line that runs as root, runs a
+  script from the internet (`curl … | sh`), deletes widely, writes onto a disk, changes permissions of everything or
+  is the fork bomb, is shown first, each line numbered with its reason. **Paste all** pastes it, and **Paste line 1
+  only** just the first line.
+  A full-screen program gets its paste unasked.
+- **Find** (F11): **Whole words**, **patterns** (regular expressions, "Not a pattern" when it can't read one) and **Find
+  in it** (one command's output only).
+- **Settings** (F12, Ctrl+,; `SettingsDialog.qml`) is one window with five pages: Looks, Type, Profiles, Behaviour and
+  Keys. **Keys** lists every action (`Actions.js`, the one table that the window's shortcuts, menus, Commands and the
+  top bar's menus all read) and lets each be given other keys or none. F1, F10, Alt with a letter and Ctrl with a
+  letter (without Shift) always go to the program.
+- **A click moves the cursor** (F13) at the prompt (arrow keys are sent, never past the command typed).
+- **Explain** (F14) a failed command: Zirah's own AI, on this computer, is handed the command, its exit code and its
+  last 60 lines, and says in a few sentences what went wrong and what to try. It never goes online. It needs the AI on
+  and its leave to read text handed to it (Control Panel › Professor).
+
 ### Notes: Markdown, pictures and books (designed and built 10 December 2026)
 The person's todo.md asked for .md editing and viewing; later "read all images in the markdown linked" and "read multiple
 .md files as one document by opening a folder", the order from a common .md file. Chosen: layout B (side by side),
@@ -1837,6 +1960,7 @@ A plain-text rules file maps those facts to an effects level (Full, Balanced or 
 - **Disk almost full**: under 5 GB (or a tenth of a small disk), once a day, with what takes the most; Empty Trash asks first.
 - One card at a time, the pressing ones first; the others wait in the clock's panel with their buttons, as does one nobody answered within a minute. Do Not Disturb holds all but the 3% card and the countdown. State: `~/.local/state/zirah/professor.json`.
 - **The professor** (`branding/professor`, `src/ui/Professor.qml`): eleven moves of 36 pictures as animated WebP, in colour and in pen for Mono (15 MB in the image), ray-marched by `branding/professor/draw/prof.cpp` (`draw/make.sh` draws them again). He plays a move twice and keeps still (a click replays it); with Reduce motion he rests in the middle of the move. In the top bar he is a still picture. Measured in QEMU without a graphics chip: about 5% of a core in the shell and 6% in Wayfire while he moves, nothing after. Control Panel › Notifications switches him off; the warnings stay.
+- **He stays as drawn** (the user, 21 December 2026, after the legal check): his look isn't redrawn. In return, some lines are never crossed. He never gets a real person's name, and no famous formula, pose or photograph goes into a new move. He appears on nothing that is sold, and in no paid feature. A new move is drawn with `prof.cpp` from his own model, never traced from a picture.
 - **Ask Professor** is Ask Zirah's new name (answers kept under the old name show the new one), with his face as the app's icon. His face in the top bar opens a card (`ProfessorPanel.qml`): four everyday things and a field. What he knows by heart (Zirah Help's 121 pages, through `HowTo.js`, most with Show me and a button that opens the place) he answers at once, assistant or not; anything else goes to the built-in assistant and is written into the card; without it he points to the settings page that fits.
 - **Tested in QEMU (arm64, 12 December)**: Notes crashed with SIGSEGV, paused with SIGSTOP, closed, opened again; a pretend battery over `/sys/class/power_supply` down to the countdown's end with unsaved work open; 18 GB of files on a 24 GB disk and the Trash emptied; Do Not Disturb; Frosted, Gel and Mono for real, the other looks as pictures. Not tested: a real laptop's battery, a program ended for lack of memory, an answer from a real model in his card.
 - Pictures: `ZIRAH_SHELL_PICTURE_WARNING=stopped|why|third|frozen|battery|battery3|battery2|disk|empty`, and `ZIRAH_SHELL_PICTURE_OPEN=professor` with `ZIRAH_SHELL_PICTURE_ASK="a question"`.
@@ -2089,6 +2213,24 @@ Someone you trust sees your screen and shows you how. You ask for help, read a n
 **What it can't promise.** A trickster can tell someone which answer to pick. Zirah covers its own windows, not your bank's page in the browser: there it's "One window…", or Pause. Whoever controls the website could change the help page. One time in five there's no way through.
 
 **Tested** on 18 December in an arm64 test machine (with AppArmor and the seals on), with the help page in a browser and between two Zirah windows, against a mailbox server of our own on the same Mac. Then one visit through the public meeting point and Cloudflare's server, both ends on one computer: the code after 2 seconds, connected after 7. Light and dark, Urdu from right to left, the desktop crashed on purpose in mid-visit. Not tested: two homes behind two routers, x86-64, a real graphics card.
+
+### Problem reports (designed and built 21 December 2026, 0.9.6)
+
+Canvas: ReportProblem, ReportsAround. The user's choices: "Option B only", then "Receiver only", then "Build it as drawn" (21 December). Code: `src/problems`; how the parts talk to each other, and how to switch it on, is in `src/problems/CONTRACT.md`. The receiver is `src/problems/receiver/` (Node, no packages).
+
+When an app stops by mistake, the "stopped" card asks: send a report so it can be fixed? A person can also report a problem from Help, or from Console's crashes. **Reports go only to Zirah's own receiver**, `reports.zirah.org`, which the user runs. Nothing goes to GitHub, and there's no "save as a file". Offline, or while the receiver doesn't answer, a report waits on the computer and goes later.
+
+**Off until the receiver runs.** The image ships with an empty `/usr/share/zirah/problems/receiver`. Then nothing about reports shows anywhere and the timer doesn't start. Putting the address in that file (and the keeper's details in `privacy.json` next to it) switches it all on.
+
+**Three ways**, chosen in Welcome's privacy step (with a NEW badge), on Control Panel › Privacy, and by the card's box: Ask me each time (the start), Send them by themselves, Don't ask. "By themselves" is only for Zirah and Zirah's own apps, carries no words and no log, and keeps the date of the yes and the version of the words the person saw; without both it counts as asking. Control Panel shows what's sent before it turns it on. At most five a day go by themselves, and the same crash once a day.
+
+**The person sees everything first.** The report is a paper in the window, in plain English, as it will arrive. Names of files and folders, the home folder, drives, the account's and the real name, the computer's name, Wi-Fi networks and every kind of address are taken out on this computer and marked ‹…›, with a count of each beside the paper. Any word can be selected and taken out by hand. Where it failed, what the app wrote and the computer's facts are three switches. A problem (not a crash) gets a kind (Doesn't work, Looks wrong, Too slow, Closed or froze, An idea) and two boxes: what happened, what was expected.
+
+**Afterwards.** Each report has a number (R-7K3F2) and a key that only this computer holds. Control Panel lists what was sent, with its state from the receiver (sent, read, fixed in 0.9.7) and "Ask to delete", which uses that key. Kept 90 days on both sides, then deleted.
+
+**The only part that goes online** is `zirah-problems-send`, sealed (its own AppArmor profile, and OpenSnitch lets it reach `reports.zirah.org` only). The receiver keeps no internet address: it counts reports per address with an HMAC whose salt lives an hour in memory. Its reading page has a password and a 6-digit code; ten wrong tries from one address make that address wait 15 minutes, fifty from everywhere make everyone wait.
+
+**The privacy page** (who keeps reports, why, for how long, where, and how to ask for one to be deleted) has blanks for the keeper's name, contact, host, country and transfers, filled from `privacy.json`. It needs a legal check before the receiver is switched on.
 
 ## Built-in AI
 

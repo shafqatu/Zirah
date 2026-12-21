@@ -58,9 +58,14 @@ Window {
 
     // ---- the library (books, and the documents you open) ---------------------------------
     // Zirah Reader opens on its library; documents open as tabs over it, and
-    // the Library button (or the book's "‹ Library") comes back to it
-    property bool showLibrary: false
-    readonly property bool libraryShown: mode !== "scan" && (showLibrary || paneList.length === 0)
+    // the Library button (or the book's "‹ Library") comes back to it. The
+    // toolbar stays over the library, so Open, Combine, Scan and Convert are
+    // there with nothing open; Library again (nothing open) shows the start
+    // panel with Open, Combine and Scan
+    property bool showLibrary: true
+    readonly property bool libraryShown: mode !== "scan" && showLibrary
+    // The document the toolbar and its menus act on: none while the library covers it
+    readonly property var shownPane: libraryShown ? null : pane
     property string libraryFilter: "all"
     property string selectedBook: ""
     readonly property bool bookShown: !libraryShown && pane !== null && pane.isBook
@@ -161,6 +166,7 @@ Window {
         p.anchors.fill = stack
         paneList = paneList.concat([p])
         current = paneList.length - 1
+        showLibrary = false             // a new document (Combine, pictures) shows over the library
         return p
     }
     function openFiles(paths) {
@@ -188,6 +194,7 @@ Window {
             if (current >= list.length) current = list.length - 1
             else if (current > i) current = current - 1
             paneList = list
+            if (list.length === 0) showLibrary = true      // the last one closed: back to the library
             p.destroy()
             if (then) then()
         }
@@ -445,8 +452,8 @@ Window {
             if (tool !== "select") tool = "select"
             else if (mode === "pages") mode = "view"
             break
-        case "nextTab": if (tabCount > 1) current = (current + 1) % tabCount; break
-        case "previousTab": if (tabCount > 1) current = (current - 1 + tabCount) % tabCount; break
+        case "nextTab": if (tabCount > 1) { current = (current + 1) % tabCount; showLibrary = false } break
+        case "previousTab": if (tabCount > 1) { current = (current - 1 + tabCount) % tabCount; showLibrary = false } break
         // From the page's menu
         case "highlight": case "underline": case "strike": if (pdf) p.markSelection(id); break
         case "redactSelection": if (pdf) p.redactSelection(); break
@@ -582,13 +589,13 @@ Window {
         const p = item.mapToItem(frame, 0, item.height + 2)
         menu.menuWidth = 260
         menu.openAt(p.x, p.y, [
-            { id: "exportPdf", label: qsTr("Export Markdown as PDF…"), enabled: pane !== null && !pane.isPdf && pane.ready },
+            { id: "exportPdf", label: qsTr("Export Markdown as PDF…"), enabled: shownPane !== null && !shownPane.isPdf && shownPane.ready },
             { id: "pictures", label: qsTr("Make a PDF from Pictures…") },
-            { id: "readText", label: qsTr("Make Text Searchable"), enabled: pane !== null && pane.isPdf && pane.ready && pane.doc.reading < 0 },
+            { id: "readText", label: qsTr("Make Text Searchable"), enabled: shownPane !== null && shownPane.isPdf && shownPane.ready && shownPane.doc.reading < 0 },
             { separator: true },
-            { id: "saveAs", label: qsTr("Save a Copy As…"), enabled: pane !== null && pane.isPdf && pane.ready },
-            { id: "versions", label: qsTr("Older Versions…"), enabled: pane !== null && pane.path !== "" },
-            { id: "print", label: qsTr("Print…"), shortcut: "Ctrl+P", enabled: pane !== null && pane.isPdf && pane.ready }
+            { id: "saveAs", label: qsTr("Save a Copy As…"), enabled: shownPane !== null && shownPane.isPdf && shownPane.ready },
+            { id: "versions", label: qsTr("Older Versions…"), enabled: shownPane !== null && shownPane.path !== "" },
+            { id: "print", label: qsTr("Print…"), shortcut: "Ctrl+P", enabled: shownPane !== null && shownPane.isPdf && shownPane.ready }
         ])
     }
     function pageMenu(x, y, page, p, annot) {
@@ -857,7 +864,7 @@ Window {
                     id: toolbar
                     win: root
                     width: parent.width
-                    visible: !root.libraryShown && !root.bookShown
+                    visible: !root.bookShown
                     height: visible ? implicitHeight : 0
                 }
 
@@ -870,7 +877,7 @@ Window {
                     ToolRail {
                         id: rail
                         win: root
-                        visible: root.pane !== null && root.pane.isPdf && root.pane.ready && root.mode !== "pages" && root.mode !== "scan"
+                        visible: !root.libraryShown && root.pane !== null && root.pane.isPdf && root.pane.ready && root.mode !== "pages" && root.mode !== "scan"
                         width: visible ? implicitWidth : 0
                         height: parent.height
                     }
@@ -961,7 +968,7 @@ Window {
                     width: parent.width
                     // A book on its own reads without the strip; the library shows it
                     // only when documents are open, to go back to them
-                    visible: root.libraryShown ? root.tabCount > 0 : !(root.bookShown && root.tabCount <= 1)
+                    visible: root.tabCount > 0 && !(root.bookShown && root.tabCount <= 1)
                     height: visible ? implicitHeight : 0
                 }
             }

@@ -215,6 +215,9 @@ void PartsModel::build(const QByteArray &json)
 {
     const QJsonObject all = QJsonDocument::fromJson(json).object();
     const bool rootEncrypted = all.value(QLatin1String("rootEncrypted")).toBool();
+    // Your files' kind: ext4, or btrfs or XFS (Install Zirah's "Choose my own")
+    const QString rootFs = all.value(QLatin1String("rootFs")).toString();
+    const QString rootFsName = rootFs == QLatin1String("xfs") ? QStringLiteral("XFS") : rootFs.isEmpty() ? QStringLiteral("ext4") : rootFs;
     QHash<QString, QVariantMap> health;
     for (const QVariant &v : diskhealth::drives()) {
         const QVariantMap h = v.toMap();
@@ -341,7 +344,7 @@ void PartsModel::build(const QByteArray &json)
                 if (running) {
                     name = tr("Your files");
                     detail = tr("Home, apps and settings");
-                    fsText = rootEncrypted ? tr("Encrypted · ext4") : QStringLiteral("ext4");
+                    fsText = rootEncrypted ? tr("Encrypted · %1").arg(rootFsName) : rootFsName;
                     filesFree = used >= 0 ? partSize - used : -1;
                     filesEnd = start + partSize;
                 } else {
@@ -477,7 +480,7 @@ void PartsModel::build(const QByteArray &json)
                            {"segments", segments}, {"freeBytes", freeAll}, {"roomAfterFiles", roomAfterFiles}, {"windows", windows},
                            {"sub", sub}, {"tagKind", tagKind}, {"tagText", tagText}, {"openAt", openAt},
                            {"health", h.value(QStringLiteral("pill")).toString()}, {"healthTone", h.value(QStringLiteral("tone")).toString()},
-                           {"rootEncrypted", rootEncrypted},
+                           {"rootEncrypted", rootEncrypted}, {"rootFs", rootFs},
                            {"canErase", !system}};
     }
     m_disks = out;

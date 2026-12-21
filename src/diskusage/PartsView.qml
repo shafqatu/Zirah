@@ -611,7 +611,13 @@ Item {
                     hint: pv.disk.roomAfterFiles >= 1e9 ? qsTr("Into the %1 after it").arg(Parts.size(pv.disk.roomAfterFiles)) : qsTr("No empty space right after it")
                     onClicked: pv.start("grow")
                 }
-                Act { text: qsTr("Make smaller…"); hint: qsTr("From the Zirah USB stick"); onClicked: pv.start("smaller") }
+                Act {
+                    text: qsTr("Make smaller…")
+                    // XFS (Install Zirah's "Choose my own") only grows
+                    enabled: pv.disk.rootFs !== "xfs"
+                    hint: pv.disk.rootFs === "xfs" ? qsTr("XFS can’t be made smaller") : qsTr("From the Zirah USB stick")
+                    onClicked: pv.start("smaller")
+                }
                 Act { text: qsTr("Open in Files"); onClicked: Disk.showInFiles(Disk.fullPath([])) }
             }
         }

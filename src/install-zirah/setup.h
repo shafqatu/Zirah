@@ -6,6 +6,9 @@
 //   pkexec /usr/libexec/zirah/zirah-install-helper list-disks
 //   pkexec … install DISK erase|beside BYTES CODE [carry]   (CODE: the one-time code for MokManager;
 //                                                            carry: what goes to the computer, on standard input)
+//   pkexec … install DISK own 0 CODE [carry]                ("Choose my own": the parts that go, Windows'
+//                                                            new size, the room, Your files' kind and size and
+//                                                            the places, as lines on standard input)
 //   pkexec … repair DISK [CODE]
 //   pkexec … copy-files DISK PARTITION   (standard input: the recovery key or start-up password)
 //
@@ -124,6 +127,9 @@ class Setup : public QObject
 
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void install(const QString &disk, const QString &mode, double bytesForZirah);
+    /** "Choose my own": LINES are remove=N, shrink=N BYTES, room=BYTES, format=…, files=BYTES and
+        place=KIND BYTES NAME (the helper checks each again); what goes to the computer follows them */
+    Q_INVOKABLE void installOwn(const QString &disk, const QStringList &lines);
     Q_INVOKABLE void repair(const QString &disk);
     /** Repair's "Copy your files": SECRET (the recovery key or start-up password) goes to the
         helper's standard input, never on a command line, and isn't kept here */
@@ -154,6 +160,7 @@ class Setup : public QObject
     void findWifi();
     void loadDemo();
     void startHelper(const QString &kind, const QStringList &args, const QByteArray &input = {});
+    QByteArray carryInput() const;
     void readHelper();
     void helperDone(int exitCode);
     QVariantList m_disks;

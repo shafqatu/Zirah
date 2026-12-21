@@ -1,0 +1,39 @@
+// A whole Windows Terminal settings.json, made up for Zirah Terminal's tests:
+// comments and trailing commas, as Windows Terminal allows. Zirah takes the
+// first scheme.
+{
+    "$schema": "https://aka.ms/terminal-profiles-schema",
+    "defaultProfile": "{00000000-0000-0000-0000-000000000000}",
+    "profiles": { "list": [ { "name": "A shell", "colorScheme": "Copper Night" }, ] },
+    /* The colour schemes */
+    "schemes": [
+        {
+            "name": "Copper Night",   // the one Zirah reads
+            "background": "#1E1612",
+            "foreground": "#EADBCF",
+            "cursorColor": "#E8A06A",
+            "selectionBackground": "#4A3528",
+            "black": "#2A1F1A",
+            "red": "#E2725B",
+            "green": "#A8C47A",
+            "yellow": "#E6B85C",
+            "blue": "#7FA4D4",
+            "magenta": "#C58DB8",
+            "cyan": "#74C2B4",
+            "white": "#D6C6B8",
+            "brightBlack": "#6E5A4E",
+            "brightRed": "#F59580",
+            "brightGreen": "#C2DC98",
+            "brightYellow": "#F6D080",
+            "brightBlue": "#A2C0E8",
+            "brightMagenta": "#DDAED2",
+            "brightCyan": "#98DACE",
+            "brightWhite": "#FFF4EA",
+        },
+        {
+            "name": "Second",
+            "background": "#FFFFFF",
+            "foreground": "#000000",
+        },
+    ],
+}

@@ -66,6 +66,7 @@
  "Report kept until": "Izvješće se čuva do",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Izvješća i dnevnici ostaju na ovom računalu. Ništa se nigdje ne šalje.",
  "Search the log": "Pretraži dnevnik",
+ "Send a report…": "Pošalji izvješće…",
  "Software was installed, updated or removed.": "Softver je instaliran, ažuriran ili uklonjen.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Netko je dopustio da se naredba pokrene kao administrator pomoću sudo (run0 u Zirahu), lozinkom ili prstom. Naredba je u zagradama.",
  "Someone logged in or out.": "Netko se prijavio ili odjavio.",

@@ -16,7 +16,7 @@ Rectangle {
     Accessible.role: Accessible.PageTabList
 
     readonly property string status: {
-        const p = pane
+        const p = win.libraryShown ? null : pane     // (the library over the documents: no page to tell of)
         if (!p || !p.ready) return ""
         if (p.isBook) {
             const v = p.bookView
@@ -75,7 +75,7 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                        onClicked: (e) => { if (e.button === Qt.MiddleButton) bar.win.closeTab(tab.index); else bar.win.current = tab.index }
+                        onClicked: (e) => { if (e.button === Qt.MiddleButton) bar.win.closeTab(tab.index); else { bar.win.current = tab.index; bar.win.showLibrary = false } }
                     }
                     // Close, or a dot for unsaved changes
                     Item {

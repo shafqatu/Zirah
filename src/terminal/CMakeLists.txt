@@ -8,6 +8,9 @@ pkg_check_modules(FRIBIDI REQUIRED IMPORTED_TARGET fribidi)
 qt_add_executable(zirah-terminal
     main.cpp
     ${CMAKE_SOURCE_DIR}/common/zirahapp.cpp ${CMAKE_SOURCE_DIR}/common/zirahapp.h
+    # Links and file:line open in their apps (Notes at that line), never as programs
+    ${CMAKE_SOURCE_DIR}/common/appactivation.cpp ${CMAKE_SOURCE_DIR}/common/appactivation.h ${CMAKE_SOURCE_DIR}/common/activation.h ${CMAKE_SOURCE_DIR}/common/launchtoken.h
+    ${CMAKE_SOURCE_DIR}/common/opener.cpp ${CMAKE_SOURCE_DIR}/common/opener.h
 )
 qt_add_qml_module(zirah-terminal
     URI Zirah.Terminal
@@ -15,15 +18,34 @@ qt_add_qml_module(zirah-terminal
     QML_FILES
         Main.qml
         TabStrip.qml
-        ColoursSheet.qml
-        SettingsCard.qml
-        CommandsCard.qml
         BoxCard.qml
         BoxTile.qml
         Looks.js
+        # 0.9.6: Looks (colours, background, type), Settings in one window, the
+        # palette, pasting with a look first, command blocks and links
+        LooksSheet.qml
+        ColoursPane.qml
+        BackgroundPane.qml
+        TypePane.qml
+        SchemeEditor.qml
+        SettingsDialog.qml
+        Palette.qml
+        PasteCard.qml
+        Paste.js
+        Actions.js
+        BlockBar.qml
+        StickyHeader.qml
+        LinkHints.qml
+        ExplainCard.qml
+        CursorGlide.qml
+        PaneHeader.qml
     SOURCES
         terminalview.cpp terminalview.h
         terminalapp.cpp terminalapp.h
+        # Colour files of other terminals, colours from a picture, background pictures made readable
+        schemetools.cpp schemetools.h
+        # Explain: Zirah's own AI, on this computer (it never goes online)
+        ${CMAKE_SOURCE_DIR}/common/aiclient.cpp ${CMAKE_SOURCE_DIR}/common/aiclient.h
         # The box a folder uses: Lockers' rules and files
         boxfolders.cpp boxfolders.h
         ${CMAKE_SOURCE_DIR}/lockers/boxanswers.cpp ${CMAKE_SOURCE_DIR}/lockers/boxanswers.h
@@ -38,3 +60,12 @@ target_link_libraries(zirah-terminal PRIVATE
 )
 install(TARGETS zirah-terminal RUNTIME DESTINATION bin)
 install(FILES org.zirah.Terminal.desktop DESTINATION share/applications)
+
+# Tests: `ninja zirah-terminal-tests`, not installed
+find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
+add_executable(zirah-terminal-tests EXCLUDE_FROM_ALL tests/tst_schemetools.cpp tests/tst_paste.cpp schemetools.cpp schemetools.h)
+target_compile_definitions(zirah-terminal-tests PRIVATE PASTE_JS="${CMAKE_CURRENT_SOURCE_DIR}/Paste.js"
+    ACTIONS_JS="${CMAKE_CURRENT_SOURCE_DIR}/Actions.js")
+set_target_properties(zirah-terminal-tests PROPERTIES AUTOMOC ON)
+target_include_directories(zirah-terminal-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(zirah-terminal-tests PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Test)

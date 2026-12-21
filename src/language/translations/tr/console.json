@@ -66,6 +66,7 @@
  "Report kept until": "Rapor şu tarihe kadar saklanır",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Raporlar ve günlükler bu bilgisayarda kalır. Hiçbir yere hiçbir şey gönderilmez.",
  "Search the log": "Günlükte ara",
+ "Send a report…": "Rapor gönder…",
  "Software was installed, updated or removed.": "Yazılım kuruldu, güncellendi veya kaldırıldı.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Biri parolayla veya parmakla, sudo (Zirah’te run0) ile bir komutun yönetici olarak çalışmasına izin verdi. Komut köşeli ayraç içindedir.",
  "Someone logged in or out.": "Biri oturum açtı veya kapattı.",

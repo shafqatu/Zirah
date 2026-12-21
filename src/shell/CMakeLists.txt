@@ -109,6 +109,10 @@ include(${CMAKE_SOURCE_DIR}/report/sources.cmake)
 target_sources(zirah-shell PRIVATE ${ZIRAH_REPORT_CORE} ${ZIRAH_REPORT_CLIENT})
 target_include_directories(zirah-shell PRIVATE ${ZIRAH_REPORT_INCLUDES})
 qt_add_resources(zirah-shell "weekly_services" PREFIX "/netmonitor" BASE ${CMAKE_SOURCE_DIR}/netmonitor/data FILES ${CMAKE_SOURCE_DIR}/netmonitor/data/services.json)
+# Problem reports (src/problems): the choice, Zirah's own programs and a crash to
+# report, for the stopped app's card (included by path: report/core has a store.h too)
+include(${CMAKE_SOURCE_DIR}/problems/sources.cmake)
+target_sources(zirah-shell PRIVATE ${ZIRAH_PROBLEMS_STORE})
 # Travel mode (src/travel): the suitcase, its card, the locks the desktop holds
 include(${CMAKE_SOURCE_DIR}/travel/sources.cmake)
 target_sources(zirah-shell PRIVATE ${ZIRAH_TRAVEL_CLIENT} ${ZIRAH_TRAVEL_SHELL})

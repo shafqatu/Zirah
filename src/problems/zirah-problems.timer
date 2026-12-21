@@ -1,0 +1,15 @@
+# Problem reports: what waits is sent once the computer is online again, and
+# once a day the report server is asked what became of this computer's own
+# reports (src/problems/CONTRACT.md). Nothing while this Zirah has no report server.
+[Unit]
+Description=Send waiting problem reports
+ConditionUser=!@system
+ConditionFileNotEmpty=/usr/share/zirah/problems/receiver
+
+[Timer]
+OnStartupSec=5min
+OnUnitActiveSec=30min
+AccuracySec=5min
+
+[Install]
+WantedBy=timers.target

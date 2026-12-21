@@ -17,4 +17,21 @@ else
     rm -f "$DESTDIR/usr/lib/zirah/zirah-pass-tpm"
     echo "WARNING: zirah-pass-tpm didn't compile; the initrd has no firmware pass" >&2
 fi
+# mkfs.xfs (see mkosi.conf): the program and the libraries it loads that
+# mkosi's initrd doesn't have (the rest, libc, libblkid, libuuid and
+# libdevmapper, come with systemd and cryptsetup). Soft too: without it XFS
+# can't be made, and zirah-data-partition says so (Your files isn't made,
+# the start stops at the disk step, as with any repart failure).
+if [ -x /usr/sbin/mkfs.xfs ]; then
+    install -D -m 0755 /usr/sbin/mkfs.xfs "$DESTDIR/usr/sbin/mkfs.xfs"
+    for lib in $(ldd /usr/sbin/mkfs.xfs | awk '/=> \// { print $3 }'); do
+        case "$lib" in
+            */libinih.so.*|*/liburcu*.so.*)
+                install -D -m 0644 "$(readlink -f "$lib")" "$DESTDIR$lib" ;;
+        esac
+    done
+    echo "mkfs.xfs copied into the initrd: $(ldd /usr/sbin/mkfs.xfs | awk '/=> / { print $1 }' | tr '\n' ' ')"
+else
+    echo "WARNING: mkfs.xfs isn't in the build packages; the initrd can't make XFS" >&2
+fi
 exit 0

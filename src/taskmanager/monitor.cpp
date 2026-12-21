@@ -112,7 +112,7 @@ QString windowsAppOf(int pid, const QByteArray &start)
     // readAll: /proc files say their size is 0
     if (f.open(QIODevice::ReadOnly))
         for (const QByteArray &kv : f.readAll().split('\0'))
-            if (kv.startsWith("ZIRAH_WINDOWS_APP=")) { id = QString::fromUtf8(kv.mid(19)); break; }
+            if (const QByteArrayView pre("ZIRAH_WINDOWS_APP="); kv.startsWith(pre)) { id = QString::fromUtf8(kv.mid(pre.size())); break; }
     static const QRegularExpression valid(QStringLiteral("^[a-z0-9-]{1,40}$"));
     if (!valid.match(id).hasMatch()) id.clear();
     known.insert(key, id);
@@ -387,7 +387,7 @@ void SystemMonitor::apply(const Sample &s)
         // them from its entries (app-zirah-zirah-windows-<id>-<n>-…), as one row
         QString windows = p.windowsApp;
         if (windows.isEmpty() && unit.startsWith("app-zirah-zirah-windows-")) {
-            QString id = unit.mid(11);
+            QString id = unit.mid(QLatin1String("app-zirah-").size());
             id.chop(id.endsWith(".service") ? 8 : (id.endsWith(".scope") ? 6 : 0));
             id.remove(trailingNumber);
             if (const auto m = windowsEntry.match(id); m.hasMatch()) windows = m.captured(1);
@@ -400,7 +400,7 @@ void SystemMonitor::apply(const Sample &s)
             picture = a.picture;
             category = "background";
         } else if (unit.startsWith("app-zirah-")) {
-            QString id = unit.mid(11);
+            QString id = unit.mid(QLatin1String("app-zirah-").size());
             id.chop(id.endsWith(".service") ? 8 : (id.endsWith(".scope") ? 6 : 0));
             id.remove(trailingNumber);
             key = unit;

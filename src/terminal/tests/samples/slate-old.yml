@@ -1,0 +1,30 @@
+# Slate again, the way Alacritty's older YAML files had it (made up for
+# Zirah Terminal's tests)
+colors:
+  primary:
+    background: '0x1b1f24'
+    foreground: '0xd0d6dc'
+  cursor:
+    text: '0x1b1f24'
+    cursor: '0xe8b04c'
+  selection:
+    text: CellForeground
+    background: '0x3a4350'
+  normal:
+    black:   '0x262b31'
+    red:     '0xe0675f'
+    green:   '0x7cc47e'
+    yellow:  '0xe0b85c'
+    blue:    '0x62a0e0'
+    magenta: '0xb88ae0'
+    cyan:    '0x5cc4c6'
+    white:   '0xbcc4cc'
+  bright:
+    black:   '0x5a636e'
+    red:     '0xf58c85'
+    green:   '0x9ee0a0'
+    yellow:  '0xf4d48a'
+    blue:    '0x8cc0f4'
+    magenta: '0xd4b0f2'
+    cyan:    '0x86dee0'
+    white:   '0xf6f8fa'

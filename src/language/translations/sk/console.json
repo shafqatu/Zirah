@@ -66,6 +66,7 @@
  "Report kept until": "Hlásenie sa uchová do",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Hlásenia a záznamy zostávajú na tomto počítači. Nič sa nikam neposiela.",
  "Search the log": "Hľadať v zázname",
+ "Send a report…": "Odoslať hlásenie…",
  "Software was installed, updated or removed.": "Softvér bol nainštalovaný, aktualizovaný alebo odstránený.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Niekto povolil spustenie príkazu ako správca cez sudo (v systéme Zirah run0) heslom alebo prstom. Príkaz je v zátvorkách.",
  "Someone logged in or out.": "Niekto sa prihlásil alebo odhlásil.",

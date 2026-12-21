@@ -24,6 +24,10 @@ qt_add_resources(zirah-control-panel "weekly_services" PREFIX "/netmonitor" BASE
 # Travel (src/travel): its page
 include(${CMAKE_SOURCE_DIR}/travel/sources.cmake)
 target_include_directories(zirah-control-panel PRIVATE ${ZIRAH_TRAVEL_INCLUDES})
+# Problem reports (src/problems): their card under Privacy, with the sheet of what's
+# sent by itself (the client by path: report/core has a store.h too)
+include(${CMAKE_SOURCE_DIR}/problems/sources.cmake)
+target_include_directories(zirah-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/problems/client)
 # Help from a friend (src/friend): its card under Sharing, its visits in Security Center
 include(${CMAKE_SOURCE_DIR}/friend/sources.cmake)
 target_include_directories(zirah-control-panel PRIVATE ${CMAKE_SOURCE_DIR}/friend ${CMAKE_SOURCE_DIR}/friend/panel ${CMAKE_SOURCE_DIR}/language)
@@ -123,6 +127,8 @@ qt_add_qml_module(zirah-control-panel
         HealthChart.qml
         HealthTones.qml
         PrivacyPage.qml
+        ProblemReportsCard.qml
+        ${ZIRAH_PROBLEMS_SHARED_QML}
         CameraPrivacy.qml
         PrintersPage.qml
         ScanDialog.qml
@@ -243,6 +249,7 @@ qt_add_qml_module(zirah-control-panel
         # Just this once: its settings, its diary and the once-lockers open now
         onceinfo.cpp onceinfo.h ${CMAKE_SOURCE_DIR}/common/once.h ${CMAKE_SOURCE_DIR}/common/packagekind.h
         ${ZIRAH_REPORT_CORE} ${ZIRAH_REPORT_CLIENT}
+        ${ZIRAH_PROBLEMS_CLIENT}
         ${ZIRAH_TRAVEL_CLIENT}
         ${ZIRAH_FRIEND_VISITS} ${ZIRAH_FRIEND_PANEL}
         # Viruses: the list, the last checks and what's locked away (zirah-virusd)

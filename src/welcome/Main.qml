@@ -126,6 +126,9 @@ Window {
     property string firmware: "daily"
     // How Zirah's own updates come: auto (by themselves, picked), ask or manual (UpdatesStep.qml)
     property string updates: "auto"
+    // Problem reports (src/problems), while this Zirah has a report server: ask
+    // (picked), itself (by themselves: the words of version 1, and when) or never
+    property string problems: "ask"
     // The AI assistant: off unless turned on; the model Zirah picked for this
     // computer (the AI service's), or the one chosen instead. Step 8 fills
     // them in from Ai (read there, not here: in this window's own bindings the
@@ -193,6 +196,7 @@ Window {
                  language: language, formats: formats, formatsFollow: formatsFollow, keyboard: keyboard, variant: variant,
                  timeZone: zone && zone.zone ? zone.zone : "", zoneMap: zone,
                  level: level, theme: theme, dark: dark, accent: accent, camera: camera, mic: mic, firmware: firmware, updates: updates,
+                 problems: problems,
                  ai: aiOn && aiModel !== "", aiModel: aiModel, aiModelName: aiModelName, reached: reached,
                  browser: browser, webApps: webApps, mode: mode, intent: intent, zonePicked: zonePicked, zoneGuessed: zoneGuessed }
     }
@@ -209,6 +213,7 @@ Window {
         camera = c.camera !== false; mic = c.mic !== false
         firmware = ["daily", "manual", "never"].indexOf(c.firmware) >= 0 ? c.firmware : "daily"
         updates = ["auto", "ask", "manual"].indexOf(c.updates) >= 0 ? c.updates : "auto"
+        problems = ["ask", "itself", "never"].indexOf(c.problems) >= 0 ? c.problems : "ask"
         aiOn = c.ai === true; aiModel = c.aiModel || ""; aiModelName = c.aiModelName || ""
         browser = ["firefox", "chrome", "edge", "brave", "chromium"].indexOf(c.browser) >= 0 ? c.browser : "firefox"
         webApps = c.webApps !== false

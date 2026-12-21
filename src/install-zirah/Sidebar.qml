@@ -30,7 +30,8 @@ Item {
         return [
             { n: 1, label: qsTr("Before you start"), sub: at > 1 ? qsTr("All fine") : qsTr("Checks this computer"), step: "before" },
             { n: 2, label: qsTr("Where"), step: "where",
-              sub: at > 2 ? (h.mode === "beside" ? qsTr("%1, beside Windows").arg(disk) : qsTr("%1, whole disk").arg(disk)) : qsTr("Whole disk or beside Windows") },
+              sub: at > 2 ? (h.mode === "beside" ? qsTr("%1, beside Windows").arg(disk) : h.mode === "own" ? qsTr("%1, your own parts").arg(disk) : qsTr("%1, whole disk").arg(disk))
+                          : ["room", "parts", "check"].indexOf(h.step) >= 0 ? qsTr("Your own parts") : qsTr("Whole disk, beside Windows, or your own") },
             { n: 3, label: qsTr("Secure Boot"), step: "secureboot",
               sub: at > 3 ? (asks ? qsTr("Code %1").arg(Setup.code.split("").join(" "))
                                   : Setup.facts.secureBootCapable === true ? qsTr("Key trusted: nothing to do") : qsTr("None here: nothing to do"))
@@ -67,7 +68,8 @@ Item {
         property bool canOpen: false
         signal opened()
         width: parent ? parent.width : 0
-        height: 47
+        // A longer under-text takes a second line rather than being cut
+        height: Math.max(47, words.y + words.implicitHeight + 8)
         radius: Look.k.rowR
         color: now ? side.selBg : (mouse.containsMouse && canOpen ? Theme.t.sideHover : "transparent")
         gradient: now && Look.gel && Theme.t.selGrad.length === 2 && !Look.dk ? selGradient : null
@@ -110,6 +112,7 @@ Item {
             color: row.now ? (side.solidSel || Look.dk ? side.selFg : Look.k.acc) : side.sideText
         }
         Column {
+            id: words
             x: 42; y: 8
             width: parent.width - 50
             spacing: 1
@@ -120,6 +123,8 @@ Item {
             }
             Text {
                 width: parent.width
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
                 text: row.sub
                 color: row.now && side.solidSel ? side.selFg : side.sideMuted

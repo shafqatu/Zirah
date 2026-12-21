@@ -66,6 +66,7 @@
  "Report kept until": "报告保留至",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "报告和日志保留在这台电脑上。不会发送到任何地方。",
  "Search the log": "搜索日志",
+ "Send a report…": "发送报告…",
  "Software was installed, updated or removed.": "软件已安装、更新或移除。",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "有人通过 sudo（在 Zirah 上是 run0）允许一条命令以管理员身份运行，使用的是密码或手指。命令在括号中。",
  "Someone logged in or out.": "有人登录或退出登录。",

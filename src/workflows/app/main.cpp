@@ -73,7 +73,7 @@ QVariantMap startFromUris(const QStringList &uris)
     QVariantMap start;
     QStringList files;
     for (const QString &u : uris) {
-        if (u.startsWith(QLatin1String("zirah-workflows:open/"))) start.insert("open", u.mid(22));
+        if (const QLatin1String pre("zirah-workflows:open/"); u.startsWith(pre)) start.insert("open", u.mid(pre.size()));
         else if (u == QLatin1String("zirah-workflows:new")) start.insert("new", true);
         else if (const QUrl url(u); url.isLocalFile()) files << url.toLocalFile();
     }

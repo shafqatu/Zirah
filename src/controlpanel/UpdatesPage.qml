@@ -99,7 +99,7 @@ Column {
     // The running version as os-release names it ("0.9 Beta" for 0.9.0 in a
     // beta, scripts/release.conf); other versions by their number
     readonly property string currentShown: page.about.os && page.about.os.startsWith("Zirah ") && current === page.about.version
-                                           ? page.about.os.slice(7) : current
+                                           ? page.about.os.slice("Zirah ".length) : current
     readonly property string previous: s.Previous || ""
     readonly property string available: s.Available || ""
     readonly property string ready: s.Ready || ""
