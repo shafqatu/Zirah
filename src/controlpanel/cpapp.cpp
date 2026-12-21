@@ -127,8 +127,14 @@ void ControlPanelApp::shell(const QString &method, const QVariantList &args, con
             QJsonObject m = bar.value("meters").toObject(); m[k.mid(6)] = (v == "on"); bar["meters"] = m;
         } else if (k.startsWith("item.")) {
             QJsonObject c = bar.value("custom").toObject(); c[k.mid(5)] = v; bar["custom"] = c;
-        } else {
+        } else if (k == "layout") {
+            // (the shell puts it in order when it starts: Start first, Power last)
+            const QJsonDocument doc = QJsonDocument::fromJson(v.toUtf8());
+            if (doc.isObject()) bar["layout"] = doc.object();
+        } else if (k == "style" || k == "activity" || k == "size" || k == "keyboard") {
             bar[k] = v;
+        } else {
+            return;   // the rest (presets, one item on or off, the lights) only with the shell
         }
         o["topBar"] = bar;
     } else if (key == "pref") {
@@ -224,6 +230,14 @@ QString ControlPanelApp::setPref(const QString &key, const QVariant &value)
 void ControlPanelApp::setTopBar(const QString &key, const QString &value)
 {
     shell("SetTopBar", {key, value}, "topBar", QJsonObject{{"key", key}, {"value", value}});
+}
+
+bool ControlPanelApp::arrangeTopBar()
+{
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected() || !bus.interface()->isServiceRegistered("org.zirah.Shell")) return false;
+    QDBusMessage m = QDBusMessage::createMethodCall("org.zirah.Shell", "/org/zirah/Shell", "org.zirah.Shell", "ArrangeTopBar");
+    return bus.call(m, QDBus::Block, 3000).type() == QDBusMessage::ReplyMessage;
 }
 
 void ControlPanelApp::setSlideshow(const QString &interval, const QString &source)

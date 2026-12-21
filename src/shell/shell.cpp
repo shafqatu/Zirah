@@ -1,5 +1,6 @@
 #include "capture.h"
 #include "shell.h"
+#include "barlayout.h"
 #include "updates.h"
 #include "homefolders.h"
 #include "sessionsettings.h"
@@ -27,6 +28,7 @@
 #include "clipboard.h"
 #include "lookup.h"
 #include "keysheet.h"
+#include "plugins.h"
 #include <QScreen>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -423,12 +425,18 @@ void ShellController::loadSettings()
     m_nightTo = hhmm.match(night.value("to").toString()).hasMatch() ? night.value("to").toString() : QStringLiteral("07:00");
     m_nightTemp = qBound(3000, night.value("temperature").toInt(4000), 5500);
     m_wallpapers = o.value("wallpapers").toObject().toVariantMap();
-    m_topBar = o.value("topBar").toObject().toVariantMap();
-    normalizeTopBar();
     m_prefs = o.value("prefs").toObject().toVariantMap();
     // No settings yet: a new person, who is offered the tour (not in pictures of the shell)
     if (!QFileInfo::exists(settingsPath()) && qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE")) m_prefs.insert("tour", QStringLiteral("offer"));
     normalizePrefs();
+    // (after the prefs: the weather's place on the bar was one of them)
+    m_topBar = o.value("topBar").toObject().toVariantMap();
+    normalizeTopBar();
+    // The first order written down, so Control Panel draws the bar as it is
+    // (it reads shell.json; old settings had no order, or "hidden" items)
+    if (!o.value("topBar").toObject().contains("layout") && QFileInfo::exists(settingsPath())
+        && qEnvironmentVariableIsEmpty("ZIRAH_SHELL_PICTURE"))
+        QTimer::singleShot(0, this, [this] { saveSettings(); });
     applyRegion();
     if (!m_prefs.value("privacy.mic").toBool()) QTimer::singleShot(3000, this, [this] { muteMicrophones(true, true); });
     const QJsonObject slide = o.value("slideshow").toObject();
@@ -1029,7 +1037,12 @@ void ShellController::installPackage(const QString &path)
 
 // ---- the top bar's settings ------------------------------------------------------------
 static const QStringList kBarItems{"priv", "sec", "upd", "act", "net", "sound", "bt", "bat", "bell"};
-static const QStringList kAlwaysShown{"priv", "sec", "net", "bat"};
+
+// What can be on the top bar, the ready-made bars and the rules: barlayout.h
+namespace bl = zirah::barlayout;
+static const QStringList &kStaysOn = bl::staysOn();
+static const QStringList &kExtras = bl::extras();
+static const QStringList &kLightsOff = bl::lightsOff();
 
 // Fill in what's missing and drop what isn't known, so QML can trust every key.
 void ShellController::normalizeTopBar()
@@ -1041,20 +1054,36 @@ void ShellController::normalizeTopBar()
     pick("style", {"island", "symbols", "readings", "custom"});
     pick("activity", {"auto", "graphs", "off", "bars", "numbers"});
     pick("size", {"standard", "compact", "large"});
+    // The keyboard on the bar: its flag, or letters ("EN") as before 0.9.6
+    pick("keyboard", {"flag", "letters"});
     QVariantMap meters = b.value("meters").toMap(), m;
     for (const QString &k : {"cpu", "gpu", "mem", "swap", "net"}) m[k] = meters.contains(k) ? meters.value(k).toBool() : true;
     b["meters"] = m;
     static const QVariantMap customDefaults{{"priv", "reading"}, {"sec", "reading"}, {"upd", "symbol"}, {"act", "symbol"}, {"net", "reading"},
                                             {"sound", "symbol"}, {"bt", "symbol"}, {"bat", "reading"}, {"bell", "symbol"}};
     QVariantMap custom = b.value("custom").toMap(), c;
+    // Before 0.9.6 the Custom style could hide an item; that is now its place
+    // off the bar, which every style keeps
+    QStringList hiddenBefore;
     for (const QString &k : kBarItems) {
         QString v = custom.value(k).toString();
-        if (!QStringList{"symbol", "reading", "hidden"}.contains(v) || (v == "hidden" && kAlwaysShown.contains(k)))
-            v = customDefaults.value(k).toString();
+        if (v == "hidden" && b.value("style") == "custom" && !kStaysOn.contains(k)) hiddenBefore << k;
+        if (!QStringList{"symbol", "reading"}.contains(v)) v = customDefaults.value(k).toString();
         c[k] = v;
     }
     b["custom"] = c;
+    if (!b.value("layout").toMap().contains("end")) {
+        if (m_prefs.value("bar.weather").toBool() == false && m_prefs.contains("bar.weather")) hiddenBefore << "weather";
+        b["layout"] = bl::firstLayout(hiddenBefore);
+    }
+    b["layout"] = bl::clean(b.value("layout").toMap());
+    QStringList off;
+    for (const QVariant &v : b.value("lightsOff").toList())
+        if (kLightsOff.contains(v.toString()) && !off.contains(v.toString())) off << v.toString();
+    b["lightsOff"] = off;
     m_topBar = b;
+    // Desktop & Dock's "Show the weather in the top bar" says where the weather is
+    m_prefs.insert("bar.weather", bl::onBar(b.value("layout").toMap(), "weather"));
     // The meters are only sampled while the bar shows them
     if (m_activity) m_activity->setRunning(barActivity() != "off");
 }
@@ -1070,7 +1099,12 @@ QVariantMap ShellController::topBar() const
 {
     QVariantMap b = m_topBar;
     b["activityChoice"] = b.value("activity");
-    b["activity"] = barActivity();
+    // (the meters off the bar: nothing to sample or draw)
+    b["activity"] = bl::onBar(m_topBar.value("layout").toMap(), "act") ? barActivity() : QStringLiteral("off");
+    // What the bar can't do without, and the lights that can be switched off (ArrangeBar.qml, Control Panel)
+    b["staysOn"] = kStaysOn;
+    b["extras"] = kExtras;
+    b["lightsKnown"] = kLightsOff;
     return b;
 }
 
@@ -1085,8 +1119,21 @@ QVariantMap ShellController::activity() const { return m_activity ? m_activity->
 void ShellController::setTopBar(const QString &key, const QString &value)
 {
     QVariantMap b = m_topBar;
-    if (key == "style" || key == "activity" || key == "size") {
+    if (key == "style" || key == "activity" || key == "size" || key == "keyboard") {
         b[key] = value;
+    } else if (key == "layout") {
+        const QJsonDocument doc = QJsonDocument::fromJson(value.toUtf8());
+        if (!doc.isObject()) return;
+        b["layout"] = bl::clean(doc.object().toVariantMap());
+    } else if (key == "preset") {
+        b["layout"] = bl::preset(value);
+    } else if (key.startsWith("show.") && (bl::items().contains(key.mid(5)) || bl::isPlugin(key.mid(5)))) {
+        b["layout"] = bl::withItem(b.value("layout").toMap(), key.mid(5), value == "on" || value == "true");
+    } else if (key.startsWith("light.") && kLightsOff.contains(key.mid(6))) {
+        QStringList off = b.value("lightsOff").toStringList();
+        off.removeAll(key.mid(6));
+        if (value == "off" || value == "false") off << key.mid(6);
+        b["lightsOff"] = off;
     } else if (key.startsWith("meter.")) {
         QVariantMap m = b.value("meters").toMap();
         m[key.mid(6)] = (value == "on" || value == "true");
@@ -1104,6 +1151,14 @@ void ShellController::setTopBar(const QString &key, const QString &value)
     if (m_topBar == before) return;
     saveSettings();
     emit settingsChanged();
+}
+
+void ShellController::arrangeBar(bool on)
+{
+    if (on == m_arrangingBar) return;
+    if (on) closePanels();
+    m_arrangingBar = on;
+    emit arrangingBarChanged();
 }
 
 // Who uses the camera or microphone, by the names people know the apps by
@@ -2059,6 +2114,10 @@ QString ShellController::setPref(const QString &key, const QVariant &value)
     if (!p) return tr("That isn’t a setting.");
     const QVariant v = coercePref(*p, value);
     if (!v.isValid()) return tr("That isn’t a choice for this setting.");
+    if (key == "bar.weather") {
+        setTopBar("show.weather", v.toBool() ? QStringLiteral("on") : QStringLiteral("off"));
+        return {};
+    }
     if (m_prefs.value(key) == v) return {};
     if (key == "a11y.contrast") {
         // High contrast is the Mono look; off brings back the one before
@@ -2173,6 +2232,7 @@ void ShellController::inputAction(const QString &what)
     else if (act == "emoji") openEmoji();
     else if (act == "taskmanager") openTaskManager();
     else if (act == "shortcuts") { if (KeySheet *s = KeySheet::instance()) s->keep(); }
+    else if (act == "widgets") { if (PluginHost *p = PluginHost::instance()) p->showSheet(); }
     else if (act == "dnd") { if (NotificationServer *n = NotificationServer::instance()) n->setDoNotDisturb(!n->doNotDisturb()); }
     else if (act == "desktop-left") { if (m_workspace > 0) setWorkspace(m_workspace - 1); }
     else if (act == "desktop-right") { if (m_workspace + 1 < m_workspaceCount) setWorkspace(m_workspace + 1); }

@@ -16,6 +16,10 @@
 //     aren't notifications and always come through;
 //   - each app may show banners and go in the list, go in the list only, or
 //     not notify at all; the page shows how many each sent in the last week.
+//     Since 0.9.6 that choice is at hand too (the canvas board "NotifyAccess",
+//     21 Dec 2026): "⋯" on every banner and card, an app's first banner asks
+//     once (not Zirah's own apps), the clock's list has "Apps", and the
+//     bell's right click gives Do Not Disturb for an hour or until morning.
 //
 // Settings: ~/.config/zirah/notifications.json. The list and the counts:
 // ~/.local/state/zirah/ (notifications.json, notification-apps.json).
@@ -23,6 +27,7 @@
 #include <QDBusVariant>
 #include <QDateTime>
 #include <QObject>
+#include <QSet>
 #include <QTimer>
 #include <QVariantList>
 #include <QVariantMap>
@@ -48,6 +53,15 @@ class NotificationServer : public QObject
     Q_PROPERTY(QString quietReason READ quietReason NOTIFY changed)
     // {schedule: bool, from: "22:00", to: "07:00", whileSharing: bool, whileFullscreen: bool, keepDays: 1|7|30}
     Q_PROPERTY(QVariantMap settings READ settings NOTIFY changed)
+    // Do Not Disturb by hand until a time ("HH:mm"), or "" (until switched off)
+    Q_PROPERTY(QString quietUntil READ quietUntil NOTIFY changed)
+    // Every app that notified, as apps() (the clock's "Apps", Control Panel)
+    Q_PROPERTY(QVariantList apps READ apps NOTIFY changed)
+    // The last choice made from a notification, for its Undo card:
+    // {key, name, mode, before} for a few seconds, else empty
+    Q_PROPERTY(QVariantMap lastChange READ lastChange NOTIFY changed)
+    // The clock's panel shows its "Apps" sheet (the bell's menu opens it there)
+    Q_PROPERTY(bool showApps READ showApps WRITE setShowApps NOTIFY changed)
 
 public:
     explicit NotificationServer(QObject *parent = nullptr);
@@ -64,6 +78,20 @@ public:
     bool quiet() const { return !m_quietReason.isEmpty(); }
     QString quietReason() const { return m_quietReason; }
     QVariantMap settings() const;
+    QString quietUntil() const;
+    QVariantMap lastChange() const { return m_lastChange; }
+    bool showApps() const { return m_showApps; }
+    void setShowApps(bool on) { if (on != m_showApps) { m_showApps = on; emit changed(); } }
+
+    // How an app may notify, chosen on one of its notifications or in the
+    // clock's "Apps": banners, list or off; kept at once, with Undo
+    Q_INVOKABLE void choose(const QString &appKey, const QString &mode);
+    Q_INVOKABLE void undoChoice();
+    // The first notification's question, answered "Keep banners"
+    Q_INVOKABLE void keep(uint id);
+    // Do Not Disturb for a while: "hour", or "morning" (until the schedule's
+    // end, or 7:00); "" switches it off
+    Q_INVOKABLE void quietFor(const QString &howLong);
 
     // A button on a notification (closes it, unless the app asked it to stay)
     Q_INVOKABLE void invoke(uint id, const QString &actionKey);
@@ -71,6 +99,8 @@ public:
     Q_INVOKABLE void activate(uint id);
     Q_INVOKABLE void dismiss(uint id);
     Q_INVOKABLE void hideBanner(uint id);
+    // A banner stays while its "⋯" menu is open, and goes a few seconds after
+    Q_INVOKABLE void holdBanner(uint id, bool hold);
     Q_INVOKABLE void clearAll();
     // The list was seen (the clock's panel opened)
     Q_INVOKABLE void markRead();
@@ -82,10 +112,16 @@ public:
     QVariantList apps() const;
     // Something that decides "quiet" changed (the screen shared, a window full screen)
     void reconsider();
+    // Pictures of the shell (ZIRAH_SHELL_PICTURE_NOTIFY): made-up apps and
+    // notifications: "banner", "first", "menu", "undo", "list", "apps"
+    void sample(const QString &what);
 
     // The D-Bus interface (see NotificationsAdaptor)
     uint notify(const QString &appName, uint replacesId, const QString &appIcon, const QString &summary, const QString &body,
                 const QStringList &actions, const QVariantMap &hints, int expireTimeout);
+    // The same for an app over D-Bus (not the shell's own): its first banner may ask
+    uint notifyFromApp(const QString &appName, uint replacesId, const QString &appIcon, const QString &summary, const QString &body,
+                       const QStringList &actions, const QVariantMap &hints, int expireTimeout);
     void close(uint id, uint reason);
 
 signals:
@@ -102,6 +138,8 @@ private:
         QList<QPair<QString, QString>> actions;   // key, label
         int urgency = 1;                          // 0 low, 1 normal, 2 critical
         bool resident = false, transient = false, read = false, banner = false;
+        // From an app over D-Bus, not the shell; its first banner, which asks
+        bool fromApp = false, first = false;
         QDateTime time;
         QTimer *timer = nullptr;
     };
@@ -128,6 +166,13 @@ private:
     bool m_whileSharing = true, m_whileFullscreen = false;
     int m_keepDays = 7;
     QHash<QString, QString> m_modes;          // app key → banners | list | off
+    QSet<QString> m_asked;                    // apps whose first banner asked
+    QDateTime m_dndUntil;                     // Do Not Disturb by hand ends then (invalid: when switched off)
+    QTimer m_dndEnd;
+    QVariantMap m_lastChange;
+    QTimer m_lastChangeEnd;
+    bool m_showApps = false;
+    bool m_fromApp = false;
     QHash<QString, AppStats> m_stats;
     QString m_quietReason;
     QTimer m_clock;                           // the schedule's edges

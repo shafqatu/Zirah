@@ -132,8 +132,13 @@ void TypingSettings::refresh()
     // Pictures of this page (ZIRAH_TYPING_SAMPLE=1): made-up ways to type
     if (!qEnvironmentVariableIsEmpty("ZIRAH_TYPING_SAMPLE")) {
         auto way = [](const char *id, const char *shortName, const QString &name, const char *sub, const char *lang) {
+            // (the flag as the shell gives it: typing.cpp flagFor)
+            const QString l = QString::fromLatin1(lang);
+            const QString flag = QString::fromLatin1(id) == QLatin1String("keyboard-gb") ? QStringLiteral("gb")
+                               : l == QLatin1String("zh_CN") && qstrcmp(id, "cangjie") != 0 ? QStringLiteral("cn")
+                               : l == QLatin1String("ja") ? QStringLiteral("jp") : l == QLatin1String("ko") ? QStringLiteral("kr") : QString();
             return QVariantMap{{"id", QString::fromLatin1(id)}, {"short", QString::fromUtf8(shortName)}, {"name", name},
-                               {"sub", QString::fromLatin1(sub)}, {"lang", QString::fromLatin1(lang)}};
+                               {"sub", QString::fromLatin1(sub)}, {"lang", l}, {"flag", flag}, {"tag", QString()}};
         };
         m_ready = true;
         m_current = QStringLiteral("keyboard-gb");

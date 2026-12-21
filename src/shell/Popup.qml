@@ -56,7 +56,26 @@ Window {
     }
     Presence { id: presence; window: win; shown: win.open
         // (while the professor shows someone around, his card stays in front of what opens: GuideCard.qml)
-        onBeforeShow: { Layer.setLayer(win, Guide.busy ? Layer.Top : Layer.Overlay); win.grow() } }
+        onBeforeShow: { Layer.setLayer(win, Guide.busy ? Layer.Top : Layer.Overlay); win.grow(); win.placeUnder() } }
+    // Under the item it was opened from, when the person put that item at the
+    // start or in the middle of the top bar (TopBar.qml, Shell.barPlace); at
+    // its own edge otherwise, as always
+    property bool placed: false
+    function placeUnder() {
+        const p = Shell.barPlace(name)
+        const fresh = p.at !== undefined && Date.now() - p.at < 2000
+        if (fresh && (p.zone === "start" || p.zone === "middle")) {
+            const sw = win.screen ? win.screen.width : 1280
+            let left = p.zone === "middle" ? p.x + p.w / 2 - contentW / 2 : p.x
+            left = Math.round(Math.max(6, Math.min(sw - contentW - 6, left)))
+            if (edge === "right") Layer.setMargins(win, 4, sw - left - contentW, 0, 0)
+            else Layer.setMargins(win, 4, 0, 0, left)
+            placed = true
+        } else if (placed) {
+            Layer.setMargins(win, 4, edge === "right" ? margin : 0, 0, edge === "left" ? margin : 0)
+            placed = false
+        }
+    }
     function updateInput() {
         // Right-hung panels keep their card at the right edge of the surface.
         const x0 = edge === "right" ? width - contentW : 0

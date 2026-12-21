@@ -160,7 +160,11 @@ set(ZIRAH_PROGRAMS
                     travel
                     # Zirah for Mac: zirah-mac, the link to the Mac app (mac/) in Apple's
                     # virtual machines; the shell's side is src/shell/maclink.cpp
-                    mac)
+                    mac
+                    # Widgets and plugins (0.9.6): the widget host zirah-widgets, the walled
+                    # zirah-widget-walled and the Widgets kit (src/widgets/CONTRACT.md); after
+                    # weather, pim and clocks, whose libraries feed Zirah's own widgets
+                    widgets)
 add_subdirectory(ui)
 # The language each of them speaks, and windows read from the right
 add_subdirectory(language)

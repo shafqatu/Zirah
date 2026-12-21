@@ -17,6 +17,7 @@
 namespace {
 NotificationServer *s_instance = nullptr;
 constexpr int kBannerMs = 5000;
+constexpr int kFirstBannerMs = 12000;
 constexpr int kKeep = 200;   // notifications kept in the list at most
 
 QString settingsPath()
@@ -80,6 +81,14 @@ NotificationServer::NotificationServer(QObject *parent) : QObject(parent)
     m_saveList.setInterval(2000);
     connect(&m_saveList, &QTimer::timeout, this, &NotificationServer::saveList);
     connect(this, &NotificationServer::changed, &m_saveList, qOverload<>(&QTimer::start));
+    // Do Not Disturb for a while ends by itself
+    m_dndEnd.setSingleShot(true);
+    connect(&m_dndEnd, &QTimer::timeout, this, [this] { setDoNotDisturb(false); });
+    if (m_dnd && m_dndUntil.isValid()) m_dndEnd.start(qMax<qint64>(1000, QDateTime::currentDateTime().msecsTo(m_dndUntil)));
+    // The Undo card goes after a few seconds
+    m_lastChangeEnd.setSingleShot(true);
+    m_lastChangeEnd.setInterval(8000);
+    connect(&m_lastChangeEnd, &QTimer::timeout, this, [this] { m_lastChange.clear(); emit changed(); });
 }
 
 NotificationServer *NotificationServer::instance() { return s_instance; }
@@ -121,6 +130,11 @@ void NotificationServer::loadSettings()
     m_whileFullscreen = o.value(QLatin1String("whileFullscreen")).toBool(false);
     const int keep = o.value(QLatin1String("keepDays")).toInt(7);
     m_keepDays = (keep == 1 || keep == 7 || keep == 30) ? keep : 7;
+    // Do Not Disturb for a while: over already, or still on until then
+    m_dndUntil = QDateTime::fromString(o.value(QLatin1String("dndUntil")).toString(), Qt::ISODate);
+    if (m_dndUntil.isValid() && m_dndUntil <= QDateTime::currentDateTime()) { m_dnd = false; m_dndUntil = QDateTime(); }
+    if (!m_dnd) m_dndUntil = QDateTime();
+    for (const auto &v : o.value(QLatin1String("asked")).toArray()) if (v.isString()) m_asked.insert(v.toString());
     const QJsonObject apps = o.value(QLatin1String("apps")).toObject();
     for (auto it = apps.begin(); it != apps.end(); ++it) {
         const QString mode = it.value().toString();
@@ -145,9 +159,13 @@ void NotificationServer::saveSettings()
 {
     QJsonObject apps;
     for (auto it = m_modes.cbegin(); it != m_modes.cend(); ++it) apps.insert(it.key(), it.value());
-    writeJson(settingsPath(), QJsonDocument(QJsonObject{{"doNotDisturb", m_dnd}, {"schedule", m_schedule}, {"from", m_from}, {"to", m_to},
-                                                        {"whileSharing", m_whileSharing}, {"whileFullscreen", m_whileFullscreen},
-                                                        {"keepDays", m_keepDays}, {"apps", apps}}));
+    QStringList asked(m_asked.cbegin(), m_asked.cend());
+    asked.sort();
+    QJsonObject o{{"doNotDisturb", m_dnd}, {"schedule", m_schedule}, {"from", m_from}, {"to", m_to},
+                  {"whileSharing", m_whileSharing}, {"whileFullscreen", m_whileFullscreen},
+                  {"keepDays", m_keepDays}, {"apps", apps}, {"asked", QJsonArray::fromStringList(asked)}};
+    if (m_dnd && m_dndUntil.isValid()) o.insert(QStringLiteral("dndUntil"), m_dndUntil.toString(Qt::ISODate));
+    writeJson(settingsPath(), QJsonDocument(o));
 }
 
 void NotificationServer::saveStats()
@@ -277,11 +295,76 @@ void NotificationServer::reconsider()
 
 void NotificationServer::setDoNotDisturb(bool on)
 {
-    if (m_dnd == on) return;
+    // (by hand: until switched off again)
+    const bool timed = m_dndUntil.isValid();
+    m_dndUntil = QDateTime();
+    m_dndEnd.stop();
+    if (m_dnd == on) { if (timed) { saveSettings(); emit changed(); } return; }
     m_dnd = on;
     saveSettings();
     reconsider();
     emit changed();
+}
+
+void NotificationServer::quietFor(const QString &howLong)
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    QDateTime until;
+    if (howLong == QLatin1String("hour")) {
+        until = now.addSecs(3600);
+    } else if (howLong == QLatin1String("morning")) {
+        // The schedule's end when it has one, else 7:00; tomorrow's, unless it's still night
+        const QTime end = QTime::fromString(m_schedule ? m_to : QStringLiteral("07:00"), QStringLiteral("HH:mm"));
+        until = QDateTime(now.date(), end.isValid() ? end : QTime(7, 0));
+        if (until <= now.addSecs(1800)) until = until.addDays(1);
+    } else {
+        setDoNotDisturb(false);
+        return;
+    }
+    setDoNotDisturb(true);
+    m_dndUntil = until;
+    m_dndEnd.start(qMax<qint64>(1000, now.msecsTo(until)));
+    saveSettings();
+    emit changed();
+}
+
+QString NotificationServer::quietUntil() const
+{
+    return m_dnd && m_dndUntil.isValid() ? m_dndUntil.toString(QStringLiteral("HH:mm")) : QString();
+}
+
+// ---- how each app may notify, from its notifications --------------------------
+
+void NotificationServer::choose(const QString &appKey, const QString &mode)
+{
+    const QString before = m_modes.value(appKey, QStringLiteral("banners"));
+    if (!setAppMode(appKey, mode).isEmpty()) return;
+    // The question on its first banner is answered
+    for (Note &n : m_notes) if (keyFor(n.app, n.appId) == appKey) n.first = false;
+    QString name = m_stats.value(appKey).name;
+    if (name.isEmpty()) name = appKey;
+    m_lastChange = {{"key", appKey}, {"name", name}, {"mode", mode}, {"before", before}};
+    m_lastChangeEnd.start();
+    emit changed();
+}
+
+void NotificationServer::undoChoice()
+{
+    if (m_lastChange.isEmpty()) return;
+    setAppMode(m_lastChange.value("key").toString(), m_lastChange.value("before").toString());
+    m_lastChange.clear();
+    m_lastChangeEnd.stop();
+    emit changed();
+}
+
+void NotificationServer::keep(uint id)
+{
+    for (Note &n : m_notes) {
+        if (n.id != id || !n.first) continue;
+        n.first = false;
+        emit changed();
+        return;
+    }
 }
 
 // ---- the list ---------------------------------------------------------------
@@ -299,7 +382,9 @@ QVariantMap NotificationServer::toMap(const Note &n) const
     const bool today = n.time.date() == QDate::currentDate();
     return QVariantMap{{"id", n.id}, {"app", n.app}, {"appId", n.appId}, {"icon", n.icon}, {"summary", n.summary}, {"body", n.body},
                        {"actions", actions}, {"hasDefault", std::any_of(n.actions.cbegin(), n.actions.cend(), [](const auto &a) { return a.first == QLatin1String("default"); })},
-                       {"urgency", n.urgency}, {"time", n.time.toString(today ? QStringLiteral("HH:mm") : QStringLiteral("d MMM HH:mm"))}, {"read", n.read}};
+                       {"urgency", n.urgency}, {"time", n.time.toString(today ? QStringLiteral("HH:mm") : QStringLiteral("d MMM HH:mm"))}, {"read", n.read},
+                       // How its app may notify (the "⋯" menu), and whether this banner asks
+                       {"key", keyFor(n.app, n.appId)}, {"mode", m_modes.value(keyFor(n.app, n.appId), QStringLiteral("banners"))}, {"first", n.first}};
 }
 
 QVariantList NotificationServer::items() const
@@ -430,6 +515,15 @@ uint NotificationServer::notify(const QString &appName, uint replacesId, const Q
     n.banner = mode == QLatin1String("banners") && (!quiet() || n.urgency == 2);
     // A transient one is never listed: one that can't show now is over (expired, 1)
     if (n.transient && !n.banner) return over(1);
+    // An app's first banner asks, once, how it may notify; ignoring it keeps
+    // banners. Not Zirah's own apps, and not the shell's own notes.
+    n.fromApp = m_fromApp;
+    if (m_fromApp && n.banner && replacesId == 0 && !key.isEmpty() && !m_asked.contains(key)
+        && !n.appId.startsWith(QLatin1String("org.zirah.")) && !n.appId.startsWith(QLatin1String("zirah-"))) {
+        n.first = true;
+        m_asked.insert(key);
+        saveSettings();
+    }
     // An app asking for a sound: Zirah plays none, but a visual alert stands
     // in for it (a11ykeys.cpp, Accessibility › Hearing), unless it's quiet now
     if (n.banner && !hints.value(QStringLiteral("suppress-sound")).toBool()
@@ -448,7 +542,8 @@ uint NotificationServer::notify(const QString &appName, uint replacesId, const Q
                 return;
             }
         });
-        n.timer->start(expireTimeout > 0 ? qMin(expireTimeout, 30000) : kBannerMs);
+        // (the one that asks stays a little longer: there's more to read)
+        n.timer->start(n.first ? kFirstBannerMs : expireTimeout > 0 ? qMin(expireTimeout, 30000) : kBannerMs);
     }
     m_notes.prepend(n);
     while (m_notes.size() > kKeep) {
@@ -458,6 +553,15 @@ uint NotificationServer::notify(const QString &appName, uint replacesId, const Q
         emit closed(gone, 1);   // the oldest, past the list's limit: expired
     }
     emit changed();
+    return id;
+}
+
+uint NotificationServer::notifyFromApp(const QString &appName, uint replacesId, const QString &appIcon, const QString &summary, const QString &body,
+                                       const QStringList &actions, const QVariantMap &hints, int expireTimeout)
+{
+    m_fromApp = true;
+    const uint id = notify(appName, replacesId, appIcon, summary, body, actions, hints, expireTimeout);
+    m_fromApp = false;
     return id;
 }
 
@@ -507,6 +611,16 @@ void NotificationServer::hideBanner(uint id)
     }
 }
 
+void NotificationServer::holdBanner(uint id, bool hold)
+{
+    for (Note &n : m_notes) {
+        if (n.id != id || !n.banner || !n.timer) continue;
+        if (hold) n.timer->stop();
+        else n.timer->start(kBannerMs);
+        return;
+    }
+}
+
 void NotificationServer::clearAll()
 {
     const QList<Note> all = m_notes;
@@ -518,6 +632,63 @@ void NotificationServer::markRead()
     bool any = false;
     for (Note &n : m_notes) if (!n.read) { n.read = true; any = true; }
     if (any) emit changed();
+}
+
+// ---- pictures ---------------------------------------------------------------
+
+void NotificationServer::sample(const QString &what)
+{
+    // A week of made-up apps, the noisiest first (the clock's Apps)
+    const QDate today = QDate::currentDate();
+    const struct { const char *key, *name, *icon; int week[7]; const char *mode; } apps[] = {
+        {"podcasts", "Podcasts", "", {12, 9, 14, 6, 11, 8, 4}, "list"},
+        {"mail", "Mail", "thunderbird", {3, 6, 4, 8, 5, 2, 3}, "banners"},
+        {"org.zirah.Downloads", "Downloads", "", {1, 0, 3, 1, 2, 0, 2}, "banners"},
+        {"shopdeals", "Shop Deals", "", {7, 9, 8, 11, 6, 10, 9}, "off"},
+        {"org.zirah.Lockers", "Lockers", "", {0, 2, 0, 1, 1, 0, 1}, "list"},
+        {"org.zirah.Store", "Software", "", {0, 0, 1, 0, 0, 1, 0}, "banners"},
+    };
+    for (const auto &a : apps) {
+        AppStats st;
+        st.name = QString::fromUtf8(a.name);
+        st.appId = QString::fromLatin1(a.key).contains(QLatin1Char('.')) ? QString::fromLatin1(a.key) : QString();
+        st.icon = QString::fromLatin1(a.icon);
+        st.last = QDateTime::currentDateTime();
+        for (int i = 0; i < 7; ++i) st.days.insert(today.addDays(i - 6).toString(Qt::ISODate), a.week[i]);
+        m_stats.insert(QString::fromLatin1(a.key), st);
+        if (qstrcmp(a.mode, "banners") != 0) m_modes.insert(QString::fromLatin1(a.key), QString::fromLatin1(a.mode));
+    }
+    auto note = [this](const QString &app, const QString &icon, const QString &summary, const QString &body, bool banner, bool first) {
+        Note n;
+        n.id = m_nextId++;
+        n.app = app;
+        if (app == QLatin1String("Downloads")) n.appId = QStringLiteral("org.zirah.Downloads");
+        n.icon = icon;
+        n.summary = summary;
+        n.body = body;
+        n.banner = banner;
+        n.first = first;
+        n.fromApp = true;
+        n.read = !banner;
+        n.time = QDateTime::currentDateTime();
+        m_notes.prepend(n);
+    };
+    m_quietReason.clear();
+    m_dnd = false;
+    if (what == QLatin1String("list") || what == QLatin1String("apps")) {
+        note(QStringLiteral("Downloads"), QString(), QStringLiteral("Report.pdf is here"), QStringLiteral("2.4 MB, in Downloads"), false, false);
+        note(QStringLiteral("Mail"), QStringLiteral("thunderbird"), QStringLiteral("Lunch on Friday?"), QStringLiteral("Sara: The new place by the river opens at noon."), false, false);
+    }
+    if (what == QLatin1String("first"))
+        note(QStringLiteral("Podcasts"), QString(), QStringLiteral("New episode: The Night Shift"), QStringLiteral("42 minutes, downloaded and ready."), true, true);
+    if (what == QLatin1String("banner") || what == QLatin1String("menu"))
+        note(QStringLiteral("Mail"), QStringLiteral("thunderbird"), QStringLiteral("Lunch on Friday?"), QStringLiteral("Sara: The new place by the river opens at noon."), true, false);
+    if (what == QLatin1String("undo")) {
+        m_modes.insert(QStringLiteral("mail"), QStringLiteral("list"));
+        m_lastChange = {{"key", "mail"}, {"name", "Mail"}, {"mode", "list"}, {"before", "banners"}};
+    }
+    if (what == QLatin1String("apps")) m_showApps = true;
+    emit changed();
 }
 
 // ---- D-Bus ----------------------------------------------------------------
@@ -537,7 +708,7 @@ QStringList NotificationsAdaptor::GetCapabilities()
 uint NotificationsAdaptor::Notify(const QString &app_name, uint replaces_id, const QString &app_icon, const QString &summary, const QString &body,
                                   const QStringList &actions, const QVariantMap &hints, int expire_timeout)
 {
-    return m_server->notify(app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout);
+    return m_server->notifyFromApp(app_name, replaces_id, app_icon, summary, body, actions, hints, expire_timeout);
 }
 
 void NotificationsAdaptor::CloseNotification(uint id) { m_server->close(id, 3); }
