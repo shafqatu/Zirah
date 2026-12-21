@@ -2195,6 +2195,24 @@ Someone you trust sees your screen and shows you how. You ask for help, read a n
 
 **Tested** on 18 December in an arm64 test machine (with AppArmor and the seals on), with the help page in a browser and between two Zirah windows, against a mailbox server of our own on the same Mac. Then one visit through the public meeting point and Cloudflare's server, both ends on one computer: the code after 2 seconds, connected after 7. Light and dark, Urdu from right to left, the desktop crashed on purpose in mid-visit. Not tested: two homes behind two routers, x86-64, a real graphics card.
 
+### Problem reports (designed and built 21 December 2026, 0.9.6)
+
+Canvas: ReportProblem, ReportsAround. The user's choices: "Option B only", then "Receiver only", then "Build it as drawn" (21 December). Code: `src/problems`; how the parts talk to each other, and how to switch it on, is in `src/problems/CONTRACT.md`. The receiver is `src/problems/receiver/` (Node, no packages).
+
+When an app stops by mistake, the "stopped" card asks: send a report so it can be fixed? A person can also report a problem from Help, or from Console's crashes. **Reports go only to Zirah's own receiver**, `reports.zirah.org`, which the user runs. Nothing goes to GitHub, and there's no "save as a file". Offline, or while the receiver doesn't answer, a report waits on the computer and goes later.
+
+**Off until the receiver runs.** The image ships with an empty `/usr/share/zirah/problems/receiver`. Then nothing about reports shows anywhere and the timer doesn't start. Putting the address in that file (and the keeper's details in `privacy.json` next to it) switches it all on.
+
+**Three ways**, chosen in Welcome's privacy step (with a NEW badge), on Control Panel › Privacy, and by the card's box: Ask me each time (the start), Send them by themselves, Don't ask. "By themselves" is only for Zirah and Zirah's own apps, carries no words and no log, and keeps the date of the yes and the version of the words the person saw; without both it counts as asking. Control Panel shows what's sent before it turns it on. At most five a day go by themselves, and the same crash once a day.
+
+**The person sees everything first.** The report is a paper in the window, in plain English, as it will arrive. Names of files and folders, the home folder, drives, the account's and the real name, the computer's name, Wi-Fi networks and every kind of address are taken out on this computer and marked ‹…›, with a count of each beside the paper. Any word can be selected and taken out by hand. Where it failed, what the app wrote and the computer's facts are three switches. A problem (not a crash) gets a kind (Doesn't work, Looks wrong, Too slow, Closed or froze, An idea) and two boxes: what happened, what was expected.
+
+**Afterwards.** Each report has a number (R-7K3F2) and a key that only this computer holds. Control Panel lists what was sent, with its state from the receiver (sent, read, fixed in 0.9.7) and "Ask to delete", which uses that key. Kept 90 days on both sides, then deleted.
+
+**The only part that goes online** is `zirah-problems-send`, sealed (its own AppArmor profile, and OpenSnitch lets it reach `reports.zirah.org` only). The receiver keeps no internet address: it counts reports per address with an HMAC whose salt lives an hour in memory. Its reading page has a password and a 6-digit code; ten wrong tries from one address make that address wait 15 minutes, fifty from everywhere make everyone wait.
+
+**The privacy page** (who keeps reports, why, for how long, where, and how to ask for one to be deleted) has blanks for the keeper's name, contact, host, country and transfers, filled from `privacy.json`. It needs a legal check before the receiver is switched on.
+
 ## Built-in AI
 
 Approved as a design on 30 November; redesigned in today's look and settled with the user on 3 December 2026 (canvas boards *AI Assistant: Welcome's step, Control Panel's page…*, *AI on the desktop…* and *AI records…*), then built.

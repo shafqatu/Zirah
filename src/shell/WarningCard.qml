@@ -26,6 +26,10 @@ Rectangle {
     readonly property var gauge: JSON.parse(gaugeText)
     readonly property string legendText: JSON.stringify(warning.legend || [])
     readonly property var legend: JSON.parse(legendText)
+    // A crash's report (src/problems): {mode: ask, own, itself} or {mode: sent, line}
+    readonly property string reportText: JSON.stringify(warning.report || {})
+    readonly property var report: JSON.parse(reportText)
+    readonly property color reportInk: mono ? t.text : t.dark ? "#4ADE80" : "#15803D"
 
     width: 460
     height: top.height + foot.height + 2
@@ -193,7 +197,7 @@ Rectangle {
         x: 1
         anchors.top: top.bottom
         width: parent.width - 2
-        height: visible ? row.implicitHeight + 25 : 0
+        height: visible ? row.implicitHeight + 25 + (strip.visible ? strip.height + 10 : 0) : 0
         color: card.mono ? card.t.popSolid : Qt.alpha(card.t.text, 0.04)
         bottomLeftRadius: Math.max(0, card.radius - 1)
         bottomRightRadius: Math.max(0, card.radius - 1)
@@ -215,6 +219,97 @@ Rectangle {
                     height: 38
                     text: modelData.label
                     onClicked: Warnings.press(card.warning.id, modelData.key)
+                }
+            }
+        }
+        // The report: asked for (where it goes, the box for "by themselves", three answers), or sent by itself
+        Rectangle {
+            id: strip
+            visible: card.report.mode === "ask" || card.report.mode === "sent"
+            x: 13; y: row.y + row.implicitHeight + 12
+            width: parent.width - 26
+            height: visible ? (card.report.mode === "sent" ? sentLine.implicitHeight + 24 : ask.implicitHeight + 24) : 0
+            radius: card.square ? 0 : 8
+            color: card.mono ? card.t.popSolid
+                 : card.report.mode === "sent" ? (card.t.dark ? Qt.rgba(74 / 255, 222 / 255, 128 / 255, 0.12) : "#ECFDF3")
+                 : Qt.alpha(card.t.accent, card.t.dark ? 0.10 : 0.05)
+            border.width: card.report.mode === "sent" && !card.mono ? 0 : 1
+            border.color: card.mono ? card.t.text : Qt.alpha(card.t.accent, 0.35)
+            // Sent by itself: one quiet line
+            Row {
+                visible: card.report.mode === "sent"
+                x: 12; y: 12
+                width: parent.width - 24
+                spacing: 10
+                PathIcon { anchors.verticalCenter: parent.verticalCenter; size: 15; lineWidth: 2.4; path: "M5 12l5 5l9-10"; color: card.reportInk }
+                Text {
+                    id: sentLine
+                    width: parent.width - 25
+                    wrapMode: Text.Wrap
+                    text: card.report.line || ""
+                    color: card.reportInk; font.family: card.t.font; font.pixelSize: Theme.fs(13.5)
+                }
+            }
+            // Asked
+            Column {
+                id: ask
+                visible: card.report.mode === "ask"
+                x: 12; y: 12
+                width: parent.width - 24
+                spacing: 10
+                Row {
+                    width: parent.width
+                    spacing: 10
+                    Rectangle {
+                        width: 30; height: 30; radius: card.square ? 0 : 6
+                        color: card.mono ? card.t.popSolid : Qt.alpha(card.t.accent, 0.12)
+                        border.width: card.mono ? 1 : 0; border.color: card.t.text
+                        PathIcon { anchors.centerIn: parent; size: 16; lineWidth: 2; color: card.mono ? card.t.text : card.t.accent; path: "M6 3h8l4 4v14H6z M14 3v4h4 M9 11h6 M9 14.5h6 M9 18h4" }
+                    }
+                    Column {
+                        width: parent.width - 40
+                        spacing: 2
+                        Text { width: parent.width; wrapMode: Text.Wrap; text: qsTr("Send a report so it can be fixed?"); color: card.t.text; font.family: card.t.font; font.pixelSize: Theme.fs(14.5); font.weight: Font.DemiBold }
+                        Text {
+                            width: parent.width; wrapMode: Text.Wrap
+                            textFormat: Text.StyledText
+                            linkColor: card.mono ? card.t.text : card.t.accent
+                            text: qsTr("Goes only to Zirah’s report server and is deleted after 90 days.") + " <a href=\"privacy\"><b>" + qsTr("Privacy") + "</b></a>"
+                            color: card.t.muted; font.family: card.t.font; font.pixelSize: Theme.fs(13)
+                            onLinkActivated: Warnings.press(card.warning.id, "report-privacy")
+                            HoverHandler { cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
+                        }
+                    }
+                }
+                // The box: only Zirah's own programs may send by themselves
+                Row {
+                    visible: card.report.own === true
+                    spacing: 9
+                    Rectangle {
+                        id: box
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 18; height: 18; radius: card.square ? 0 : 4
+                        color: card.report.itself && !card.mono ? card.t.accent : card.t.popSolid
+                        border.width: card.report.itself && !card.mono ? 0 : 1.5
+                        border.color: card.mono ? card.t.text : Qt.alpha(card.t.text, 0.45)
+                        PathIcon { anchors.centerIn: parent; visible: card.report.itself === true; size: 12; lineWidth: 2.6; path: "M5 12l5 5l9-10"; color: card.mono ? card.t.text : "#FFFFFF" }
+                    }
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Send these by themselves from now on"); color: card.t.text; font.family: card.t.font; font.pixelSize: Theme.fs(13.5) }
+                    TapHandler { onTapped: Warnings.press(card.warning.id, "report-itself") }
+                    Accessible.role: Accessible.CheckBox
+                    Accessible.name: qsTr("Send these by themselves from now on")
+                    Accessible.checked: card.report.itself === true
+                    Accessible.onToggleAction: Warnings.press(card.warning.id, "report-itself")
+                    Accessible.onPressAction: Warnings.press(card.warning.id, "report-itself")
+                }
+                Flow {
+                    width: parent.width
+                    // (from the far end: mirrored in right-to-left languages)
+                    layoutDirection: Qt.RightToLeft
+                    spacing: 8
+                    PushButton { text: qsTr("Send report"); primary: true; fontSize: 14; padding: 14; height: 36; onClicked: Warnings.press(card.warning.id, "report-send") }
+                    PushButton { text: qsTr("Don’t send"); fontSize: 14; padding: 14; height: 36; onClicked: Warnings.press(card.warning.id, "report-no") }
+                    PushButton { text: qsTr("Look at the report"); fontSize: 14; padding: 14; height: 36; onClicked: Warnings.press(card.warning.id, "report-look") }
                 }
             }
         }

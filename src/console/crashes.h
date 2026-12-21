@@ -14,6 +14,8 @@ class CrashReports : public QObject
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
     Q_PROPERTY(bool available READ available CONSTANT)
     Q_PROPERTY(QVariantMap details READ details NOTIFY detailsChanged)
+    // Problem reports are on in this Zirah (src/problems: a report server is set)
+    Q_PROPERTY(bool reports READ reports CONSTANT)
 
   public:
     explicit CrashReports(QObject *parent = nullptr);
@@ -30,6 +32,9 @@ class CrashReports : public QObject
     /** Start the crashed app again; "" or why not. */
     Q_INVOKABLE QString reopen(const QString &key);
     Q_INVOKABLE QString reportText() const;
+    bool reports() const;
+    /** The crash's report, read before it goes (zirah-problems --crash) */
+    Q_INVOKABLE void sendReport(const QString &key);
 
   signals:
     void changed();

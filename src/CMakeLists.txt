@@ -140,6 +140,10 @@ set(ZIRAH_PROGRAMS
                     viruscheck
                     # The professor's weekly report (zirah-report, its counter zirah-weekly)
                     report
+                    # Problem reports: a crash's or a problem's report, read first and cleaned here,
+                    # sent only to Zirah's own report server with a yes (zirah-problems, its agent
+                    # zirah-problems-agent and the sealed zirah-problems-send); off without a receiver
+                    problems
                     # The locker diary: what every app in a locker did, and its locker put back to
                     # an earlier day (zirah-diary, its service zirah-diaryd)
                     diary

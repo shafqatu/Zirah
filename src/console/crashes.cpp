@@ -218,6 +218,25 @@ QString CrashReports::reopen(const QString &key)
     return zirah::launchApp(id) ? QString() : tr("Couldn't start %1.").arg(c.value("app").toString());
 }
 
+bool CrashReports::reports() const
+{
+    // As src/problems/core/store.cpp reads it: an address on the file's first line
+    QFile f(qEnvironmentVariable("ZIRAH_PROBLEMS_RECEIVER_FILE", QStringLiteral("/usr/share/zirah/problems/receiver")));
+    if (!f.open(QIODevice::ReadOnly)) return false;
+    const QByteArray line = f.readLine(1024).trimmed();
+    return line.startsWith("https://") || line.startsWith("http://");
+}
+
+void CrashReports::sendReport(const QString &key)
+{
+    const QVariantMap c = find(key);
+    if (c.isEmpty() || c.value("kind") == QLatin1String("oom")) return;
+    QStringList args{QStringLiteral("--crash"), QString::number(c.value("pid").toLongLong())};
+    if (!c.value("appId").toString().isEmpty()) args << QStringLiteral("--app") << c.value("appId").toString();
+    if (!c.value("app").toString().isEmpty()) args << QStringLiteral("--name") << c.value("app").toString();
+    QProcess::startDetached(QStringLiteral("zirah-problems"), args);
+}
+
 QString CrashReports::reportText() const
 {
     const QVariantMap c = find(m_details.value("key").toString());

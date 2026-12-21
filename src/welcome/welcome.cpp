@@ -28,6 +28,7 @@
 #include <QSysInfo>
 #include <QTimeZone>
 #include <QTimer>
+#include <QUrl>
 
 #include <grp.h>
 #include <unistd.h>
@@ -459,6 +460,22 @@ void Welcome::restartWith(const QString &layout, const QString &variant, const Q
     QCoreApplication::exit(0);
 }
 
+QVariantMap Welcome::problemReports() const
+{
+    // As src/problems/core/store.cpp reads them: an address on the receiver file's
+    // first line, and the keeper's details beside it
+    QFile f(qEnvironmentVariable("ZIRAH_PROBLEMS_RECEIVER_FILE", QStringLiteral("/usr/share/zirah/problems/receiver")));
+    const QString line = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readLine(1024)).trimmed() : QString();
+    const bool on = line.startsWith(QLatin1String("https://")) || line.startsWith(QLatin1String("http://"));
+    QVariantMap blanks;
+    QFile p(QStringLiteral("/usr/share/zirah/problems/privacy.json"));
+    if (on && p.open(QIODevice::ReadOnly)) {
+        const QJsonObject o = QJsonDocument::fromJson(p.read(64 * 1024)).object();
+        for (const char *k : {"keeper", "contact", "host", "country", "transfers"}) blanks[QLatin1String(k)] = o.value(QLatin1String(k)).toString().left(300);
+    }
+    return {{"on", on}, {"host", on ? QUrl(line).host() : QString()}, {"blanks", blanks}};
+}
+
 QString Welcome::languageNow() const
 {
     // As src/language reads it: LANGUAGE's first when it names a country
@@ -567,6 +584,8 @@ void Welcome::finishAccount(const QVariantMap &choices, const QString &password)
     input += line("mic", choices.value("mic").toBool() ? "on" : "off");
     // Firmware updates: daily (picked), manual or never (zirah-firmware-helper set-check)
     input += line("firmware", choices.value("firmware").toString().isEmpty() ? QStringLiteral("daily") : choices.value("firmware").toString());
+    // Problem reports: ask (picked), itself or never; only asked while they're on in this Zirah
+    if (problemReports().value("on").toBool()) input += line("problems", choices.value("problems").toString().isEmpty() ? QStringLiteral("ask") : choices.value("problems").toString());
     // The assistant: on, and its model downloads after setup (Zirah's AI service)
     input += line("ai", choices.value("ai").toBool() ? "on" : "off");
     if (choices.value("ai").toBool()) input += line("aimodel", choices.value("aiModel"));

@@ -6,6 +6,8 @@
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
 #include <QDBusMessage>
+#include <QFile>
+#include <QProcess>
 #include <QQmlEngine>
 #include <QRegularExpression>
 
@@ -36,6 +38,15 @@ static bool shell(const char *method, const QVariantList &args)
 bool HelpApp::showMe(const QString &page, int step) const { return shell("ShowMe", {page, step}); }
 bool HelpApp::startTour() const { return shell("StartTour", {}); }
 bool HelpApp::askProfessor(const QString &question) const { return shell("AskProfessor", {question.simplified().left(300)}); }
+
+bool HelpApp::reports() const
+{
+    QFile f(QStringLiteral("/usr/share/zirah/problems/receiver"));
+    const QByteArray line = f.open(QIODevice::ReadOnly) ? f.readLine(1024).trimmed() : QByteArray();
+    return line.startsWith("https://") || line.startsWith("http://");
+}
+
+bool HelpApp::reportProblem() const { return QProcess::startDetached(QStringLiteral("zirah-problems"), {}); }
 
 QVariantMap HelpApp::app(const QString &id) const
 {

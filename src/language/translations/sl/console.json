@@ -66,6 +66,7 @@
  "Report kept until": "Poročilo se hrani do",
  "Reports and logs stay on this computer. Nothing is sent anywhere.": "Poročila in dnevniki ostanejo na tem računalniku. Nič se ne pošilja nikamor.",
  "Search the log": "Išči po dnevniku",
+ "Send a report…": "Pošlji poročilo …",
  "Software was installed, updated or removed.": "Programska oprema je bila nameščena, posodobljena ali odstranjena.",
  "Someone allowed a command to run as administrator with sudo (run0 on Zirah), with the password or a finger. The command is in brackets.": "Nekdo je dovolil zagon ukaza kot skrbnik s sudo (run0 v Zirahu), z geslom ali prstom. Ukaz je v oklepaju.",
  "Someone logged in or out.": "Nekdo se je prijavil ali odjavil.",
