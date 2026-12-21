@@ -292,7 +292,7 @@ void Updates::rescan()
                 Slot s;
                 s.path = d.value(QLatin1String("path")).toString();
                 s.label = d.value(QLatin1String("partlabel")).toString();
-                if (s.label.startsWith(QLatin1String("zirah_"))) s.version = s.label.mid(7);
+                if (const QLatin1String pre("zirah_"); s.label.startsWith(pre)) s.version = s.label.mid(pre.size());
                 m_slots << s;
             }
             walk(d.value(QLatin1String("children")).toArray());

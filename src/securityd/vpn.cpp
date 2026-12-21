@@ -1375,8 +1375,8 @@ void Vpns::managementLine(const QByteArray &line)
         }
         // Ask the person at the computer (the shell draws it)
         askPerson(QJsonObject{{"kind", "vpn-signin"}, {"code", code}, {"again", m_wrong}, {"user", kept ? user : p->user}, {"kept", kept && !m_wrong}});
-    } else if (line.startsWith(">ZIRAH:")) {
-        const QByteArray what = line.mid(8, line.indexOf(',') - 8), rest = line.mid(line.indexOf(',') + 1);
+    } else if (const QByteArrayView pre(">ZIRAH:"); line.startsWith(pre)) {
+        const QByteArray what = line.mid(pre.size(), line.indexOf(',') - pre.size()), rest = line.mid(line.indexOf(',') + 1);
         const auto object = [&rest] { return QJsonDocument::fromJson(QByteArray::fromBase64(rest)).object(); };
         Profile *pp = find(m_active);
         if (line == ">ZIRAH:DONE") {
