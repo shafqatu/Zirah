@@ -188,7 +188,7 @@ Window {
                 { id: "rename", menu: "device", label: qsTr("Rename a Device"), enabled: known.length > 0, reason: noKnown,
                   submenu: known.map(k => ({ id: "rename:" + k.fingerprint, label: qsTr("Rename %1…").arg(win.deviceName(k)) })) },
                 { id: "forget", menu: "device", label: qsTr("Forget a Device"), enabled: known.length > 0, reason: noKnown,
-                  submenu: known.map(k => ({ id: "forget:" + k.fingerprint, label: qsTr("Forget %1").arg(win.deviceName(k)),
+                  submenu: known.map(k => ({ id: "forget:" + k.fingerprint, label: qsTr("Forget %1", "Nearby Share: stop knowing a phone or computer (%1)").arg(win.deviceName(k)),
                                              words: qsTr("remove untrust") })) },
                 { id: "keep", menu: "device", label: qsTr("Keep a Device"), enabled: Nearby.notKept.length > 0,
                   reason: qsTr("No device sent with the code lately"),
