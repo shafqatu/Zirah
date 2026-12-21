@@ -4967,6 +4967,7 @@
  "Your tailnet’s devices, stopped by Zirah’s firewall before this computer": "आपके टेलनेट के डिवाइस, इस कंप्यूटर तक पहुँचने से पहले Zirah के फ़ायरवॉल द्वारा रोके गए",
  "Your tailnet’s devices, through Zirah’s firewall, to what you share on this computer": "आपके टेलनेट के डिवाइस, Zirah के फ़ायरवॉल से होकर, उस तक जो आप इस कंप्यूटर पर शेयर करते हैं",
  "Your voice goes over the AirPods’ own channel, which needs the AAC add-on below.": "आपकी आवाज़ AirPods के अपने चैनल से जाती है, जिसे नीचे दिया AAC ऐड-ऑन चाहिए।",
+ "Your voice goes over the AirPods’ own channel, which needs the AAC add-on. Released copies of Zirah offer it on this page; this is a development copy.": "आपकी आवाज़ AirPods के अपने चैनल से जाती है, जिसे AAC ऐड-ऑन चाहिए। Zirah के जारी किए गए संस्करण इसे इसी पेज पर देते हैं; यह एक डेवलपमेंट बिल्ड है।",
  "Your voice goes over the AirPods’ own channel. If they don’t answer, Zirah uses headset mode and says so.": "आपकी आवाज़ AirPods के अपने चैनल से जाती है। वे जवाब न दें तो Zirah हेडसेट मोड इस्तेमाल करता है और बता देता है।",
  "Your words land next to the files that mean the same.": "आपके शब्द उन फ़ाइलों के पास पहुँचते हैं जिनका मतलब वही है।",
  "Your work signs in on its own page": "आपका काम अपने ही पेज पर साइन इन कराता है",
