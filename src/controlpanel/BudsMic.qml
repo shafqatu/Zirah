@@ -89,7 +89,9 @@ Column {
             enabled: !part.needsAac
             title: qsTr("Keep music in stereo"); pill: part.needsAac ? qsTr("Needs AAC") : qsTr("New"); pillTone: part.needsAac ? "" : "info"
             after: qsTr("stays the same")
-            sub: part.needsAac ? qsTr("Your voice goes over the AirPods’ own channel, which needs the AAC add-on below.")
+            // (a development copy has no add-ons to offer, so nothing is below then)
+            sub: part.needsAac ? (aacRow.addon.name === undefined ? qsTr("Your voice goes over the AirPods’ own channel, which needs the AAC add-on. Released copies of Zirah offer it on this page; this is a development copy.")
+                                  : qsTr("Your voice goes over the AirPods’ own channel, which needs the AAC add-on below."))
                  : (part.can.stereoMic === 1 ? qsTr("Nobody has tried this on your model yet, so say if it fails.") + " " : "")
                    + qsTr("Your voice goes over the AirPods’ own channel. If they don’t answer, Zirah uses headset mode and says so.")
             onPicked: part.page.set("headsetMode", false)
