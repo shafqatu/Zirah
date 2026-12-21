@@ -124,17 +124,6 @@
  "Disk health and crashes": "Kesehatan disk dan aplikasi mogok",
  "Earlier weeks": "Minggu-minggu sebelumnya",
  "Every week": "Setiap minggu",
- "Zirah Backup isn’t set up": "Zirah Pencadangan belum disiapkan",
- "Zirah Backup isn’t set up.": "Zirah Pencadangan belum disiapkan.",
- "Zirah and %Ln apps": [
-  "Zirah dan %Ln aplikasi"
- ],
- "Zirah and 1 app": "Zirah dan 1 aplikasi",
- "Zirah doesn’t know whose it is.@@a site": "Zirah tidak tahu milik siapa.",
- "Zirah had nothing to install": "Zirah tidak punya yang perlu diinstal",
- "Zirah updated itself.": "Zirah memperbarui dirinya sendiri.",
- "Zirah’s firewall didn’t answer.": "Firewall Zirah tidak menjawab.",
- "Zirah’s firewall didn’t take it.": "Firewall Zirah tidak menerimanya.",
  "Find what’s big…": "Cari yang besar…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Baik. Profesor tidak akan membahasnya lagi.",
  "Firewall log": "Log firewall",
@@ -342,6 +331,17 @@
  "You said these are fine": "Yang Anda nyatakan tidak apa-apa",
  "Your cloud drive": "Drive cloud Anda",
  "Your mail server": "Server email Anda",
+ "Zirah Backup isn’t set up": "Zirah Pencadangan belum disiapkan",
+ "Zirah Backup isn’t set up.": "Zirah Pencadangan belum disiapkan.",
+ "Zirah and %Ln apps": [
+  "Zirah dan %Ln aplikasi"
+ ],
+ "Zirah and 1 app": "Zirah dan 1 aplikasi",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah tidak tahu milik siapa.",
+ "Zirah had nothing to install": "Zirah tidak punya yang perlu diinstal",
+ "Zirah updated itself.": "Zirah memperbarui dirinya sendiri.",
+ "Zirah’s firewall didn’t answer.": "Firewall Zirah tidak menjawab.",
+ "Zirah’s firewall didn’t take it.": "Firewall Zirah tidak menerimanya.",
  "a call on %1@@what the camera was on for": "panggilan di %1",
  "about as many as ever": "kurang lebih sebanyak biasanya",
  "and %Ln more apps": [

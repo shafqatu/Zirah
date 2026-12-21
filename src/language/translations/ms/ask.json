@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Ia dipadam selama-lamanya daripada komputer ini. Tiada apa-apa lagi tentangnya yang disimpan.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Ia hanya membaca apa yang anda jatuhkan, sekarang. Log keselamatan mencatat saiznya, tidak sekali-kali perkataannya.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Ia membaca satu fail ini sahaja, sekarang, dan tiada yang lain dalam folder. Teks, Markdown atau kod, sehingga 1 MB. Log keselamatan mencatat nama dan saiz fail.",
+ "Made by AI": "Dibuat oleh AI",
  "New question (Ctrl+N)": "Soalan baharu (Ctrl+N)",
  "No answers with “%1”.": "Tiada jawapan dengan “%1”.",
  "No model on this computer yet": "Belum ada model pada komputer ini",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "disimpan dalam sejarah anda selama %1 hari",
  "kept in your history for a day": "disimpan dalam sejarah anda selama sehari",
  "kept in your history for a week": "disimpan dalam sejarah anda selama seminggu",
- "not kept: your keyring is locked": "tidak disimpan: rantai kunci anda dikunci",
- "Made by AI": "Dibuat oleh AI"
+ "not kept: your keyring is locked": "tidak disimpan: rantai kunci anda dikunci"
 }

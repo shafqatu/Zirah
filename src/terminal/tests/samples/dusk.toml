@@ -1,0 +1,24 @@
+# Dusk: made-up colours for Zirah Terminal's tests (WezTerm)
+[colors]
+ansi = [
+    "#2a2238",
+    "#e46a78",
+    "#8ccf8a",
+    "#e8c070",
+    "#7a9ce8",
+    "#c48ae4",
+    "#6cc8d4",
+    "#cfc6dc",
+]
+brights = ["#5c5070", "#f88e9a", "#aee4aa", "#f6d690", "#9cb8f6", "#dcaaf4", "#90dce6", "#f6f2fc"]
+background = "#1a1424"
+cursor_bg = "#f4b860"
+cursor_border = "#f4b860"
+cursor_fg = "#1a1424"
+foreground = "#e4dcf0"
+selection_bg = "#3c3052"
+selection_fg = "#e4dcf0"
+
+[metadata]
+aliases = []
+name = "Dusk"

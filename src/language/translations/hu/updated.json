@@ -2,13 +2,6 @@
  "Added %1.": "Hozzáadva: %1.",
  "Added %1; it comes in at the next restart.": "Hozzáadva: %1; a következő újraindításkor lép életbe.",
  "Downloading it stopped: %1": "A letöltés leállt: %1",
- "Zirah %1 couldn’t be made ready.": "A Zirah %1 nem készíthető elő.",
- "Zirah %1 isn’t waiting for add-ons.": "A Zirah %1 nem vár bővítményekre.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "A Zirah %1 megvárja a bővítményeit; csak a biztonsági javítás kerül be nélkülük.",
- "Zirah couldn’t reach its update server. It tries again later.": "A Zirah nem érte el a frissítési kiszolgálóját. Később újra megpróbálja.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "A Zirah nem érte el a frissítési kiszolgálóját. Próbálja újra, amint a számítógép online lesz.",
- "Zirah has no add-on called “%1” for this computer.": "A Zirahnek nincs „%1” nevű bővítménye ehhez a számítógéphez.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "A Zirah csökkentett grafikával indult, ezért a bővítmény most ki lett hagyva.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "A Zirah %1 verzióhoz már nem érhető el. Frissítsen a Zirah %2 verzióra, és szerezze be utána.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Nem a Zirah írta alá, ezért nem lett használva.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Ki lett hagyva, miután %1 egymást követő indítás nem jutott el az asztalig.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "A rendszer nem vette át indításkor.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "A Zirah %1 verziójához még nincs bővítmény. A Zirah naponta ellenőriz.",
  "This driver doesn’t support this card.": "Ez a meghajtó nem támogatja ezt a kártyát.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Bővítmények nélkül indult el, egyszerű grafikával, amíg azok el nem készülnek."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Bővítmények nélkül indult el, egyszerű grafikával, amíg azok el nem készülnek.",
+ "Zirah %1 couldn’t be made ready.": "A Zirah %1 nem készíthető elő.",
+ "Zirah %1 isn’t waiting for add-ons.": "A Zirah %1 nem vár bővítményekre.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "A Zirah %1 megvárja a bővítményeit; csak a biztonsági javítás kerül be nélkülük.",
+ "Zirah couldn’t reach its update server. It tries again later.": "A Zirah nem érte el a frissítési kiszolgálóját. Később újra megpróbálja.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "A Zirah nem érte el a frissítési kiszolgálóját. Próbálja újra, amint a számítógép online lesz.",
+ "Zirah has no add-on called “%1” for this computer.": "A Zirahnek nincs „%1” nevű bővítménye ehhez a számítógéphez.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "A Zirah csökkentett grafikával indult, ezért a bővítmény most ki lett hagyva."
 }

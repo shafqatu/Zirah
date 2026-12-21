@@ -78,7 +78,7 @@ inline Listed listed(const QString &viaPort, const QString &usbId, QString *kind
     for (const QByteArray &l : db.read(65536).split('\n')) {
         if (l.startsWith("I:")) initialized = true;
         else if (l == "E:ZIRAH_BOX_LISTED=1") isListed = true;
-        else if (l.startsWith("E:ZIRAH_BOX_DEVICE=") && kind) *kind = QString::fromUtf8(l.mid(20));
+        else if (const QByteArrayView pre("E:ZIRAH_BOX_DEVICE="); l.startsWith(pre) && kind) *kind = QString::fromUtf8(l.mid(pre.size()));
     }
     if (!initialized) return Listed::NotYet;
     return isListed ? Listed::Yes : Listed::No;

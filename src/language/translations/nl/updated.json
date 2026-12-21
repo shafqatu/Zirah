@@ -2,13 +2,6 @@
  "Added %1.": "%1 toegevoegd.",
  "Added %1; it comes in at the next restart.": "%1 toegevoegd; het komt bij de volgende herstart.",
  "Downloading it stopped: %1": "Het downloaden stopte: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 kon niet klaargemaakt worden.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 wacht niet op add-ons.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 wacht op zijn add-ons; alleen een beveiligingsfix gaat erin zonder ze.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah kon zijn updateserver niet bereiken. Het probeert het later opnieuw.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah kon de updateserver niet bereiken. Probeer het opnieuw zodra deze computer online is.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah heeft geen add-on met de naam “%1” voor deze computer.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah is met veilige graphics gestart, dus de add-on is deze keer weggelaten.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Het wordt niet meer aangeboden voor Zirah %1. Werk bij naar Zirah %2 en haal het dan op.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Het is niet door Zirah ondertekend, dus het is niet gebruikt.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Het is weggelaten na %1 starts achter elkaar die het bureaublad niet bereikten.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Het systeem nam het bij het opstarten niet aan.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Er is nog geen add-on voor Zirah %1. Zirah controleert elke dag.",
  "This driver doesn’t support this card.": "Dit stuurprogramma ondersteunt deze kaart niet.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Ging erin zonder add-ons, met eenvoudige graphics tot ze klaar zijn."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Ging erin zonder add-ons, met eenvoudige graphics tot ze klaar zijn.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 kon niet klaargemaakt worden.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 wacht niet op add-ons.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 wacht op zijn add-ons; alleen een beveiligingsfix gaat erin zonder ze.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah kon zijn updateserver niet bereiken. Het probeert het later opnieuw.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah kon de updateserver niet bereiken. Probeer het opnieuw zodra deze computer online is.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah heeft geen add-on met de naam “%1” voor deze computer.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah is met veilige graphics gestart, dus de add-on is deze keer weggelaten."
 }

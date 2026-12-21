@@ -2,13 +2,6 @@
  "Added %1.": "%1 eklendi.",
  "Added %1; it comes in at the next restart.": "%1 eklendi; sonraki yeniden başlatmada devreye girer.",
  "Downloading it stopped: %1": "İndirme durdu: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 hazırlanamadı.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 eklentileri beklemiyor.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 eklentilerini bekler; yalnızca bir güvenlik düzeltmesi onlarsız devreye girer.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah güncelleme sunucusuna ulaşamadı. Daha sonra yeniden dener.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah güncelleme sunucusuna ulaşamadı. Bu bilgisayar çevrim içi olunca yeniden deneyin.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah’in bu bilgisayar için “%1” adlı bir eklentisi yok.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah güvenli grafiklerle başlatıldı, bu yüzden eklenti bu kez dışarıda bırakıldı.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Zirah %1 için artık sunulmuyor. Zirah %2 sürümüne güncelleyin, sonra edinin.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Zirah tarafından imzalanmadığı için kullanılmadı.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Masaüstüne ulaşmayan art arda %1 açılıştan sonra dışarıda bırakıldı.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Sistem, açılışta onu kabul etmedi.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Zirah %1 için henüz eklenti yok. Zirah her gün denetler.",
  "This driver doesn’t support this card.": "Bu sürücü bu kartı desteklemiyor.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Eklentileri olmadan devreye girdi; onlar hazır olana kadar basit grafiklerle."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Eklentileri olmadan devreye girdi; onlar hazır olana kadar basit grafiklerle.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 hazırlanamadı.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 eklentileri beklemiyor.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 eklentilerini bekler; yalnızca bir güvenlik düzeltmesi onlarsız devreye girer.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah güncelleme sunucusuna ulaşamadı. Daha sonra yeniden dener.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah güncelleme sunucusuna ulaşamadı. Bu bilgisayar çevrim içi olunca yeniden deneyin.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah’in bu bilgisayar için “%1” adlı bir eklentisi yok.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah güvenli grafiklerle başlatıldı, bu yüzden eklenti bu kez dışarıda bırakıldı."
 }

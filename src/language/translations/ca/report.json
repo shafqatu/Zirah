@@ -146,18 +146,6 @@
  "Disk health and crashes": "Salut del disc i tancaments inesperats",
  "Earlier weeks": "Setmanes anteriors",
  "Every week": "Cada setmana",
- "Zirah Backup isn’t set up": "Zirah Còpia de seguretat no és configurada",
- "Zirah Backup isn’t set up.": "Zirah Còpia de seguretat no és configurada.",
- "Zirah and %Ln apps": [
-  "Zirah i %Ln aplicació",
-  "Zirah i %Ln aplicacions"
- ],
- "Zirah and 1 app": "Zirah i 1 aplicació",
- "Zirah doesn’t know whose it is.@@a site": "Zirah no sap de qui és.",
- "Zirah had nothing to install": "Zirah no tenia res per instal·lar",
- "Zirah updated itself.": "Zirah s’ha actualitzat sol.",
- "Zirah’s firewall didn’t answer.": "El tallafoc de Zirah no ha respost.",
- "Zirah’s firewall didn’t take it.": "El tallafoc de Zirah no ho ha acceptat.",
  "Find what’s big…": "Troba què ocupa molt…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Està bé. No en tornarà a parlar.",
  "Firewall log": "Registre del tallafoc",
@@ -378,6 +366,18 @@
  "You said these are fine": "Heu dit que aquests estan bé",
  "Your cloud drive": "La vostra unitat al núvol",
  "Your mail server": "El vostre servidor de correu",
+ "Zirah Backup isn’t set up": "Zirah Còpia de seguretat no és configurada",
+ "Zirah Backup isn’t set up.": "Zirah Còpia de seguretat no és configurada.",
+ "Zirah and %Ln apps": [
+  "Zirah i %Ln aplicació",
+  "Zirah i %Ln aplicacions"
+ ],
+ "Zirah and 1 app": "Zirah i 1 aplicació",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah no sap de qui és.",
+ "Zirah had nothing to install": "Zirah no tenia res per instal·lar",
+ "Zirah updated itself.": "Zirah s’ha actualitzat sol.",
+ "Zirah’s firewall didn’t answer.": "El tallafoc de Zirah no ha respost.",
+ "Zirah’s firewall didn’t take it.": "El tallafoc de Zirah no ho ha acceptat.",
  "a call on %1@@what the camera was on for": "una trucada a %1",
  "about as many as ever": "més o menys tants com sempre",
  "and %Ln more apps": [

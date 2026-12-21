@@ -292,13 +292,13 @@ void Greeter::handle(const QJsonObject &r)
             setState("prompt", {}, text);
         } else if (kind == "info" && text.startsWith("zirah-finger:")) {
             // Fingerprint login: a finger works on this try (pam_zirah_finger)
-            m_fingerToken = text.mid(14).trimmed();
+            m_fingerToken = text.mid(QLatin1String("zirah-finger:").size()).trimmed();
             setFinger("waiting");
             send({{"type", "post_auth_message_response"}}, Req::Answer);
         } else if (kind == "info" && text.startsWith("zirah-finger-off:")) {
             // Why not now: after a restart, 48 hours, 5 misses…
             m_fingerToken.clear();
-            setFinger({}, 0, text.mid(18).trimmed());
+            setFinger({}, 0, text.mid(QLatin1String("zirah-finger-off:").size()).trimmed());
             send({{"type", "post_auth_message_response"}}, Req::Answer);
         } else if (kind == "info") {
             setState("busy", text);
@@ -337,8 +337,8 @@ void Greeter::handle(const QJsonObject &r)
     }
 }
 
-void Greeter::restart() { QProcess::startDetached("systemctl", {"reboot"}); }
-void Greeter::shutDown() { QProcess::startDetached("systemctl", {"poweroff"}); }
+void Greeter::restart() { QProcess::startDetached("systemctl", {"reboot", "--no-wall"}); }
+void Greeter::shutDown() { QProcess::startDetached("systemctl", {"poweroff", "--no-wall"}); }
 
 void Greeter::tick()
 {

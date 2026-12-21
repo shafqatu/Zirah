@@ -1,0 +1,23 @@
+{
+    "name": "Lagoon",
+    "background": "#0B2230",
+    "foreground": "#CFE8F0",
+    "cursorColor": "#FFD166",
+    "selectionBackground": "#1F4A60",
+    "black": "#0F2C3C",
+    "red": "#EF6F6C",
+    "green": "#5FD3A0",
+    "yellow": "#F2C14E",
+    "blue": "#4EA8DE",
+    "purple": "#B497E7",
+    "cyan": "#4CD4D9",
+    "white": "#B9D4DD",
+    "brightBlack": "#45677A",
+    "brightRed": "#FF9491",
+    "brightGreen": "#86E8BD",
+    "brightYellow": "#FFD77A",
+    "brightBlue": "#7DC3EE",
+    "brightPurple": "#CDB6F2",
+    "brightCyan": "#7FE6EA",
+    "brightWhite": "#EEF8FB"
+}

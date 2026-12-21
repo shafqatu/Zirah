@@ -2,13 +2,6 @@
  "Added %1.": "Lade till %1.",
  "Added %1; it comes in at the next restart.": "Lade till %1; det börjar gälla vid nästa omstart.",
  "Downloading it stopped: %1": "Att hämta det avbröts: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 kunde inte göras redo.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 väntar inte på tillägg.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 väntar på sina tillägg; bara en säkerhetsfix installeras utan dem.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah kunde inte nå sin uppdateringsserver. Det försöker igen senare.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah nådde inte uppdateringsservern. Försök igen när datorn är online.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah har inget tillägg som heter ”%1” för den här datorn.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah startades med säker grafik, så tillägget lämnades utanför den här gången.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Den erbjuds inte längre för Zirah %1. Uppdatera till Zirah %2 och hämta den sedan.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Det är inte signerat av Zirah, så det användes inte.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Det lämnades utanför efter %1 starter i rad som inte nådde skrivbordet.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Systemet tog inte emot det vid start.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Det finns inget tillägg för Zirah %1 ännu. Zirah kontrollerar varje dag.",
  "This driver doesn’t support this card.": "Den här drivrutinen stöder inte det här kortet.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Installerades utan sina tillägg, med enkel grafik tills de är klara."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Installerades utan sina tillägg, med enkel grafik tills de är klara.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 kunde inte göras redo.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 väntar inte på tillägg.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 väntar på sina tillägg; bara en säkerhetsfix installeras utan dem.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah kunde inte nå sin uppdateringsserver. Det försöker igen senare.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah nådde inte uppdateringsservern. Försök igen när datorn är online.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah har inget tillägg som heter ”%1” för den här datorn.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah startades med säker grafik, så tillägget lämnades utanför den här gången."
 }

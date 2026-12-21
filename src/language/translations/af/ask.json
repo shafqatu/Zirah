@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Dit verdwyn vir altyd van hierdie rekenaar. Niks anders daarvan word bewaar nie.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Dit lees net wat jy nou gelaai het. Die sekuriteitslogboek noteer die grootte, nooit die woorde nie.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Dit lees nou net hierdie een lêer, en niks anders in die vouer nie. Teks, Markdown of kode, tot 1 MB. Die sekuriteitslogboek noteer die lêer se naam en grootte.",
+ "Made by AI": "Deur KI gemaak",
  "New question (Ctrl+N)": "Nuwe vraag (Ctrl+N)",
  "No answers with “%1”.": "Geen antwoorde met “%1” nie.",
  "No model on this computer yet": "Nog geen model op hierdie rekenaar nie",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "vir %1 dae in jou geskiedenis bewaar",
  "kept in your history for a day": "vir ’n dag in jou geskiedenis bewaar",
  "kept in your history for a week": "vir ’n week in jou geskiedenis bewaar",
- "not kept: your keyring is locked": "nie bewaar nie: jou sleutelring is gesluit",
- "Made by AI": "Deur KI gemaak"
+ "not kept: your keyring is locked": "nie bewaar nie: jou sleutelring is gesluit"
 }

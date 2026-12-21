@@ -6,14 +6,18 @@
 # (unlisted: signed, not listed in the store): <id>.xpi and <id>.json.
 # scripts/firefox-sign.py puts them here; the image build runs this:
 #
-#   use_signed.py /usr/share/zirah/firefox   (under DESTDIR)
+#   use_signed.py /usr/share/zirah/firefox POLICIES   (both under DESTDIR)
 #
 # Each add-on the build made is swapped for its signed copy when their files
-# are the same (the signature's META-INF/ aside). When every add-on is
-# signed, Firefox checks signatures (zirah.cfg); when one isn't (a change
-# since it was signed), the folder gets unsigned.txt saying which, and
-# Firefox leaves the check off, as before. A release build (ZIRAH_BUILD_KIND
-# =release) stops instead, unless ZIRAH_ALLOW_UNSIGNED_ADDONS=1.
+# are the same (the signature's META-INF/ aside). Then Firefox's enterprise
+# policies (policies.json here: Zirah's settings for Firefox and its four
+# add-ons) are written to POLICIES, Firefox's distribution/policies.json.
+# When every add-on is signed, they keep Firefox checking signatures; when
+# one isn't (a change since it was signed), the folder gets unsigned.txt
+# saying which, and the policies turn the check off for that development
+# build. A release build (ZIRAH_BUILD_KIND=release) stops instead, unless
+# ZIRAH_ALLOW_UNSIGNED_ADDONS=1. (The policies are written here, not kept in
+# mkosi.extra, because mkosi copies its extra trees after the build's files.)
 import hashlib, json, os, sys, zipfile  # (python3-minimal: no shutil in the image build)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -58,10 +62,22 @@ def is_signed(xpi):
     return any(s in names for s in SIGNATURE_FILES)
 
 
+def write_policies(dest, checked):
+    """Firefox's enterprise policies, with the signature check on or off."""
+    with open(os.path.join(HERE, "policies.json"), encoding="utf-8") as f:
+        data = json.load(f)
+    data["policies"]["Preferences"]["xpinstall.signatures.required"] = {"Value": checked, "Status": "locked"}
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with open(dest, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    os.chmod(dest, 0o644)
+
+
 def main():
-    if len(sys.argv) != 2:
-        sys.exit("use_signed.py FOLDER-WITH-XPIS")
-    folder = sys.argv[1]
+    if len(sys.argv) != 3:
+        sys.exit("use_signed.py FOLDER-WITH-XPIS POLICIES-JSON")
+    folder, policies = sys.argv[1], sys.argv[2]
     unsigned = []
     for name in sorted(os.listdir(folder)):
         if not name.endswith(".xpi"):
@@ -76,6 +92,7 @@ def main():
             continue
         why = "never signed" if not os.path.isfile(signed) else "changed since it was signed (raise its version, then scripts/firefox-sign.sh)"
         unsigned.append(f"{name} {addon} {version}: {why}")
+    write_policies(policies, checked=not unsigned)
     note = os.path.join(folder, "unsigned.txt")
     if not unsigned:
         if os.path.exists(note):
@@ -83,7 +100,7 @@ def main():
         print("  every add-on is signed: Firefox checks signatures")
         return
     with open(note, "w", encoding="utf-8") as f:
-        f.write("Add-ons Mozilla hasn't signed; while this file is here Firefox doesn't check signatures (zirah.cfg):\n")
+        f.write("Add-ons Mozilla hasn't signed, so this build's Firefox doesn't check signatures (policies.json):\n")
         f.write("".join(u + "\n" for u in unsigned))
     for u in unsigned:
         print(f"  NOT SIGNED: {u}", file=sys.stderr)

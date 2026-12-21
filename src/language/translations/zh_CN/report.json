@@ -124,17 +124,6 @@
  "Disk health and crashes": "磁盘健康和崩溃",
  "Earlier weeks": "更早的几周",
  "Every week": "每周",
- "Zirah Backup isn’t set up": "Zirah 备份尚未设置",
- "Zirah Backup isn’t set up.": "Zirah 备份尚未设置。",
- "Zirah and %Ln apps": [
-  "Zirah 和 %Ln 个应用"
- ],
- "Zirah and 1 app": "Zirah 和 1 个应用",
- "Zirah doesn’t know whose it is.@@a site": "Zirah 不知道它是谁的。",
- "Zirah had nothing to install": "Zirah 没有要安装的",
- "Zirah updated itself.": "Zirah 自己更新了。",
- "Zirah’s firewall didn’t answer.": "Zirah 的防火墙没有回应。",
- "Zirah’s firewall didn’t take it.": "Zirah 的防火墙没有接受。",
  "Find what’s big…": "找出占地方的…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "好。他不会再提了。",
  "Firewall log": "防火墙日志",
@@ -342,6 +331,17 @@
  "You said these are fine": "你说过这些没问题",
  "Your cloud drive": "你的云盘",
  "Your mail server": "你的邮件服务器",
+ "Zirah Backup isn’t set up": "Zirah 备份尚未设置",
+ "Zirah Backup isn’t set up.": "Zirah 备份尚未设置。",
+ "Zirah and %Ln apps": [
+  "Zirah 和 %Ln 个应用"
+ ],
+ "Zirah and 1 app": "Zirah 和 1 个应用",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah 不知道它是谁的。",
+ "Zirah had nothing to install": "Zirah 没有要安装的",
+ "Zirah updated itself.": "Zirah 自己更新了。",
+ "Zirah’s firewall didn’t answer.": "Zirah 的防火墙没有回应。",
+ "Zirah’s firewall didn’t take it.": "Zirah 的防火墙没有接受。",
  "a call on %1@@what the camera was on for": "%1 上的一次通话",
  "about as many as ever": "和往常差不多",
  "and %Ln more apps": [

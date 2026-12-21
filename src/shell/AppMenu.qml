@@ -12,7 +12,7 @@ Item {
     readonly property var t: Theme.t
     readonly property string app: Shell.focused.app || ""
     readonly property bool site: app.startsWith("org.zirah.Site.")
-    readonly property string siteId: site ? app.slice(16) : ""
+    readonly property string siteId: site ? app.slice("org.zirah.Site.".length) : ""
     readonly property string siteName: Shell.focused.name || ""
     width: site ? 330 : 240
     height: col.implicitHeight + 12

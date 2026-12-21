@@ -126,7 +126,7 @@ QString desktopIdOf(uint pid)
             if (id.endsWith(QLatin1String(".desktop"))) id.chop(8);
             static const QRegularExpression tail(QStringLiteral("-[0-9a-f]+$"));
             id.remove(tail);
-            if (id.startsWith(QLatin1String("zirah-"))) id = id.mid(7);
+            if (const QLatin1String pre("zirah-"); id.startsWith(pre)) id = id.mid(pre.size());
             else if (id.contains(u'-')) id = id.section(u'-', 1);   // app-<launcher>-<id>
             if (!id.isEmpty()) return id;
         }
@@ -904,7 +904,7 @@ Identities::Entry Identities::desktopEntry(const QString &id, uint uid)
             else if (line.startsWith(QLatin1String("Icon="))) e.icon = line.mid(5);
             else if (line.startsWith(QLatin1String("Exec="))) exec = line.mid(5);
             else if (line.startsWith(QLatin1String("TryExec="))) tryExec = line.mid(8);
-            else if (line.startsWith(QLatin1String("X-Zirah-File="))) e.file = line.mid(14);
+            else if (const QLatin1String pre("X-Zirah-File="); line.startsWith(pre)) e.file = line.mid(pre.size());
         }
         e.program = programOf(exec);
         if (e.program.isEmpty() && !tryExec.isEmpty()) e.program = programOf(tryExec);
@@ -1159,9 +1159,9 @@ Identity Identities::identify(uint pid, uint uid, const QString &exePath, const 
     // (app-zirah-org.zirah.Site.<id>-…), so it is named after the app and
     // its answers are its own, not Firefox's
     if (desktopId.startsWith(QLatin1String("org.zirah.Site.")) && realExe == QLatin1String("/usr/lib/firefox-esr/firefox-esr")) {
-        id.key = QStringLiteral("site:") + desktopId.mid(16);
+        id.key = QStringLiteral("site:") + desktopId.mid(QLatin1String("org.zirah.Site.").size());
         id.kind = QStringLiteral("site");
-        id.name = app.found && !app.name.isEmpty() ? app.name : desktopId.mid(16);
+        id.name = app.found && !app.name.isEmpty() ? app.name : desktopId.mid(QLatin1String("org.zirah.Site.").size());
         id.icon = app.found && !app.icon.isEmpty() ? app.icon : desktopId;
         id.origin = QStringLiteral("A web app: Firefox in a wall of its own");
         id.builtin = true;

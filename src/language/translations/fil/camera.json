@@ -46,8 +46,6 @@
  "Drop a picture on the window to read its code": "Mag-drop ng larawan sa window para mabasa ang code nito",
  "Drop a picture with a code on the window.": "Mag-drop ng larawang may code sa window.",
  "E": "S",
- "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Bubukas ang Zirah Kalendaryo na may event na susuriin. Walang idaragdag hangga't hindi mo sinasabi roon.",
- "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Hindi makakasali ang Zirah Camera sa mga network. Ibinibigay nito ang code sa top bar, na magtatanong sa iyo, at ang Wi-Fi ang magtatago ng password.",
  "Films": "Mga video",
  "Films without sound": "Mga video na walang tunog",
  "Films, as WebM": "Mga video, bilang WebM",
@@ -164,5 +162,7 @@
  "Yes: https": "Oo: https",
  "Yes: it hides where it goes": "Oo: itinatago nito kung saan ito pupunta",
  "Your voice, as Opus": "Ang boses mo, bilang Opus",
+ "Zirah Calendar opens with the event to check. Nothing is added until you say so there.": "Bubukas ang Zirah Kalendaryo na may event na susuriin. Walang idaragdag hangga't hindi mo sinasabi roon.",
+ "Zirah Camera can't join networks. It hands the code to the top bar, which asks you, and Wi-Fi keeps the password.": "Hindi makakasali ang Zirah Camera sa mga network. Ibinibigay nito ang code sa top bar, na magtatanong sa iyo, at ang Wi-Fi ang magtatago ng password.",
  "a contact": "isang contact"
 }

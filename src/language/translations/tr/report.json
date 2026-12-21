@@ -124,17 +124,6 @@
  "Disk health and crashes": "Disk sağlığı ve çökmeler",
  "Earlier weeks": "Önceki haftalar",
  "Every week": "Her hafta",
- "Zirah Backup isn’t set up": "Zirah Yedekleme ayarlanmadı",
- "Zirah Backup isn’t set up.": "Zirah Yedekleme ayarlanmadı.",
- "Zirah and %Ln apps": [
-  "Zirah ve %Ln uygulama"
- ],
- "Zirah and 1 app": "Zirah ve 1 uygulama",
- "Zirah doesn’t know whose it is.@@a site": "Zirah kime ait olduğunu bilmiyor.",
- "Zirah had nothing to install": "Zirah’in kurulacak bir şeyi yoktu",
- "Zirah updated itself.": "Zirah kendini güncelledi.",
- "Zirah’s firewall didn’t answer.": "Zirah’in güvenlik duvarı yanıt vermedi.",
- "Zirah’s firewall didn’t take it.": "Zirah’in güvenlik duvarı bunu kabul etmedi.",
  "Find what’s big…": "Büyük olanları bul…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Tamam. Bir daha açmayacak.",
  "Firewall log": "Güvenlik duvarı günlüğü",
@@ -342,6 +331,17 @@
  "You said these are fine": "Bunların sorun olmadığını söylediniz",
  "Your cloud drive": "Bulut sürücünüz",
  "Your mail server": "E-posta sunucunuz",
+ "Zirah Backup isn’t set up": "Zirah Yedekleme ayarlanmadı",
+ "Zirah Backup isn’t set up.": "Zirah Yedekleme ayarlanmadı.",
+ "Zirah and %Ln apps": [
+  "Zirah ve %Ln uygulama"
+ ],
+ "Zirah and 1 app": "Zirah ve 1 uygulama",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah kime ait olduğunu bilmiyor.",
+ "Zirah had nothing to install": "Zirah’in kurulacak bir şeyi yoktu",
+ "Zirah updated itself.": "Zirah kendini güncelledi.",
+ "Zirah’s firewall didn’t answer.": "Zirah’in güvenlik duvarı yanıt vermedi.",
+ "Zirah’s firewall didn’t take it.": "Zirah’in güvenlik duvarı bunu kabul etmedi.",
  "a call on %1@@what the camera was on for": "%1 üzerinde bir görüşme",
  "about as many as ever": "her zamanki kadar",
  "and %Ln more apps": [

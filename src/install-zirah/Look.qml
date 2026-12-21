@@ -142,8 +142,34 @@ QtObject {
         outline: mono ? ink : "transparent", r: square ? 0 : 6,
         handle: mono ? ink : dk ? "#FFFFFF" : "#0F172A", handleRing: mono ? ink : glassDark ? "#3B82F6" : t.accent,
         handleInk: mono ? ink : glassDark ? "#1E3A8A" : t.accent,
-        hatch: mono ? ink : dk ? w(0.14) : n(0.10)
+        hatch: mono ? ink : dk ? w(0.14) : n(0.10),
+        // "Choose my own" (the board "InstallerOwn"): Windows' small parts, another Linux, a shared place
+        winBoot: mono ? ink : dk ? "#A1A1AA" : unix ? "#3F4350" : gray ? "#505050" : "#334155",
+        linux: unix && !dk ? "#A8641A" : "#D97706",
+        shared: dk ? "#14B8A6" : unix ? "#2F7F78" : gray ? "#138A80" : "#0D9488",
+        bracket: mono ? ink : dk ? "#93C5FD" : mix(mono ? ink : t.accent, "#0F172A", 0.15)
     })
+    // One part of a disk bar (DiskBar) by its kind, as "Choose my own" draws them: winBoot, win,
+    // linux, free, gold (Zirah's start-up), sys (its two sealed copies), files, shared, gone
+    // (removed). Mono draws each in its own pattern, its label on paper.
+    function piece(kind, f, label, extra) {
+        const z = dsk.zirah
+        const red = dk ? "#F87171" : unix ? "#9B2335" : "#DC2626"
+        const p = ({
+            win: { color: dsk.winUsed, hatch: dsk.winUsedHatch },
+            winBoot: { color: dsk.winBoot },
+            linux: mono ? { color: paper, pattern: "lines", color2: ink, boxed: true } : { color: dsk.linux },
+            free: { color: dsk.winFree, ink: c.text },
+            gold: mono ? { color: paper, pattern: "vlines", color2: ink, boxed: true } : { color: dsk.gold },
+            sys: mono ? { color: paper, pattern: "stripes", color2: ink, band: 2, every: 8, boxed: true }
+                      : { color: mix(z, "#0F172A", 0.25), pattern: "stripes", color2: mix(z, "#0F172A", 0.45), band: 4, every: 8 },
+            files: { color: z },
+            shared: mono ? { color: paper, pattern: "dots", color2: ink, boxed: true } : { color: dsk.shared },
+            gone: { color: mono ? paper : alpha(red, 0.1), pattern: "stripes", color2: mono ? ink : alpha(red, 0.5), band: mono ? 1 : 2,
+                    every: 8, ink: c.text, boxed: mono }
+        })[kind] || { color: dsk.winFree, ink: c.text }
+        return Object.assign({ f: f, label: label || "", kind: kind }, p, extra || {})
+    }
     // The firmware's own blue screen (MokManager), in its real colours
     // (measured from QEMU screenshots): dark blue, grey text and lines, the
     // chosen line on black. Mono keeps to one ink on one paper.

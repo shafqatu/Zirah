@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Jawaban ini dihapus untuk selamanya dari komputer ini. Tidak ada yang tersisa darinya.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Asisten hanya membaca yang Anda jatuhkan, saat ini. Log keamanan mencatat ukurannya, tidak pernah kata-katanya.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Asisten membaca satu file ini, saat ini, dan tidak ada yang lain di folder. Teks, Markdown, atau kode, hingga 1 MB. Log keamanan mencatat nama dan ukuran file.",
+ "Made by AI": "Dibuat oleh AI",
  "New question (Ctrl+N)": "Pertanyaan baru (Ctrl+N)",
  "No answers with “%1”.": "Tidak ada jawaban dengan “%1”.",
  "No model on this computer yet": "Belum ada model di komputer ini",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "disimpan di riwayat Anda selama %1 hari",
  "kept in your history for a day": "disimpan di riwayat Anda selama sehari",
  "kept in your history for a week": "disimpan di riwayat Anda selama seminggu",
- "not kept: your keyring is locked": "tidak disimpan: gantungan kunci Anda terkunci",
- "Made by AI": "Dibuat oleh AI"
+ "not kept: your keyring is locked": "tidak disimpan: gantungan kunci Anda terkunci"
 }

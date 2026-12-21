@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Tā tiks dzēsta uz visiem laikiem no šī datora. Nekas cits no tās netiek glabāts.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Tas lasa tikai to, ko tagad ievilkāt. Drošības žurnālā tiek atzīmēts apjoms, nekad ne paši vārdi.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Tas tagad lasa tikai šo vienu failu un neko citu mapē. Teksts, Markdown vai kods, līdz 1 MB. Drošības žurnālā tiek atzīmēts faila nosaukums un izmērs.",
+ "Made by AI": "Veidojis MI",
  "New question (Ctrl+N)": "Jauns jautājums (Ctrl+N)",
  "No answers with “%1”.": "Nav atbilžu ar „%1“.",
  "No model on this computer yet": "Šajā datorā vēl nav modeļa",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "tiek glabāts vēsturē %1 dienas",
  "kept in your history for a day": "tiek glabāts vēsturē vienu dienu",
  "kept in your history for a week": "tiek glabāts vēsturē vienu nedēļu",
- "not kept: your keyring is locked": "nav saglabāts: jūsu atslēgu saišķis ir bloķēts",
- "Made by AI": "Veidojis MI"
+ "not kept: your keyring is locked": "nav saglabāts: jūsu atslēgu saišķis ir bloķēts"
 }

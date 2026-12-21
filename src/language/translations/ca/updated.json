@@ -2,13 +2,6 @@
  "Added %1.": "S’ha afegit %1.",
  "Added %1; it comes in at the next restart.": "S’ha afegit %1; entra en vigor al pròxim reinici.",
  "Downloading it stopped: %1": "La baixada s’ha aturat: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 no s’ha pogut preparar.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 no espera complements.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 espera els seus complements; només una correcció de seguretat entra sense ells.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah no ha pogut arribar al seu servidor d’actualitzacions. Ho torna a provar més tard.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah no ha pogut arribar al seu servidor d’actualitzacions. Torneu-ho a provar quan aquest ordinador estigui en línia.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah no té cap complement anomenat «%1» per a aquest ordinador.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah s’ha iniciat amb gràfics segurs, així que aquesta vegada s’ha deixat fora el complement.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Ja no s’ofereix per a Zirah %1. Actualitzeu a Zirah %2 i obteniu-lo.",
  "It isn’t signed by Zirah, so it wasn’t used.": "No està signat per Zirah, així que no s’ha usat.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "S’ha deixat fora després de %1 inicis seguits que no van arribar a l’escriptori.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "El sistema no el va acceptar a l’inici.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Encara no hi ha cap complement per a Zirah %1. Zirah ho comprova cada dia.",
  "This driver doesn’t support this card.": "Aquest controlador no admet aquesta targeta.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Ha entrat sense els seus complements, amb gràfics senzills fins que estiguin a punt."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Ha entrat sense els seus complements, amb gràfics senzills fins que estiguin a punt.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 no s’ha pogut preparar.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 no espera complements.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 espera els seus complements; només una correcció de seguretat entra sense ells.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah no ha pogut arribar al seu servidor d’actualitzacions. Ho torna a provar més tard.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah no ha pogut arribar al seu servidor d’actualitzacions. Torneu-ho a provar quan aquest ordinador estigui en línia.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah no té cap complement anomenat «%1» per a aquest ordinador.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah s’ha iniciat amb gràfics segurs, així que aquesta vegada s’ha deixat fora el complement."
 }

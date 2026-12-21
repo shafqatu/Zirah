@@ -146,18 +146,6 @@
  "Disk health and crashes": "Salute del disco e arresti anomali",
  "Earlier weeks": "Settimane precedenti",
  "Every week": "Ogni settimana",
- "Zirah Backup isn’t set up": "Zirah Backup non è configurato",
- "Zirah Backup isn’t set up.": "Zirah Backup non è configurato.",
- "Zirah and %Ln apps": [
-  "Zirah e %Ln app",
-  "Zirah e %Ln app"
- ],
- "Zirah and 1 app": "Zirah e 1 app",
- "Zirah doesn’t know whose it is.@@a site": "Zirah non sa di chi sia.",
- "Zirah had nothing to install": "Zirah non aveva nulla da installare",
- "Zirah updated itself.": "Zirah si è aggiornato da solo.",
- "Zirah’s firewall didn’t answer.": "Il firewall di Zirah non ha risposto.",
- "Zirah’s firewall didn’t take it.": "Il firewall di Zirah non l’ha accettato.",
  "Find what’s big…": "Trova ciò che occupa tanto…",
  "Fine. He won’t bring it up again.@@the professor, about an app": "Va bene. Non ne parlerà più.",
  "Firewall log": "Registro del firewall",
@@ -378,6 +366,18 @@
  "You said these are fine": "Hai detto che questi vanno bene",
  "Your cloud drive": "Il tuo cloud",
  "Your mail server": "Il tuo server di posta",
+ "Zirah Backup isn’t set up": "Zirah Backup non è configurato",
+ "Zirah Backup isn’t set up.": "Zirah Backup non è configurato.",
+ "Zirah and %Ln apps": [
+  "Zirah e %Ln app",
+  "Zirah e %Ln app"
+ ],
+ "Zirah and 1 app": "Zirah e 1 app",
+ "Zirah doesn’t know whose it is.@@a site": "Zirah non sa di chi sia.",
+ "Zirah had nothing to install": "Zirah non aveva nulla da installare",
+ "Zirah updated itself.": "Zirah si è aggiornato da solo.",
+ "Zirah’s firewall didn’t answer.": "Il firewall di Zirah non ha risposto.",
+ "Zirah’s firewall didn’t take it.": "Il firewall di Zirah non l’ha accettato.",
  "a call on %1@@what the camera was on for": "una chiamata in %1",
  "about as many as ever": "circa quante sempre",
  "and %Ln more apps": [

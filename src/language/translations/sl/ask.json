@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Izgine za vedno, s tega računalnika. Nič drugega od njega ne ostane.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Prebere samo to, kar ste zdaj spustili. Varnostni dnevnik zabeleži velikost, nikoli besed.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Zdaj prebere to eno datoteko in nič drugega v mapi. Besedilo, Markdown ali koda, do 1 MB. Varnostni dnevnik zabeleži ime in velikost datoteke.",
+ "Made by AI": "Ustvarila UI",
  "New question (Ctrl+N)": "Novo vprašanje (Ctrl+N)",
  "No answers with “%1”.": "Ni odgovorov z »%1«.",
  "No model on this computer yet": "Na tem računalniku še ni modela",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "hranjeno v zgodovini %1 dni",
  "kept in your history for a day": "hranjeno v zgodovini en dan",
  "kept in your history for a week": "hranjeno v zgodovini en teden",
- "not kept: your keyring is locked": "ni shranjeno: vaša zbirka ključev je zaklenjena",
- "Made by AI": "Ustvarila UI"
+ "not kept: your keyring is locked": "ni shranjeno: vaša zbirka ključev je zaklenjena"
 }

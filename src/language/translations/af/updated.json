@@ -2,13 +2,6 @@
  "Added %1.": "%1 bygevoeg.",
  "Added %1; it comes in at the next restart.": "%1 bygevoeg; dit kom in by die volgende herbegin.",
  "Downloading it stopped: %1": "Om dit af te laai het gestop: %1",
- "Zirah %1 couldn’t be made ready.": "Zirah %1 kon nie gereed gemaak word nie.",
- "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 wag nie vir byvoegings nie.",
- "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 wag vir sy byvoegings; net ’n sekuriteitsfout gaan sonder hulle in.",
- "Zirah couldn’t reach its update server. It tries again later.": "Zirah kon nie sy opdateringsbediener bereik nie. Dit probeer later weer.",
- "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah kon nie sy opdateringsbediener bereik nie. Probeer weer sodra hierdie rekenaar aanlyn is.",
- "Zirah has no add-on called “%1” for this computer.": "Zirah het geen byvoeging genaamd “%1” vir hierdie rekenaar nie.",
- "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah is met veilige grafika begin, so die byvoeging is hierdie keer uitgelaat.",
  "It isn’t offered for Zirah %1 any more. Update to Zirah %2, then get it.": "Dit word nie meer vir Zirah %1 aangebied nie. Dateer op na Zirah %2 en kry dit dan.",
  "It isn’t signed by Zirah, so it wasn’t used.": "Dit is nie deur Zirah onderteken nie, so dit is nie gebruik nie.",
  "It was left out after %1 starts in a row that didn't reach the desktop.": "Dit is uitgelaat ná %1 aanskakelings agtereenvolgens wat nie die werkskerm bereik het nie.",
@@ -32,5 +25,12 @@
  "The system didn’t take it at start-up.": "Die stelsel het dit nie by aanskakeling aanvaar nie.",
  "There’s no add-on for Zirah %1 yet. Zirah checks every day.": "Daar is nog geen byvoeging vir Zirah %1 nie. Zirah kyk elke dag.",
  "This driver doesn’t support this card.": "Hierdie drywer ondersteun nie hierdie kaart nie.",
- "Went in without its add-ons, with simple graphics until they’re ready.": "Het sonder sy byvoegings ingegaan, met eenvoudige grafika totdat hulle gereed is."
+ "Went in without its add-ons, with simple graphics until they’re ready.": "Het sonder sy byvoegings ingegaan, met eenvoudige grafika totdat hulle gereed is.",
+ "Zirah %1 couldn’t be made ready.": "Zirah %1 kon nie gereed gemaak word nie.",
+ "Zirah %1 isn’t waiting for add-ons.": "Zirah %1 wag nie vir byvoegings nie.",
+ "Zirah %1 waits for its add-ons; only a security fix goes in without them.": "Zirah %1 wag vir sy byvoegings; net ’n sekuriteitsfout gaan sonder hulle in.",
+ "Zirah couldn’t reach its update server. It tries again later.": "Zirah kon nie sy opdateringsbediener bereik nie. Dit probeer later weer.",
+ "Zirah couldn’t reach its update server. Try again once this computer is online.": "Zirah kon nie sy opdateringsbediener bereik nie. Probeer weer sodra hierdie rekenaar aanlyn is.",
+ "Zirah has no add-on called “%1” for this computer.": "Zirah het geen byvoeging genaamd “%1” vir hierdie rekenaar nie.",
+ "Zirah was started with safe graphics, so the add-on was left out this time.": "Zirah is met veilige grafika begin, so die byvoeging is hierdie keer uitgelaat."
 }

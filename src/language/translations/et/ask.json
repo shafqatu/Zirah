@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "See kaob jäädavalt sellest arvutist. Sellest ei jää midagi alles.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "See loeb ainult seda, mille maha lasksite, praegu. Turvalogisse märgitakse selle suurus, mitte kunagi sõnad.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "See loeb praegu ainult seda ühte faili ja mitte midagi muud kaustas. Tekst, Markdown või kood, kuni 1 MB. Turvalogisse märgitakse faili nimi ja suurus.",
+ "Made by AI": "Tehisintellekti tehtud",
  "New question (Ctrl+N)": "Uus küsimus (Ctrl+N)",
  "No answers with “%1”.": "Vastuseid sõnaga „%1” pole.",
  "No model on this computer yet": "Selles arvutis pole veel mudelit",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "hoitakse ajaloos %1 päeva",
  "kept in your history for a day": "hoitakse ajaloos ühe päeva",
  "kept in your history for a week": "hoitakse ajaloos ühe nädala",
- "not kept: your keyring is locked": "ei salvestata: teie võtmehoidla on lukus",
- "Made by AI": "Tehisintellekti tehtud"
+ "not kept: your keyring is locked": "ei salvestata: teie võtmehoidla on lukus"
 }

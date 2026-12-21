@@ -17,7 +17,8 @@
 # screen starts.
 #
 # Only data: the partition is mounted read-only, nosuid, nodev, noexec; the
-# two files (at most 512 bytes each) are copied to /run/zirah-start/, and it
+# files (at most 512 bytes each; the mark 2 KiB, for "Choose my own"'s
+# lines: Your files' kind and size, and the places) are copied to /run/zirah-start/, and it
 # is unmounted again. zirah-keyboard, zirah-data-partition and
 # zirah-pcr-close read the copies and check what they say. /run/zirah-start/
 # read says the partition was read (with or without the files).
@@ -61,7 +62,9 @@ fi
 for name in installed keyboard carry; do
     f=$MNT/loader/zirah/$name
     [ -f "$f" ] || continue
-    if [ "$name" = carry ]; then (umask 077; head -c 512 "$f" > "$OUT/$name"); else head -c 512 "$f" > "$OUT/$name"; fi
+    if [ "$name" = carry ]; then (umask 077; head -c 512 "$f" > "$OUT/$name")
+    elif [ "$name" = installed ]; then head -c 2048 "$f" > "$OUT/$name"
+    else head -c 512 "$f" > "$OUT/$name"; fi
 done
 umount "$MNT"
 rmdir "$MNT"

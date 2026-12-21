@@ -54,6 +54,7 @@
  "It goes for good, from this computer. Nothing else is kept of it.": "Det slettes for godt fra denne datamaskinen. Ingenting annet beholdes av det.",
  "It reads only what you dropped, now. The security log notes its size, never the words.": "Den leser bare det du slapp, nå. Sikkerhetsloggen noterer størrelsen, aldri ordene.",
  "It reads this one file, now, and nothing else in the folder. Text, Markdown or code, up to 1 MB. The security log notes the file’s name and size.": "Den leser denne ene filen, nå, og ingenting annet i mappen. Tekst, Markdown eller kode, opptil 1 MB. Sikkerhetsloggen noterer filens navn og størrelse.",
+ "Made by AI": "Laget av KI",
  "New question (Ctrl+N)": "Nytt spørsmål (Ctrl+N)",
  "No answers with “%1”.": "Ingen svar med «%1».",
  "No model on this computer yet": "Ingen modell på denne datamaskinen ennå",
@@ -119,6 +120,5 @@
  "kept in your history for %1 days": "beholdes i historikken din i %1 dager",
  "kept in your history for a day": "beholdes i historikken din i én dag",
  "kept in your history for a week": "beholdes i historikken din i én uke",
- "not kept: your keyring is locked": "ikke beholdt: nøkkelringen din er låst",
- "Made by AI": "Laget av KI"
+ "not kept: your keyring is locked": "ikke beholdt: nøkkelringen din er låst"
 }
