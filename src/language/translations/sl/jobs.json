@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "Še vedno teče: geslo skrbnika ni bilo vneseno.",
  "It’s your own job, so no password is needed.": "To je vaše lastno opravilo, zato geslo ni potrebno.",
  "Job": "Opravilo",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Opravilo",
  "Jobs": "Opravila",
  "Jobs that run for the whole computer": "Opravila, ki tečejo za ves računalnik",
  "Jobs whose last run didn’t finish": "Opravila, katerih zadnji zagon se ni končal",

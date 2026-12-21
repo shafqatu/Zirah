@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "Încă rulează: parola administratorului nu a fost dată.",
  "It’s your own job, so no password is needed.": "Este propria dvs. sarcină, deci nu este nevoie de parolă.",
  "Job": "Sarcină",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Sarcină",
  "Jobs": "Sarcini",
  "Jobs that run for the whole computer": "Sarcini care rulează pentru întregul computer",
  "Jobs whose last run didn’t finish": "Sarcini a căror ultimă rulare nu s-a terminat",

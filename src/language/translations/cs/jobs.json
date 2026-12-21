@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "Stále běží: heslo správce nebylo zadáno.",
  "It’s your own job, so no password is needed.": "Je to vaše vlastní úloha, takže heslo není potřeba.",
  "Job": "Úloha",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Úloha",
  "Jobs": "Úlohy",
  "Jobs that run for the whole computer": "Úlohy, které běží pro celý počítač",
  "Jobs whose last run didn’t finish": "Úlohy, jejichž poslední spuštění nedoběhlo",

@@ -158,6 +158,7 @@
  "It’s still running: the administrator’s password wasn’t given.": "Još se izvodi: lozinka administratora nije dana.",
  "It’s your own job, so no password is needed.": "To je vaš vlastiti zadatak, pa lozinka nije potrebna.",
  "Job": "Zadatak",
+ "Job@@Zirah Jobs: a task that runs by itself at set times": "Zadatak",
  "Jobs": "Zadaci",
  "Jobs that run for the whole computer": "Zadaci koji rade za cijelo računalo",
  "Jobs whose last run didn’t finish": "Zadaci čije zadnje pokretanje nije završeno",
