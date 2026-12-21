@@ -144,6 +144,10 @@ print(d + \"/blobs/sha256/\" + layers[0][\"digest\"].split(\":\")[1])' \"\$E/oci
         --setenv JOBS 2 /bin/bash /build/el9-build.sh
     [ -x \"\$B/out/xwayland-satellite-el9\" ] || { echo 'No Rocky Linux 9 build made' >&2; exit 1; }
 
+    # An image build may have started during the Rocky build (it takes hours
+    # for x86-64): one mkosi at a time in the VM
+    while pgrep -x mkosi > /dev/null; do sleep 30; done
+
     mkosi -C '$ROOT/mkosi/xwayland-satellite' $MKARCH \
         --build-sources='$W/src:xws,$ROOT/mkosi/xwayland-satellite:zirah,$W/el9/build-$ARCH/out:el9' \
         --workspace-directory='$W/workspace' --cache-directory='$W/cache' \
