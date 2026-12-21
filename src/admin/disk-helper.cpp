@@ -1027,7 +1027,7 @@ int reset()
     std::printf("reset\n");
     std::fflush(stdout);
     // 3. Start again
-    runWithCredentials({"/usr/bin/systemctl", "reboot", "--no-block"}, {});
+    runWithCredentials({"/usr/bin/systemctl", "reboot", "--no-wall", "--no-block"}, {});
     return 0;
 }
 

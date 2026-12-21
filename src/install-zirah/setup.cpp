@@ -450,13 +450,13 @@ int Setup::secondsLeft() const
 void Setup::restart()
 {
     if (s_demo) return;
-    QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot")});
+    QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot"), QStringLiteral("--no-wall")});
 }
 
 void Setup::powerOff()
 {
     if (s_demo) return;
-    QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("poweroff")});
+    QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("poweroff"), QStringLiteral("--no-wall")});
 }
 
 void Setup::leave(int code)

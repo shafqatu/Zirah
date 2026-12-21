@@ -217,7 +217,7 @@ void UpdatesInfo::saveReport(const QString &folder)
 
 void UpdatesInfo::restart()
 {
-    QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot")});
+    QProcess::startDetached(QStringLiteral("systemctl"), {QStringLiteral("reboot"), QStringLiteral("--no-wall")});
 }
 
 // ---- the update service --------------------------------------------------------------------

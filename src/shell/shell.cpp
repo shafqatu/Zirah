@@ -1741,8 +1741,8 @@ void ShellController::logOut()
     const QString id = qEnvironmentVariable("XDG_SESSION_ID");
     runDetached(id.isEmpty() ? QStringList{"loginctl", "terminate-user", userName()} : QStringList{"loginctl", "terminate-session", id});
 }
-void ShellController::restart() { closePanels(); runDetached({"systemctl", "reboot"}); }
-void ShellController::shutDown() { closePanels(); runDetached({"systemctl", "poweroff"}); }
+void ShellController::restart() { closePanels(); runDetached({"systemctl", "reboot", "--no-wall"}); }
+void ShellController::shutDown() { closePanels(); runDetached({"systemctl", "poweroff", "--no-wall"}); }
 void ShellController::suspend() { closePanels(); runDetached({"systemctl", "suspend"}); }
 
 // The power menu: Log out, Restart and Shut down ask once, then happen by
