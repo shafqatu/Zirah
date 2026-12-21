@@ -2,6 +2,7 @@
  " (click for Network Monitor)": "（点击打开网络监视器）",
  " (click for Task Manager)": "（点击打开任务管理器）",
  " (click for its panel)": "（点击打开其面板）",
+ "%1 Help": "%1帮助",
  "%1 in use by %2": "%2 正在使用 %1",
  "%1 is down.": "%1 已断开。",
  "%1 recorded by %2": "%2 正在录制 %1",
@@ -45,12 +46,15 @@
  "Bluetooth: nothing connected": "蓝牙：没有已连接的设备",
  "Check %1": "检查 %1",
  "Exit@@a Tailscale exit node": "出口",
+ "Found by its other word “%1”": "通过另一个词“%1”找到",
  "Graphics %1%": "图形 %1%",
  "Hotspot on: %n device(s) joined": [
   "热点已开启：%n 台设备已加入"
  ],
  "Hotspot on: no devices yet": "热点已开启：还没有设备",
  "Memory %1": "内存 %1",
+ "Menus": "菜单",
+ "Menus (F10)": "菜单 (F10)",
  "Mic": "麦克风",
  "Mic + sound": "麦克风和声音",
  "Network %1": "网络 %1",
@@ -66,7 +70,10 @@
   "远程访问已开启 · 已连接 %n 个"
  ],
  "Remote@@remote access is on": "远程",
+ "Report a Problem…": "报告问题…",
  "Screen shared": "屏幕已共享",
+ "Search Help…": "搜索帮助…",
+ "Search Zirah Help for “%1”": "在 Zirah 帮助中搜索“%1”",
  "Secure": "安全",
  "Security: %n thing(s) to check": [
   "安全：有 %n 项需要检查"
@@ -80,6 +87,7 @@
  "Tailscale on: %1": "Tailscale 已开启：%1",
  "Tailscale: everything goes through %1": "Tailscale：所有流量都经由 %1",
  "The kill switch blocks the internet until it’s back": "在它恢复之前，断网开关会阻止上网",
+ "This window has one size": "此窗口只有一种大小",
  "Touch the fingerprint reader, or type your password": "请触摸指纹读取器，或输入密码",
  "Type your password": "输入密码",
  "VPN on": "VPN 已开启",
@@ -90,7 +98,23 @@
  "VPN: waiting for you to sign in": "VPN：等你登录",
  "VPN: waiting for you to sign in to %1": "VPN：等你登录 %1",
  "Wi-Fi: %1, %2": "Wi-Fi：%1，%2",
+ "again": "再次 重来 恢复",
+ "another": "另一个 新开",
+ "bigger larger magnify": "更大 放大镜 变大",
+ "bug crash fault": "bug 崩溃 故障 错误",
+ "copy rename": "副本 重命名 复制",
+ "everything": "所有 全部",
+ "keep store": "保留 存储 存盘",
+ "load file": "加载 文件 载入",
+ "manual how to": "手册 说明 怎么 如何 教程",
  "no signal": "无信号",
+ "preferences options": "偏好 选项 首选项",
+ "printer paper": "打印机 纸",
+ "runs it": "运行",
+ "search": "搜索 寻找",
+ "search change": "搜索 更改 修改",
+ "smaller": "更小 变小",
  "tries on this question": "次尝试机会",
- "waking up": "正在唤醒"
+ "waking up": "正在唤醒",
+ "whole screen": "整个 屏幕 铺满"
 }
