@@ -21,7 +21,7 @@
  "“%1” is marked as a program (it could be run), so it isn't opened from here.": "“%1” د پروګرام په توګه نښه شوے دے (چلېدے شي)، نو دلته نه نۀ کولاؤ کېږي.",
  "“%1” is too big to hand on.": "“%1” د مخکښې لېږلو دپاره ډېر لوئ دے.",
  "“%1” isn't a file.": "“%1” فائل نۀ دے.",
- "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "“%1” د زرہ سکېن سکېن نۀ دے، نو مخکښې نۀ لېږلے کېږي.",
+ "“%1” isn't a scan from Zirah Scan, so it isn't handed on.": "“%1” د زره سکېن سکېن نۀ دے، نو مخکښې نۀ لېږلے کېږي.",
  "“%1” isn't in your own folders, on your drives or among Mail's attachments, so it isn't opened from here.": "“%1” نۀ ستاسو په خپلو فولډرونو کښې دے، نۀ ستاسو په ډرائيوونو، او نۀ د مېل په اټېچمنټونو کښې، نو دلته نه نۀ کولاؤ کېږي.",
  "“%1” isn't text, so Notes can't open it.": "“%1” ټيکسټ نۀ دے، نو نوټس ئې نۀ شي کولاؤ کولے."
 }
